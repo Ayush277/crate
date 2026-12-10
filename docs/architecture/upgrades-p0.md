@@ -42,6 +42,8 @@ From the Feature Upgrade and PDF Reader Annotation addenda. Phases are not renum
 
 CSV values that look like plain numbers or TRUE/FALSE become real values in a workbook; IDs with leading zeros and text starting with "=" stay text. Not offered: documents to PDF (needs a layout engine), SVG, PowerPoint and OpenDocument text sources, OCR.
 
+**Assistant pane** (P1; `components/assistant/assistant-pane.tsx`) — the Assistant button on a file's page opens a resizable pane (drag the edge, or focus it and use the arrow keys) beside the file; the file view isn't remounted, so its page, scroll and edits stay put. Sessions are tabs, kept in this browser's local storage. "Add selection" takes text selected in the preview; "Add file text" takes up to 20,000 characters of a text file or Crate document. The prompt shows exactly what would be shared. Provider links (ChatGPT, Gemini, Claude) open in the browser and say they aren't connected. On narrow windows the pane covers the file and closes with its X.
+
 ## Limits
 
 - No text selection or text-anchored highlights yet: highlights are drawn, not attached to text.
@@ -53,4 +55,4 @@ CSV values that look like plain numbers or TRUE/FALSE become real values in a wo
 
 ## Not built (needs decisions)
 
-P1: AI split pane. P2: drive connections, optional login.
+None of P1 remains. P2: drive connections, optional login.

@@ -8,6 +8,7 @@
 - Details: PDF page count and size, image and video dimensions, audio and video duration. Mac app: correct "Stored in" and Show library in Finder.
 - New text, Markdown and JSON files; New asks for a name and a folder.
 - Focus mode and full screen for the open file.
+- Assistant pane beside any viewable file: gather a prompt from the file (selection or whole text, shown before sharing), copy it, open ChatGPT, Gemini or Claude in the browser, and keep the pasted answer beside the file or save it as Markdown. Resizable, with sessions; nothing is sent by Crate.
 - Convert…: spreadsheets, JSON and YAML, Word, Markdown and Crate documents, images and PDFs into other formats, on the device. Each option says what the result can't keep; several images can become one PDF.
 - PDF tools: rearrange, turn and remove pages, extract pages, split into several PDFs, and merge PDFs chosen in the library. Always new files; the originals are unchanged.
 

@@ -10,6 +10,8 @@ export const prefsSchema = z.object({
   sortKey: z.enum(["name", "modified", "size", "kind"]).catch("name"),
   sortDir: z.enum(["asc", "desc"]).catch("asc"),
   inspector: z.boolean().catch(true),
+  assistant: z.boolean().catch(false),
+  assistantWidth: z.number().int().min(300).max(900).catch(400),
 });
 
 export type Prefs = z.infer<typeof prefsSchema>;
@@ -24,6 +26,8 @@ export const defaultPrefs: Prefs = {
   sortKey: "name",
   sortDir: "asc",
   inspector: true,
+  assistant: false,
+  assistantWidth: 400,
 };
 
 /** Parses stored JSON. Unknown or corrupt values fall back field by field, never throw. */

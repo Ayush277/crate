@@ -23,7 +23,7 @@ paid service. Items that would cost money are marked 💰 and need explicit appr
 | **P1** | Focus and full screen | ✅ built |
 | **P1** | PDF tools: rearrange, turn, remove, extract, split, merge | ✅ built; browser E2E pending |
 | **P1** | Convert… (see decision 0038) | ✅ built; browser E2E pending |
-| **P1** | AI split pane (manual copy and paste) | Not started; needs decisions |
+| **P1** | AI split pane (manual copy and paste; see decision 0039) | ✅ built; browser E2E pending |
 | **P2** | Drive connections, optional login and cloud | Not started; tied to the Phase 7 cost plan |
 
 ## Proposed first Phase 1 slice (after approval)

@@ -3,7 +3,7 @@
 import { getFormat, isAvailable, type FileRecord } from "@crate/file-core";
 import { Button, cx, EmptyState, IconButton, Segmented, Tooltip } from "@crate/ui";
 import { canAnnotate, canToggleEdit, canView, FileViewer, viewOnly } from "@/components/viewers/viewer";
-import { ArrowRightLeft, ChevronRight, Download, Expand, Eye, FileQuestion, Highlighter, Layers, Loader2, Maximize2, Minimize2, PanelRight, Pencil, RotateCcw, Star } from "lucide-react";
+import { ArrowRightLeft, ChevronRight, Download, Expand, Eye, FileQuestion, Highlighter, Layers, Loader2, Maximize2, MessagesSquare, Minimize2, PanelRight, Pencil, RotateCcw, Star } from "lucide-react";
 import { canFullscreen, isFullscreen, toggleFullscreen } from "@/lib/fullscreen";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import Link from "next/link";
@@ -15,6 +15,7 @@ import { ComingLater } from "@/components/shell/page";
 import { Inspector } from "./inspector";
 import { useLibrary } from "./library-context";
 import { useLibraryUI } from "./library-ui";
+import { AssistantPane } from "@/components/assistant/assistant-pane";
 import { canConvert } from "@/lib/convert/convert";
 import { placeWords, useOnDesktop } from "@/lib/desktop/native";
 import { ItemGlyph } from "./file-list";
@@ -149,6 +150,13 @@ export function FileView() {
                   </Button>
                 </Tooltip>
               ) : null}
+              {viewable ? (
+                <Tooltip content={prefs.assistant ? "Close the assistant" : "Work with an AI assistant beside this file (copy and paste; nothing is sent)"}>
+                  <Button size="sm" variant="ghost" aria-pressed={prefs.assistant} icon={<MessagesSquare size={14} aria-hidden />} onClick={() => setPrefs({ assistant: !prefs.assistant })}>
+                    Assistant
+                  </Button>
+                </Tooltip>
+              ) : null}
               {focus && canFullscreen() ? (
                 <Tooltip content={full ? "Leave full screen" : "Fill the screen"}>
                   <IconButton label="Full screen" size="sm" aria-pressed={full} onClick={() => void toggleFullscreen().catch(() => undefined)}>
@@ -178,7 +186,8 @@ export function FileView() {
           </section>
         ) : null}
       </div>
-      {prefs.inspector && !focus ? (
+      {prefs.assistant && viewable ? <AssistantPane file={file} onClose={() => setPrefs({ assistant: false })} /> : null}
+      {prefs.inspector && !focus && !(prefs.assistant && viewable) ? (
         <div className="w-[300px] shrink-0 overflow-auto border-l border-line-subtle bg-app max-lg:hidden" data-testid="inspector">
           <Inspector items={[item]} context={live ? "other" : "trash"} />
         </div>
