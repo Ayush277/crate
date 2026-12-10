@@ -1,4 +1,4 @@
-# Upgrades: P0 (and Focus mode from P1)
+# Upgrades from the addenda (P0, P1, P2)
 
 From the Feature Upgrade and PDF Reader Annotation addenda. Phases are not renumbered.
 
@@ -44,15 +44,21 @@ CSV values that look like plain numbers or TRUE/FALSE become real values in a wo
 
 **Assistant pane** (P1; `components/assistant/assistant-pane.tsx`) — the Assistant button on a file's page opens a resizable pane (drag the edge, or focus it and use the arrow keys) beside the file; the file view isn't remounted, so its page, scroll and edits stay put. Sessions are tabs, kept in this browser's local storage. "Add selection" takes text selected in the preview; "Add file text" takes up to 20,000 characters of a text file or Crate document. The prompt shows exactly what would be shared. Provider links (ChatGPT, Gemini, Claude) open in the browser and say they aren't connected. On narrow windows the pane covers the file and closes with its X.
 
+**Connected folders** (P2; `lib/connections/`, `components/connections/`, `src-tauri/src/connections.rs`) — Connected in the sidebar, Settings → Connections. Connect a folder; browse its folders and files (hidden files and links left out, 5,000 items per folder); "Open a copy" or "Copy in" puts the file in the library folder "From <name>". Nothing in the connected folder is ever written. In browsers this uses the File System Access API (Chrome, Edge; not Safari or Firefox, which are told so), and access is asked for again after a restart. In the Mac app the folder is chosen in a native dialog, remembered in SQLite (schema version 3), named by the kind of place (Google Drive folder, External drive…) but never by path, and shown in Finder on request. A folder that moved or whose drive was unplugged says so, with Try again.
+
+**Account & sync** — Settings explains that Crate needs no account, what is stored where, and that sync and provider sign-in aren't available and why. There is no sign-in control.
+
 ## Limits
 
 - No text selection or text-anchored highlights yet: highlights are drawn, not attached to text.
 - No ink smoothing beyond point thinning; no pressure.
 - Annotations aren't shared between two copies of the same bytes (they follow the file record, not the hash).
-- The Mac app's new annotation and full-screen commands haven't been checked in a rebuilt app yet.
+- The Mac app's new annotation, full-screen and connected-folder commands haven't been checked in a rebuilt app yet (their Rust tests pass).
 - Convert: the spreadsheet, JSON/YAML and document conversions have unit tests; image and PDF conversions use the browser canvas and haven't been run in a browser yet.
 - Tests: unit tests for the model, storage (web and Mac) and export pass. `e2e/annotations.spec.ts` exists; its last run passed 2 of 4 (the two failures were in the test's own selectors, one since fixed). Browser end-to-end runs were paused at the user's request.
 
 ## Not built (needs decisions)
 
-None of P1 remains. P2: drive connections, optional login.
+- Direct sign-in to Google Drive, Dropbox or OneDrive: needs Crate registered with each provider (accounts Crate's owner must create) and, for Google Drive, a paid security assessment.
+- Accounts and sync: need the Phase 7 cost plan approved.
+- A real AI integration: needs a paid API key or provider approval.

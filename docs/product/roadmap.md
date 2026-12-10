@@ -24,7 +24,8 @@ paid service. Items that would cost money are marked 💰 and need explicit appr
 | **P1** | PDF tools: rearrange, turn, remove, extract, split, merge | ✅ built; browser E2E pending |
 | **P1** | Convert… (see decision 0038) | ✅ built; browser E2E pending |
 | **P1** | AI split pane (manual copy and paste; see decision 0039) | ✅ built; browser E2E pending |
-| **P2** | Drive connections, optional login and cloud | Not started; tied to the Phase 7 cost plan |
+| **P2** | Connected folders, read-only, including cloud drives' synced folders and external drives (decision 0040) | ✅ built; browser E2E and Mac hand check pending |
+| **P2** | Direct Google Drive / Dropbox / OneDrive sign-in; optional login and sync | Not built: needs provider registration and the Phase 7 cost plan approved (decisions 0040, 0041) |
 
 ## Proposed first Phase 1 slice (after approval)
 

@@ -23,6 +23,8 @@ export const settingsSections = [
   { id: "storage", label: "Storage" },
   { id: "shortcuts", label: "Shortcuts" },
   { id: "formats", label: "Formats" },
+  { id: "connections", label: "Connections" },
+  { id: "account", label: "Account & sync" },
   { id: "about", label: "About & licences" },
 ] as const;
 
@@ -59,6 +61,7 @@ export function hrefParam(href: string, key: string): string | null {
 export function titleForPath(path: string): string {
   const p = normalizePath(path);
   if (p === "/app/file/") return "File";
+  if (p === "/app/connected/") return "Connected folders";
   if (p.startsWith("/app/settings/")) {
     const section = p.split("/")[3];
     const s = settingsSections.find((x) => x.id === section);

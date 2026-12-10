@@ -31,6 +31,12 @@
     "allow-pick-files",
     "allow-read-granted",
     "allow-save-dialog",
-    "allow-write-granted"
+    "allow-write-granted",
+    "allow-conn-list",
+    "allow-conn-add",
+    "allow-conn-remove",
+    "allow-conn-list-dir",
+    "allow-conn-read-file",
+    "allow-conn-reveal"
   ]
 }

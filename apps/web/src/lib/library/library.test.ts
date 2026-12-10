@@ -212,9 +212,11 @@ describe("saving edits", () => {
   });
   afterEach(() => store.close());
 
+  /** Adds a file and returns it: the one that wasn't there before (snapshot order follows random ids). */
   async function one() {
+    const before = new Set((await store.snapshot()).files.map((f) => f.id));
     await importFiles(store, { files: [], folders: [] }, [new File(["a,b\n1,2"], "t.csv")], { folderId: null, available: async () => null, now: () => T });
-    return (await store.snapshot()).files[0]!;
+    return (await store.snapshot()).files.find((f) => !before.has(f.id))!;
   }
 
   it("replaces contents and refuses stale writes", async () => {

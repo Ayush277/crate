@@ -21,6 +21,12 @@ const COMMANDS: &[&str] = &[
     "read_granted",
     "save_dialog",
     "write_granted",
+    "conn_list",
+    "conn_add",
+    "conn_remove",
+    "conn_list_dir",
+    "conn_read_file",
+    "conn_reveal",
 ];
 
 fn main() {

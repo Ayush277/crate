@@ -1,9 +1,12 @@
 "use client";
 
 import { cx, Kbd, Tooltip } from "@crate/ui";
-import { HardDrive } from "lucide-react";
+import { FolderSync, HardDrive } from "lucide-react";
 import Link from "next/link";
-import { places, placeForPath } from "@/lib/places";
+import type { MouseEvent } from "react";
+import { hrefParam, normalizePath, places, placeForPath } from "@/lib/places";
+import { connectedHref } from "@/lib/connections/connections";
+import { useConnections } from "@/components/connections/connections-context";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import { useShell } from "./shell-context";
 import { useOnDesktop } from "@/lib/desktop/native";
@@ -70,6 +73,7 @@ export function Sidebar({ variant }: { variant: "auto" | "drawer" }) {
         </Link>
       </div>
       <ul className="flex flex-col gap-0.5">{main.map(item)}</ul>
+      <ConnectedLinks rail={rail} variant={variant} />
       <div className="mt-auto flex flex-col gap-2">
         <ul>{item(settings)}</ul>
         <Link
@@ -95,5 +99,51 @@ export function Sidebar({ variant }: { variant: "auto" | "drawer" }) {
         ) : null}
       </div>
     </nav>
+  );
+}
+
+/** "Connected" and, when there's room, each connected folder by name. */
+function ConnectedLinks({ rail, variant }: { rail: boolean; variant: "auto" | "drawer" }) {
+  const { path, href, navigate } = useShell();
+  const { connections, backend } = useConnections();
+  if (backend?.unsupported && !connections.length) return null;
+  const onConnected = normalizePath(path) === "/app/connected/";
+  const active = hrefParam(href, "c");
+  const compact = variant === "auto" && (rail || undefined);
+  const go = (to: string) => (e: MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    navigate(to);
+  };
+  const cls = (on: boolean) =>
+    cx(
+      "flex h-8 items-center gap-2.5 rounded-sm px-2 text-sm outline-none focus-visible:shadow-focus",
+      on ? "bg-selected font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink",
+      rail ? "justify-center px-0" : "max-lg:justify-center max-lg:px-0",
+      variant === "drawer" && "!justify-start !px-2",
+    );
+  const hide = cx(compact && "sr-only", variant === "auto" && !rail && "max-lg:sr-only");
+  return (
+    <ul className="mt-3 flex flex-col gap-0.5 border-t border-line-subtle pt-3" aria-label="Connected folders">
+      <li>
+        <Link href="/app/connected/" onClick={go("/app/connected/")} aria-current={onConnected && !active ? "page" : undefined} className={cls(onConnected && !active)}>
+          <FolderSync size={16} aria-hidden />
+          <span className={hide}>Connected</span>
+        </Link>
+      </li>
+      {rail
+        ? null
+        : connections.map((c) => {
+            const to = connectedHref(c.id);
+            const on = onConnected && active === c.id;
+            return (
+              <li key={c.id} className={variant === "auto" ? "max-lg:hidden" : undefined}>
+                <Link href={to} onClick={go(to)} aria-current={on ? "page" : undefined} className={cx(cls(on), "pl-8 text-xs")} title={`${c.name} · ${c.source}`}>
+                  <span className="truncate">{c.name}</span>
+                </Link>
+              </li>
+            );
+          })}
+    </ul>
   );
 }

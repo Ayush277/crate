@@ -13,7 +13,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-const SCHEMA_VERSION: i32 = 2;
+const SCHEMA_VERSION: i32 = 3;
 
 #[derive(Debug, Serialize, PartialEq)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -121,6 +121,14 @@ impl Store {
                  COMMIT;",
             )?;
         }
+        if version < 3 {
+            conn.execute_batch(
+                "BEGIN;
+                 CREATE TABLE IF NOT EXISTS connections (id TEXT PRIMARY KEY, name TEXT NOT NULL, path TEXT NOT NULL, added_at REAL NOT NULL);
+                 PRAGMA user_version = 3;
+                 COMMIT;",
+            )?;
+        }
         let store = Store { conn: Mutex::new(conn), root: root.to_path_buf(), files };
         store.sweep_temporary()?;
         Ok(store)
@@ -218,6 +226,46 @@ impl Store {
 
     pub fn delete_annotations(&self, file_id: &str) -> Result<()> {
         self.delete_for_file("annotations", file_id)
+    }
+
+    /// Connected folders for the page: id, name, kind of place and date. Never the path.
+    pub fn list_connections(&self) -> Result<Vec<Value>> {
+        let conn = self.conn();
+        let mut stmt = conn.prepare("SELECT id, name, path, added_at FROM connections ORDER BY added_at")?;
+        let rows = stmt.query_map([], |r| {
+            let path: String = r.get(2)?;
+            Ok(serde_json::json!({
+                "id": r.get::<_, String>(0)?,
+                "name": r.get::<_, String>(1)?,
+                "source": crate::connections::source_of(Path::new(&path)),
+                "addedAt": r.get::<_, f64>(3)?,
+            }))
+        })?;
+        Ok(rows.collect::<std::result::Result<_, _>>()?)
+    }
+
+    pub fn add_connection(&self, id: &str, path: &Path, now_ms: f64) -> Result<Value> {
+        check_id(id)?;
+        let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| path.to_string_lossy().into_owned());
+        let conn = self.conn();
+        let existing: Option<String> = conn.query_row("SELECT id FROM connections WHERE path = ?1", [path.to_string_lossy()], |r| r.get(0)).optional()?;
+        if existing.is_none() {
+            conn.execute("INSERT INTO connections (id, name, path, added_at) VALUES (?1, ?2, ?3, ?4)", params![id, name, path.to_string_lossy(), now_ms])?;
+        }
+        let id = existing.unwrap_or_else(|| id.to_string());
+        Ok(serde_json::json!({ "id": id, "name": name, "source": crate::connections::source_of(path), "addedAt": now_ms }))
+    }
+
+    pub fn remove_connection(&self, id: &str) -> Result<()> {
+        check_id(id)?;
+        self.conn().execute("DELETE FROM connections WHERE id = ?1", [id])?;
+        Ok(())
+    }
+
+    pub fn connection_root(&self, id: &str) -> Result<PathBuf> {
+        check_id(id)?;
+        let path: Option<String> = self.conn().query_row("SELECT path FROM connections WHERE id = ?1", [id], |r| r.get(0)).optional()?;
+        path.map(PathBuf::from).ok_or_else(|| StoreError::failed("That connected folder was removed."))
     }
 
     fn write_atomic(&self, final_path: &Path, temp_path: &Path, data: &[u8]) -> Result<()> {
@@ -455,6 +503,25 @@ mod tests {
         Store::open(dir.path()).unwrap();
         assert!(!dir.path().join("files/a.tmp").exists());
         assert!(!dir.path().join("files/a.staged").exists());
+    }
+
+    #[test]
+    fn connections_are_remembered_once_and_never_expose_their_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::open(dir.path()).unwrap();
+        let folder = dir.path().join("Shared");
+        let a = store.add_connection("c1", &folder, 1.0).unwrap();
+        let again = store.add_connection("c2", &folder, 2.0).unwrap();
+        assert_eq!(a["id"], "c1");
+        assert_eq!(again["id"], "c1");
+        let list = store.list_connections().unwrap();
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0]["name"], "Shared");
+        assert!(list[0].get("path").is_none());
+        assert_eq!(store.connection_root("c1").unwrap(), folder);
+        store.remove_connection("c1").unwrap();
+        assert!(store.connection_root("c1").is_err());
+        assert!(store.add_connection("../x", &folder, 3.0).is_err());
     }
 
     #[test]

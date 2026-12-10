@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-conn-reveal"
+description = "Enables the conn_reveal command without any pre-configured scope."
+commands.allow = ["conn_reveal"]
+
+[[permission]]
+identifier = "deny-conn-reveal"
+description = "Denies the conn_reveal command without any pre-configured scope."
+commands.deny = ["conn_reveal"]

@@ -2,6 +2,7 @@
 //! what a browser can't do: a library on disk (SQLite + files), native Open and Save dialogs,
 //! Finder drops, and a real menu bar.
 
+pub mod connections;
 pub mod grants;
 pub mod store;
 
@@ -169,6 +170,49 @@ async fn save_dialog<R: Runtime>(app: AppHandle<R>, grants: State<'_, Grants>, n
 #[tauri::command]
 async fn write_granted(grants: State<'_, Grants>, request: Request<'_>) -> CmdResult<()> {
     grants.write(header(&request, "x-crate-token")?, raw_body(&request)?).map_err(failed)
+}
+
+// ---- Connected folders (read-only) ----------------------------------------------------------
+
+#[tauri::command]
+async fn conn_list(store: State<'_, Store>) -> CmdResult<Vec<Value>> {
+    store.list_connections()
+}
+
+/// Asks which folder to connect. Returns nothing if the person cancelled.
+#[tauri::command]
+async fn conn_add<R: Runtime>(app: AppHandle<R>, store: State<'_, Store>, id: String, now: f64) -> CmdResult<Option<Value>> {
+    let dialog = app.dialog().file().set_title("Connect a folder to Crate");
+    let picked = tauri::async_runtime::spawn_blocking(move || dialog.blocking_pick_folder())
+        .await
+        .map_err(|e| failed(format!("The folder dialog failed: {e}")))?;
+    match picked.and_then(|p| p.into_path().ok()) {
+        Some(path) => store.add_connection(&id, &path, now).map(Some),
+        None => Ok(None),
+    }
+}
+
+#[tauri::command]
+async fn conn_remove(store: State<'_, Store>, id: String) -> CmdResult<()> {
+    store.remove_connection(&id)
+}
+
+#[tauri::command]
+async fn conn_list_dir(store: State<'_, Store>, id: String, path: Vec<String>) -> CmdResult<connections::Listing> {
+    connections::list(&store.connection_root(&id)?, &path).map_err(failed)
+}
+
+#[tauri::command]
+async fn conn_read_file(store: State<'_, Store>, id: String, path: Vec<String>) -> CmdResult<Response> {
+    connections::read(&store.connection_root(&id)?, &path).map(Response::new).map_err(failed)
+}
+
+/// Shows a connected folder in Finder. The path comes from Rust, never from the page.
+#[tauri::command]
+async fn conn_reveal(store: State<'_, Store>, id: String) -> CmdResult<()> {
+    let root = connections::resolve(&store.connection_root(&id)?, &[]).map_err(failed)?;
+    std::process::Command::new("/usr/bin/open").arg(root).spawn().map_err(|e| failed(format!("Couldn't open Finder: {e}")))?;
+    Ok(())
 }
 
 // ---- Menus -----------------------------------------------------------------------------------
@@ -358,7 +402,13 @@ pub fn run() {
             pick_files,
             read_granted,
             save_dialog,
-            write_granted
+            write_granted,
+            conn_list,
+            conn_add,
+            conn_remove,
+            conn_list_dir,
+            conn_read_file,
+            conn_reveal
         ])
         .run(tauri::generate_context!())
         .expect("error while running Crate");
@@ -375,7 +425,7 @@ mod tests {
         let caps = include_str!("../capabilities/default.json");
         let list = &build[build.find("COMMANDS").unwrap()..build.find("];").unwrap()];
         let commands: Vec<&str> = list.split('"').skip(1).step_by(2).collect();
-        assert_eq!(commands.len(), 22);
+        assert_eq!(commands.len(), 28);
         for c in commands {
             let permission = format!("\"allow-{}\"", c.replace('_', "-"));
             assert!(caps.contains(&permission), "{c} isn't granted in capabilities/default.json");

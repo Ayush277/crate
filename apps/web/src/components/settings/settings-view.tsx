@@ -17,6 +17,8 @@ import { shortcuts } from "@/lib/shortcuts";
 import { TABS_KEY } from "@/lib/tabs";
 import { useLibrary } from "@/components/library/library-context";
 import { libraryUsage, placeWords, revealLibrary, useOnDesktop } from "@/lib/desktop/native";
+import { useConnections } from "@/components/connections/connections-context";
+import { connectedHref } from "@/lib/connections/connections";
 
 export function SettingsView({ section }: { section: SettingsSectionId }) {
   const { navigate } = useShell();
@@ -25,6 +27,8 @@ export function SettingsView({ section }: { section: SettingsSectionId }) {
     storage: <Storage />,
     shortcuts: <Shortcuts />,
     formats: <Formats />,
+    connections: <Connections />,
+    account: <Account />,
     about: <About />,
   };
   return (
@@ -432,5 +436,78 @@ function About() {
       <h4 className="mb-2 text-2xs font-medium text-ink-3">Open-source software in this app</h4>
       <LicenceTable />
     </Section>
+  );
+}
+
+function Connections() {
+  const { backend, connections, connect, disconnect } = useConnections();
+  const { navigate } = useShell();
+  const unsupported = backend?.unsupported ?? null;
+  return (
+    <Section title="Connections">
+      <Row
+        label="Connected folders"
+        hint="A folder elsewhere on this computer that Crate can browse and copy from, read-only. Google Drive, Dropbox, OneDrive and iCloud Drive folders synced by their own apps work this way, and so do external drives."
+      >
+        <Button
+          size="sm"
+          disabled={!!unsupported}
+          onClick={async () => {
+            const c = await connect();
+            if (c) navigate(connectedHref(c.id));
+          }}
+        >
+          Connect a folder…
+        </Button>
+      </Row>
+      {unsupported ? <p className="mb-4 rounded-sm border border-line bg-sunken px-3 py-2 text-xs text-ink-2">{unsupported}</p> : null}
+      {connections.map((c) => (
+        <Row key={c.id} label={c.name} hint={`${c.source} · read-only · connected ${new Date(c.addedAt).toLocaleDateString()}`}>
+          <div className="flex gap-1.5">
+            <Button size="sm" variant="ghost" onClick={() => navigate(connectedHref(c.id))}>
+              Open
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => void disconnect(c.id)}>
+              Disconnect
+            </Button>
+          </div>
+        </Row>
+      ))}
+      <Row
+        label="Signing in to Google Drive, Dropbox or OneDrive"
+        hint="Not available. Connecting directly needs Crate to be registered with each provider and, for Google Drive, a paid security review. Use the folder their desktop app syncs instead."
+      >
+        <span className="text-xs text-ink-3">Not available</span>
+      </Row>
+    </Section>
+  );
+}
+
+function Account() {
+  return (
+    <Section title="Account & sync">
+      <Row label="Account" hint="Crate doesn't have accounts. Everything works without one: your library, editing, annotations, conversion and exports all stay on this device.">
+        <span className="text-xs text-ink-3">Not needed</span>
+      </Row>
+      <Row
+        label="Sync and cloud backup"
+        hint="Not available. Syncing between devices needs a server, and none has been approved yet; a plan with costs is written. If sync is added, it will be optional, and nothing will be uploaded until you turn it on for specific files."
+      >
+        <span className="text-xs text-ink-3">Not available</span>
+      </Row>
+      <Row label="What's stored where" hint={<StoredWhere />}>
+        <span />
+      </Row>
+    </Section>
+  );
+}
+
+function StoredWhere() {
+  const desktop = useOnDesktop();
+  const place = placeWords(desktop);
+  return (
+    <>
+      Files, folders, annotations and unsaved changes are kept in {place.storage}. Settings and assistant sessions are kept in this {desktop ? "app" : "browser"}&apos;s local storage. Nothing is sent to Crate or anyone else.
+    </>
   );
 }

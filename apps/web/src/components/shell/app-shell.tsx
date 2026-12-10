@@ -7,6 +7,7 @@ import { useEffect, type ReactNode } from "react";
 import { getShortcut, shortcuts, shortcutKeys } from "@/lib/shortcuts";
 import { LibraryProvider } from "@/components/library/library-context";
 import { LibraryUIProvider } from "@/components/library/library-ui";
+import { ConnectionsProvider } from "@/components/connections/connections-context";
 import { ShellProvider, useShell } from "./shell-context";
 import { Sidebar } from "./sidebar";
 import { TabStrip } from "./tab-strip";
@@ -20,7 +21,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         <LibraryProvider>
           <ShellProvider>
             <LibraryUIProvider>
-              <ShellFrame>{children}</ShellFrame>
+              <ConnectionsProvider>
+                <ShellFrame>{children}</ShellFrame>
+              </ConnectionsProvider>
             </LibraryUIProvider>
           </ShellProvider>
         </LibraryProvider>

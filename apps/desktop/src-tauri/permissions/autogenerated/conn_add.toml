@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-conn-add"
+description = "Enables the conn_add command without any pre-configured scope."
+commands.allow = ["conn_add"]
+
+[[permission]]
+identifier = "deny-conn-add"
+description = "Denies the conn_add command without any pre-configured scope."
+commands.deny = ["conn_add"]
