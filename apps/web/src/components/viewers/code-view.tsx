@@ -1,0 +1,138 @@
+"use client";
+
+import { css } from "@codemirror/lang-css";
+import { html } from "@codemirror/lang-html";
+import { javascript } from "@codemirror/lang-javascript";
+import { json } from "@codemirror/lang-json";
+import { markdown } from "@codemirror/lang-markdown";
+import { python } from "@codemirror/lang-python";
+import { sql } from "@codemirror/lang-sql";
+import { xml } from "@codemirror/lang-xml";
+import { yaml } from "@codemirror/lang-yaml";
+import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
+import { highlightSelectionMatches, search, searchKeymap } from "@codemirror/search";
+import { EditorState, StateEffect, type Extension } from "@codemirror/state";
+import { Decoration, drawSelection, EditorView, highlightActiveLine, keymap, lineNumbers } from "@codemirror/view";
+import { tags as t } from "@lezer/highlight";
+import { useEffect, useRef } from "react";
+
+export type CodeLanguage = "plain" | "json" | "xml" | "yaml" | "markdown" | "javascript" | "typescript" | "jsx" | "tsx" | "python" | "css" | "html" | "sql";
+
+const languages: Record<CodeLanguage, () => Extension> = {
+  plain: () => [],
+  json: () => json(),
+  xml: () => xml(),
+  yaml: () => yaml(),
+  markdown: () => markdown(),
+  javascript: () => javascript(),
+  typescript: () => javascript({ typescript: true }),
+  jsx: () => javascript({ jsx: true }),
+  tsx: () => javascript({ jsx: true, typescript: true }),
+  python: () => python(),
+  css: () => css(),
+  html: () => html(),
+  sql: () => sql(),
+};
+
+const byExtension: Record<string, CodeLanguage> = {
+  json: "json",
+  xml: "xml",
+  svg: "xml",
+  yaml: "yaml",
+  yml: "yaml",
+  md: "markdown",
+  markdown: "markdown",
+  js: "javascript",
+  mjs: "javascript",
+  cjs: "javascript",
+  jsx: "jsx",
+  ts: "typescript",
+  tsx: "tsx",
+  py: "python",
+  css: "css",
+  html: "html",
+  htm: "html",
+  sql: "sql",
+};
+
+export function languageFor(ext: string): CodeLanguage {
+  return byExtension[ext.toLowerCase()] ?? "plain";
+}
+
+/** Syntax colours come from design tokens so both themes pass contrast checks. */
+const highlight = HighlightStyle.define([
+  { tag: [t.keyword, t.operatorKeyword, t.modifier, t.controlKeyword, t.definitionKeyword], color: "var(--syntax-keyword)" },
+  { tag: [t.string, t.special(t.string), t.regexp], color: "var(--syntax-string)" },
+  { tag: [t.number, t.bool, t.null, t.atom], color: "var(--syntax-number)" },
+  { tag: [t.propertyName, t.attributeName, t.definition(t.variableName), t.function(t.variableName)], color: "var(--syntax-property)" },
+  { tag: [t.tagName, t.typeName, t.className], color: "var(--syntax-tag)" },
+  { tag: [t.comment, t.lineComment, t.blockComment, t.meta], color: "var(--text-3)", fontStyle: "italic" },
+  { tag: t.heading, fontWeight: "600", color: "var(--text)" },
+  { tag: t.emphasis, fontStyle: "italic" },
+  { tag: t.strong, fontWeight: "600" },
+  { tag: t.link, color: "var(--accent)", textDecoration: "underline" },
+  { tag: t.invalid, color: "var(--danger)" },
+]);
+
+const theme = EditorView.theme({
+  "&": { height: "100%", backgroundColor: "var(--bg-surface)", color: "var(--text)", fontSize: "13px" },
+  ".cm-scroller": { fontFamily: "var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace", lineHeight: "1.6", overflow: "auto" },
+  ".cm-content": { caretColor: "var(--accent)", padding: "8px 0" },
+  ".cm-gutters": { backgroundColor: "var(--bg-app)", color: "var(--text-3)", borderRight: "1px solid var(--border-subtle)" },
+  ".cm-activeLine": { backgroundColor: "var(--bg-hover)" },
+  ".cm-activeLineGutter": { backgroundColor: "var(--bg-hover)", color: "var(--text-2)" },
+  "&.cm-focused": { outline: "none" },
+  "&.cm-focused .cm-content": { boxShadow: "none" },
+  ".cm-selectionBackground, &.cm-focused .cm-selectionBackground": { backgroundColor: "var(--bg-selected) !important" },
+  ".cm-searchMatch": { backgroundColor: "color-mix(in srgb, var(--warn) 25%, transparent)" },
+  ".cm-searchMatch-selected": { backgroundColor: "color-mix(in srgb, var(--warn) 45%, transparent)" },
+  ".cm-panels": { backgroundColor: "var(--bg-raised)", color: "var(--text)", borderColor: "var(--border-subtle)" },
+  ".cm-panel input, .cm-panel button": { fontFamily: "inherit", fontSize: "12px" },
+  ".cm-error-line": { backgroundColor: "color-mix(in srgb, var(--danger) 14%, transparent)" },
+});
+
+export interface CodeViewProps {
+  text: string;
+  language: CodeLanguage;
+  label: string;
+  wrap?: boolean;
+  /** 1-based line to mark as an error and scroll to. */
+  errorLine?: number | undefined;
+}
+
+/** Read-only CodeMirror: selectable, searchable (⌘/Ctrl+F inside), never editable. */
+export function CodeView({ text, language, label, wrap = false, errorLine }: CodeViewProps) {
+  const host = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!host.current) return;
+    const extensions: Extension[] = [
+      lineNumbers(),
+      highlightActiveLine(),
+      drawSelection(),
+      search({ top: true }),
+      highlightSelectionMatches(),
+      keymap.of(searchKeymap),
+      EditorState.readOnly.of(true),
+      EditorView.contentAttributes.of({ "aria-label": label, "aria-readonly": "true" }),
+      languages[language](),
+      syntaxHighlighting(highlight),
+      theme,
+    ];
+    if (wrap) extensions.push(EditorView.lineWrapping);
+    const view = new EditorView({ state: EditorState.create({ doc: text, extensions }), parent: host.current });
+    if (errorLine && errorLine >= 1 && errorLine <= view.state.doc.lines) {
+      const pos = view.state.doc.line(errorLine).from;
+      view.dispatch({
+        selection: { anchor: pos },
+        effects: [
+          StateEffect.appendConfig.of(EditorView.decorations.of(Decoration.set([Decoration.line({ class: "cm-error-line" }).range(pos)]))),
+          EditorView.scrollIntoView(pos, { y: "center" }),
+        ],
+      });
+    }
+    return () => view.destroy();
+  }, [text, language, label, wrap, errorLine]);
+
+  return <div ref={host} className="h-full min-h-0" data-testid="code-view" />;
+}

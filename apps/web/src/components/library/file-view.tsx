@@ -1,7 +1,8 @@
 "use client";
 
 import { getFormat, isAvailable, type FileRecord } from "@crate/file-core";
-import { Button, EmptyState } from "@crate/ui";
+import { Button, cx, EmptyState } from "@crate/ui";
+import { canView, FileViewer } from "@/components/viewers/viewer";
 import { ChevronRight, Download, Eye, FileQuestion, Loader2, RotateCcw, Star } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
@@ -13,7 +14,7 @@ import { Inspector } from "./inspector";
 import { useLibrary } from "./library-context";
 import { ItemGlyph } from "./file-list";
 
-/** A file's own page. Phase 2 stores and describes files; previews arrive with each format's phase. */
+/** A file's own page: the viewer for formats that have one, otherwise an honest placeholder, plus details. */
 export function FileView() {
   const { href } = useShell();
   const { snapshot, status, download, setStarred, restore, markOpened } = useLibrary();
@@ -60,11 +61,12 @@ export function FileView() {
   const live = fileLive(fm, file);
   const path = folderPath(fm, file.folderId);
   const item = { type: "file" as const, file };
+  const viewable = canView(file);
 
   return (
     <div className="flex h-full min-h-0">
-      <div className="min-w-0 flex-1 overflow-auto">
-        <div className="mx-auto w-full max-w-[1080px] px-4 py-6 md:px-8">
+      <div className="flex min-w-0 flex-1 flex-col overflow-auto">
+        <div className={cx("w-full px-4 pt-6 md:px-8", viewable ? "pb-4" : "mx-auto max-w-[1080px] pb-6")}>
           <nav aria-label="File location" className="mb-1">
             <ol className="flex flex-wrap items-center gap-1 text-xs text-ink-3">
               {[{ label: "Library", href: "/app/library/" }, ...path.map((f) => ({ label: f.name, href: folderHref(f.id) }))].map((c) => (
@@ -77,7 +79,7 @@ export function FileView() {
               ))}
             </ol>
           </nav>
-          <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+          <div className={cx("flex flex-wrap items-start justify-between gap-3", !viewable && "mb-6")}>
             <div className="flex min-w-0 items-center gap-3">
               <ItemGlyph item={item} />
               <h2 className="min-w-0 break-words text-xl font-semibold tracking-[-0.02em]">{file.name}</h2>
@@ -100,12 +102,17 @@ export function FileView() {
             </div>
           </div>
           {!live ? (
-            <p role="note" className="mb-4 rounded-sm border border-line bg-sunken px-3 py-2 text-sm text-ink-2">
+            <p role="note" className={cx("rounded-sm border border-line bg-sunken px-3 py-2 text-sm text-ink-2", viewable ? "mt-3" : "mb-4")}>
               This file is in the Trash.
             </p>
           ) : null}
-          <PreviewPlaceholder file={file} />
+          {viewable ? null : <PreviewPlaceholder file={file} />}
         </div>
+        {viewable ? (
+          <section aria-label="Preview" className="mx-4 mb-4 flex min-h-[420px] flex-1 flex-col overflow-hidden rounded-lg border border-line-subtle bg-surface md:mx-8">
+            <FileViewer key={`${file.id}:${file.storage}`} file={file} />
+          </section>
+        ) : null}
       </div>
       <div className="w-[300px] shrink-0 overflow-auto border-l border-line-subtle bg-app max-lg:hidden">
         <Inspector items={[item]} context={live ? "other" : "trash"} />

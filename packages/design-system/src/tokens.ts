@@ -28,6 +28,12 @@ export const colors = {
   ok: { light: "#1D7A4C", dark: "#4CC38A" },
   warn: { light: "#9A6110", dark: "#E0A64A" },
   danger: { light: "#C2362B", dark: "#F07167" },
+  // Syntax colours for code and data viewers. Each passes AA on surface and sunken backgrounds.
+  "syntax-keyword": { light: "#6B46C9", dark: "#B9A1FF" },
+  "syntax-string": { light: "#1B7046", dark: "#5FD196" },
+  "syntax-number": { light: "#A84716", dark: "#F59E6E" },
+  "syntax-property": { light: "#2C55B8", dark: "#8EADFF" },
+  "syntax-tag": { light: "#A6302A", dark: "#F5857C" },
 } as const satisfies Record<string, ThemedValue>;
 
 /** File-family hues. Functional only: glyphs ≤ 20px, always beside the extension. */
@@ -123,4 +129,14 @@ export const contrastPairs: ReadonlyArray<readonly [keyof typeof colors, keyof t
   ["ok", "bg-surface"],
   ["warn", "bg-surface"],
   ["danger", "bg-surface"],
+  ["syntax-keyword", "bg-surface"],
+  ["syntax-keyword", "bg-sunken"],
+  ["syntax-string", "bg-surface"],
+  ["syntax-string", "bg-sunken"],
+  ["syntax-number", "bg-surface"],
+  ["syntax-number", "bg-sunken"],
+  ["syntax-property", "bg-surface"],
+  ["syntax-property", "bg-sunken"],
+  ["syntax-tag", "bg-surface"],
+  ["syntax-tag", "bg-sunken"],
 ];

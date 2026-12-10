@@ -146,10 +146,10 @@ test.describe("library", () => {
     await expect(page).toHaveURL(/\/app\/file\/\?id=/);
     await expect(page.locator("main h2").first()).toHaveText("Q3 vendor invoices.csv");
     const preview = page.getByRole("region", { name: "Preview" });
-    await expect(preview).toContainText("Coming later · Phase 3");
+    await expect(preview.getByRole("grid", { name: "Table in Q3 vendor invoices.csv" })).toContainText("amount");
     await expect(page.getByRole("complementary", { name: "Details" })).toContainText("SHA-256");
 
-    const [download] = await Promise.all([page.waitForEvent("download"), preview.getByRole("button", { name: /Download/ }).click()]);
+    const [download] = await Promise.all([page.waitForEvent("download"), page.locator("main").getByRole("button", { name: "Download", exact: true }).first().click()]);
     expect(download.suggestedFilename()).toBe("Q3 vendor invoices.csv");
     const body = await (await download.createReadStream()).toArray();
     expect(Buffer.concat(body).toString()).toBe("name,amount\nA,1\nB,2\n");
@@ -275,7 +275,8 @@ test.describe("library on mobile @mobile", () => {
     await addFiles(page, sample.slice(0, 2));
     await page.getByRole("button", { name: "Dismiss import summary" }).click();
     await row(page, "Lease agreement.pdf").dblclick();
-    await expect(page.getByRole("region", { name: "Preview" })).toContainText("Coming later · Phase 3");
+    // This sample is only a PDF header, so the viewer explains it can't be opened.
+    await expect(page.getByRole("region", { name: "Preview" }).getByRole("alert")).toContainText("This PDF");
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
   });

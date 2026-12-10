@@ -192,6 +192,8 @@ describe("licences", () => {
       for (const d of Object.keys(pkg.dependencies ?? {})) if (!d.startsWith("@crate/")) deps.add(d);
     }
     const listed = new Set(licences.map((l) => l.name));
-    expect([...deps].filter((d) => !listed.has(d))).toEqual([]);
+    // "@scope/*" covers every package in that scope.
+    const covered = (d: string) => listed.has(d) || (d.startsWith("@") && listed.has(`${d.split("/")[0]}/*`));
+    expect([...deps].filter((d) => !covered(d))).toEqual([]);
   });
 });

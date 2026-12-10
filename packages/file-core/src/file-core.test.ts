@@ -36,10 +36,12 @@ describe("format registry", () => {
     expect(new Set(exts).size).toBe(exts.length);
   });
 
-  it("only claims import in this phase; viewing and editing are labelled for later", () => {
+  it("claims exactly the capabilities this build has tested", () => {
+    const viewable = ["pdf", "png", "jpeg", "gif", "webp", "svg", "txt", "log", "md", "json", "yaml", "xml", "sql", "source", "csv", "tsv"];
     for (const f of [...formats, unknownFormat]) {
       expect(statusLabel(f.support.import)).toBe("Available");
-      for (const c of ["view", "edit", "export"] as const) expect(statusLabel(f.support[c])).not.toBe("Available");
+      expect(statusLabel(f.support.view) === "Available", f.id).toBe(viewable.includes(f.id));
+      for (const c of ["edit", "export"] as const) expect(statusLabel(f.support[c])).not.toBe("Available");
       expect(f.processing).toBe("local");
     }
   });
@@ -97,7 +99,7 @@ describe("detectFormat", () => {
     expect(d.warning).toBe("Named .pdf but contains a PNG image.");
     const t = detectFormat("photo.jpg", text("just some notes"));
     expect(t.format.id).toBe("txt");
-    expect(t.warning).toMatch(/Named \.jpg but contains a plain text/);
+    expect(t.warning).toMatch(/Named \.jpg but contains plain text/);
   });
 
   it("does not guess between zip-based office formats", () => {
@@ -123,7 +125,7 @@ describe("detectFormat", () => {
     expect(detectFormat("empty.json", new Uint8Array())).toEqual({ format: getFormat("json"), confidence: "empty" });
     const fake = detectFormat("notes.txt", bytes(0, 1, 2, 3));
     expect(fake.format).toBe(unknownFormat);
-    expect(fake.warning).toBe("Named .txt but the contents are not a plain text.");
+    expect(fake.warning).toBe("Named .txt but the contents are not plain text.");
   });
 });
 
@@ -172,5 +174,43 @@ describe("bytes", () => {
 
   it("hashes with SHA-256", async () => {
     expect(await sha256Hex(text("abc"))).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  });
+});
+
+import { countLines, decodeText, lineColAt } from "./index.ts";
+
+describe("text decoding", () => {
+  it("decodes UTF-8, strips BOMs and honours UTF-16", () => {
+    expect(decodeText(text("héllo"))).toMatchObject({ text: "héllo", encoding: "utf-8", fallback: false, truncated: false });
+    expect(decodeText(new Uint8Array([0xef, 0xbb, 0xbf, 0x61]))).toMatchObject({ text: "a", encoding: "utf-8" });
+    expect(decodeText(new Uint8Array([0xff, 0xfe, 0x61, 0x00, 0x62, 0x00]))).toMatchObject({ text: "ab", encoding: "utf-16le" });
+    expect(decodeText(new Uint8Array([0xfe, 0xff, 0x00, 0x61]))).toMatchObject({ text: "a", encoding: "utf-16be" });
+  });
+
+  it("falls back to Windows-1252 instead of replacing bytes", () => {
+    expect(decodeText(new Uint8Array([0x63, 0x61, 0x66, 0xe9]))).toMatchObject({ text: "café", encoding: "windows-1252", fallback: true });
+  });
+
+  it("truncates at the limit without breaking on a cut character", () => {
+    const d = decodeText(text("ab€"), 3);
+    expect(d).toMatchObject({ text: "ab", truncated: true, encoding: "utf-8" });
+  });
+
+  it("finds line and column, and counts lines", () => {
+    expect(lineColAt("ab\ncd", 4)).toEqual({ line: 2, column: 2 });
+    expect(lineColAt("x", 0)).toEqual({ line: 1, column: 1 });
+    expect(countLines("")).toBe(0);
+    expect(countLines("a\nb\n")).toBe(2);
+    expect(countLines("a\nb")).toBe(2);
+  });
+});
+
+describe("legacy text detection", () => {
+  it("treats Windows-1252 text as text and control-heavy bytes as binary", () => {
+    expect(sniff(new Uint8Array([0x63, 0x61, 0x66, 0xe9, 0x0a]))).toBe("text");
+    expect(sniff(new Uint8Array([0x01, 0x02, 0x03, 0xe9, 0x41]))).toBe("binary");
+    expect(sniff(new Uint8Array([0x41, 0x81, 0x42]))).toBe("binary");
+    expect(detectFormat("legacy.txt", new Uint8Array([0x63, 0x61, 0x66, 0xe9])).format.id).toBe("txt");
+    expect(detectFormat("x.txt", new Uint8Array([0x7f, 0x45, 0x4c, 0x46, 0, 1, 2, 3])).warning).toBe("Named .txt but the contents are not plain text.");
   });
 });

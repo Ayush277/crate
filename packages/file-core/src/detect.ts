@@ -25,7 +25,10 @@ export function sniff(b: Uint8Array): Signature | null {
   return looksLikeText(b) ? "text" : "binary";
 }
 
-/** UTF-8 (or UTF-16 with BOM) text without NUL bytes. A multi-byte character cut off at the end is allowed. */
+/**
+ * Text if it has no NUL bytes and is UTF-8 (a multi-byte character cut off at the end is allowed),
+ * UTF-16 with a BOM, or legacy 8-bit text: only bytes Windows-1252 defines and almost no control characters.
+ */
 export function looksLikeText(b: Uint8Array): boolean {
   if ((b[0] === 0xff && b[1] === 0xfe) || (b[0] === 0xfe && b[1] === 0xff)) return true;
   if (b.includes(0)) return false;
@@ -33,7 +36,12 @@ export function looksLikeText(b: Uint8Array): boolean {
     new TextDecoder("utf-8", { fatal: true }).decode(b, { stream: true });
     return true;
   } catch {
-    return false;
+    let control = 0;
+    for (const x of b) {
+      if (x === 0x81 || x === 0x8d || x === 0x8f || x === 0x90 || x === 0x9d) return false;
+      if (x < 0x20 && x !== 0x09 && x !== 0x0a && x !== 0x0d && x !== 0x0c && x !== 0x1b) control++;
+    }
+    return control <= b.length / 100;
   }
 }
 
@@ -108,6 +116,7 @@ function textFormat(head: Uint8Array): FormatDescriptor {
 
 function article(kind: string): string {
   const k = kind.charAt(0).toLowerCase() + kind.slice(1);
+  if (/text$/i.test(kind)) return k; // "plain text", not "a plain text"
   const keepCase = /^[A-Z]{2,}/.test(kind) ? kind : k;
   return /^[aeiouAEIOU]/.test(keepCase) ? `an ${keepCase}` : `a ${keepCase}`;
 }

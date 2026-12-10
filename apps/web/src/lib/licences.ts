@@ -22,4 +22,12 @@ export const licences: readonly LicenceEntry[] = [
   { name: "@radix-ui/react-dropdown-menu", licence: "MIT", url: "https://github.com/radix-ui/primitives", use: "Menus" },
   { name: "@radix-ui/react-tooltip", licence: "MIT", url: "https://github.com/radix-ui/primitives", use: "Tooltips" },
   { name: "@radix-ui/react-visually-hidden", licence: "MIT", url: "https://github.com/radix-ui/primitives", use: "Screen-reader labels" },
+  { name: "pdfjs-dist", licence: "Apache-2.0", url: "https://github.com/mozilla/pdf.js", use: "PDF viewing" },
+  { name: "@codemirror/*", licence: "MIT", url: "https://github.com/codemirror", use: "Text and code viewing" },
+  { name: "@lezer/highlight", licence: "MIT", url: "https://github.com/lezer-parser/highlight", use: "Syntax highlighting" },
+  { name: "react-markdown", licence: "MIT", url: "https://github.com/remarkjs/react-markdown", use: "Markdown preview" },
+  { name: "remark-gfm", licence: "MIT", url: "https://github.com/remarkjs/remark-gfm", use: "Tables and task lists in Markdown" },
+  { name: "yaml", licence: "ISC", url: "https://github.com/eemeli/yaml", use: "YAML parsing" },
+  { name: "papaparse", licence: "MIT", url: "https://github.com/mholt/PapaParse", use: "CSV parsing" },
+  { name: "@tanstack/react-virtual", licence: "MIT", url: "https://github.com/TanStack/virtual", use: "Large table scrolling" },
 ];

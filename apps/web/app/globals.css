@@ -35,3 +35,43 @@
     outline: none;
   }
 }
+
+/* Transparent-image backdrop for the image viewer. */
+.crate-checker {
+  background-color: var(--bg-surface);
+  background-image:
+    linear-gradient(45deg, var(--bg-sunken) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--bg-sunken) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--bg-sunken) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--bg-sunken) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+
+/* Rendered Markdown. */
+.crate-md {
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.65;
+}
+.crate-md > * + * { margin-top: 0.9em; }
+.crate-md h1, .crate-md h2, .crate-md h3, .crate-md h4 { font-weight: 600; letter-spacing: -0.01em; line-height: 1.3; margin-top: 1.6em; }
+.crate-md > :first-child { margin-top: 0; }
+.crate-md h1 { font-size: 1.75em; letter-spacing: -0.02em; }
+.crate-md h2 { font-size: 1.35em; padding-bottom: 0.25em; border-bottom: 1px solid var(--border-subtle); }
+.crate-md h3 { font-size: 1.15em; }
+.crate-md a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.crate-md ul { list-style: disc; padding-left: 1.4em; }
+.crate-md ol { list-style: decimal; padding-left: 1.4em; }
+.crate-md li + li { margin-top: 0.25em; }
+.crate-md li > input[type="checkbox"] { margin-right: 0.4em; }
+.crate-md blockquote { border-left: 3px solid var(--border-strong); padding-left: 1em; color: var(--text-2); }
+.crate-md code { font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 0.88em; background: var(--bg-sunken); border-radius: 4px; padding: 0.1em 0.35em; }
+.crate-md pre { background: var(--bg-sunken); border-radius: 8px; padding: 12px 14px; overflow-x: auto; }
+.crate-md pre code { background: none; padding: 0; }
+.crate-md hr { border: 0; border-top: 1px solid var(--border); }
+.crate-md table { border-collapse: collapse; display: block; overflow-x: auto; font-size: 0.92em; }
+.crate-md th, .crate-md td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; }
+.crate-md th { background: var(--bg-app); font-weight: 600; }
+.crate-md img { max-width: 100%; }
+.crate-md ul.contains-task-list { list-style: none; padding-left: 0.2em; }

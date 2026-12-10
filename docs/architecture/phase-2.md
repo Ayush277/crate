@@ -29,7 +29,7 @@ Completed 10 Dec 2026, on branch `phase-2-file-manager`.
 
 - **No previews yet.** Each file page says which phase brings its viewer (Phase 3 for PDF,
   images, text and data; 4 for Office; 5 for slides, archives and media) or that it is unsupported.
-- **No drag-to-move inside the library.** Use Move to… or the palette. Planned with Phase 3.
+- **No drag-to-move inside the library.** Use Move to… or the palette. Not yet scheduled.
 - **Folders can't be downloaded** as a ZIP yet; individual files can.
 - **Files live in this browser only.** Another browser or device starts empty; the file page says so.
 - **The browser may evict data** under storage pressure unless persistence is granted. Crate asks once after the first import.

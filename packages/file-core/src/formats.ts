@@ -50,28 +50,29 @@ const p = (phase: number): SupportStatus => ({ phase });
 type Def = Omit<FormatDescriptor, "processing" | "maxBytes"> & { maxBytes?: number };
 
 const IMPORT = p(2);
+const TEXT_LIMIT = "Files over 10 MB show the first 10 MB.";
 const textSupport = { view: p(3), edit: p(4), import: IMPORT, export: p(4) } as const;
 
 const defs: Def[] = [
-  { id: "pdf", kind: "PDF document", group: "PDF", family: "pdf", extensions: ["pdf"], mimes: ["application/pdf"], signatures: ["pdf"], support: { view: p(3), edit: no, import: IMPORT, export: no }, limitations: ["Annotations are a later phase.", "Password-protected PDFs will prompt locally; passwords are never stored."], maxBytes: 500 * MB },
+  { id: "pdf", kind: "PDF document", group: "PDF", family: "pdf", extensions: ["pdf"], mimes: ["application/pdf"], signatures: ["pdf"], support: { view: p(3), edit: no, import: IMPORT, export: no }, limitations: ["Text selection, search and annotations come later.", "Password-protected PDFs ask for the password here; it is never saved.", "Scripts and forms inside PDFs never run."], maxBytes: 500 * MB },
 
   { id: "png", kind: "PNG image", group: "Images", family: "media", extensions: ["png"], mimes: ["image/png"], signatures: ["png"], support: { view: p(3), edit: no, import: IMPORT, export: no }, limitations: [] },
   { id: "jpeg", kind: "JPEG image", group: "Images", family: "media", extensions: ["jpg", "jpeg"], mimes: ["image/jpeg"], signatures: ["jpeg"], support: { view: p(3), edit: no, import: IMPORT, export: no }, limitations: [] },
   { id: "gif", kind: "GIF image", group: "Images", family: "media", extensions: ["gif"], mimes: ["image/gif"], signatures: ["gif"], support: { view: p(3), edit: no, import: IMPORT, export: no }, limitations: [] },
   { id: "webp", kind: "WebP image", group: "Images", family: "media", extensions: ["webp"], mimes: ["image/webp"], signatures: ["webp"], support: { view: p(3), edit: no, import: IMPORT, export: no }, limitations: [] },
-  { id: "svg", kind: "SVG image", group: "SVG", family: "media", extensions: ["svg"], mimes: ["image/svg+xml"], signatures: ["text"], support: { view: p(3), edit: no, import: IMPORT, export: no }, limitations: ["Rendered only as an image from a sanitised copy; scripts never run."], maxBytes: 20 * MB },
+  { id: "svg", kind: "SVG image", group: "SVG", family: "media", extensions: ["svg"], mimes: ["image/svg+xml"], signatures: ["text"], support: { view: p(3), edit: no, import: IMPORT, export: no }, limitations: ["Shown as an image, so scripts and external resources never load. Source view available."], maxBytes: 20 * MB },
 
-  { id: "txt", kind: "Plain text", group: "Plain text & logs", family: "code", extensions: ["txt", "text"], mimes: ["text/plain"], signatures: ["text"], support: textSupport, limitations: [] },
-  { id: "log", kind: "Log file", group: "Plain text & logs", family: "code", extensions: ["log"], mimes: ["text/plain"], signatures: ["text"], support: textSupport, limitations: ["Large logs open in a paged view."] },
-  { id: "md", kind: "Markdown", group: "Markdown", family: "doc", extensions: ["md", "markdown"], mimes: ["text/markdown"], signatures: ["text"], support: textSupport, limitations: ["Embedded HTML is sanitised."] },
-  { id: "json", kind: "JSON", group: "JSON, YAML, XML, SQL", family: "code", extensions: ["json"], mimes: ["application/json"], signatures: ["text"], support: textSupport, limitations: [] },
-  { id: "yaml", kind: "YAML", group: "JSON, YAML, XML, SQL", family: "code", extensions: ["yaml", "yml"], mimes: ["application/yaml", "text/yaml"], signatures: ["text"], support: textSupport, limitations: [] },
-  { id: "xml", kind: "XML", group: "JSON, YAML, XML, SQL", family: "code", extensions: ["xml"], mimes: ["application/xml", "text/xml"], signatures: ["text"], support: textSupport, limitations: ["External entities are never resolved."] },
-  { id: "sql", kind: "SQL script", group: "JSON, YAML, XML, SQL", family: "code", extensions: ["sql"], mimes: ["application/sql"], signatures: ["text"], support: textSupport, limitations: ["Never executed."] },
-  { id: "source", kind: "Source code", group: "Source code", family: "code", extensions: ["js", "mjs", "ts", "tsx", "jsx", "py", "rb", "go", "rs", "java", "kt", "c", "h", "cpp", "cs", "php", "swift", "sh", "css", "html", "toml", "ini"], mimes: ["text/javascript", "text/x-python", "text/css", "text/html"], signatures: ["text"], support: textSupport, limitations: ["Shown as text only; never executed or rendered."] },
+  { id: "txt", kind: "Plain text", group: "Plain text & logs", family: "code", extensions: ["txt", "text"], mimes: ["text/plain"], signatures: ["text"], support: textSupport, limitations: [TEXT_LIMIT] },
+  { id: "log", kind: "Log file", group: "Plain text & logs", family: "code", extensions: ["log"], mimes: ["text/plain"], signatures: ["text"], support: textSupport, limitations: [TEXT_LIMIT] },
+  { id: "md", kind: "Markdown", group: "Markdown", family: "doc", extensions: ["md", "markdown"], mimes: ["text/markdown"], signatures: ["text"], support: textSupport, limitations: ["Raw HTML isn't rendered and remote images aren't loaded.", TEXT_LIMIT] },
+  { id: "json", kind: "JSON", group: "JSON, YAML, XML, SQL", family: "code", extensions: ["json"], mimes: ["application/json"], signatures: ["text"], support: textSupport, limitations: [TEXT_LIMIT] },
+  { id: "yaml", kind: "YAML", group: "JSON, YAML, XML, SQL", family: "code", extensions: ["yaml", "yml"], mimes: ["application/yaml", "text/yaml"], signatures: ["text"], support: textSupport, limitations: ["Aliases are expanded at most 100 times.", TEXT_LIMIT] },
+  { id: "xml", kind: "XML", group: "JSON, YAML, XML, SQL", family: "code", extensions: ["xml"], mimes: ["application/xml", "text/xml"], signatures: ["text"], support: textSupport, limitations: ["External entities and DTDs are never fetched.", TEXT_LIMIT] },
+  { id: "sql", kind: "SQL script", group: "JSON, YAML, XML, SQL", family: "code", extensions: ["sql"], mimes: ["application/sql"], signatures: ["text"], support: textSupport, limitations: ["Shown as text; never executed.", TEXT_LIMIT] },
+  { id: "source", kind: "Source code", group: "Source code", family: "code", extensions: ["js", "mjs", "ts", "tsx", "jsx", "py", "rb", "go", "rs", "java", "kt", "c", "h", "cpp", "cs", "php", "swift", "sh", "css", "html", "toml", "ini"], mimes: ["text/javascript", "text/x-python", "text/css", "text/html"], signatures: ["text"], support: textSupport, limitations: ["Shown as text only; never executed or rendered.", TEXT_LIMIT] },
 
-  { id: "csv", kind: "CSV", group: "CSV", family: "sheet", extensions: ["csv"], mimes: ["text/csv"], signatures: ["text"], support: textSupport, limitations: ["Delimiter and encoding are detected."] },
-  { id: "tsv", kind: "TSV", group: "CSV", family: "sheet", extensions: ["tsv"], mimes: ["text/tab-separated-values"], signatures: ["text"], support: textSupport, limitations: ["Delimiter and encoding are detected."] },
+  { id: "csv", kind: "CSV", group: "CSV", family: "sheet", extensions: ["csv"], mimes: ["text/csv"], signatures: ["text"], support: textSupport, limitations: ["Delimiter and encoding are detected.", TEXT_LIMIT] },
+  { id: "tsv", kind: "TSV", group: "CSV", family: "sheet", extensions: ["tsv"], mimes: ["text/tab-separated-values"], signatures: ["text"], support: textSupport, limitations: ["Delimiter and encoding are detected.", TEXT_LIMIT] },
   { id: "xlsx", kind: "Excel workbook", group: "Excel workbook", family: "sheet", extensions: ["xlsx"], mimes: ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"], signatures: ["zip"], support: { view: p(4), edit: p(4), import: IMPORT, export: p(4) }, limitations: ["Values and basic formats. Charts, pivot tables and macros are listed and not kept."], maxBytes: 200 * MB },
   { id: "xls", kind: "Excel 97–2003 workbook", group: "Excel workbook", family: "sheet", extensions: ["xls"], mimes: ["application/vnd.ms-excel"], signatures: ["ole2"], support: { view: p(4), edit: p(4), import: IMPORT, export: p(4) }, limitations: ["Values and basic formats. Charts, pivot tables and macros are listed and not kept."], maxBytes: 200 * MB },
   { id: "ods", kind: "OpenDocument spreadsheet", group: "OpenDocument spreadsheet", family: "sheet", extensions: ["ods"], mimes: ["application/vnd.oasis.opendocument.spreadsheet"], signatures: ["zip"], support: { view: p(4), edit: p(4), import: IMPORT, export: p(4) }, limitations: ["Same limits as Excel workbooks."], maxBytes: 200 * MB },
@@ -122,7 +123,7 @@ export function formatForExtension(ext: string): FormatDescriptor | undefined {
 export const capabilityLabels: Record<Capability, string> = { view: "View", edit: "Edit", import: "Import", export: "Export" };
 
 /** The milestone this build represents. Update when a phase ships. */
-export const CURRENT_PHASE = 2;
+export const CURRENT_PHASE = 3;
 
 export function isAvailable(s: SupportStatus, currentPhase = CURRENT_PHASE): boolean {
   return s !== "unsupported" && s.phase <= currentPhase;

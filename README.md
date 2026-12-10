@@ -2,9 +2,10 @@
 
 Everything in one workspace: a local-first file workspace for web and macOS.
 
-**Status:** Phase 2 (local file manager) complete. Import files by picker, drop or paste; organise them
-in folders; search, sort, filter, star, rename, move, duplicate, download, trash and restore. Everything
-stays in the browser (IndexedDB + OPFS). Previews and editors arrive in Phases 3–5.
+**Status:** Phase 3 (viewers) complete. Import files by picker, drop or paste; organise them in folders;
+search, sort, filter, star, rename, move, duplicate, download, trash and restore. Open PDFs, images, SVG,
+text and code, Markdown, JSON/YAML/XML (with a tree) and CSV/TSV (virtualised grid), all read-only and
+never executed. Everything stays in the browser (IndexedDB + OPFS). Editing arrives in Phase 4.
 
 ## Run it
 
@@ -47,7 +48,7 @@ every text/background pair is checked for WCAG AA contrast in both themes.
 ## Docs
 
 - [Master brief](docs/product/master-brief.md) (source of truth)
-- [Phase 1 notes](docs/architecture/phase-1.md) · [Phase 2 notes](docs/architecture/phase-2.md)
+- [Phase 1 notes](docs/architecture/phase-1.md) · [Phase 2 notes](docs/architecture/phase-2.md) · [Phase 3 notes](docs/architecture/phase-3.md)
 - [Accretion analysis](docs/design/01-accretion-analysis.md) · [Directions](docs/design/02-visual-directions.md) · [Tokens](docs/design/03-design-tokens.md) · [Core screens](docs/design/04-core-screens.md)
 - [Sitemap and IA](docs/product/sitemap-and-ia.md) · [Roadmap](docs/product/roadmap.md)
 - [Risks and library evaluation](docs/architecture/risks-and-library-evaluation.md) · [Decision log](docs/decisions/README.md)
