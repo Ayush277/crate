@@ -9,7 +9,7 @@ export default function FormatsPage() {
   return (
     <SitePage
       title="Format plan"
-      lead={`What Crate will do with each kind of file, and the phase that delivers it. This build is Phase ${CURRENT_PHASE}; nothing is marked available until it has been tested on real files.`}
+      lead={`What Crate does with each kind of file, and the phase that delivers it. This build is Phase ${CURRENT_PHASE}: any file can be imported (stored in your browser and identified by its contents). Nothing is marked available until it has been tested on real files.`}
     >
       <FormatTable />
     </SitePage>

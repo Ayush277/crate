@@ -1,0 +1,405 @@
+"use client";
+
+import { formatBytes, getFormat, splitName } from "@crate/file-core";
+import { cx, FormatGlyph, Menu, MenuContent, MenuTrigger } from "@crate/ui";
+import { AlertTriangle, ArrowDown, ArrowUp, Folder as FolderIcon, MoreHorizontal, Star } from "lucide-react";
+import { useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { folderMap, folderPath, itemId, itemName, type Item, type SortKey, type SortSpec } from "@/lib/library/ops";
+import { useLibrary } from "./library-context";
+import { ActionMenuItems, useItemActions, useOpenItem, type ListContext } from "./item-actions";
+
+const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+const dayFmt = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+
+export function formatDate(t: number, now = Date.now()): string {
+  return now - t < 24 * 3600 * 1000 ? dateFmt.format(t) : dayFmt.format(t);
+}
+
+export function kindOf(i: Item): string {
+  return i.type === "folder" ? "Folder" : getFormat(i.file.formatId).kind;
+}
+
+/** The extension label reflects what the contents are, not just what the name claims. */
+export function glyphExt(name: string, formatId: string): string {
+  const f = getFormat(formatId);
+  const ext = splitName(name).ext;
+  if (f.extensions.length === 0) return (ext || "file").slice(0, 5);
+  return (f.extensions.includes(ext) ? ext : f.extensions[0]!).slice(0, 5);
+}
+
+export function ItemGlyph({ item, large }: { item: Item; large?: boolean }) {
+  if (item.type === "folder") {
+    return large ? (
+      <FolderIcon size={28} aria-hidden className="shrink-0 text-ink-3" />
+    ) : (
+      <span className="inline-flex w-[64px] shrink-0">
+        <FolderIcon size={15} aria-hidden className="text-ink-3" />
+      </span>
+    );
+  }
+  const f = getFormat(item.file.formatId);
+  return <FormatGlyph family={f.family} ext={glyphExt(item.file.name, f.id)} size={large ? "lg" : "sm"} className={cx("shrink-0", !large && "w-[64px]")} />;
+}
+
+interface Props {
+  items: Item[];
+  context: ListContext;
+  view: "list" | "grid";
+  label: string;
+  selected: ReadonlySet<string>;
+  onSelect: (ids: Set<string>) => void;
+  sort?: SortSpec | undefined;
+  onSort?: ((key: SortKey) => void) | undefined;
+}
+
+const dateColumn: Record<ListContext, { label: string; key: SortKey | null }> = {
+  library: { label: "Modified", key: "modified" },
+  search: { label: "Modified", key: "modified" },
+  starred: { label: "Modified", key: null },
+  home: { label: "Added", key: null },
+  recent: { label: "Opened", key: null },
+  trash: { label: "Deleted", key: null },
+};
+
+function dateValue(i: Item, context: ListContext): number {
+  if (i.type === "folder") return context === "trash" ? (i.folder.trashedAt ?? i.folder.createdAt) : i.folder.createdAt;
+  if (context === "recent") return i.file.openedAt ?? i.file.modifiedAt;
+  if (context === "trash") return i.file.trashedAt ?? i.file.modifiedAt;
+  if (context === "home") return i.file.createdAt;
+  return i.file.modifiedAt;
+}
+
+/**
+ * Files and folders as an ARIA grid: one tab stop, arrow keys move, Shift extends, Space toggles,
+ * ⌘/Ctrl+A selects all, Enter opens, F2 renames, Delete moves to Trash, Shift+F10 opens actions.
+ */
+export function FileList({ items, context, view, label, selected, onSelect, sort, onSort }: Props) {
+  const { snapshot } = useLibrary();
+  const actionsFor = useItemActions(context);
+  const open = useOpenItem();
+  const [focus, setFocus] = useState(0);
+  const [anchor, setAnchor] = useState<number | null>(null);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
+  const rowRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const showLocation = context === "search" || context === "recent" || context === "starred" || context === "home";
+  const fm = useMemo(() => folderMap(snapshot.folders), [snapshot.folders]);
+
+  const focusIndex = Math.min(focus, Math.max(0, items.length - 1));
+
+  const selectedItems = items.filter((i) => selected.has(itemId(i)));
+
+  const moveFocus = (to: number, extend: boolean) => {
+    const n = items.length;
+    if (!n) return;
+    const idx = Math.max(0, Math.min(n - 1, to));
+    setFocus(idx);
+    rowRefs.current[idx]?.focus();
+    if (extend) {
+      const a = anchor ?? focusIndex;
+      const [lo, hi] = a < idx ? [a, idx] : [idx, a];
+      onSelect(new Set(items.slice(lo, hi + 1).map(itemId)));
+      setAnchor(a);
+    } else {
+      onSelect(new Set([itemId(items[idx]!)]));
+      setAnchor(idx);
+    }
+  };
+
+  const columns = () => {
+    if (view === "list") return 1;
+    const tops = rowRefs.current.slice(0, items.length).map((r) => r?.offsetTop ?? 0);
+    const first = tops[0];
+    const n = tops.filter((t) => t === first).length;
+    return Math.max(1, n);
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>, i: number) => {
+    const item = items[i]!;
+    const mod = e.metaKey || e.ctrlKey;
+    const cols = columns();
+    const nav: Record<string, number> = view === "list"
+      ? { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }
+      : { ArrowRight: i + 1, ArrowLeft: i - 1, ArrowDown: i + cols, ArrowUp: i - cols, Home: 0, End: items.length - 1 };
+    const to = nav[e.key];
+    if (to !== undefined && !mod) {
+      e.preventDefault();
+      moveFocus(to, e.shiftKey);
+      return;
+    }
+    if (mod && e.key.toLowerCase() === "a") {
+      e.preventDefault();
+      onSelect(new Set(items.map(itemId)));
+      return;
+    }
+    const targets = selected.has(itemId(item)) ? selectedItems : [item];
+    const run = (id: string) => actionsFor(targets).find((a) => a.id === id)?.run();
+    switch (e.key) {
+      case " ":
+        e.preventDefault();
+        {
+          const next = new Set(selected);
+          if (next.has(itemId(item))) next.delete(itemId(item));
+          else next.add(itemId(item));
+          onSelect(next);
+          setAnchor(i);
+        }
+        break;
+      case "Enter":
+        e.preventDefault();
+        if (context === "trash") run("restore");
+        else open(item);
+        break;
+      case "F2":
+        e.preventDefault();
+        if (targets.length === 1) run("rename");
+        break;
+      case "Delete":
+      case "Backspace":
+        e.preventDefault();
+        run(context === "trash" ? "deleteForever" : "trash");
+        break;
+      case "Escape":
+        if (selected.size) {
+          e.preventDefault();
+          onSelect(new Set());
+        }
+        break;
+      case "ContextMenu":
+        e.preventDefault();
+        openMenu(i);
+        break;
+      case "F10":
+        if (e.shiftKey) {
+          e.preventDefault();
+          openMenu(i);
+        }
+        break;
+    }
+  };
+
+  const openMenu = (i: number) => {
+    const id = itemId(items[i]!);
+    if (!selected.has(id)) onSelect(new Set([id]));
+    setFocus(i);
+    setMenuFor(id);
+  };
+
+  const onClick = (e: MouseEvent, i: number) => {
+    const id = itemId(items[i]!);
+    setFocus(i);
+    if (e.shiftKey) {
+      const a = anchor ?? i;
+      const [lo, hi] = a < i ? [a, i] : [i, a];
+      onSelect(new Set(items.slice(lo, hi + 1).map(itemId)));
+      return;
+    }
+    if (e.metaKey || e.ctrlKey) {
+      const next = new Set(selected);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      onSelect(next);
+    } else {
+      onSelect(new Set([id]));
+    }
+    setAnchor(i);
+  };
+
+  const date = dateColumn[context];
+  const header = (key: SortKey | null, text: string, className?: string) => {
+    const active = sort && key && sort.key === key;
+    return (
+      <div
+        role="columnheader"
+        aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
+        className={cx("flex items-center", className)}
+      >
+        {key && onSort ? (
+          <button type="button" onClick={() => onSort(key)} className="-mx-1 inline-flex items-center gap-1 rounded-xs px-1 hover:text-ink focus-visible:shadow-focus focus-visible:outline-none">
+            {text}
+            {active ? sort.dir === "asc" ? <ArrowUp size={12} aria-hidden /> : <ArrowDown size={12} aria-hidden /> : null}
+          </button>
+        ) : (
+          text
+        )}
+      </div>
+    );
+  };
+
+  const listCols = cx(
+    "grid items-center gap-3 px-3",
+    "grid-cols-[minmax(0,1fr)_32px] md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_80px_150px_32px]",
+    showLocation && "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_80px_150px_32px]",
+  );
+
+  return (
+    <div
+      role="grid"
+      aria-label={label}
+      aria-multiselectable="true"
+      aria-rowcount={items.length + (view === "list" ? 1 : 0)}
+      className={cx(view === "list" ? "rounded-md border border-line-subtle" : "")}
+    >
+      {view === "list" ? (
+        <div role="rowgroup">
+          <div role="row" className={cx(listCols, "h-8 border-b border-line-subtle text-2xs font-medium text-ink-3")}>
+            {header(onSort ? "name" : null, "Name")}
+            {header(onSort ? "kind" : null, "Kind", "max-md:hidden")}
+            {showLocation ? header(null, "Location", "max-lg:hidden") : null}
+            {header(onSort ? "size" : null, "Size", "max-md:hidden justify-end")}
+            {header(onSort ? date.key : null, date.label, "max-md:hidden")}
+            <div role="columnheader">
+              <span className="sr-only">Actions</span>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      <div role="rowgroup" className={cx(view === "grid" && "grid grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-2")}>
+        {items.map((item, i) => {
+          const id = itemId(item);
+          const isSel = selected.has(id);
+          const isFocus = i === focusIndex;
+          const actions = actionsFor(isSel ? selectedItems : [item]);
+          const location =
+            item.type === "file"
+              ? folderPath(fm, item.file.folderId).map((f) => f.name).join(" / ") || "Library"
+              : folderPath(fm, item.folder.parentId).map((f) => f.name).join(" / ") || "Library";
+          const warn = item.type === "file" ? item.file.detectionWarning : undefined;
+          const starred = item.type === "file" && item.file.starred;
+          const menu = (
+            <Menu open={menuFor === id} onOpenChange={(o) => setMenuFor(o ? id : null)}>
+              <MenuTrigger asChild>
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  aria-label={`Actions for ${itemName(item)}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!isSel) onSelect(new Set([id]));
+                  }}
+                  onDoubleClick={(e) => e.stopPropagation()}
+                  className={cx(
+                    "grid size-7 place-items-center rounded-sm text-ink-3 hover:bg-hover hover:text-ink focus-visible:shadow-focus focus-visible:outline-none",
+                    "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 data-[state=open]:opacity-100 max-md:opacity-100 [@media(hover:none)]:opacity-100",
+                    isSel && "opacity-100",
+                  )}
+                >
+                  <MoreHorizontal size={16} aria-hidden />
+                </button>
+              </MenuTrigger>
+              <MenuContent
+                align="end"
+                label={`Actions for ${itemName(item)}`}
+                onCloseAutoFocus={(e) => {
+                  e.preventDefault();
+                  rowRefs.current[i]?.focus();
+                }}
+              >
+                <ActionMenuItems actions={actions} />
+              </MenuContent>
+            </Menu>
+          );
+          const common = {
+            ref: (el: HTMLDivElement | null) => {
+              rowRefs.current[i] = el;
+            },
+            role: "row",
+            "aria-selected": isSel,
+            "aria-rowindex": i + (view === "list" ? 2 : 1),
+            tabIndex: isFocus ? 0 : -1,
+            "data-item-id": id,
+            onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
+              if (e.target !== e.currentTarget) return;
+              onKeyDown(e, i);
+            },
+            onClick: (e: MouseEvent) => onClick(e, i),
+            onDoubleClick: () => (context === "trash" ? undefined : open(item)),
+            onContextMenu: (e: MouseEvent) => {
+              e.preventDefault();
+              openMenu(i);
+            },
+            onFocus: () => setFocus(i),
+          } as const;
+
+          if (view === "grid") {
+            return (
+              <div
+                key={id}
+                {...common}
+                className={cx(
+                  "group relative flex cursor-default flex-col gap-2 rounded-md border p-3 outline-none focus-visible:shadow-focus",
+                  isSel ? "border-accent bg-selected" : "border-line-subtle hover:bg-hover",
+                )}
+              >
+                <div role="gridcell" className="flex min-w-0 flex-col gap-3">
+                  <div className="grid h-14 place-items-center rounded-sm bg-sunken">
+                    <ItemGlyph item={item} large />
+                  </div>
+                  <span className="flex min-w-0 items-center gap-1">
+                    <span className="truncate text-sm font-medium" title={itemName(item)}>
+                      {itemName(item)}
+                    </span>
+                    {starred ? <Star size={12} aria-label="Starred" className="shrink-0 fill-current text-warn" /> : null}
+                    {warn ? (
+                      <span title={warn} className="shrink-0 text-warn">
+                        <AlertTriangle size={12} aria-label={warn} />
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="truncate text-xs text-ink-2">
+                    {kindOf(item)}
+                    {item.type === "file" ? ` · ${formatBytes(item.file.size)}` : ""}
+                  </span>
+                </div>
+                <div role="gridcell" className="absolute right-1.5 top-1.5">
+                  {menu}
+                </div>
+              </div>
+            );
+          }
+
+          return (
+            <div
+              key={id}
+              {...common}
+              className={cx(
+                listCols,
+                "group h-[var(--row-h)] cursor-default border-b border-line-subtle text-sm outline-none last:border-b-0 focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]",
+                isSel ? "bg-selected" : "hover:bg-hover",
+              )}
+            >
+              <div role="gridcell" className="flex min-w-0 items-center gap-2.5">
+                <ItemGlyph item={item} />
+                <span className="truncate" title={itemName(item)}>
+                  {itemName(item)}
+                </span>
+                {starred ? <Star size={12} aria-label="Starred" className="shrink-0 fill-current text-warn" /> : null}
+                {warn ? (
+                  <span title={warn} className="shrink-0 text-warn">
+                    <AlertTriangle size={13} aria-label={warn} />
+                  </span>
+                ) : null}
+              </div>
+              <div role="gridcell" className="truncate text-ink-2 max-md:hidden">
+                {kindOf(item)}
+              </div>
+              {showLocation ? (
+                <div role="gridcell" className="truncate text-ink-2 max-lg:hidden" title={location}>
+                  {location}
+                </div>
+              ) : null}
+              <div role="gridcell" className="text-right font-mono text-xs tabular-nums text-ink-2 max-md:hidden">
+                {item.type === "file" ? formatBytes(item.file.size) : "—"}
+              </div>
+              <div role="gridcell" className="truncate text-ink-2 max-md:hidden">
+                {formatDate(dateValue(item, context))}
+              </div>
+              <div role="gridcell" className="flex justify-end">
+                {menu}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

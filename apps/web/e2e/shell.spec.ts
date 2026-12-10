@@ -58,7 +58,7 @@ test.describe("app shell", () => {
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 
-    await page.getByRole("button", { name: "Search commands and places" }).click();
+    await page.getByRole("button", { name: "Search files and commands" }).click();
     await page.keyboard.type("library");
     await page.keyboard.press("Enter");
     await expect(heading(page)).toHaveText("Library");

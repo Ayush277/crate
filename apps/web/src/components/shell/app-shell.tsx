@@ -4,6 +4,8 @@ import { CommandPalette, cx, Dialog, Kbd, ToastProvider, TooltipProvider } from 
 import * as RD from "@radix-ui/react-dialog";
 import type { ReactNode } from "react";
 import { getShortcut, shortcuts, shortcutKeys } from "@/lib/shortcuts";
+import { LibraryProvider } from "@/components/library/library-context";
+import { LibraryUIProvider } from "@/components/library/library-ui";
 import { ShellProvider, useShell } from "./shell-context";
 import { Sidebar } from "./sidebar";
 import { TabStrip } from "./tab-strip";
@@ -14,9 +16,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <TooltipProvider delayDuration={500} skipDelayDuration={200}>
       <ToastProvider>
-        <ShellProvider>
-          <ShellFrame>{children}</ShellFrame>
-        </ShellProvider>
+        <LibraryProvider>
+          <ShellProvider>
+            <LibraryUIProvider>
+              <ShellFrame>{children}</ShellFrame>
+            </LibraryUIProvider>
+          </ShellProvider>
+        </LibraryProvider>
       </ToastProvider>
     </TooltipProvider>
   );

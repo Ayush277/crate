@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CURRENT_PHASE, formatPlan, statusLabel } from "./format-plan";
 import { licences } from "./licences";
-import { normalizePath, placeForPath, titleForPath } from "./places";
+import { fileHref, folderHref, hrefParam, normalizeHref, normalizePath, placeForPath, titleForPath } from "./places";
 import { defaultPrefs, parsePrefs, resolveTheme } from "./prefs";
 import { chordKeys, createMatcher, shortcutKeys, shortcuts, type KeyLike } from "./shortcuts";
 import { activeTab, HOME, initialTabs, parseTabs, tabsReducer, type TabsState } from "./tabs";
@@ -25,10 +25,10 @@ describe("prefs", () => {
   });
 
   it("keeps valid fields and repairs invalid ones individually", () => {
-    expect(parsePrefs(JSON.stringify({ theme: "dark", density: "huge", sidebarCollapsed: "yes" }))).toEqual({
+    expect(parsePrefs(JSON.stringify({ theme: "dark", density: "huge", sidebarCollapsed: "yes", libraryView: "grid", sortKey: 3 }))).toEqual({
+      ...defaultPrefs,
       theme: "dark",
-      density: "default",
-      sidebarCollapsed: false,
+      libraryView: "grid",
     });
   });
 
@@ -96,6 +96,17 @@ describe("places", () => {
     expect(titleForPath("/app/settings/")).toBe("Settings");
     expect(placeForPath("/app/settings/about/")).toBe("settings");
     expect(placeForPath("/elsewhere/")).toBeNull();
+    expect(placeForPath("/app/file/?id=1")).toBeNull();
+    expect(titleForPath("/app/file/")).toBe("File");
+  });
+
+  it("keeps query strings for file and folder addresses", () => {
+    expect(normalizeHref("/app/library?folder=a b#x")).toBe("/app/library/?folder=a b");
+    expect(normalizeHref("/app/recent?")).toBe("/app/recent/");
+    expect(fileHref("a/b")).toBe("/app/file/?id=a%2Fb");
+    expect(folderHref(null)).toBe("/app/library/");
+    expect(hrefParam(folderHref("x y"), "folder")).toBe("x y");
+    expect(hrefParam("/app/", "id")).toBeNull();
   });
 });
 

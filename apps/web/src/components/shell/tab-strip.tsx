@@ -1,9 +1,10 @@
 "use client";
 
 import { cx, IconButton, Tooltip } from "@crate/ui";
-import { Plus, X } from "lucide-react";
+import { FileText, Folder, Plus, X } from "lucide-react";
 import { useRef, type KeyboardEvent } from "react";
-import { placeForPath, titleForPath } from "@/lib/places";
+import { hrefParam, normalizePath, placeForPath } from "@/lib/places";
+import { useHrefTitle } from "@/components/library/use-href-title";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import { useShell } from "./shell-context";
 import { placeIcons } from "./use-commands";
@@ -12,6 +13,7 @@ import { placeIcons } from "./use-commands";
 export function TabStrip() {
   const { tabs, dispatchTabs, mac } = useShell();
   const listRef = useRef<HTMLDivElement>(null);
+  const titleFor = useHrefTitle();
 
   const focusTab = (i: number) => {
     const els = listRef.current?.querySelectorAll<HTMLButtonElement>("[role=tab]");
@@ -40,8 +42,10 @@ export function TabStrip() {
         {tabs.tabs.map((t, i) => {
           const active = t.id === tabs.activeId;
           const place = placeForPath(t.href);
-          const Icon = place ? placeIcons[place] : null;
-          const title = titleForPath(t.href);
+          const isFile = normalizePath(t.href) === "/app/file/";
+          const isFolder = place === "library" && hrefParam(t.href, "folder") !== null;
+          const Icon = isFile ? FileText : isFolder ? Folder : place ? placeIcons[place] : null;
+          const title = titleFor(t.href);
           return (
             <div
               key={t.id}

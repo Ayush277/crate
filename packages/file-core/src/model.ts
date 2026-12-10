@@ -1,0 +1,42 @@
+import { z } from "zod";
+
+/** Where a file's bytes live. Web uses OPFS or IndexedDB; the desktop app will add native paths. */
+export const storageKind = z.enum(["opfs", "idb"]);
+
+export const fileRecordSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  formatId: z.string(),
+  /** Browser-reported MIME type at import time; informational only. */
+  mime: z.string(),
+  size: z.number().int().nonnegative(),
+  /** SHA-256 hex of the contents; null when the file was too large to hash. */
+  sha256: z.string().regex(/^[0-9a-f]{64}$/).nullable(),
+  /** Shown when the name and contents disagree. */
+  detectionWarning: z.string().optional(),
+  folderId: z.string().nullable(),
+  createdAt: z.number(),
+  modifiedAt: z.number(),
+  /** File's own lastModified at import, when the browser reported one. */
+  originalModifiedAt: z.number().nullable(),
+  openedAt: z.number().nullable(),
+  starred: z.boolean(),
+  trashedAt: z.number().nullable(),
+  storage: storageKind,
+});
+
+export type FileRecord = z.infer<typeof fileRecordSchema>;
+
+export const folderSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  parentId: z.string().nullable(),
+  createdAt: z.number(),
+  trashedAt: z.number().nullable(),
+});
+
+export type Folder = z.infer<typeof folderSchema>;
+
+/** Limits applied during import. */
+export const HASH_LIMIT_BYTES = 256 * 1024 * 1024;
+export const MAX_FILES_PER_IMPORT = 500;

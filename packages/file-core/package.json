@@ -1,0 +1,15 @@
+{
+  "name": "@crate/file-core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Crate file format registry, detection, naming rules and shared file contracts. No DOM or storage dependencies.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@crate/design-system": "*",
+    "zod": "^4.6.7"
+  }
+}

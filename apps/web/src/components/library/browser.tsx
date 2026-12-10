@@ -1,0 +1,318 @@
+"use client";
+
+import { familyLabels } from "@crate/file-core";
+import type { FileFamily } from "@crate/design-system";
+import {
+  Button,
+  cx,
+  EmptyState,
+  IconButton,
+  inputClass,
+  Menu,
+  MenuCheckboxItem,
+  MenuContent,
+  MenuLabel,
+  MenuRadioGroup,
+  MenuSeparator,
+  MenuTrigger,
+  Tooltip,
+} from "@crate/ui";
+import { ArrowDownUp, ChevronRight, Filter, FolderPlus, LayoutGrid, List, Loader2, PanelRight, Search, Upload, X } from "lucide-react";
+import Link from "next/link";
+import { useMemo, useState, type ReactNode } from "react";
+import { filterByFamily, itemId, sortItems, type Item, type SortKey } from "@/lib/library/ops";
+import { folderHref } from "@/lib/places";
+import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
+import { useShell } from "@/components/shell/shell-context";
+import { FileList } from "./file-list";
+import { Inspector } from "./inspector";
+import { useItemActions, type ListContext } from "./item-actions";
+import { useLibrary } from "./library-context";
+import { useLibraryUI } from "./library-ui";
+
+export interface Crumb {
+  label: string;
+  href: string;
+}
+
+interface BrowserProps {
+  title: string;
+  crumbs?: Crumb[];
+  description?: ReactNode;
+  items: Item[];
+  context: ListContext;
+  /** Whether the user can sort and filter (Library and search). */
+  sortable?: boolean;
+  /** Library-only: search across everything. */
+  searchable?: boolean;
+  /** Called with search results to show instead of `items` when a query is typed. */
+  searchFn?: (q: string) => Item[];
+  empty: ReactNode;
+  headerActions?: ReactNode;
+}
+
+/** Shared page frame for Library, Recent, Starred and Trash: toolbar, list or grid, details panel. */
+export function Browser({ title, crumbs, description, items, context, sortable, searchable, searchFn, empty, headerActions }: BrowserProps) {
+  const { status } = useLibrary();
+  const { prefs, setPrefs, mac } = useShell();
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [query, setQuery] = useState("");
+  const [families, setFamilies] = useState<Set<FileFamily>>(new Set());
+  const actionsFor = useItemActions(query ? "search" : context);
+
+  const searching = searchable && query.trim() !== "";
+  const listContext: ListContext = searching ? "search" : context;
+  const sort = { key: prefs.sortKey, dir: prefs.sortDir } as const;
+  const shown = useMemo(() => {
+    let list = searching && searchFn ? searchFn(query) : items;
+    if (sortable) list = sortItems(filterByFamily(list, families), sort);
+    return list;
+  }, [items, searching, searchFn, query, sortable, families, sort.key, sort.dir]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Selection only ever refers to items on screen.
+  const visibleSelected = useMemo(() => new Set(shown.map(itemId).filter((id) => selected.has(id))), [shown, selected]);
+  const selectedItems = shown.filter((i) => visibleSelected.has(itemId(i)));
+
+  const onSort = (key: SortKey) => setPrefs(prefs.sortKey === key ? { sortDir: prefs.sortDir === "asc" ? "desc" : "asc" } : { sortKey: key, sortDir: key === "name" || key === "kind" ? "asc" : "desc" });
+
+  const bulk = actionsFor(selectedItems).filter((a) => !["open", "openTab", "rename", "duplicate", "download", "reveal"].includes(a.id));
+  const inspectorKeys = shortcutKeys(getShortcut("toggleInspector"), mac);
+
+  return (
+    <div className="flex h-full min-h-0">
+      <div className="min-w-0 flex-1 overflow-auto">
+        <div className="mx-auto w-full max-w-[1200px] px-4 py-6 md:px-8">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-0">
+              {crumbs && crumbs.length ? (
+                <nav aria-label="Folder path" className="mb-1">
+                  <ol className="flex flex-wrap items-center gap-1 text-xs text-ink-3">
+                    {crumbs.map((c) => (
+                      <li key={c.href} className="flex items-center gap-1">
+                        <Link href={c.href} className="rounded-xs hover:text-ink hover:underline focus-visible:shadow-focus focus-visible:outline-none">
+                          {c.label}
+                        </Link>
+                        <ChevronRight size={12} aria-hidden />
+                      </li>
+                    ))}
+                  </ol>
+                </nav>
+              ) : null}
+              <h2 className="truncate text-xl font-semibold tracking-[-0.02em] text-ink">{title}</h2>
+              {description ? <p className="mt-1 max-w-[62ch] text-sm text-ink-2">{description}</p> : null}
+            </div>
+            {headerActions ? <div className="flex flex-wrap gap-2">{headerActions}</div> : null}
+          </div>
+
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            {searchable ? (
+              <div className="relative w-full max-w-[320px] max-sm:max-w-none">
+                <Search size={14} aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-3" />
+                <input
+                  type="search"
+                  aria-label="Search all files"
+                  placeholder="Search all files"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape" && query) {
+                      e.preventDefault();
+                      setQuery("");
+                    }
+                  }}
+                  className={cx(inputClass, "pl-8")}
+                />
+              </div>
+            ) : null}
+            {sortable ? (
+              <>
+                <Menu>
+                  <MenuTrigger asChild>
+                    <Button size="sm" variant="ghost" icon={<Filter size={14} aria-hidden />} aria-label={families.size ? `Filter by type, ${families.size} selected` : "Filter by type"}>
+                      {families.size ? `Type · ${families.size}` : "Type"}
+                    </Button>
+                  </MenuTrigger>
+                  <MenuContent label="Filter by type">
+                    <MenuLabel>Show only</MenuLabel>
+                    {familyLabels.map(([f, label]) => (
+                      <MenuCheckboxItem
+                        key={f}
+                        checked={families.has(f)}
+                        onCheckedChange={(on) =>
+                          setFamilies((s) => {
+                            const n = new Set(s);
+                            if (on) n.add(f);
+                            else n.delete(f);
+                            return n;
+                          })
+                        }
+                      >
+                        {label}
+                      </MenuCheckboxItem>
+                    ))}
+                    {families.size ? (
+                      <>
+                        <MenuSeparator />
+                        <MenuCheckboxItem checked={false} onCheckedChange={() => setFamilies(new Set())}>
+                          Clear filter
+                        </MenuCheckboxItem>
+                      </>
+                    ) : null}
+                  </MenuContent>
+                </Menu>
+                <Menu>
+                  <MenuTrigger asChild>
+                    <Button size="sm" variant="ghost" icon={<ArrowDownUp size={14} aria-hidden />}>
+                      Sort
+                    </Button>
+                  </MenuTrigger>
+                  <MenuContent label="Sort">
+                    <MenuLabel>Sort by</MenuLabel>
+                    <MenuRadioGroup<SortKey>
+                      value={prefs.sortKey}
+                      onValueChange={(k) => setPrefs({ sortKey: k })}
+                      options={[
+                        { value: "name", label: "Name" },
+                        { value: "modified", label: "Date modified" },
+                        { value: "size", label: "Size" },
+                        { value: "kind", label: "Kind" },
+                      ]}
+                    />
+                    <MenuSeparator />
+                    <MenuRadioGroup<"asc" | "desc">
+                      value={prefs.sortDir}
+                      onValueChange={(d) => setPrefs({ sortDir: d })}
+                      options={[
+                        { value: "asc", label: "Ascending" },
+                        { value: "desc", label: "Descending" },
+                      ]}
+                    />
+                  </MenuContent>
+                </Menu>
+              </>
+            ) : null}
+            <div className="ml-auto flex items-center gap-1">
+              <div role="group" aria-label="View" className="flex rounded-sm bg-sunken p-0.5">
+                <IconButton label="List view" size="sm" aria-pressed={prefs.libraryView === "list"} className={cx(prefs.libraryView === "list" && "bg-surface text-ink shadow-1")} onClick={() => setPrefs({ libraryView: "list" })}>
+                  <List size={14} aria-hidden />
+                </IconButton>
+                <IconButton label="Grid view" size="sm" aria-pressed={prefs.libraryView === "grid"} className={cx(prefs.libraryView === "grid" && "bg-surface text-ink shadow-1")} onClick={() => setPrefs({ libraryView: "grid" })}>
+                  <LayoutGrid size={14} aria-hidden />
+                </IconButton>
+              </div>
+              <Tooltip content="Details" shortcut={inspectorKeys}>
+                <IconButton label="Show details" size="sm" className="max-xl:hidden" aria-pressed={prefs.inspector} onClick={() => setPrefs({ inspector: !prefs.inspector })}>
+                  <PanelRight size={14} aria-hidden />
+                </IconButton>
+              </Tooltip>
+            </div>
+          </div>
+
+          {selectedItems.length > 1 ? (
+            <div role="toolbar" aria-label="Selection" className="mb-3 flex flex-wrap items-center gap-1 rounded-md bg-selected px-2 py-1">
+              <span className="mr-2 text-sm font-medium" aria-live="polite">
+                {selectedItems.length} selected
+              </span>
+              {bulk.map((a) => (
+                <Button key={a.id} size="sm" variant="ghost" icon={a.icon} className={cx(a.danger && "text-danger hover:text-danger")} onClick={a.run}>
+                  {a.label.replace("…", "")}
+                </Button>
+              ))}
+              <IconButton label="Clear selection" size="sm" className="ml-auto" onClick={() => setSelected(new Set())}>
+                <X size={14} aria-hidden />
+              </IconButton>
+            </div>
+          ) : null}
+
+          {status.state === "loading" ? (
+            <p className="flex items-center gap-2 py-10 text-sm text-ink-3" role="status">
+              <Loader2 size={16} aria-hidden className="animate-spin motion-reduce:animate-none" />
+              Opening your library…
+            </p>
+          ) : status.state === "error" ? (
+            <EmptyState title="Crate couldn't open its storage" icon={<X size={18} aria-hidden />}>
+              {status.message} Private browsing or blocked site data can prevent Crate from saving files.
+            </EmptyState>
+          ) : shown.length === 0 ? (
+            searching ? (
+              <EmptyState title={`No files match “${query.trim()}”`} icon={<Search size={18} aria-hidden />}>
+                Search looks at file and folder names across your whole library.
+              </EmptyState>
+            ) : families.size && items.length ? (
+              <EmptyState title="Nothing of that type here" icon={<Filter size={18} aria-hidden />} actions={<Button size="sm" onClick={() => setFamilies(new Set())}>Clear filter</Button>}>
+                Try another type or clear the filter.
+              </EmptyState>
+            ) : (
+              empty
+            )
+          ) : (
+            <FileList
+              items={shown}
+              context={listContext}
+              view={prefs.libraryView}
+              label={searching ? "Search results" : title}
+              selected={visibleSelected}
+              onSelect={setSelected}
+              sort={sortable ? sort : undefined}
+              onSort={sortable ? onSort : undefined}
+            />
+          )}
+        </div>
+      </div>
+      {prefs.inspector ? (
+        <div className="w-[300px] shrink-0 overflow-auto border-l border-line-subtle bg-app max-xl:hidden" data-testid="inspector">
+          <Inspector items={selectedItems} context={context === "trash" ? "trash" : "other"} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Buttons for adding content, shared by Library and Home. */
+export function AddButtons({ folderId, showFolder = true }: { folderId: string | null; showFolder?: boolean }) {
+  const ui = useLibraryUI();
+  const { mac } = useShell();
+  return (
+    <>
+      {showFolder ? (
+        <Tooltip content="New folder" shortcut={shortcutKeys(getShortcut("newFolder"), mac)}>
+          <Button size="sm" icon={<FolderPlus size={14} aria-hidden />} onClick={() => ui.openNewFolder(folderId)}>
+            New folder
+          </Button>
+        </Tooltip>
+      ) : null}
+      <Tooltip content="Add files" shortcut={shortcutKeys(getShortcut("addFiles"), mac)}>
+        <Button size="sm" variant="primary" icon={<Upload size={14} aria-hidden />} onClick={() => ui.pickFiles(folderId)}>
+          Add files
+        </Button>
+      </Tooltip>
+    </>
+  );
+}
+
+/** Big drop target shown when the library (or a folder) is empty. */
+export function DropZone({ folderId, title, children }: { folderId: string | null; title: string; children?: ReactNode }) {
+  const ui = useLibraryUI();
+  const { mac } = useShell();
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-line-strong bg-app px-6 py-12 text-center">
+      <div className="grid size-10 place-items-center rounded-md bg-sunken text-ink-2">
+        <Upload size={18} aria-hidden />
+      </div>
+      <div>
+        <h3 className="text-md font-semibold text-ink">{title}</h3>
+        <p className="mx-auto mt-1 max-w-[52ch] text-sm text-ink-2">
+          {children ?? "Drop files anywhere in Crate, paste them, or choose them from your computer. They stay in this browser; nothing is uploaded."}
+        </p>
+      </div>
+      <Button variant="primary" icon={<Upload size={14} aria-hidden />} onClick={() => ui.pickFiles(folderId)}>
+        Choose files
+      </Button>
+      <p className="text-xs text-ink-3">
+        Shortcut {shortcutKeys(getShortcut("addFiles"), mac).join(" ")} · Paste with {mac ? "⌘V" : "Ctrl+V"}
+      </p>
+    </div>
+  );
+}
+
+export { folderHref };

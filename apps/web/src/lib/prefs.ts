@@ -6,13 +6,25 @@ export const prefsSchema = z.object({
   theme: z.enum(["system", "light", "dark"]).catch("system"),
   density: z.enum(["compact", "default", "comfortable"]).catch("default"),
   sidebarCollapsed: z.boolean().catch(false),
+  libraryView: z.enum(["list", "grid"]).catch("list"),
+  sortKey: z.enum(["name", "modified", "size", "kind"]).catch("name"),
+  sortDir: z.enum(["asc", "desc"]).catch("asc"),
+  inspector: z.boolean().catch(true),
 });
 
 export type Prefs = z.infer<typeof prefsSchema>;
 export type ThemePref = Prefs["theme"];
 export type DensityPref = Prefs["density"];
 
-export const defaultPrefs: Prefs = { theme: "system", density: "default", sidebarCollapsed: false };
+export const defaultPrefs: Prefs = {
+  theme: "system",
+  density: "default",
+  sidebarCollapsed: false,
+  libraryView: "list",
+  sortKey: "name",
+  sortDir: "asc",
+  inspector: true,
+};
 
 /** Parses stored JSON. Unknown or corrupt values fall back field by field, never throw. */
 export function parsePrefs(raw: string | null): Prefs {

@@ -34,9 +34,31 @@ export function normalizePath(path: string): string {
   return p.endsWith("/") ? p : `${p}/`;
 }
 
-/** Human title for any app path, used by tabs and the breadcrumb. */
+/**
+ * Normalises an in-app href: trailing-slash path plus its query string (files and folders are
+ * addressed by query because the static export has no dynamic routes). Hash fragments are dropped.
+ */
+export function normalizeHref(href: string): string {
+  const [pathAndQuery = "/"] = href.split("#");
+  const q = pathAndQuery.indexOf("?");
+  const path = normalizePath(q < 0 ? pathAndQuery : pathAndQuery.slice(0, q));
+  const query = q < 0 ? "" : pathAndQuery.slice(q + 1);
+  return query ? `${path}?${query}` : path;
+}
+
+export const fileHref = (id: string) => `/app/file/?id=${encodeURIComponent(id)}`;
+export const folderHref = (id: string | null) => (id ? `/app/library/?folder=${encodeURIComponent(id)}` : "/app/library/");
+
+/** Reads one query parameter from an href. */
+export function hrefParam(href: string, key: string): string | null {
+  const q = href.split("#")[0]!.split("?")[1];
+  return q ? new URLSearchParams(q).get(key) : null;
+}
+
+/** Human title for any app path, used by tabs and the breadcrumb. File and folder names are resolved by the caller. */
 export function titleForPath(path: string): string {
   const p = normalizePath(path);
+  if (p === "/app/file/") return "File";
   if (p.startsWith("/app/settings/")) {
     const section = p.split("/")[3];
     const s = settingsSections.find((x) => x.id === section);
@@ -47,6 +69,7 @@ export function titleForPath(path: string): string {
 
 export function placeForPath(path: string): PlaceId | null {
   const p = normalizePath(path);
+  if (p === "/app/file/") return null;
   if (p.startsWith("/app/settings/")) return "settings";
   return places.find((x) => x.href === p)?.id ?? null;
 }

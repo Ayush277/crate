@@ -1,0 +1,385 @@
+"use client";
+
+import { copyName, validateName, sanitizeName, type FileRecord, type Folder } from "@crate/file-core";
+import { useToast } from "@crate/ui";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { describeError, importFiles, type ImportOutcome, type ImportProgress } from "@/lib/library/import";
+import {
+  itemName,
+  nameTaken,
+  planDeleteForever,
+  planEmptyTrash,
+  planMove,
+  planRestore,
+  planTrash,
+  takenNames,
+  type Item,
+  type Plan,
+} from "@/lib/library/ops";
+import { DB_NAME, LibraryStore, type Snapshot } from "@/lib/library/store";
+
+type Status = { state: "loading" } | { state: "ready"; invalid: number } | { state: "error"; message: string };
+
+export interface ImportJob {
+  progress: ImportProgress;
+  results: ImportOutcome[] | null;
+  folderId: string | null;
+}
+
+interface LibraryValue {
+  status: Status;
+  snapshot: Snapshot;
+  storageKind: "opfs" | "idb" | null;
+  job: ImportJob | null;
+  dismissJob: () => void;
+  cancelImport: () => void;
+  importFiles: (files: File[], folderId: string | null) => Promise<void>;
+  createFolder: (name: string, parentId: string | null) => Promise<Folder | { error: string }>;
+  rename: (item: Item, name: string) => Promise<string | null>;
+  move: (items: Item[], target: string | null) => Promise<string | null>;
+  duplicate: (file: FileRecord) => Promise<void>;
+  setStarred: (files: FileRecord[], starred: boolean) => Promise<void>;
+  trash: (items: Item[]) => Promise<void>;
+  restore: (items: Item[]) => Promise<void>;
+  deleteForever: (items: Item[]) => Promise<void>;
+  emptyTrash: () => Promise<void>;
+  markOpened: (file: FileRecord) => Promise<void>;
+  getBytes: (file: FileRecord) => Promise<Blob | null>;
+  download: (file: FileRecord) => Promise<void>;
+  eraseAll: () => Promise<void>;
+}
+
+const LibraryContext = createContext<LibraryValue | null>(null);
+
+export function useLibrary(): LibraryValue {
+  const v = useContext(LibraryContext);
+  if (!v) throw new Error("useLibrary must be used inside <LibraryProvider>");
+  return v;
+}
+
+const CHANNEL = "crate.library";
+const emptySnapshot: Snapshot = { files: [], folders: [] };
+
+function merge(s: Snapshot, plan: Pick<Plan, "files" | "folders">): Snapshot {
+  const fm = new Map(plan.files.map((f) => [f.id, f]));
+  const dm = new Map(plan.folders.map((f) => [f.id, f]));
+  const files = s.files.map((f) => fm.get(f.id) ?? f);
+  for (const f of plan.files) if (!s.files.some((x) => x.id === f.id)) files.push(f);
+  const folders = s.folders.map((f) => dm.get(f.id) ?? f);
+  for (const f of plan.folders) if (!s.folders.some((x) => x.id === f.id)) folders.push(f);
+  return { files, folders };
+}
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+export function LibraryProvider({ children }: { children: ReactNode }) {
+  const toast = useToast();
+  const [status, setStatus] = useState<Status>({ state: "loading" });
+  const [snapshot, setSnapshot] = useState<Snapshot>(emptySnapshot);
+  const [job, setJob] = useState<ImportJob | null>(null);
+  const [storageKind, setStorageKind] = useState<"opfs" | "idb" | null>(null);
+  const storeRef = useRef<LibraryStore | null>(null);
+  const channelRef = useRef<BroadcastChannel | null>(null);
+  const snapRef = useRef(snapshot);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const commit = useCallback((next: Snapshot) => {
+    snapRef.current = next;
+    setSnapshot(next);
+  }, []);
+
+  const reload = useCallback(async () => {
+    const store = storeRef.current;
+    if (!store) return;
+    const { files, folders, invalid } = await store.snapshot();
+    commit({ files, folders });
+    setStatus({ state: "ready", invalid });
+  }, [commit]);
+
+  useEffect(() => {
+    let cancelled = false;
+    LibraryStore.open()
+      .then(async (store) => {
+        if (cancelled) return store.close();
+        storeRef.current = store;
+        setStorageKind(store.bytes.kind);
+        await reload();
+      })
+      .catch((e: unknown) => {
+        if (!cancelled) setStatus({ state: "error", message: describeError(e) });
+      });
+    // Other tabs of Crate tell us when they change the library.
+    if (typeof BroadcastChannel !== "undefined") {
+      const ch = new BroadcastChannel(CHANNEL);
+      ch.onmessage = () => void reload();
+      channelRef.current = ch;
+    }
+    return () => {
+      cancelled = true;
+      channelRef.current?.close();
+      storeRef.current?.close();
+      storeRef.current = null;
+    };
+  }, [reload]);
+
+  const announce = useCallback(() => channelRef.current?.postMessage("changed"), []);
+
+  const need = useCallback((): LibraryStore => {
+    const s = storeRef.current;
+    if (!s) throw new Error("Crate's storage isn't ready yet.");
+    return s;
+  }, []);
+
+  /** Persists a plan, updates state, tells other tabs. Shows a toast on failure. */
+  const apply = useCallback(
+    async (plan: Pick<Plan, "files" | "folders">): Promise<boolean> => {
+      try {
+        const store = need();
+        if (plan.folders.length) await store.putFolders(plan.folders);
+        if (plan.files.length) await store.putFiles(plan.files);
+        commit(merge(snapRef.current, plan));
+        announce();
+        return true;
+      } catch (e) {
+        toast.show({ message: `Couldn't save the change. ${describeError(e)}`, tone: "danger" });
+        await reload().catch(() => {});
+        return false;
+      }
+    },
+    [need, commit, announce, toast, reload],
+  );
+
+  const doImport = useCallback(
+    async (files: File[], folderId: string | null) => {
+      if (files.length === 0) return;
+      if (abortRef.current) {
+        toast.show({ message: "Wait for the current import to finish." });
+        return;
+      }
+      const store = storeRef.current;
+      if (!store) {
+        toast.show({ message: "Crate's storage isn't ready yet. Try again in a moment.", tone: "danger" });
+        return;
+      }
+      const ac = new AbortController();
+      abortRef.current = ac;
+      setJob({ progress: { done: 0, total: files.length, current: null }, results: null, folderId });
+      try {
+        const results = await importFiles(store, snapRef.current, files, {
+          folderId,
+          signal: ac.signal,
+          onProgress: (progress) => setJob((j) => (j ? { ...j, progress } : j)),
+          onAdded: (r) => commit({ ...snapRef.current, files: [...snapRef.current.files, r] }),
+        });
+        setJob({ progress: { done: files.length, total: files.length, current: null }, results, folderId });
+        const added = results.filter((r) => r.status === "added").length;
+        if (added) announce();
+        // Ask once for durable storage so the browser doesn't evict files under pressure.
+        if (added && navigator.storage?.persist) void navigator.storage.persisted().then((p) => (p ? null : navigator.storage.persist()));
+      } finally {
+        abortRef.current = null;
+      }
+    },
+    [commit, announce, toast],
+  );
+
+  const createFolder = useCallback(
+    async (raw: string, parentId: string | null): Promise<Folder | { error: string }> => {
+      const invalid = validateName(raw);
+      if (invalid) return { error: invalid };
+      const name = sanitizeName(raw);
+      if (nameTaken(snapRef.current, parentId, name)) return { error: `Something named “${name}” is already here.` };
+      const folder: Folder = { id: crypto.randomUUID(), name, parentId, createdAt: Date.now(), trashedAt: null };
+      return (await apply({ files: [], folders: [folder] })) ? folder : { error: "Couldn't create the folder." };
+    },
+    [apply],
+  );
+
+  const rename = useCallback(
+    async (item: Item, raw: string): Promise<string | null> => {
+      const invalid = validateName(raw);
+      if (invalid) return invalid;
+      const name = sanitizeName(raw);
+      if (name === itemName(item)) return null;
+      const parent = item.type === "file" ? item.file.folderId : item.folder.parentId;
+      const id = item.type === "file" ? item.file.id : item.folder.id;
+      if (nameTaken(snapRef.current, parent, name, id)) return `Something named “${name}” is already here.`;
+      const ok =
+        item.type === "file"
+          ? await apply({ files: [{ ...item.file, name, modifiedAt: Date.now() }], folders: [] })
+          : await apply({ files: [], folders: [{ ...item.folder, name }] });
+      return ok ? null : "Couldn't rename.";
+    },
+    [apply],
+  );
+
+  const move = useCallback(
+    async (items: Item[], target: string | null): Promise<string | null> => {
+      const plan = planMove(snapRef.current, items, target, Date.now());
+      if ("error" in plan) return plan.error;
+      if (!(await apply(plan))) return "Couldn't move.";
+      const dest = target ? (snapRef.current.folders.find((f) => f.id === target)?.name ?? "folder") : "Library";
+      toast.show({ message: [`Moved ${plural(items.length, "item")} to ${dest}.`, ...plan.notes].join(" ") });
+      return null;
+    },
+    [apply, toast],
+  );
+
+  const duplicate = useCallback(
+    async (file: FileRecord) => {
+      try {
+        const store = need();
+        const bytes = await store.getBytes(file);
+        if (!bytes) throw new Error("The original's contents are missing.");
+        const t = Date.now();
+        const copy: FileRecord = {
+          ...file,
+          id: crypto.randomUUID(),
+          name: copyName(file.name, takenNames(snapRef.current, file.folderId)),
+          createdAt: t,
+          modifiedAt: t,
+          openedAt: null,
+          starred: false,
+          storage: store.bytes.kind,
+        };
+        await store.addFile(copy, bytes);
+        commit({ ...snapRef.current, files: [...snapRef.current.files, copy] });
+        announce();
+        toast.show({ message: `Created “${copy.name}”.` });
+      } catch (e) {
+        toast.show({ message: `Couldn't duplicate. ${describeError(e)}`, tone: "danger" });
+      }
+    },
+    [need, commit, announce, toast],
+  );
+
+  const setStarred = useCallback(
+    async (files: FileRecord[], starred: boolean) => {
+      await apply({ files: files.map((f) => ({ ...f, starred })), folders: [] });
+    },
+    [apply],
+  );
+
+  const restore = useCallback(
+    async (items: Item[]) => {
+      // Restore from the latest state so undo after other changes stays correct.
+      const fresh = items.map((i): Item => {
+        if (i.type === "file") return { type: "file", file: snapRef.current.files.find((f) => f.id === i.file.id) ?? i.file };
+        return { type: "folder", folder: snapRef.current.folders.find((f) => f.id === i.folder.id) ?? i.folder };
+      });
+      const plan = planRestore(snapRef.current, fresh);
+      if (await apply(plan)) toast.show({ message: [`Restored ${plural(items.length, "item")}.`, ...plan.notes].join(" ") });
+    },
+    [apply, toast],
+  );
+
+  const trash = useCallback(
+    async (items: Item[]) => {
+      if (items.length === 0) return;
+      const plan = planTrash(items, Date.now());
+      if (!(await apply(plan))) return;
+      const trashed: Item[] = [...plan.files.map((file) => ({ type: "file" as const, file })), ...plan.folders.map((folder) => ({ type: "folder" as const, folder }))];
+      toast.show({
+        message: items.length === 1 ? `Moved “${itemName(items[0]!)}” to Trash.` : `Moved ${items.length} items to Trash.`,
+        action: { label: "Undo", onClick: () => void restore(trashed) },
+      });
+    },
+    [apply, toast, restore],
+  );
+
+  const removeForever = useCallback(
+    async (p: { files: FileRecord[]; folderIds: string[] }, message: string) => {
+      try {
+        await need().deleteForever(p.files, p.folderIds);
+        const fileIds = new Set(p.files.map((f) => f.id));
+        const folderIds = new Set(p.folderIds);
+        commit({
+          files: snapRef.current.files.filter((f) => !fileIds.has(f.id)),
+          folders: snapRef.current.folders.filter((f) => !folderIds.has(f.id)),
+        });
+        announce();
+        toast.show({ message });
+      } catch (e) {
+        toast.show({ message: `Couldn't delete. ${describeError(e)}`, tone: "danger" });
+        await reload().catch(() => {});
+      }
+    },
+    [need, commit, announce, toast, reload],
+  );
+
+  const deleteForever = useCallback(
+    async (items: Item[]) => removeForever(planDeleteForever(snapRef.current, items), items.length === 1 ? `Deleted “${itemName(items[0]!)}” forever.` : `Deleted ${items.length} items forever.`),
+    [removeForever],
+  );
+
+  const emptyTrash = useCallback(async () => removeForever(planEmptyTrash(snapRef.current), "Trash emptied."), [removeForever]);
+
+  const markOpened = useCallback(
+    async (file: FileRecord) => {
+      await apply({ files: [{ ...file, openedAt: Date.now() }], folders: [] });
+    },
+    [apply],
+  );
+
+  const getBytes = useCallback(async (file: FileRecord) => (await storeRef.current?.getBytes(file)) ?? null, []);
+
+  const download = useCallback(
+    async (file: FileRecord) => {
+      const blob = await getBytes(file);
+      if (!blob) {
+        toast.show({ message: `The contents of “${file.name}” are missing from this browser's storage.`, tone: "danger" });
+        return;
+      }
+      // Served as an opaque download, never rendered: imported files are untrusted.
+      const url = URL.createObjectURL(new Blob([blob], { type: "application/octet-stream" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = file.name;
+      a.rel = "noopener";
+      document.body.append(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    },
+    [getBytes, toast],
+  );
+
+  const eraseAll = useCallback(async () => {
+    const store = storeRef.current;
+    if (store) await store.eraseAll();
+    else await new Promise<void>((resolve) => {
+      const r = indexedDB.deleteDatabase(DB_NAME);
+      r.onsuccess = r.onerror = r.onblocked = () => resolve();
+    });
+    commit(emptySnapshot);
+    announce();
+  }, [commit, announce]);
+
+  const value = useMemo<LibraryValue>(
+    () => ({
+      status,
+      snapshot,
+      storageKind,
+      job,
+      dismissJob: () => setJob((j) => (j?.results ? null : j)),
+      cancelImport: () => abortRef.current?.abort(),
+      importFiles: doImport,
+      createFolder,
+      rename,
+      move,
+      duplicate,
+      setStarred,
+      trash,
+      restore,
+      deleteForever,
+      emptyTrash,
+      markOpened,
+      getBytes,
+      download,
+      eraseAll,
+    }),
+    [status, snapshot, storageKind, job, doImport, createFolder, rename, move, duplicate, setStarred, trash, restore, deleteForever, emptyTrash, markOpened, getBytes, download, eraseAll],
+  );
+
+  return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;
+}

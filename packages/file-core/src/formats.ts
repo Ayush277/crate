@@ -1,0 +1,165 @@
+import type { FileFamily } from "@crate/design-system";
+
+/**
+ * The central format registry. Every format Crate recognises is declared here once, with honest
+ * support labels per capability. UI, detection, filters and the public format plan all read this.
+ */
+
+export type Capability = "view" | "edit" | "import" | "export";
+/** The phase that delivers a capability, or "unsupported". */
+export type SupportStatus = { phase: number } | "unsupported";
+
+export type Signature =
+  | "pdf"
+  | "png"
+  | "jpeg"
+  | "gif"
+  | "webp"
+  | "zip"
+  | "ole2"
+  | "mp3"
+  | "wav"
+  | "ogg"
+  | "mp4"
+  | "webm"
+  | "text"
+  | "binary";
+
+export interface FormatDescriptor {
+  id: string;
+  /** Human kind shown in lists, e.g. "Excel workbook". */
+  kind: string;
+  /** Row on the public format plan; formats in one group share support labels. */
+  group: string;
+  family: FileFamily;
+  extensions: readonly string[];
+  mimes: readonly string[];
+  /** Signatures the file's bytes may have. Empty = no expectation (anything goes). */
+  signatures: readonly Signature[];
+  support: Readonly<Record<Capability, SupportStatus>>;
+  limitations: readonly string[];
+  /** Largest file Crate will accept for this format, in bytes. */
+  maxBytes: number;
+  processing: "local";
+}
+
+const MB = 1024 * 1024;
+const no: SupportStatus = "unsupported";
+const p = (phase: number): SupportStatus => ({ phase });
+
+type Def = Omit<FormatDescriptor, "processing" | "maxBytes"> & { maxBytes?: number };
+
+const IMPORT = p(2);
+const textSupport = { view: p(3), edit: p(4), import: IMPORT, export: p(4) } as const;
+
+const defs: Def[] = [
+  { id: "pdf", kind: "PDF document", group: "PDF", family: "pdf", extensions: ["pdf"], mimes: ["application/pdf"], signatures: ["pdf"], support: { view: p(3), edit: no, import: IMPORT, export: no }, limitations: ["Annotations are a later phase.", "Password-protected PDFs will prompt locally; passwords are never stored."], maxBytes: 500 * MB },
+
+  { id: "png", kind: "PNG image", group: "Images", family: "media", extensions: ["png"], mimes: ["image/png"], signatures: ["png"], support: { view: p(3), edit: no, import: IMPORT, export: no }, limitations: [] },
+  { id: "jpeg", kind: "JPEG image", group: "Images", family: "media", extensions: ["jpg", "jpeg"], mimes: ["image/jpeg"], signatures: ["jpeg"], support: { view: p(3), edit: no, import: IMPORT, export: no }, limitations: [] },
+  { id: "gif", kind: "GIF image", group: "Images", family: "media", extensions: ["gif"], mimes: ["image/gif"], signatures: ["gif"], support: { view: p(3), edit: no, import: IMPORT, export: no }, limitations: [] },
+  { id: "webp", kind: "WebP image", group: "Images", family: "media", extensions: ["webp"], mimes: ["image/webp"], signatures: ["webp"], support: { view: p(3), edit: no, import: IMPORT, export: no }, limitations: [] },
+  { id: "svg", kind: "SVG image", group: "SVG", family: "media", extensions: ["svg"], mimes: ["image/svg+xml"], signatures: ["text"], support: { view: p(3), edit: no, import: IMPORT, export: no }, limitations: ["Rendered only as an image from a sanitised copy; scripts never run."], maxBytes: 20 * MB },
+
+  { id: "txt", kind: "Plain text", group: "Plain text & logs", family: "code", extensions: ["txt", "text"], mimes: ["text/plain"], signatures: ["text"], support: textSupport, limitations: [] },
+  { id: "log", kind: "Log file", group: "Plain text & logs", family: "code", extensions: ["log"], mimes: ["text/plain"], signatures: ["text"], support: textSupport, limitations: ["Large logs open in a paged view."] },
+  { id: "md", kind: "Markdown", group: "Markdown", family: "doc", extensions: ["md", "markdown"], mimes: ["text/markdown"], signatures: ["text"], support: textSupport, limitations: ["Embedded HTML is sanitised."] },
+  { id: "json", kind: "JSON", group: "JSON, YAML, XML, SQL", family: "code", extensions: ["json"], mimes: ["application/json"], signatures: ["text"], support: textSupport, limitations: [] },
+  { id: "yaml", kind: "YAML", group: "JSON, YAML, XML, SQL", family: "code", extensions: ["yaml", "yml"], mimes: ["application/yaml", "text/yaml"], signatures: ["text"], support: textSupport, limitations: [] },
+  { id: "xml", kind: "XML", group: "JSON, YAML, XML, SQL", family: "code", extensions: ["xml"], mimes: ["application/xml", "text/xml"], signatures: ["text"], support: textSupport, limitations: ["External entities are never resolved."] },
+  { id: "sql", kind: "SQL script", group: "JSON, YAML, XML, SQL", family: "code", extensions: ["sql"], mimes: ["application/sql"], signatures: ["text"], support: textSupport, limitations: ["Never executed."] },
+  { id: "source", kind: "Source code", group: "Source code", family: "code", extensions: ["js", "mjs", "ts", "tsx", "jsx", "py", "rb", "go", "rs", "java", "kt", "c", "h", "cpp", "cs", "php", "swift", "sh", "css", "html", "toml", "ini"], mimes: ["text/javascript", "text/x-python", "text/css", "text/html"], signatures: ["text"], support: textSupport, limitations: ["Shown as text only; never executed or rendered."] },
+
+  { id: "csv", kind: "CSV", group: "CSV", family: "sheet", extensions: ["csv"], mimes: ["text/csv"], signatures: ["text"], support: textSupport, limitations: ["Delimiter and encoding are detected."] },
+  { id: "tsv", kind: "TSV", group: "CSV", family: "sheet", extensions: ["tsv"], mimes: ["text/tab-separated-values"], signatures: ["text"], support: textSupport, limitations: ["Delimiter and encoding are detected."] },
+  { id: "xlsx", kind: "Excel workbook", group: "Excel workbook", family: "sheet", extensions: ["xlsx"], mimes: ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"], signatures: ["zip"], support: { view: p(4), edit: p(4), import: IMPORT, export: p(4) }, limitations: ["Values and basic formats. Charts, pivot tables and macros are listed and not kept."], maxBytes: 200 * MB },
+  { id: "xls", kind: "Excel 97–2003 workbook", group: "Excel workbook", family: "sheet", extensions: ["xls"], mimes: ["application/vnd.ms-excel"], signatures: ["ole2"], support: { view: p(4), edit: p(4), import: IMPORT, export: p(4) }, limitations: ["Values and basic formats. Charts, pivot tables and macros are listed and not kept."], maxBytes: 200 * MB },
+  { id: "ods", kind: "OpenDocument spreadsheet", group: "OpenDocument spreadsheet", family: "sheet", extensions: ["ods"], mimes: ["application/vnd.oasis.opendocument.spreadsheet"], signatures: ["zip"], support: { view: p(4), edit: p(4), import: IMPORT, export: p(4) }, limitations: ["Same limits as Excel workbooks."], maxBytes: 200 * MB },
+  { id: "docx", kind: "Word document", group: "Word document", family: "doc", extensions: ["docx"], mimes: ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"], signatures: ["zip"], support: { view: p(4), edit: no, import: IMPORT, export: p(4) }, limitations: ["Opens as a preview and converts to an editable Crate document; not edited in place."], maxBytes: 200 * MB },
+  { id: "pptx", kind: "PowerPoint deck", group: "PowerPoint", family: "slide", extensions: ["pptx"], mimes: ["application/vnd.openxmlformats-officedocument.presentationml.presentation"], signatures: ["zip"], support: { view: p(5), edit: no, import: IMPORT, export: no }, limitations: ["Slide preview plus an exact text outline."], maxBytes: 500 * MB },
+  { id: "odt", kind: "OpenDocument text", group: "OpenDocument text & slides", family: "doc", extensions: ["odt"], mimes: ["application/vnd.oasis.opendocument.text"], signatures: ["zip"], support: { view: no, edit: no, import: IMPORT, export: no }, limitations: ["Stored and downloadable; viewing is unsupported until a library spike proves reliable support."] },
+  { id: "odp", kind: "OpenDocument presentation", group: "OpenDocument text & slides", family: "slide", extensions: ["odp"], mimes: ["application/vnd.oasis.opendocument.presentation"], signatures: ["zip"], support: { view: no, edit: no, import: IMPORT, export: no }, limitations: ["Stored and downloadable; viewing is unsupported until a library spike proves reliable support."] },
+  { id: "zip", kind: "ZIP archive", group: "ZIP archive", family: "archive", extensions: ["zip"], mimes: ["application/zip"], signatures: ["zip"], support: { view: p(5), edit: no, import: IMPORT, export: no }, limitations: ["Listing and safe extraction with size, count and ratio limits."] },
+
+  { id: "mp3", kind: "MP3 audio", group: "Audio & video", family: "media", extensions: ["mp3"], mimes: ["audio/mpeg"], signatures: ["mp3"], support: { view: p(5), edit: no, import: IMPORT, export: no }, limitations: ["Codecs your browser supports."] },
+  { id: "wav", kind: "WAV audio", group: "Audio & video", family: "media", extensions: ["wav"], mimes: ["audio/wav"], signatures: ["wav"], support: { view: p(5), edit: no, import: IMPORT, export: no }, limitations: ["Codecs your browser supports."] },
+  { id: "ogg", kind: "Ogg audio", group: "Audio & video", family: "media", extensions: ["ogg", "oga"], mimes: ["audio/ogg"], signatures: ["ogg"], support: { view: p(5), edit: no, import: IMPORT, export: no }, limitations: ["Codecs your browser supports."] },
+  { id: "mp4", kind: "MP4 video", group: "Audio & video", family: "media", extensions: ["mp4", "m4v"], mimes: ["video/mp4"], signatures: ["mp4"], support: { view: p(5), edit: no, import: IMPORT, export: no }, limitations: ["Codecs your browser supports."] },
+  { id: "webm", kind: "WebM video", group: "Audio & video", family: "media", extensions: ["webm"], mimes: ["video/webm"], signatures: ["webm"], support: { view: p(5), edit: no, import: IMPORT, export: no }, limitations: ["Codecs your browser supports."] },
+];
+
+export const DEFAULT_MAX_BYTES = 1024 * MB;
+
+export const formats: readonly FormatDescriptor[] = defs.map((d) => ({ maxBytes: DEFAULT_MAX_BYTES, ...d, processing: "local" }));
+
+/** Fallback for files Crate does not recognise. They are still stored and downloadable. */
+export const unknownFormat: FormatDescriptor = {
+  id: "other",
+  kind: "File",
+  group: "Other files",
+  family: "other",
+  extensions: [],
+  mimes: [],
+  signatures: [],
+  support: { view: no, edit: no, import: IMPORT, export: no },
+  limitations: ["Crate does not recognise this format. It is stored as-is and can be downloaded."],
+  maxBytes: DEFAULT_MAX_BYTES,
+  processing: "local",
+};
+
+const byId = new Map<string, FormatDescriptor>([...formats, unknownFormat].map((f) => [f.id, f]));
+const byExt = new Map<string, FormatDescriptor>();
+for (const f of formats) for (const e of f.extensions) byExt.set(e, f);
+
+export function getFormat(id: string): FormatDescriptor {
+  return byId.get(id) ?? unknownFormat;
+}
+
+export function formatForExtension(ext: string): FormatDescriptor | undefined {
+  return byExt.get(ext.toLowerCase());
+}
+
+export const capabilityLabels: Record<Capability, string> = { view: "View", edit: "Edit", import: "Import", export: "Export" };
+
+/** The milestone this build represents. Update when a phase ships. */
+export const CURRENT_PHASE = 2;
+
+export function isAvailable(s: SupportStatus, currentPhase = CURRENT_PHASE): boolean {
+  return s !== "unsupported" && s.phase <= currentPhase;
+}
+
+export function statusLabel(s: SupportStatus, currentPhase = CURRENT_PHASE): string {
+  if (s === "unsupported") return "Unsupported";
+  return s.phase <= currentPhase ? "Available" : `Coming later · Phase ${s.phase}`;
+}
+
+export interface FormatGroup {
+  name: string;
+  family: FileFamily;
+  extensions: string[];
+  support: Readonly<Record<Capability, SupportStatus>>;
+  note: string;
+}
+
+/** Formats grouped for the public format plan. */
+export function formatGroups(): FormatGroup[] {
+  const groups = new Map<string, FormatGroup>();
+  for (const f of [...formats, unknownFormat]) {
+    const g = groups.get(f.group);
+    if (g) g.extensions.push(...f.extensions);
+    else groups.set(f.group, { name: f.group, family: f.family, extensions: [...f.extensions], support: f.support, note: f.limitations[0] ?? "" });
+  }
+  return [...groups.values()];
+}
+
+/** Library filter families with their labels, in display order. */
+export const familyLabels: ReadonlyArray<readonly [FileFamily, string]> = [
+  ["sheet", "Spreadsheets"],
+  ["doc", "Documents"],
+  ["slide", "Presentations"],
+  ["pdf", "PDFs"],
+  ["code", "Code & data"],
+  ["media", "Media"],
+  ["archive", "Archives"],
+  ["other", "Other"],
+];

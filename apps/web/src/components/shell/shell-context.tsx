@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -10,13 +10,14 @@ import {
   useReducer,
   useRef,
   useState,
+  Suspense,
   type Dispatch,
   type ReactNode,
 } from "react";
 import { defaultPrefs, loadPrefs, resolveTheme, savePrefs, type Prefs } from "@/lib/prefs";
 import { isMacPlatform } from "@/lib/shortcuts";
 import { activeTab, initialTabs, parseTabs, TABS_KEY, tabsReducer, type TabsAction, type TabsState } from "@/lib/tabs";
-import { normalizePath } from "@/lib/places";
+import { normalizeHref, normalizePath } from "@/lib/places";
 
 type Overlay = "palette" | "shortcuts" | "drawer" | null;
 
@@ -30,7 +31,10 @@ interface ShellValue {
   overlay: Overlay;
   setOverlay: (o: Overlay) => void;
   mac: boolean;
+  /** Current path without query, e.g. /app/library/. */
   path: string;
+  /** Current path with query, e.g. /app/library/?folder=… */
+  href: string;
   navigate: (href: string) => void;
 }
 
@@ -53,6 +57,8 @@ function readTabs(path: string): TabsState {
 export function ShellProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const path = normalizePath(usePathname() ?? "/app/");
+  const [search, setSearch] = useState("");
+  const href = normalizeHref(search ? `${path}?${search}` : path);
   const [prefs, setPrefsState] = useState<Prefs>(defaultPrefs);
   const [prefsPersisted, setPrefsPersisted] = useState(true);
   const [loaded, setLoaded] = useState(false);
@@ -73,7 +79,9 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     /* eslint-disable react-hooks/set-state-in-effect -- one-time sync from localStorage after hydration */
     setPrefsState(loadPrefs());
     setMac(isMacPlatform());
-    const restored = readTabs(path);
+    const initialSearch = window.location.search.slice(1);
+    setSearch(initialSearch);
+    const restored = readTabs(normalizeHref(initialSearch ? `${path}?${initialSearch}` : path));
     lastActive.current = restored.activeId; // restoring is not a tab switch
     dispatchTabs({ type: "replace", state: restored });
     setLoaded(true);
@@ -103,8 +111,8 @@ export function ShellProvider({ children }: { children: ReactNode }) {
 
   // The URL drives the active tab…
   useEffect(() => {
-    dispatchTabs({ type: "navigate", href: path });
-  }, [path]);
+    if (loaded) dispatchTabs({ type: "navigate", href });
+  }, [href, loaded]);
 
   // …and switching tabs drives the URL. Always push, even if the URL already matches, so a
   // navigation still in flight from the previous tab cannot land in the newly active one.
@@ -128,15 +136,29 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   const navigate = useCallback(
     (href: string) => {
       setOverlay((o) => (o === "drawer" ? null : o));
-      router.push(normalizePath(href));
+      router.push(normalizeHref(href));
     },
     [router],
   );
 
   const value = useMemo<ShellValue>(
-    () => ({ prefs, setPrefs, prefsPersisted, tabs, dispatchTabs, overlay, setOverlay, mac, path, navigate }),
-    [prefs, setPrefs, prefsPersisted, tabs, overlay, mac, path, navigate],
+    () => ({ prefs, setPrefs, prefsPersisted, tabs, dispatchTabs, overlay, setOverlay, mac, path, href, navigate }),
+    [prefs, setPrefs, prefsPersisted, tabs, overlay, mac, path, href, navigate],
   );
 
-  return <ShellContext.Provider value={value}>{children}</ShellContext.Provider>;
+  return (
+    <ShellContext.Provider value={value}>
+      {/* useSearchParams needs a Suspense boundary in a static export; keep it out of the page tree. */}
+      <Suspense fallback={null}>
+        <SearchSync onChange={setSearch} />
+      </Suspense>
+      {children}
+    </ShellContext.Provider>
+  );
+}
+
+function SearchSync({ onChange }: { onChange: (search: string) => void }) {
+  const search = useSearchParams().toString();
+  useEffect(() => onChange(search), [search, onChange]);
+  return null;
 }

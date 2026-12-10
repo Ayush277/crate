@@ -1,0 +1,164 @@
+"use client";
+
+import { capabilityLabels, formatBytes, getFormat, isAvailable, statusLabel, type Capability } from "@crate/file-core";
+import { Button, cx } from "@crate/ui";
+import { AlertTriangle, Download, FolderInput, Pencil, Star, Trash2 } from "lucide-react";
+import { useMemo, type ReactNode } from "react";
+import { folderMap, folderPath, itemName, type Item } from "@/lib/library/ops";
+import { useLibrary } from "./library-context";
+import { useLibraryUI } from "./library-ui";
+import { formatDate, ItemGlyph, kindOf } from "./file-list";
+
+const fullDate = new Intl.DateTimeFormat(undefined, { dateStyle: "long", timeStyle: "short" });
+
+function Row({ label, children, mono }: { label: string; children: ReactNode; mono?: boolean }) {
+  return (
+    <div className="grid grid-cols-[88px_minmax(0,1fr)] gap-2 py-1.5">
+      <dt className="text-xs text-ink-3">{label}</dt>
+      <dd className={cx("min-w-0 break-words text-xs text-ink", mono && "font-mono")}>{children}</dd>
+    </div>
+  );
+}
+
+/** Details for the current selection. Every value shown is read from the stored record. */
+export function Inspector({ items, context }: { items: Item[]; context: "library" | "trash" | "other" }) {
+  const { snapshot, download, setStarred, trash } = useLibrary();
+  const ui = useLibraryUI();
+  const fm = useMemo(() => folderMap(snapshot.folders), [snapshot.folders]);
+
+  if (items.length === 0) {
+    return (
+      <Panel>
+        <p className="text-sm text-ink-3">Select a file to see its details.</p>
+      </Panel>
+    );
+  }
+
+  if (items.length > 1) {
+    const files = items.filter((i) => i.type === "file");
+    const total = files.reduce((n, i) => n + (i.type === "file" ? i.file.size : 0), 0);
+    return (
+      <Panel>
+        <h2 className="text-sm font-semibold">{items.length} items selected</h2>
+        <dl className="mt-3">
+          <Row label="Files">{files.length}</Row>
+          <Row label="Folders">{items.length - files.length}</Row>
+          <Row label="Total size">{formatBytes(total)}</Row>
+        </dl>
+      </Panel>
+    );
+  }
+
+  const item = items[0]!;
+  const location =
+    folderPath(fm, item.type === "file" ? item.file.folderId : item.folder.parentId)
+      .map((f) => f.name)
+      .join(" / ") || "Library";
+
+  if (item.type === "folder") {
+    const count = snapshot.files.filter((f) => f.folderId === item.folder.id && f.trashedAt === null).length;
+    const sub = snapshot.folders.filter((f) => f.parentId === item.folder.id && f.trashedAt === null).length;
+    return (
+      <Panel>
+        <Header item={item} />
+        <dl className="mt-3 divide-y divide-line-subtle">
+          <Row label="Kind">Folder</Row>
+          <Row label="Contains">
+            {count} {count === 1 ? "file" : "files"}, {sub} {sub === 1 ? "folder" : "folders"}
+          </Row>
+          <Row label="Location">{location}</Row>
+          <Row label="Created">{fullDate.format(item.folder.createdAt)}</Row>
+          {item.folder.trashedAt ? <Row label="Deleted">{fullDate.format(item.folder.trashedAt)}</Row> : null}
+        </dl>
+      </Panel>
+    );
+  }
+
+  const f = item.file;
+  const format = getFormat(f.formatId);
+  return (
+    <Panel>
+      <Header item={item} />
+      {f.detectionWarning ? (
+        <p className="mt-3 flex gap-2 rounded-sm border border-warn/40 bg-warn/10 p-2 text-xs text-ink">
+          <AlertTriangle size={14} aria-hidden className="mt-px shrink-0 text-warn" />
+          {f.detectionWarning}
+        </p>
+      ) : null}
+      {context !== "trash" ? (
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          <Button size="sm" icon={<Download size={14} aria-hidden />} onClick={() => void download(f)}>
+            Download
+          </Button>
+          <Button size="sm" variant="ghost" icon={<Star size={14} aria-hidden className={f.starred ? "fill-current text-warn" : undefined} />} aria-pressed={f.starred} onClick={() => void setStarred([f], !f.starred)}>
+            {f.starred ? "Starred" : "Star"}
+          </Button>
+          <Button size="sm" variant="ghost" icon={<Pencil size={14} aria-hidden />} onClick={() => ui.openRename(item)}>
+            Rename
+          </Button>
+          <Button size="sm" variant="ghost" icon={<FolderInput size={14} aria-hidden />} onClick={() => ui.openMove([item])}>
+            Move
+          </Button>
+        </div>
+      ) : null}
+      <dl className="mt-3 divide-y divide-line-subtle">
+        <Row label="Kind">{format.kind}</Row>
+        <Row label="Size">
+          {formatBytes(f.size)} <span className="text-ink-3">({f.size.toLocaleString()} bytes)</span>
+        </Row>
+        <Row label="Location">{location}</Row>
+        <Row label="Added">{fullDate.format(f.createdAt)}</Row>
+        <Row label="Modified">{fullDate.format(f.modifiedAt)}</Row>
+        {f.originalModifiedAt ? <Row label="Original date">{fullDate.format(f.originalModifiedAt)}</Row> : null}
+        {f.openedAt ? <Row label="Opened">{formatDate(f.openedAt)}</Row> : null}
+        {f.trashedAt ? <Row label="Deleted">{fullDate.format(f.trashedAt)}</Row> : null}
+        <Row label="Stored in">{f.storage === "opfs" ? "Browser file storage (OPFS)" : "Browser database (IndexedDB)"}</Row>
+        <Row label="SHA-256" mono>
+          {f.sha256 ?? <span className="font-sans text-ink-3">Not computed (file over 256 MB)</span>}
+        </Row>
+      </dl>
+      <h3 className="mt-4 text-2xs font-medium text-ink-3">What Crate can do with it</h3>
+      <dl className="mt-1 divide-y divide-line-subtle">
+        {(["view", "edit", "export"] as Capability[]).map((c) => (
+          <Row key={c} label={capabilityLabels[c]}>
+            <span className={isAvailable(format.support[c]) ? "text-ok" : "text-ink-2"}>{statusLabel(format.support[c])}</span>
+          </Row>
+        ))}
+      </dl>
+      {format.limitations.length ? (
+        <ul className="mt-2 list-disc pl-4 text-xs text-ink-2">
+          {format.limitations.map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+      ) : null}
+      {context !== "trash" ? (
+        <Button size="sm" variant="ghost" className="mt-4 text-danger hover:text-danger" icon={<Trash2 size={14} aria-hidden />} onClick={() => void trash(items)}>
+          Move to Trash
+        </Button>
+      ) : null}
+    </Panel>
+  );
+}
+
+function Header({ item }: { item: Item }) {
+  return (
+    <div className="flex items-start gap-3">
+      <div className="grid size-12 shrink-0 place-items-center rounded-md bg-sunken">
+        <ItemGlyph item={item} large />
+      </div>
+      <div className="min-w-0">
+        <h2 className="break-words text-sm font-semibold leading-snug">{itemName(item)}</h2>
+        <p className="text-xs text-ink-3">{kindOf(item)}</p>
+      </div>
+    </div>
+  );
+}
+
+function Panel({ children }: { children: ReactNode }) {
+  return (
+    <aside aria-label="Details" className="w-full p-4">
+      {children}
+    </aside>
+  );
+}

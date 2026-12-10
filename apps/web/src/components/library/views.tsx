@@ -1,0 +1,126 @@
+"use client";
+
+import { formatBytes } from "@crate/file-core";
+import { Button, EmptyState } from "@crate/ui";
+import { Clock, FolderX, Star, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { useCallback, useMemo } from "react";
+import { children as childItems, fileLive, folderMap, folderPath, recentFiles, search, starredFiles, trashItems, type Item } from "@/lib/library/ops";
+import { folderHref, hrefParam } from "@/lib/places";
+import { useShell } from "@/components/shell/shell-context";
+import { AddButtons, Browser, DropZone } from "./browser";
+import { useLibrary } from "./library-context";
+import { useLibraryUI } from "./library-ui";
+
+const asFiles = (files: ReturnType<typeof recentFiles>): Item[] => files.map((file) => ({ type: "file", file }));
+
+export function LibraryView() {
+  const { snapshot, status } = useLibrary();
+  const { currentFolder } = useLibraryUI();
+  const { href } = useShell();
+  const requested = hrefParam(href, "folder");
+  const fm = useMemo(() => folderMap(snapshot.folders), [snapshot.folders]);
+  const items = useMemo(() => childItems(snapshot, currentFolder), [snapshot, currentFolder]);
+  const searchFn = useCallback((q: string) => search(snapshot, q), [snapshot]);
+
+  if (requested && !currentFolder && status.state === "ready") {
+    return (
+      <div className="mx-auto max-w-[1080px] px-4 py-8 md:px-8">
+        <EmptyState
+          icon={<FolderX size={18} aria-hidden />}
+          title="This folder isn't available"
+          actions={
+            <Link href="/app/library/" className="text-sm font-medium text-accent hover:underline">
+              Go to Library
+            </Link>
+          }
+        >
+          It may have been moved to Trash or deleted.
+        </EmptyState>
+      </div>
+    );
+  }
+
+  const path = folderPath(fm, currentFolder);
+  const crumbs = currentFolder ? [{ label: "Library", href: "/app/library/" }, ...path.slice(0, -1).map((f) => ({ label: f.name, href: folderHref(f.id) }))] : [];
+  const title = path.at(-1)?.name ?? "Library";
+  const live = snapshot.files.filter((f) => fileLive(fm, f));
+
+  return (
+    <Browser
+      key={currentFolder ?? "root"}
+      title={title}
+      crumbs={crumbs}
+      description={currentFolder ? undefined : live.length ? `${live.length} ${live.length === 1 ? "file" : "files"} · ${formatBytes(live.reduce((n, f) => n + f.size, 0))}, stored in this browser.` : undefined}
+      items={items}
+      context="library"
+      sortable
+      searchable
+      searchFn={searchFn}
+      headerActions={<AddButtons folderId={currentFolder} />}
+      empty={currentFolder ? <DropZone folderId={currentFolder} title="This folder is empty" /> : <DropZone folderId={null} title="Add your first files" />}
+    />
+  );
+}
+
+export function RecentView() {
+  const { snapshot } = useLibrary();
+  const items = useMemo(() => asFiles(recentFiles(snapshot)), [snapshot]);
+  return (
+    <Browser
+      title="Recent"
+      description="Files you've opened, newest first."
+      items={items}
+      context="recent"
+      empty={
+        <EmptyState icon={<Clock size={18} aria-hidden />} title="Nothing opened yet" actions={<Link href="/app/library/" className="text-sm font-medium text-accent hover:underline">Go to Library</Link>}>
+          Files you open will appear here.
+        </EmptyState>
+      }
+    />
+  );
+}
+
+export function StarredView() {
+  const { snapshot } = useLibrary();
+  const items = useMemo(() => asFiles(starredFiles(snapshot)), [snapshot]);
+  return (
+    <Browser
+      title="Starred"
+      description="Files you've starred, from any folder."
+      items={items}
+      context="starred"
+      empty={
+        <EmptyState icon={<Star size={18} aria-hidden />} title="No starred files" actions={<Link href="/app/library/" className="text-sm font-medium text-accent hover:underline">Go to Library</Link>}>
+          Star a file from its actions menu or details panel to keep it here.
+        </EmptyState>
+      }
+    />
+  );
+}
+
+export function TrashView() {
+  const { snapshot } = useLibrary();
+  const ui = useLibraryUI();
+  const items = useMemo(() => trashItems(snapshot), [snapshot]);
+  return (
+    <Browser
+      title="Trash"
+      description="Items stay here until you delete them forever or empty the Trash."
+      items={items}
+      context="trash"
+      headerActions={
+        items.length ? (
+          <Button size="sm" variant="ghost" className="text-danger hover:text-danger" icon={<Trash2 size={14} aria-hidden />} onClick={ui.confirmEmptyTrash}>
+            Empty Trash
+          </Button>
+        ) : null
+      }
+      empty={
+        <EmptyState icon={<Trash2 size={18} aria-hidden />} title="Trash is empty">
+          Files and folders you delete go here first, so you can restore them.
+        </EmptyState>
+      }
+    />
+  );
+}

@@ -20,7 +20,10 @@ export type ShortcutId =
   | "goStarred"
   | "goLibrary"
   | "goTrash"
-  | "goSettings";
+  | "goSettings"
+  | "addFiles"
+  | "newFolder"
+  | "toggleInspector";
 
 /** A single chord: modifiers plus a KeyboardEvent.code. */
 export interface Chord {
@@ -33,7 +36,7 @@ export interface Chord {
 export interface Shortcut {
   id: ShortcutId;
   label: string;
-  group: "General" | "Tabs" | "Go to";
+  group: "General" | "Files" | "Tabs" | "Go to";
   /** One chord, or a two-key sequence such as G then L. */
   chords: readonly [Chord] | readonly [Chord, Chord];
   /** Fires even while typing in a text field. */
@@ -46,6 +49,9 @@ export const shortcuts: readonly Shortcut[] = [
   { id: "palette", label: "Open command palette", group: "General", chords: [{ mod: true, code: "KeyK" }], global: true },
   { id: "toggleSidebar", label: "Toggle sidebar", group: "General", chords: [{ mod: true, code: "Backslash" }], global: true },
   { id: "shortcuts", label: "Show keyboard shortcuts", group: "General", chords: [{ shift: true, code: "Slash" }] },
+  { id: "addFiles", label: "Add files", group: "Files", chords: [{ alt: true, code: "KeyO" }] },
+  { id: "newFolder", label: "New folder", group: "Files", chords: [{ alt: true, shift: true, code: "KeyN" }] },
+  { id: "toggleInspector", label: "Show or hide details", group: "Files", chords: [{ alt: true, code: "KeyI" }] },
   { id: "newTab", label: "New tab", group: "Tabs", chords: [{ alt: true, code: "KeyT" }] },
   { id: "closeTab", label: "Close tab", group: "Tabs", chords: [{ alt: true, code: "KeyW" }] },
   { id: "reopenTab", label: "Reopen closed tab", group: "Tabs", chords: [{ alt: true, shift: true, code: "KeyT" }] },

@@ -15,6 +15,7 @@ export const licences: readonly LicenceEntry[] = [
   { name: "react-dom", licence: "MIT", url: "https://github.com/facebook/react", use: "UI" },
   { name: "geist", licence: "SIL OFL 1.1", url: "https://github.com/vercel/geist-font", use: "Geist and Geist Mono typefaces" },
   { name: "lucide-react", licence: "ISC", url: "https://github.com/lucide-icons/lucide", use: "Icons" },
+  { name: "idb", licence: "ISC", url: "https://github.com/jakearchibald/idb", use: "IndexedDB storage" },
   { name: "zod", licence: "MIT", url: "https://github.com/colinhacks/zod", use: "Validating stored settings" },
   { name: "cmdk", licence: "MIT", url: "https://github.com/pacocoursey/cmdk", use: "Command palette" },
   { name: "@radix-ui/react-dialog", licence: "MIT", url: "https://github.com/radix-ui/primitives", use: "Dialogs" },

@@ -10,7 +10,7 @@ const config: NextConfig = {
   trailingSlash: true,
   reactStrictMode: true,
   images: { unoptimized: true },
-  transpilePackages: ["@crate/ui", "@crate/design-system"],
+  transpilePackages: ["@crate/ui", "@crate/design-system", "@crate/file-core"],
   poweredByHeader: false,
 };
 

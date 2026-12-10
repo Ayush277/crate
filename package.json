@@ -13,7 +13,7 @@
     "dev": "npm run dev -w @crate/web",
     "build": "npm run build -w @crate/web",
     "lint": "eslint .",
-    "typecheck": "tsc -p packages/design-system --noEmit && tsc -p packages/ui --noEmit && tsc -p apps/web --noEmit",
+    "typecheck": "tsc -p packages/design-system --noEmit && tsc -p packages/file-core --noEmit && tsc -p packages/ui --noEmit && tsc -p apps/web --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "npm run e2e -w @crate/web",

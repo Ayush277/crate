@@ -8,11 +8,13 @@ import { AppPage } from "@/components/shell/page";
 import { ShortcutTable } from "@/components/shell/app-shell";
 import { useShell } from "@/components/shell/shell-context";
 import { capabilityLabels, CURRENT_PHASE, formatPlan, statusLabel, type Capability } from "@/lib/format-plan";
+import { formatBytes } from "@crate/file-core";
 import { licences } from "@/lib/licences";
 import { settingsSections, type SettingsSectionId } from "@/lib/places";
 import { defaultPrefs, PREFS_KEY, type DensityPref, type ThemePref } from "@/lib/prefs";
 import { shortcuts } from "@/lib/shortcuts";
 import { TABS_KEY } from "@/lib/tabs";
+import { useLibrary } from "@/components/library/library-context";
 
 export function SettingsView({ section }: { section: SettingsSectionId }) {
   const { navigate } = useShell();
@@ -128,17 +130,7 @@ function Appearance() {
   );
 }
 
-function bytes(n: number): string {
-  if (n < 1024) return `${n} B`;
-  const units = ["KB", "MB", "GB", "TB"];
-  let v = n / 1024;
-  let i = 0;
-  while (v >= 1024 && i < units.length - 1) {
-    v /= 1024;
-    i++;
-  }
-  return `${v < 10 ? v.toFixed(1) : Math.round(v)} ${units[i]}`;
-}
+const bytes = formatBytes;
 
 async function readStorage(): Promise<[{ usage: number; quota: number } | "unsupported", boolean | null]> {
   if (!navigator.storage?.estimate) return ["unsupported", null];
@@ -153,6 +145,11 @@ function Storage() {
   const [est, setEst] = useState<{ usage: number; quota: number } | null | "unsupported">(null);
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmErase, setConfirmErase] = useState(false);
+  const lib = useLibrary();
+  const liveFiles = lib.snapshot.files.filter((f) => f.trashedAt === null);
+  const trashedFiles = lib.snapshot.files.filter((f) => f.trashedAt !== null);
+  const sum = (fs: typeof liveFiles) => fs.reduce((n, f) => n + f.size, 0);
 
   useEffect(() => {
     let cancelled = false;
@@ -196,6 +193,17 @@ function Storage() {
         Crate keeps everything in this browser. Nothing is uploaded and there is no account. Clearing this site&apos;s data in your
         browser deletes what Crate has stored.
       </p>
+      <Row label="Your files" hint="Counted from Crate's own records.">
+        <span className="font-mono text-xs text-ink-2" data-testid="library-usage">
+          {liveFiles.length} {liveFiles.length === 1 ? "file" : "files"} · {bytes(sum(liveFiles))}
+          {trashedFiles.length ? ` (+ ${bytes(sum(trashedFiles))} in Trash)` : ""}
+        </span>
+      </Row>
+      <Row label="Where bytes are kept" hint="Origin Private File System when the browser allows page writes; otherwise IndexedDB.">
+        <span className="text-sm text-ink-2">
+          {lib.storageKind === "opfs" ? "Browser file storage (OPFS)" : lib.storageKind === "idb" ? "Browser database (IndexedDB)" : lib.status.state === "error" ? "Unavailable" : "Checking…"}
+        </span>
+      </Row>
       <Row label="Used by Crate in this browser" hint="As reported by the browser; includes caches.">
         {est === null ? (
           <span className="text-sm text-ink-3">Checking…</span>
@@ -227,6 +235,35 @@ function Storage() {
           </Button>
         )}
       </Row>
+      <Row label="Erase all files" hint="Permanently removes every file and folder Crate has stored in this browser, including Trash.">
+        <Button size="sm" variant="secondary" className="text-danger" disabled={lib.snapshot.files.length + lib.snapshot.folders.length === 0} onClick={() => setConfirmErase(true)}>
+          Erase…
+        </Button>
+      </Row>
+      <Dialog
+        open={confirmErase}
+        onOpenChange={setConfirmErase}
+        title="Erase all files?"
+        description={`${lib.snapshot.files.length} ${lib.snapshot.files.length === 1 ? "file" : "files"} and ${lib.snapshot.folders.length} ${lib.snapshot.folders.length === 1 ? "folder" : "folders"} will be removed from this browser for good. Download anything you want to keep first. This can't be undone.`}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirmErase(false)} autoFocus>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              onClick={async () => {
+                await lib.eraseAll();
+                setConfirmErase(false);
+                toast.show({ message: "All files were erased from this browser." });
+                setEst(await readStorage().then(([e]) => e));
+              }}
+            >
+              Erase everything
+            </Button>
+          </>
+        }
+      />
       <Row label="Reset preferences" hint="Restores theme, density, sidebar and open tabs to their defaults.">
         <Button size="sm" variant="secondary" onClick={() => setConfirmReset(true)}>
           Reset…
@@ -311,7 +348,8 @@ function Formats() {
   return (
     <Section title="Formats">
       <p className="mb-4 max-w-[62ch] text-sm text-ink-2">
-        What Crate will do with each format, and in which phase. This build (Phase {CURRENT_PHASE}) opens no files yet.
+        What Crate does with each format, and in which phase. This build (Phase {CURRENT_PHASE}) can import any file: it is
+        stored in this browser, checked by its contents, and can be downloaded again. Viewers and editors arrive in later phases.
       </p>
       <FormatTable />
     </Section>

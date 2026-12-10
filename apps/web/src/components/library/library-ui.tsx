@@ -1,0 +1,474 @@
+"use client";
+
+import { formatBytes, MAX_FILES_PER_IMPORT } from "@crate/file-core";
+import { Button, cx, Dialog, IconButton, TextField } from "@crate/ui";
+import { CheckCircle2, CircleAlert, CircleMinus, Folder as FolderIcon, Library, Upload, X } from "lucide-react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { descendantFolderIds, folderHidden, folderMap, itemName, type Item } from "@/lib/library/ops";
+import { hrefParam, normalizePath } from "@/lib/places";
+import { useShell } from "@/components/shell/shell-context";
+import { useLibrary } from "./library-context";
+
+type DialogState =
+  | { kind: "rename"; item: Item }
+  | { kind: "move"; items: Item[] }
+  | { kind: "newFolder"; parentId: string | null; then?: (id: string) => void }
+  | { kind: "deleteForever"; items: Item[] }
+  | { kind: "emptyTrash" }
+  | null;
+
+interface LibraryUIValue {
+  /** The folder new files and folders go into for the current page (null = Library root). */
+  currentFolder: string | null;
+  pickFiles: (folderId?: string | null) => void;
+  openRename: (item: Item) => void;
+  openMove: (items: Item[]) => void;
+  openNewFolder: (parentId?: string | null) => void;
+  confirmDeleteForever: (items: Item[]) => void;
+  confirmEmptyTrash: () => void;
+}
+
+const Ctx = createContext<LibraryUIValue | null>(null);
+
+export function useLibraryUI(): LibraryUIValue {
+  const v = useContext(Ctx);
+  if (!v) throw new Error("useLibraryUI must be used inside <LibraryUIProvider>");
+  return v;
+}
+
+function isTyping(el: Element | null): boolean {
+  if (!el) return false;
+  return el.tagName === "INPUT" || el.tagName === "TEXTAREA" || (el as HTMLElement).isContentEditable;
+}
+
+export function LibraryUIProvider({ children }: { children: ReactNode }) {
+  const lib = useLibrary();
+  const { href, overlay } = useShell();
+  const [dialog, setDialogState] = useState<DialogState>(null);
+  // Dialogs opened from the keyboard have no trigger button; return focus to where the user was.
+  const returnFocus = useRef<HTMLElement | null>(null);
+  const setDialog = useCallback((d: DialogState) => {
+    if (d) {
+      const el = document.activeElement;
+      returnFocus.current = el instanceof HTMLElement && el !== document.body ? el : null;
+    }
+    setDialogState(d);
+    if (!d) {
+      const el = returnFocus.current;
+      returnFocus.current = null;
+      window.setTimeout(() => {
+        if (el?.isConnected && (document.activeElement === document.body || document.activeElement === null)) el.focus();
+      }, 0);
+    }
+  }, []);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const pickTarget = useRef<string | null>(null);
+
+  const currentFolder = useMemo(() => {
+    if (normalizePath(href) !== "/app/library/") return null;
+    const id = hrefParam(href, "folder");
+    const fm = folderMap(lib.snapshot.folders);
+    return id && fm.has(id) && !folderHidden(fm, id) ? id : null;
+  }, [href, lib.snapshot.folders]);
+
+  const pickFiles = useCallback(
+    (folderId?: string | null) => {
+      pickTarget.current = folderId === undefined ? currentFolder : folderId;
+      inputRef.current?.click();
+    },
+    [currentFolder],
+  );
+
+  // Drop files anywhere in the workspace.
+  const [dragging, setDragging] = useState(false);
+  const depth = useRef(0);
+  useEffect(() => {
+    const hasFiles = (e: DragEvent) => [...(e.dataTransfer?.types ?? [])].includes("Files");
+    const enter = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      depth.current++;
+      setDragging(true);
+    };
+    const over = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+    };
+    const leave = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      depth.current = Math.max(0, depth.current - 1);
+      if (depth.current === 0) setDragging(false);
+    };
+    const drop = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      depth.current = 0;
+      setDragging(false);
+      const files = [...(e.dataTransfer?.files ?? [])].filter((f) => f.size > 0 || f.type !== "");
+      void lib.importFiles(files.length ? files : [...(e.dataTransfer?.files ?? [])], currentFolder);
+    };
+    window.addEventListener("dragenter", enter);
+    window.addEventListener("dragover", over);
+    window.addEventListener("dragleave", leave);
+    window.addEventListener("drop", drop);
+    return () => {
+      window.removeEventListener("dragenter", enter);
+      window.removeEventListener("dragover", over);
+      window.removeEventListener("dragleave", leave);
+      window.removeEventListener("drop", drop);
+    };
+  }, [lib, currentFolder]);
+
+  // Paste files (e.g. a screenshot or files copied in Finder) when not typing.
+  useEffect(() => {
+    const paste = (e: ClipboardEvent) => {
+      if (overlay || isTyping(document.activeElement)) return;
+      const files = [...(e.clipboardData?.files ?? [])];
+      if (!files.length) return;
+      e.preventDefault();
+      void lib.importFiles(files, currentFolder);
+    };
+    window.addEventListener("paste", paste);
+    return () => window.removeEventListener("paste", paste);
+  }, [lib, currentFolder, overlay]);
+
+  const value = useMemo<LibraryUIValue>(
+    () => ({
+      currentFolder,
+      pickFiles,
+      openRename: (item) => setDialog({ kind: "rename", item }),
+      openMove: (items) => setDialog({ kind: "move", items }),
+      openNewFolder: (parentId) => setDialog({ kind: "newFolder", parentId: parentId === undefined ? currentFolder : parentId }),
+      confirmDeleteForever: (items) => setDialog({ kind: "deleteForever", items }),
+      confirmEmptyTrash: () => setDialog({ kind: "emptyTrash" }),
+    }),
+    [currentFolder, pickFiles, setDialog],
+  );
+
+  const close = () => setDialog(null);
+  const targetName = currentFolder ? (lib.snapshot.folders.find((f) => f.id === currentFolder)?.name ?? "Library") : "Library";
+
+  return (
+    <Ctx.Provider value={value}>
+      {children}
+      <input
+        ref={inputRef}
+        type="file"
+        multiple
+        hidden
+        data-testid="file-input"
+        onChange={(e) => {
+          const files = [...(e.currentTarget.files ?? [])];
+          e.currentTarget.value = "";
+          void lib.importFiles(files, pickTarget.current);
+        }}
+      />
+      {dragging ? (
+        <div className="pointer-events-none fixed inset-2 z-[var(--z-overlay)] grid place-items-center rounded-lg border-2 border-dashed border-accent bg-selected/90 backdrop-blur-[2px]">
+          <div className="flex flex-col items-center gap-2 text-accent">
+            <Upload size={28} aria-hidden />
+            <p className="text-md font-semibold">Drop to add to {targetName}</p>
+            <p className="text-sm text-ink-2">Files stay in this browser. Nothing is uploaded.</p>
+          </div>
+        </div>
+      ) : null}
+      <ImportTray />
+      {dialog?.kind === "rename" ? <RenameDialog item={dialog.item} onClose={close} /> : null}
+      {dialog?.kind === "move" ? <MoveDialog items={dialog.items} onClose={close} /> : null}
+      {dialog?.kind === "newFolder" ? <NewFolderDialog parentId={dialog.parentId} onClose={close} /> : null}
+      {dialog?.kind === "deleteForever" ? (
+        <ConfirmDialog
+          title={dialog.items.length === 1 ? `Delete “${itemName(dialog.items[0]!)}” forever?` : `Delete ${dialog.items.length} items forever?`}
+          body={`This removes ${dialog.items.length === 1 ? "it" : "them"} from this browser's storage${dialog.items.some((i) => i.type === "folder") ? ", including everything inside the folders" : ""}. It can't be undone.`}
+          confirm="Delete forever"
+          onConfirm={() => lib.deleteForever(dialog.items)}
+          onClose={close}
+        />
+      ) : null}
+      {dialog?.kind === "emptyTrash" ? (
+        <ConfirmDialog
+          title="Empty Trash?"
+          body="Everything in Trash is removed from this browser's storage. It can't be undone."
+          confirm="Empty Trash"
+          onConfirm={() => lib.emptyTrash()}
+          onClose={close}
+        />
+      ) : null}
+    </Ctx.Provider>
+  );
+}
+
+function RenameDialog({ item, onClose }: { item: Item; onClose: () => void }) {
+  const { rename } = useLibrary();
+  const [name, setName] = useState(itemName(item));
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    const err = await rename(item, name);
+    setBusy(false);
+    if (err) setError(err);
+    else onClose();
+  };
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={item.type === "folder" ? "Rename folder" : "Rename file"}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" form="rename-form" disabled={busy}>
+            Rename
+          </Button>
+        </>
+      }
+    >
+      <form id="rename-form" onSubmit={submit}>
+        <TextField
+          label="Name"
+          value={name}
+          error={error}
+          autoFocus
+          onFocus={(e) => {
+            // Select the name without its extension, like Finder.
+            const dot = item.type === "file" ? e.currentTarget.value.lastIndexOf(".") : -1;
+            e.currentTarget.setSelectionRange(0, dot > 0 ? dot : e.currentTarget.value.length);
+          }}
+          onChange={(e) => {
+            setName(e.target.value);
+            setError(null);
+          }}
+        />
+      </form>
+    </Dialog>
+  );
+}
+
+function NewFolderDialog({ parentId, onClose }: { parentId: string | null; onClose: () => void }) {
+  const { createFolder, snapshot } = useLibrary();
+  const [name, setName] = useState("New folder");
+  const [error, setError] = useState<string | null>(null);
+  const where = parentId ? (snapshot.folders.find((f) => f.id === parentId)?.name ?? "Library") : "Library";
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const r = await createFolder(name, parentId);
+    if ("error" in r) setError(r.error);
+    else onClose();
+  };
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title="New folder"
+      description={`Inside ${where}.`}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" form="folder-form">
+            Create
+          </Button>
+        </>
+      }
+    >
+      <form id="folder-form" onSubmit={submit}>
+        <TextField
+          label="Folder name"
+          value={name}
+          error={error}
+          autoFocus
+          onFocus={(e) => e.currentTarget.select()}
+          onChange={(e) => {
+            setName(e.target.value);
+            setError(null);
+          }}
+        />
+      </form>
+    </Dialog>
+  );
+}
+
+function MoveDialog({ items, onClose }: { items: Item[]; onClose: () => void }) {
+  const { snapshot, move } = useLibrary();
+  const parents = new Set(items.map((i) => (i.type === "file" ? i.file.folderId : i.folder.parentId)));
+  const [error, setError] = useState<string | null>(null);
+
+  // Folders that can receive these items: live, and not one of the moving folders or inside them.
+  const options = useMemo(() => {
+    const fm = folderMap(snapshot.folders);
+    const blocked = new Set<string>();
+    for (const i of items) if (i.type === "folder") for (const id of descendantFolderIds(snapshot.folders, i.folder.id)) blocked.add(id);
+    const live = snapshot.folders.filter((f) => f.trashedAt === null && !folderHidden(fm, f.id) && !blocked.has(f.id));
+    const out: { id: string | null; name: string; depth: number }[] = [{ id: null, name: "Library", depth: 0 }];
+    const walk = (parent: string | null, depth: number) => {
+      for (const f of live.filter((x) => x.parentId === parent).sort((a, b) => a.name.localeCompare(b.name))) {
+        out.push({ id: f.id, name: f.name, depth });
+        walk(f.id, depth + 1);
+      }
+    };
+    walk(null, 1);
+    return out;
+  }, [snapshot.folders, items]);
+  // Start on the first destination that would actually move something.
+  const [target, setTarget] = useState<string | null>(() => options.find((o) => !(parents.size === 1 && parents.has(o.id)))?.id ?? null);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const err = await move(items, target);
+    if (err) setError(err);
+    else onClose();
+  };
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={items.length === 1 ? `Move “${itemName(items[0]!)}”` : `Move ${items.length} items`}
+      width={480}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" form="move-form">
+            Move here
+          </Button>
+        </>
+      }
+    >
+      <form id="move-form" onSubmit={submit}>
+        <fieldset>
+          <legend className="mb-2 text-xs font-medium text-ink-2">Destination</legend>
+          <div className="max-h-[300px] overflow-auto rounded-sm border border-line-subtle">
+            {options.map((o) => (
+              <label
+                key={o.id ?? "root"}
+                className="flex h-[var(--row-h)] cursor-default items-center gap-2 border-b border-line-subtle px-2 text-sm last:border-b-0 has-[:checked]:bg-selected has-[:focus-visible]:shadow-focus"
+                style={{ paddingLeft: 8 + o.depth * 16 }}
+              >
+                <input type="radio" name="dest" className="sr-only" checked={target === o.id} onChange={() => setTarget(o.id)} />
+                {o.id === null ? <Library size={14} aria-hidden className="text-ink-3" /> : <FolderIcon size={14} aria-hidden className="text-ink-3" />}
+                <span className="truncate">{o.name}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {error ? (
+          <p role="alert" className="mt-2 text-xs text-danger">
+            {error}
+          </p>
+        ) : null}
+      </form>
+    </Dialog>
+  );
+}
+
+function ConfirmDialog({ title, body, confirm, onConfirm, onClose }: { title: string; body: string; confirm: string; onConfirm: () => Promise<void>; onClose: () => void }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={title}
+      description={body}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} autoFocus>
+            Cancel
+          </Button>
+          <Button
+            variant="danger"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              await onConfirm();
+              onClose();
+            }}
+          >
+            {confirm}
+          </Button>
+        </>
+      }
+    />
+  );
+}
+
+/** Progress and per-file results for the current import, bottom right. */
+function ImportTray() {
+  const { job, dismissJob, cancelImport } = useLibrary();
+  if (!job) return null;
+  const { progress, results } = job;
+  const running = results === null;
+  const added = results?.filter((r) => r.status === "added").length ?? 0;
+  const problems = results?.filter((r) => r.status !== "added" || r.note) ?? [];
+  const pct = progress.total ? Math.round((progress.done / progress.total) * 100) : 0;
+
+  return (
+    <section
+      aria-label="Import"
+      className="fixed bottom-4 right-4 z-[var(--z-toast)] w-[min(380px,calc(100vw-32px))] rounded-md border border-line-subtle bg-raised text-sm text-ink shadow-3"
+    >
+      <div className="flex items-center gap-2 px-3 py-2.5">
+        <p className="flex-1 font-medium" aria-live="polite">
+          {running
+            ? `Adding ${progress.done + 1 > progress.total ? progress.total : progress.done + 1} of ${progress.total}…`
+            : added === results!.length
+              ? `Added ${added} ${added === 1 ? "file" : "files"}`
+              : `Added ${added} of ${results!.length} files`}
+        </p>
+        {running ? (
+          <Button size="xs" variant="ghost" onClick={cancelImport}>
+            Cancel
+          </Button>
+        ) : (
+          <IconButton label="Dismiss import summary" size="sm" onClick={dismissJob}>
+            <X size={14} aria-hidden />
+          </IconButton>
+        )}
+      </div>
+      {running ? (
+        <div className="px-3 pb-3">
+          <div
+            role="progressbar"
+            aria-label="Import progress"
+            aria-valuemin={0}
+            aria-valuemax={progress.total}
+            aria-valuenow={progress.done}
+            className="h-1 overflow-hidden rounded-full bg-sunken"
+          >
+            <div className="h-full bg-accent transition-[width] duration-[var(--motion-base)]" style={{ width: `${pct}%` }} />
+          </div>
+          {progress.current ? <p className="mt-1.5 truncate text-xs text-ink-3">{progress.current}</p> : null}
+        </div>
+      ) : problems.length ? (
+        <ul className="max-h-[240px] overflow-auto border-t border-line-subtle px-3 py-2">
+          {problems.map((r, i) => (
+            <li key={i} className="flex gap-2 py-1">
+              {r.status === "added" ? (
+                <CheckCircle2 size={15} aria-hidden className="mt-px shrink-0 text-ok" />
+              ) : r.status === "failed" ? (
+                <CircleAlert size={15} aria-hidden className="mt-px shrink-0 text-danger" />
+              ) : (
+                <CircleMinus size={15} aria-hidden className="mt-px shrink-0 text-ink-3" />
+              )}
+              <span className="min-w-0">
+                <span className="block truncate font-medium">{r.name}</span>
+                <span className={cx("block text-xs", r.status === "failed" ? "text-danger" : "text-ink-2")}>
+                  {r.status === "added" ? r.note : r.reason}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
+export const importLimitsText = `Up to ${MAX_FILES_PER_IMPORT} files at a time. Most formats up to ${formatBytes(1024 * 1024 * 1024)}.`;

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { normalizePath } from "./places.ts";
+import { normalizeHref } from "./places.ts";
 
 export const TABS_KEY = "crate.tabs.v1";
 
@@ -29,7 +29,7 @@ const MAX_CLOSED = 10;
 const MAX_TABS = 20;
 
 export function initialTabs(href: string = HOME): TabsState {
-  return { tabs: [{ id: "t1", href: normalizePath(href) }], activeId: "t1", closed: [], seq: 1 };
+  return { tabs: [{ id: "t1", href: normalizeHref(href) }], activeId: "t1", closed: [], seq: 1 };
 }
 
 export function activeTab(s: TabsState): Tab {
@@ -39,14 +39,14 @@ export function activeTab(s: TabsState): Tab {
 export function tabsReducer(s: TabsState, a: TabsAction): TabsState {
   switch (a.type) {
     case "navigate": {
-      const href = normalizePath(a.href);
+      const href = normalizeHref(a.href);
       if (activeTab(s).href === href) return s;
       return { ...s, tabs: s.tabs.map((t) => (t.id === s.activeId ? { ...t, href } : t)) };
     }
     case "open": {
       if (s.tabs.length >= MAX_TABS) return s;
       const seq = s.seq + 1;
-      const tab = { id: `t${seq}`, href: normalizePath(a.href) };
+      const tab = { id: `t${seq}`, href: normalizeHref(a.href) };
       const at = s.tabs.findIndex((t) => t.id === s.activeId) + 1;
       const tabs = [...s.tabs.slice(0, at), tab, ...s.tabs.slice(at)];
       return { ...s, tabs, activeId: tab.id, seq };
@@ -92,7 +92,7 @@ const stored = z.object({
 export function parseTabs(raw: string | null, currentHref: string): TabsState {
   try {
     const s = stored.parse(JSON.parse(raw ?? "null"));
-    const tabs = s.tabs.map((t) => ({ ...t, href: normalizePath(t.href) }));
+    const tabs = s.tabs.map((t) => ({ ...t, href: normalizeHref(t.href) }));
     const activeId = tabs.some((t) => t.id === s.activeId) ? s.activeId : tabs[0]!.id;
     return tabsReducer({ ...s, tabs, activeId }, { type: "navigate", href: currentHref });
   } catch {

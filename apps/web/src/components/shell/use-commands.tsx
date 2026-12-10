@@ -1,8 +1,14 @@
 "use client";
 
 import type { PaletteItem } from "@crate/ui";
+import { getFormat } from "@crate/file-core";
 import {
   Clock,
+  FileText,
+  Folder,
+  FolderPlus,
+  PanelRight,
+  Upload,
   Home,
   Keyboard,
   Library,
@@ -18,7 +24,11 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useEffectEvent, useMemo } from "react";
-import { places, settingsSections, titleForPath, type PlaceId } from "@/lib/places";
+import { fileHref, folderHref, places, settingsSections, type PlaceId } from "@/lib/places";
+import { fileLive, folderHidden, folderMap, folderPath } from "@/lib/library/ops";
+import { useLibrary } from "@/components/library/library-context";
+import { useLibraryUI } from "@/components/library/library-ui";
+import { useHrefTitle } from "@/components/library/use-href-title";
 import { createMatcher, getShortcut, shortcutKeys, shortcuts, type ShortcutId } from "@/lib/shortcuts";
 import { activeTab } from "@/lib/tabs";
 import { useShell } from "./shell-context";
@@ -41,6 +51,7 @@ function isTyping(el: Element | null): boolean {
 /** Runs a shortcut's action. Shared by the keyboard handler and the palette. */
 export function useShortcutActions(): Record<ShortcutId, () => void> {
   const { prefs, setPrefs, dispatchTabs, setOverlay, navigate, tabs } = useShell();
+  const ui = useLibraryUI();
   return useMemo(() => {
     const go = (id: PlaceId) => () => navigate(places.find((p) => p.id === id)!.href);
     return {
@@ -61,8 +72,14 @@ export function useShortcutActions(): Record<ShortcutId, () => void> {
       goLibrary: go("library"),
       goTrash: go("trash"),
       goSettings: go("settings"),
+      addFiles: () => ui.pickFiles(),
+      newFolder: () => {
+        if (window.location.pathname !== "/app/library/") navigate("/app/library/");
+        ui.openNewFolder();
+      },
+      toggleInspector: () => setPrefs({ inspector: !prefs.inspector }),
     };
-  }, [prefs.sidebarCollapsed, setPrefs, dispatchTabs, setOverlay, navigate, tabs]);
+  }, [prefs.sidebarCollapsed, prefs.inspector, setPrefs, dispatchTabs, setOverlay, navigate, tabs, ui]);
 }
 
 /** Global keyboard handling. Disabled while a modal overlay owns the keyboard. */
@@ -94,9 +111,41 @@ export function useGlobalShortcuts(): void {
 export function usePaletteItems(): PaletteItem[] {
   const { mac, prefs, setPrefs, navigate, tabs, dispatchTabs } = useShell();
   const actions = useShortcutActions();
+  const { snapshot } = useLibrary();
+  const titleFor = useHrefTitle();
   return useMemo(() => {
     const keys = (id: ShortcutId) => shortcutKeys(getShortcut(id), mac);
-    const items: PaletteItem[] = places.map((p) => {
+    const fm = folderMap(snapshot.folders);
+    const fileItems: PaletteItem[] = snapshot.files
+      .filter((f) => fileLive(fm, f))
+      .sort((a, b) => (b.openedAt ?? b.createdAt) - (a.openedAt ?? a.createdAt))
+      .slice(0, 500)
+      .map((f) => {
+        const where = folderPath(fm, f.folderId).map((x) => x.name).join(" / ") || "Library";
+        return {
+          id: `file-${f.id}`,
+          group: "Files",
+          label: f.name,
+          hint: where,
+          keywords: [getFormat(f.formatId).kind, where],
+          icon: <FileText size={16} aria-hidden />,
+          run: () => navigate(fileHref(f.id)),
+        };
+      });
+    const folderItems: PaletteItem[] = snapshot.folders
+      .filter((f) => !folderHidden(fm, f.id))
+      .map((f) => ({
+        id: `folder-${f.id}`,
+        group: "Folders",
+        label: f.name,
+        hint: folderPath(fm, f.parentId).map((x) => x.name).join(" / ") || "Library",
+        icon: <Folder size={16} aria-hidden />,
+        run: () => navigate(folderHref(f.id)),
+      }));
+    const items: PaletteItem[] = [
+      { id: "add-files", group: "Files", label: "Add files…", keywords: ["import", "upload", "open"], icon: <Upload size={16} aria-hidden />, shortcut: keys("addFiles"), run: actions.addFiles },
+      { id: "new-folder", group: "Files", label: "New folder…", keywords: ["create", "directory"], icon: <FolderPlus size={16} aria-hidden />, shortcut: keys("newFolder"), run: actions.newFolder },
+      ...places.map((p) => {
       const Icon = placeIcons[p.id];
       return {
         id: `go-${p.id}`,
@@ -105,8 +154,9 @@ export function usePaletteItems(): PaletteItem[] {
         icon: <Icon size={16} aria-hidden />,
         shortcut: keys(p.shortcut),
         run: () => navigate(p.href),
-      };
-    });
+      } satisfies PaletteItem;
+      }),
+    ];
     for (const s of settingsSections) {
       items.push({
         id: `settings-${s.id}`,
@@ -154,7 +204,7 @@ export function usePaletteItems(): PaletteItem[] {
         items.push({
           id: `tab-switch-${t.id}`,
           group: "Tabs",
-          label: `Switch to tab: ${titleForPath(t.href)}`,
+          label: `Switch to tab: ${titleFor(t.href)}`,
           ...(t.id === tabs.activeId ? { hint: "current" } : {}),
           run: () => dispatchTabs({ type: "activate", id: t.id }),
         });
@@ -162,8 +212,9 @@ export function usePaletteItems(): PaletteItem[] {
     }
     items.push(
       { id: "sidebar", group: "View", label: "Toggle sidebar", icon: <PanelLeft size={16} aria-hidden />, shortcut: keys("toggleSidebar"), run: actions.toggleSidebar },
+      { id: "inspector", group: "View", label: "Show or hide details panel", icon: <PanelRight size={16} aria-hidden />, shortcut: keys("toggleInspector"), run: actions.toggleInspector },
       { id: "shortcuts", group: "Help", label: "Keyboard shortcuts", icon: <Keyboard size={16} aria-hidden />, shortcut: keys("shortcuts"), run: actions.shortcuts },
     );
-    return items;
-  }, [mac, prefs.theme, prefs.density, setPrefs, navigate, tabs, dispatchTabs, actions]);
+    return [...items, ...folderItems, ...fileItems];
+  }, [mac, prefs.theme, prefs.density, setPrefs, navigate, tabs, dispatchTabs, actions, snapshot, titleFor]);
 }

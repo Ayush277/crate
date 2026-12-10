@@ -17,10 +17,20 @@ const item =
   "relative flex h-7 cursor-default select-none items-center gap-2 rounded-sm px-2 outline-none " +
   "data-[highlighted]:bg-hover data-[disabled]:opacity-50";
 
-export function MenuContent({ children, align = "start" }: { children: ReactNode; align?: "start" | "center" | "end" }) {
+export function MenuContent({
+  children,
+  align = "start",
+  label,
+  onCloseAutoFocus,
+}: {
+  children: ReactNode;
+  align?: "start" | "center" | "end";
+  label?: string;
+  onCloseAutoFocus?: (e: Event) => void;
+}) {
   return (
     <DM.Portal>
-      <DM.Content align={align} sideOffset={4} className={panel}>
+      <DM.Content align={align} sideOffset={4} className={panel} aria-label={label} {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}>
         {children}
       </DM.Content>
     </DM.Portal>
@@ -75,4 +85,18 @@ export function MenuLabel({ children }: { children: ReactNode }) {
 
 export function MenuSeparator() {
   return <DM.Separator className="-mx-1 my-1 h-px bg-line-subtle" />;
+}
+
+/** A toggle inside a menu. The menu stays open so several can be changed in a row. */
+export function MenuCheckboxItem({ checked, onCheckedChange, children }: { checked: boolean; onCheckedChange: (v: boolean) => void; children: ReactNode }) {
+  return (
+    <DM.CheckboxItem checked={checked} onCheckedChange={onCheckedChange} onSelect={(e) => e.preventDefault()} className={item}>
+      <span className="grid w-4 place-items-center">
+        <DM.ItemIndicator>
+          <Check size={14} aria-hidden />
+        </DM.ItemIndicator>
+      </span>
+      {children}
+    </DM.CheckboxItem>
+  );
 }

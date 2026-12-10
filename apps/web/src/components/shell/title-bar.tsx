@@ -2,7 +2,7 @@
 
 import { Button, IconButton, Kbd, Menu, MenuContent, MenuLabel, MenuRadioGroup, MenuTrigger, Tooltip } from "@crate/ui";
 import { ArrowLeft, ArrowRight, Menu as MenuIcon, Monitor, Moon, PanelLeft, Search, Sun } from "lucide-react";
-import { titleForPath } from "@/lib/places";
+import { useHrefTitle } from "@/components/library/use-href-title";
 import type { ThemePref } from "@/lib/prefs";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import { useShell } from "./shell-context";
@@ -10,7 +10,8 @@ import { useShell } from "./shell-context";
 const themeIcon = { light: Sun, dark: Moon, system: Monitor } as const;
 
 export function TitleBar() {
-  const { path, mac, prefs, setPrefs, setOverlay } = useShell();
+  const { href, mac, prefs, setPrefs, setOverlay } = useShell();
+  const titleFor = useHrefTitle();
   const paletteKeys = shortcutKeys(getShortcut("palette"), mac);
   const ThemeIcon = themeIcon[prefs.theme];
 
@@ -41,7 +42,7 @@ export function TitleBar() {
           </IconButton>
         </Tooltip>
       </div>
-      <h1 className="ml-1 truncate text-sm font-medium text-ink">{titleForPath(path)}</h1>
+      <h1 className="ml-1 truncate text-sm font-medium text-ink">{titleFor(href)}</h1>
 
       <div className="flex flex-1 justify-center px-2">
         <button
@@ -50,7 +51,7 @@ export function TitleBar() {
           className="flex h-8 w-full max-w-[420px] items-center gap-2 rounded-sm border border-line bg-sunken px-2.5 text-sm text-ink-3 outline-none transition-colors duration-[var(--motion-fast)] hover:border-line-strong hover:text-ink-2 focus-visible:shadow-focus max-sm:w-8 max-sm:justify-center max-sm:px-0"
         >
           <Search size={15} aria-hidden />
-          <span className="flex-1 text-left max-sm:sr-only">Search commands and places</span>
+          <span className="flex-1 text-left max-sm:sr-only">Search files and commands</span>
           <Kbd keys={paletteKeys} className="max-sm:hidden" />
         </button>
       </div>

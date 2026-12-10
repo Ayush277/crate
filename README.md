@@ -2,8 +2,9 @@
 
 Everything in one workspace: a local-first file workspace for web and macOS.
 
-**Status:** Phase 1 (application foundation) complete. The shell, design system, command palette,
-tabs, settings and a marketing skeleton work. Crate does not open files yet; import arrives in Phase 2.
+**Status:** Phase 2 (local file manager) complete. Import files by picker, drop or paste; organise them
+in folders; search, sort, filter, star, rename, move, duplicate, download, trash and restore. Everything
+stays in the browser (IndexedDB + OPFS). Previews and editors arrive in Phases 3–5.
 
 ## Run it
 
@@ -29,8 +30,11 @@ The first end-to-end run needs a browser: `npx playwright install chromium` (ins
 apps/web                 Next.js app, static export (out/) for web and, later, Tauri
   app/                   Routes: / marketing, /formats, /shortcuts, /open-source, /app/* workspace
   src/components/shell   App shell: sidebar, title bar, tabs, palette, shortcuts
-  src/lib                Prefs, shortcut registry, tabs reducer, places, format plan, licences
+  src/components/library Library state, import, file list, details panel, dialogs, views
+  src/lib                Prefs, shortcut registry, tabs reducer, places, licences
+  src/lib/library        Storage (IndexedDB/OPFS), import pipeline, pure library operations
   e2e/                   Playwright tests (run against the static export)
+packages/file-core       Format registry, content sniffing, naming rules, record schemas (no DOM)
 packages/design-system   Tokens (src/tokens.ts → generated tokens.css), Tailwind v4 theme
 packages/ui              Primitives: Button, Menu, Dialog, Tooltip, Segmented, Toast, CommandPalette…
 docs/                    Product, design, architecture and decision records
@@ -43,7 +47,7 @@ every text/background pair is checked for WCAG AA contrast in both themes.
 ## Docs
 
 - [Master brief](docs/product/master-brief.md) (source of truth)
-- [Phase 1 notes](docs/architecture/phase-1.md)
+- [Phase 1 notes](docs/architecture/phase-1.md) · [Phase 2 notes](docs/architecture/phase-2.md)
 - [Accretion analysis](docs/design/01-accretion-analysis.md) · [Directions](docs/design/02-visual-directions.md) · [Tokens](docs/design/03-design-tokens.md) · [Core screens](docs/design/04-core-screens.md)
 - [Sitemap and IA](docs/product/sitemap-and-ia.md) · [Roadmap](docs/product/roadmap.md)
 - [Risks and library evaluation](docs/architecture/risks-and-library-evaluation.md) · [Decision log](docs/decisions/README.md)
