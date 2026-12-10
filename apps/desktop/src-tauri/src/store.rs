@@ -13,7 +13,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-const SCHEMA_VERSION: i32 = 1;
+const SCHEMA_VERSION: i32 = 2;
 
 #[derive(Debug, Serialize, PartialEq)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -113,6 +113,14 @@ impl Store {
                  COMMIT;",
             )?;
         }
+        if version < 2 {
+            conn.execute_batch(
+                "BEGIN;
+                 CREATE TABLE IF NOT EXISTS annotations (file_id TEXT PRIMARY KEY, record TEXT NOT NULL);
+                 PRAGMA user_version = 2;
+                 COMMIT;",
+            )?;
+        }
         let store = Store { conn: Mutex::new(conn), root: root.to_path_buf(), files };
         store.sweep_temporary()?;
         Ok(store)
@@ -179,16 +187,37 @@ impl Store {
         self.put_records("drafts", "fileId", std::slice::from_ref(draft))
     }
 
-    pub fn get_draft(&self, file_id: &str) -> Result<Option<Value>> {
+    /// The record kept for one file in `drafts` or `annotations` (table names are fixed, never from input).
+    fn get_for_file(&self, table: &str, file_id: &str) -> Result<Option<Value>> {
         check_id(file_id)?;
-        let s: Option<String> = self.conn().query_row("SELECT record FROM drafts WHERE file_id = ?1", [file_id], |r| r.get(0)).optional()?;
+        let s: Option<String> = self.conn().query_row(&format!("SELECT record FROM {table} WHERE file_id = ?1"), [file_id], |r| r.get(0)).optional()?;
         Ok(s.map(|s| serde_json::from_str(&s)).transpose()?)
     }
 
-    pub fn delete_draft(&self, file_id: &str) -> Result<()> {
+    fn delete_for_file(&self, table: &str, file_id: &str) -> Result<()> {
         check_id(file_id)?;
-        self.conn().execute("DELETE FROM drafts WHERE file_id = ?1", [file_id])?;
+        self.conn().execute(&format!("DELETE FROM {table} WHERE file_id = ?1"), [file_id])?;
         Ok(())
+    }
+
+    pub fn get_draft(&self, file_id: &str) -> Result<Option<Value>> {
+        self.get_for_file("drafts", file_id)
+    }
+
+    pub fn delete_draft(&self, file_id: &str) -> Result<()> {
+        self.delete_for_file("drafts", file_id)
+    }
+
+    pub fn put_annotations(&self, set: &Value) -> Result<()> {
+        self.put_records("annotations", "fileId", std::slice::from_ref(set))
+    }
+
+    pub fn get_annotations(&self, file_id: &str) -> Result<Option<Value>> {
+        self.get_for_file("annotations", file_id)
+    }
+
+    pub fn delete_annotations(&self, file_id: &str) -> Result<()> {
+        self.delete_for_file("annotations", file_id)
     }
 
     fn write_atomic(&self, final_path: &Path, temp_path: &Path, data: &[u8]) -> Result<()> {
@@ -278,6 +307,7 @@ impl Store {
             for id in file_ids {
                 tx.execute("DELETE FROM files WHERE id = ?1", [id])?;
                 tx.execute("DELETE FROM drafts WHERE file_id = ?1", [id])?;
+                tx.execute("DELETE FROM annotations WHERE file_id = ?1", [id])?;
             }
             for id in folder_ids {
                 tx.execute("DELETE FROM folders WHERE id = ?1", [id])?;
@@ -291,7 +321,7 @@ impl Store {
     }
 
     pub fn erase_all(&self) -> Result<()> {
-        self.conn().execute_batch("BEGIN; DELETE FROM files; DELETE FROM folders; DELETE FROM drafts; COMMIT;")?;
+        self.conn().execute_batch("BEGIN; DELETE FROM files; DELETE FROM folders; DELETE FROM drafts; DELETE FROM annotations; COMMIT;")?;
         for entry in fs::read_dir(&self.files)? {
             let entry = entry?;
             if entry.file_type()?.is_file() {
@@ -397,17 +427,22 @@ mod tests {
         s.put_files(&[file("a", 1.0), file("b", 1.0)]).unwrap();
         s.put_folders(&[json!({ "id": "f" })]).unwrap();
         s.put_draft(&json!({ "fileId": "a" })).unwrap();
+        s.put_annotations(&json!({ "fileId": "a", "annotations": [] })).unwrap();
+        s.put_annotations(&json!({ "fileId": "b", "annotations": [] })).unwrap();
         s.delete_forever(&["a".into()], &["f".into()]).unwrap();
         let snap = s.snapshot().unwrap();
         assert_eq!(snap.files.len(), 1);
         assert!(snap.folders.is_empty());
         assert_eq!(s.get_bytes("a").unwrap(), None);
         assert_eq!(s.get_draft("a").unwrap(), None);
+        assert_eq!(s.get_annotations("a").unwrap(), None);
+        assert!(s.get_annotations("b").unwrap().is_some());
         assert!(s.usage().unwrap().bytes > 0);
 
         s.erase_all().unwrap();
         let snap = s.snapshot().unwrap();
         assert!(snap.files.is_empty());
+        assert_eq!(s.get_annotations("b").unwrap(), None);
         assert_eq!(s.get_bytes("b").unwrap(), None);
     }
 
@@ -420,6 +455,25 @@ mod tests {
         Store::open(dir.path()).unwrap();
         assert!(!dir.path().join("files/a.tmp").exists());
         assert!(!dir.path().join("files/a.staged").exists());
+    }
+
+    #[test]
+    fn annotations_round_trip_and_upgrade_a_version_1_library() {
+        let dir = tempfile::tempdir().unwrap();
+        {
+            // A library written before annotations existed.
+            let conn = Connection::open(dir.path().join("library.sqlite3")).unwrap();
+            conn.execute_batch("CREATE TABLE files (id TEXT PRIMARY KEY, record TEXT NOT NULL); CREATE TABLE folders (id TEXT PRIMARY KEY, record TEXT NOT NULL); CREATE TABLE drafts (file_id TEXT PRIMARY KEY, record TEXT NOT NULL); PRAGMA user_version = 1;").unwrap();
+            conn.execute("INSERT INTO files VALUES ('a', ?1)", [file("a", 1.0).to_string()]).unwrap();
+        }
+        let s = Store::open(dir.path()).unwrap();
+        assert_eq!(s.snapshot().unwrap().files.len(), 1);
+        let set = json!({ "fileId": "a", "sha256": null, "annotations": [{ "id": "x", "kind": "note" }], "updatedAt": 1 });
+        s.put_annotations(&set).unwrap();
+        assert_eq!(s.get_annotations("a").unwrap().unwrap(), set);
+        s.delete_annotations("a").unwrap();
+        assert_eq!(s.get_annotations("a").unwrap(), None);
+        assert!(s.put_annotations(&json!({ "fileId": "../x" })).is_err());
     }
 
     #[test]

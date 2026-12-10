@@ -1,11 +1,11 @@
 "use client";
 
-import { formatBytes, MAX_FILES_PER_IMPORT, uniqueName } from "@crate/file-core";
-import { Button, cx, Dialog, IconButton, TextField, useToast } from "@crate/ui";
+import { formatBytes, MAX_FILES_PER_IMPORT, validateName } from "@crate/file-core";
+import { Button, cx, Dialog, IconButton, inputClass, TextField, useToast } from "@crate/ui";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, CircleAlert, CircleMinus, Folder as FolderIcon, Library, Upload, X } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { descendantFolderIds, folderHidden, folderMap, itemId, itemName, takenNames, type Item } from "@/lib/library/ops";
+import { descendantFolderIds, folderHidden, folderMap, folderPath, itemId, itemName, takenNames, type Item } from "@/lib/library/ops";
 import { fileHref, hrefParam, normalizePath } from "@/lib/places";
 import { useShell } from "@/components/shell/shell-context";
 import { useLibrary } from "./library-context";
@@ -16,6 +16,7 @@ type DialogState =
   | { kind: "rename"; item: Item }
   | { kind: "move"; items: Item[] }
   | { kind: "newFolder"; parentId: string | null; then?: (id: string) => void }
+  | { kind: "newFile"; fileKind: NewFileKind; folderId: string | null }
   | { kind: "deleteForever"; items: Item[] }
   | { kind: "emptyTrash" }
   | null;
@@ -28,7 +29,8 @@ interface LibraryUIValue {
   openMove: (items: Item[]) => void;
   openNewFolder: (parentId?: string | null) => void;
   /** Creates an empty Crate document or spreadsheet in the folder and opens it. */
-  createNew: (kind: "document" | "spreadsheet", folderId?: string | null) => Promise<void>;
+  /** Asks for a name and a folder, then creates and opens the file. */
+  createNew: (kind: NewFileKind, folderId?: string | null) => void;
   confirmDeleteForever: (items: Item[]) => void;
   confirmEmptyTrash: () => void;
 }
@@ -175,26 +177,11 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("paste", paste);
   }, [lib, currentFolder, overlay]);
 
-  const router = useRouter();
-  const toast = useToast();
   const createNew = useCallback(
-    async (kind: "document" | "spreadsheet", folderId?: string | null) => {
-      const target = folderId === undefined ? currentFolder : folderId;
-      try {
-        // Loaded on demand: the editors' libraries aren't part of the shell.
-        const data =
-          kind === "document"
-            ? await import("@/lib/docs/schema").then((m) => m.serializeDoc(m.emptyDoc().content))
-            : await import("@/lib/sheets/book").then((m) => new Blob([m.emptyBook()], { type: m.mimeFor.xlsx }));
-        const name = uniqueName(kind === "document" ? "Untitled document.cratedoc" : "Untitled spreadsheet.xlsx", takenNames(lib.snapshot, target));
-        const file = await lib.createFile(name, target, data);
-        router.push(fileHref(file.id));
-      } catch (e) {
-        toast.show({ message: `Couldn't create the ${kind}. ${e instanceof Error ? e.message : ""}`, tone: "danger" });
-      }
-    },
-    [currentFolder, lib, router, toast],
+    (kind: NewFileKind, folderId?: string | null) => setDialog({ kind: "newFile", fileKind: kind, folderId: folderId === undefined ? currentFolder : folderId }),
+    [currentFolder, setDialog],
   );
+
 
   const value = useMemo<LibraryUIValue>(
     () => ({
@@ -241,6 +228,7 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       {dialog?.kind === "rename" ? <RenameDialog item={dialog.item} onClose={close} /> : null}
       {dialog?.kind === "move" ? <MoveDialog items={dialog.items} onClose={close} /> : null}
       {dialog?.kind === "newFolder" ? <NewFolderDialog parentId={dialog.parentId} onClose={close} /> : null}
+      {dialog?.kind === "newFile" ? <NewFileDialog kind={dialog.fileKind} folderId={dialog.folderId} onClose={close} /> : null}
       {dialog?.kind === "deleteForever" ? (
         <ConfirmDialog
           title={dialog.items.length === 1 ? `Delete “${itemName(dialog.items[0]!)}” forever?` : `Delete ${dialog.items.length} items forever?`}
@@ -319,13 +307,13 @@ function RenameDialog({ item, onClose: close }: { item: Item; onClose: () => voi
 }
 
 function NewFolderDialog({ parentId, onClose }: { parentId: string | null; onClose: () => void }) {
-  const { createFolder, snapshot } = useLibrary();
+  const { createFolder } = useLibrary();
   const [name, setName] = useState("New folder");
   const [error, setError] = useState<string | null>(null);
-  const where = parentId ? (snapshot.folders.find((f) => f.id === parentId)?.name ?? "Library") : "Library";
+  const [target, setTarget] = useState<string | null>(parentId);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const r = await createFolder(name, parentId);
+    const r = await createFolder(name, target);
     if ("error" in r) setError(r.error);
     else onClose();
   };
@@ -334,7 +322,6 @@ function NewFolderDialog({ parentId, onClose }: { parentId: string | null; onClo
       open
       onOpenChange={(o) => !o && onClose()}
       title="New folder"
-      description={`Inside ${where}.`}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
@@ -355,6 +342,13 @@ function NewFolderDialog({ parentId, onClose }: { parentId: string | null; onClo
           onFocus={(e) => e.currentTarget.select()}
           onChange={(e) => {
             setName(e.target.value);
+            setError(null);
+          }}
+        />
+        <LocationField
+          value={target}
+          onChange={(id) => {
+            setTarget(id);
             setError(null);
           }}
         />
@@ -541,3 +535,123 @@ function ImportTray() {
 }
 
 export const importLimitsText = `Up to ${MAX_FILES_PER_IMPORT} files at a time. Most formats up to ${formatBytes(1024 * 1024 * 1024)}.`;
+
+/** What "New" can make. Each is a format Crate can open and edit; only the Crate document is Crate's own. */
+export const NEW_FILE_KINDS = {
+  document: { label: "Document", ext: "cratedoc", base: "Untitled document", note: "A Crate document: Crate's own format. Export it to Word or Markdown to share it." },
+  spreadsheet: { label: "Spreadsheet", ext: "xlsx", base: "Untitled spreadsheet", note: "An Excel workbook (.xlsx) that opens in Excel, Numbers and other spreadsheet apps." },
+  text: { label: "Text file", ext: "txt", base: "Untitled", note: "Plain text, saved as UTF-8." },
+  markdown: { label: "Markdown file", ext: "md", base: "Untitled", note: "Markdown text, shown formatted in View and edited as text." },
+  json: { label: "JSON file", ext: "json", base: "data", note: "JSON data, starting as an empty object." },
+} as const;
+export type NewFileKind = keyof typeof NEW_FILE_KINDS;
+
+async function starter(kind: NewFileKind, base: string): Promise<Blob> {
+  // The editors' libraries load on demand; they aren't part of the shell.
+  if (kind === "document") return import("@/lib/docs/schema").then((m) => m.serializeDoc(m.emptyDoc().content));
+  if (kind === "spreadsheet") return import("@/lib/sheets/book").then((m) => new Blob([m.emptyBook()], { type: m.mimeFor.xlsx }));
+  if (kind === "markdown") return new Blob([`# ${base}\n`], { type: "text/markdown" });
+  if (kind === "json") return new Blob(["{}\n"], { type: "application/json" });
+  return new Blob([""], { type: "text/plain" });
+}
+
+/** Every live folder as "Library / Parent / Child", for choosing where something goes. */
+function useFolderChoices(): { id: string | null; label: string }[] {
+  const { snapshot } = useLibrary();
+  return useMemo(() => {
+    const fm = folderMap(snapshot.folders);
+    const live = snapshot.folders.filter((f) => !folderHidden(fm, f.id));
+    const label = (id: string) => ["Library", ...folderPath(fm, id).map((f) => f.name)].join(" / ");
+    return [{ id: null, label: "Library" }, ...live.map((f) => ({ id: f.id, label: label(f.id) })).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))];
+  }, [snapshot.folders]);
+}
+
+function LocationField({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
+  const choices = useFolderChoices();
+  return (
+    <label className="mt-3 block text-xs font-medium text-ink-2">
+      Location
+      <select value={value ?? ""} onChange={(e) => onChange(e.target.value || null)} className={cx(inputClass, "mt-1")}>
+        {choices.map((c) => (
+          <option key={c.id ?? "root"} value={c.id ?? ""}>
+            {c.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function NewFileDialog({ kind, folderId, onClose }: { kind: NewFileKind; folderId: string | null; onClose: () => void }) {
+  const lib = useLibrary();
+  const router = useRouter();
+  const meta = NEW_FILE_KINDS[kind];
+  const [name, setName] = useState<string>(meta.base);
+  const [target, setTarget] = useState<string | null>(folderId);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    // Typing the extension is fine; it isn't added twice.
+    const base = name.trim().replace(new RegExp(`\\.${meta.ext}$`, "i"), "");
+    const full = `${base}.${meta.ext}`;
+    const problem = validateName(base) ?? (takenNames(lib.snapshot, target).some((n) => n.toLowerCase() === full.toLowerCase()) ? `Something named “${full}” is already there.` : null);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setBusy(true);
+    try {
+      const file = await lib.createFile(full, target, await starter(kind, base));
+      onClose();
+      router.push(fileHref(file.id));
+    } catch (err) {
+      setError(`Couldn't create it: ${describeError(err)}`);
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={`New ${meta.label.toLowerCase()}`}
+      description={meta.note}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" form="new-file-form" disabled={busy}>
+            Create
+          </Button>
+        </>
+      }
+    >
+      <form id="new-file-form" onSubmit={submit}>
+        <div className="flex items-end gap-1.5">
+          <div className="min-w-0 flex-1">
+            <TextField
+              label="Name"
+              value={name}
+              error={error}
+              autoFocus
+              onFocus={(e) => e.currentTarget.select()}
+              onChange={(e) => {
+                setName(e.target.value);
+                setError(null);
+              }}
+            />
+          </div>
+          <span className={cx("pb-2 font-mono text-sm text-ink-3", error && "pb-7")}>.{meta.ext}</span>
+        </div>
+        <LocationField
+          value={target}
+          onChange={(id) => {
+            setTarget(id);
+            setError(null);
+          }}
+        />
+      </form>
+    </Dialog>
+  );
+}

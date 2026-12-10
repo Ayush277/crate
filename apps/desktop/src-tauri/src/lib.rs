@@ -70,6 +70,21 @@ async fn lib_delete_draft(store: State<'_, Store>, file_id: String) -> CmdResult
 }
 
 #[tauri::command]
+async fn lib_get_annotations(store: State<'_, Store>, file_id: String) -> CmdResult<Option<Value>> {
+    store.get_annotations(&file_id)
+}
+
+#[tauri::command]
+async fn lib_put_annotations(store: State<'_, Store>, set: Value) -> CmdResult<()> {
+    store.put_annotations(&set)
+}
+
+#[tauri::command]
+async fn lib_delete_annotations(store: State<'_, Store>, file_id: String) -> CmdResult<()> {
+    store.delete_annotations(&file_id)
+}
+
+#[tauri::command]
 async fn lib_put_bytes(store: State<'_, Store>, request: Request<'_>) -> CmdResult<()> {
     store.put_bytes(header(&request, "x-crate-id")?, raw_body(&request)?)
 }
@@ -328,6 +343,9 @@ pub fn run() {
             lib_get_draft,
             lib_put_draft,
             lib_delete_draft,
+            lib_get_annotations,
+            lib_put_annotations,
+            lib_delete_annotations,
             lib_put_bytes,
             lib_stage_bytes,
             lib_commit_content,
@@ -357,7 +375,7 @@ mod tests {
         let caps = include_str!("../capabilities/default.json");
         let list = &build[build.find("COMMANDS").unwrap()..build.find("];").unwrap()];
         let commands: Vec<&str> = list.split('"').skip(1).step_by(2).collect();
-        assert_eq!(commands.len(), 19);
+        assert_eq!(commands.len(), 22);
         for c in commands {
             let permission = format!("\"allow-{}\"", c.replace('_', "-"));
             assert!(caps.contains(&permission), "{c} isn't granted in capabilities/default.json");

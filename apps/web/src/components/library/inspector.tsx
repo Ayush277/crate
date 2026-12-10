@@ -2,8 +2,10 @@
 
 import { capabilityLabels, formatBytes, getFormat, isAvailable, statusLabel, type Capability } from "@crate/file-core";
 import { Button, cx } from "@crate/ui";
-import { AlertTriangle, Download, FolderInput, Pencil, Star, Trash2 } from "lucide-react";
-import { useMemo, type ReactNode } from "react";
+import { AlertTriangle, Download, FolderInput, FolderOpen, Pencil, Star, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { revealLibrary, useOnDesktop } from "@/lib/desktop/native";
+import { readFacts, type Fact } from "@/lib/library/facts";
 import { folderMap, folderPath, itemName, type Item } from "@/lib/library/ops";
 import { useLibrary } from "./library-context";
 import { useLibraryUI } from "./library-ui";
@@ -21,8 +23,29 @@ function Row({ label, children, mono }: { label: string; children: ReactNode; mo
 }
 
 /** Details for the current selection. Every value shown is read from the stored record. */
+const STORED_IN = { opfs: "Browser file storage (OPFS)", idb: "Browser database (IndexedDB)", disk: "Library folder on this Mac" } as const;
+
+/** Page count, dimensions or duration, read from the file itself; empty until read or when not applicable. */
+function useFacts(item: Item | undefined): Fact[] {
+  const { getBytes } = useLibrary();
+  const file = item?.type === "file" ? item.file : null;
+  const [facts, setFacts] = useState<{ key: string; list: Fact[] } | null>(null);
+  const key = file ? `${file.id}:${file.modifiedAt}` : "";
+  useEffect(() => {
+    if (!file) return;
+    let cancelled = false;
+    readFacts(file, () => getBytes(file)).then((list) => !cancelled && setFacts({ key: `${file.id}:${file.modifiedAt}`, list }));
+    return () => {
+      cancelled = true;
+    };
+  }, [file, getBytes]);
+  return facts?.key === key ? facts.list : [];
+}
+
 export function Inspector({ items, context }: { items: Item[]; context: "library" | "trash" | "other" }) {
   const { snapshot, download, setStarred, trash } = useLibrary();
+  const facts = useFacts(items.length === 1 ? items[0] : undefined);
+  const desktop = useOnDesktop();
   const ui = useLibraryUI();
   const fm = useMemo(() => folderMap(snapshot.folders), [snapshot.folders]);
 
@@ -103,6 +126,11 @@ export function Inspector({ items, context }: { items: Item[]; context: "library
       ) : null}
       <dl className="mt-3 divide-y divide-line-subtle">
         <Row label="Kind">{format.kind}</Row>
+        {facts.map((x) => (
+          <Row key={x.label} label={x.label}>
+            {x.value}
+          </Row>
+        ))}
         <Row label="Size">
           {formatBytes(f.size)} <span className="text-ink-3">({f.size.toLocaleString()} bytes)</span>
         </Row>
@@ -112,7 +140,14 @@ export function Inspector({ items, context }: { items: Item[]; context: "library
         {f.originalModifiedAt ? <Row label="Original date">{fullDate.format(f.originalModifiedAt)}</Row> : null}
         {f.openedAt ? <Row label="Opened">{formatDate(f.openedAt)}</Row> : null}
         {f.trashedAt ? <Row label="Deleted">{fullDate.format(f.trashedAt)}</Row> : null}
-        <Row label="Stored in">{f.storage === "opfs" ? "Browser file storage (OPFS)" : "Browser database (IndexedDB)"}</Row>
+        <Row label="Stored in">
+          {STORED_IN[f.storage]}
+          {desktop && f.storage === "disk" ? (
+            <Button size="sm" variant="ghost" className="-ml-2 mt-1" icon={<FolderOpen size={14} aria-hidden />} onClick={() => void revealLibrary()}>
+              Show library in Finder
+            </Button>
+          ) : null}
+        </Row>
         <Row label="SHA-256" mono>
           {f.sha256 ?? <span className="font-sans text-ink-3">Not computed (file over 256 MB)</span>}
         </Row>

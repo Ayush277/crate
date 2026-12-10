@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased (upgrades)
+
+- PDF annotations: pen, marker, highlighter, eraser, shapes, text and sticky notes, saved beside the PDF and restored when it's reopened. Undo and redo; visible save status with retry.
+- Export an annotated copy of a PDF (download or save to the library); the original is never changed.
+- A View / Edit (Annotate) switch on every file page; "View only" for formats Crate can't change.
+- Details: PDF page count and size, image and video dimensions, audio and video duration. Mac app: correct "Stored in" and Show library in Finder.
+- New text, Markdown and JSON files; New asks for a name and a folder.
+- Focus mode and full screen for the open file.
+
 ## 0.1.0 (unreleased; release checklist pending sign-off)
 
 The first complete local-first build: Phases 1–8 of the roadmap.

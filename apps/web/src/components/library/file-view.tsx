@@ -1,9 +1,11 @@
 "use client";
 
 import { getFormat, isAvailable, type FileRecord } from "@crate/file-core";
-import { Button, cx, EmptyState } from "@crate/ui";
-import { canToggleEdit, canView, FileViewer } from "@/components/viewers/viewer";
-import { Check, ChevronRight, Download, Eye, FileQuestion, Loader2, Pencil, RotateCcw, Star } from "lucide-react";
+import { Button, cx, EmptyState, IconButton, Segmented, Tooltip } from "@crate/ui";
+import { canAnnotate, canToggleEdit, canView, FileViewer, viewOnly } from "@/components/viewers/viewer";
+import { ChevronRight, Download, Expand, Eye, FileQuestion, Highlighter, Loader2, Maximize2, Minimize2, PanelRight, Pencil, RotateCcw, Star } from "lucide-react";
+import { canFullscreen, isFullscreen, toggleFullscreen } from "@/lib/fullscreen";
+import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fileLive, folderMap, folderPath } from "@/lib/library/ops";
@@ -17,7 +19,13 @@ import { ItemGlyph } from "./file-list";
 
 /** A file's own page: the viewer for formats that have one, otherwise an honest placeholder, plus details. */
 export function FileView() {
-  const { href } = useShell();
+  const { href, prefs, setPrefs, mac, focus, setFocus } = useShell();
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    const sync = () => setFull(isFullscreen());
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, []);
   const { snapshot, status, download, setStarred, restore, markOpened } = useLibrary();
   const id = hrefParam(href, "id");
   const file = snapshot.files.find((f) => f.id === id);
@@ -70,7 +78,7 @@ export function FileView() {
     <div className="flex h-full min-h-0">
       <div className="flex min-w-0 flex-1 flex-col overflow-auto">
         <div className={cx("w-full px-4 pt-6 md:px-8", viewable ? "pb-4" : "mx-auto max-w-[1080px] pb-6")}>
-          <nav aria-label="File location" className="mb-1">
+          <nav aria-label="File location" className={cx("mb-1", focus && "hidden")}>
             <ol className="flex flex-wrap items-center gap-1 text-xs text-ink-3">
               {[{ label: "Library", href: "/app/library/" }, ...path.map((f) => ({ label: f.name, href: folderHref(f.id) }))].map((c) => (
                 <li key={c.href} className="flex items-center gap-1">
@@ -91,15 +99,21 @@ export function FileView() {
               {live ? (
                 <>
                   {canToggleEdit(file) ? (
-                    editingId === file.id ? (
-                      <Button size="sm" variant="primary" icon={<Check size={14} aria-hidden />} onClick={() => setEditingId(null)}>
-                        Done
-                      </Button>
-                    ) : (
-                      <Button size="sm" icon={<Pencil size={14} aria-hidden />} onClick={() => setEditingId(file.id)}>
-                        Edit
-                      </Button>
-                    )
+                    <Segmented
+                      label="Mode"
+                      value={editingId === file.id ? "edit" : "view"}
+                      onValueChange={(v) => setEditingId(v === "edit" ? file.id : null)}
+                      options={[
+                        { value: "view", label: "View", icon: <Eye size={14} aria-hidden /> },
+                        canAnnotate(file) ? { value: "edit", label: "Annotate", icon: <Highlighter size={14} aria-hidden /> } : { value: "edit", label: "Edit", icon: <Pencil size={14} aria-hidden /> },
+                      ]}
+                    />
+                  ) : viewOnly(file) ? (
+                    <Tooltip content="Crate can show this kind of file but not change it. Download it to edit it in another app.">
+                      <span tabIndex={0} className="inline-flex h-8 items-center gap-1.5 rounded-sm px-2 text-xs text-ink-3 outline-none focus-visible:shadow-focus">
+                        <Eye size={14} aria-hidden /> View only
+                      </span>
+                    </Tooltip>
                   ) : null}
                   <Button size="sm" variant="ghost" aria-pressed={file.starred} icon={<Star size={14} aria-hidden className={file.starred ? "fill-current text-warn" : undefined} />} onClick={() => void setStarred([file], !file.starred)}>
                     {file.starred ? "Starred" : "Star"}
@@ -112,6 +126,27 @@ export function FileView() {
                 <Button size="sm" icon={<RotateCcw size={14} aria-hidden />} onClick={() => void restore([item])}>
                   Restore from Trash
                 </Button>
+              )}
+              {viewable ? (
+                <Tooltip content={focus ? "Leave focus mode" : "Focus: hide everything but this file"}>
+                  <Button size="sm" variant="ghost" aria-pressed={focus} icon={focus ? <Minimize2 size={14} aria-hidden /> : <Maximize2 size={14} aria-hidden />} onClick={() => setFocus(!focus)}>
+                    Focus
+                  </Button>
+                </Tooltip>
+              ) : null}
+              {focus && canFullscreen() ? (
+                <Tooltip content={full ? "Leave full screen" : "Fill the screen"}>
+                  <IconButton label="Full screen" size="sm" aria-pressed={full} onClick={() => void toggleFullscreen().catch(() => undefined)}>
+                    <Expand size={14} aria-hidden />
+                  </IconButton>
+                </Tooltip>
+              ) : null}
+              {focus ? null : (
+                <Tooltip content={prefs.inspector ? "Hide details" : "Show details"} shortcut={shortcutKeys(getShortcut("toggleInspector"), mac)}>
+                  <IconButton label="Show details" size="sm" className="max-lg:hidden" aria-pressed={prefs.inspector} onClick={() => setPrefs({ inspector: !prefs.inspector })}>
+                    <PanelRight size={14} aria-hidden />
+                  </IconButton>
+                </Tooltip>
               )}
             </div>
           </div>
@@ -128,9 +163,11 @@ export function FileView() {
           </section>
         ) : null}
       </div>
-      <div className="w-[300px] shrink-0 overflow-auto border-l border-line-subtle bg-app max-lg:hidden">
-        <Inspector items={[item]} context={live ? "other" : "trash"} />
-      </div>
+      {prefs.inspector && !focus ? (
+        <div className="w-[300px] shrink-0 overflow-auto border-l border-line-subtle bg-app max-lg:hidden" data-testid="inspector">
+          <Inspector items={[item]} context={live ? "other" : "trash"} />
+        </div>
+      ) : null}
     </div>
   );
 }

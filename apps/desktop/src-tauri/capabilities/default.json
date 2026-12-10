@@ -1,19 +1,24 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main window may call Crate's own commands (build.rs) and listen for menu, drop and drag events. Nothing else: no shell, file system or HTTP plugins.",
+  "description": "The main window may call Crate's own commands (build.rs) and listen for menu, drop and drag events, and enter or leave full screen. Nothing else: no shell, file system or HTTP plugins.",
   "windows": [
     "main"
   ],
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",
+    "core:window:allow-is-fullscreen",
+    "core:window:allow-set-fullscreen",
     "allow-lib-snapshot",
     "allow-lib-put-files",
     "allow-lib-put-folders",
     "allow-lib-get-draft",
     "allow-lib-put-draft",
     "allow-lib-delete-draft",
+    "allow-lib-get-annotations",
+    "allow-lib-put-annotations",
+    "allow-lib-delete-annotations",
     "allow-lib-put-bytes",
     "allow-lib-stage-bytes",
     "allow-lib-commit-content",

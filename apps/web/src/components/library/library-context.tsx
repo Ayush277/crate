@@ -1,6 +1,6 @@
 "use client";
 
-import { copyName, detectFormat, HASH_LIMIT_BYTES, sha256Hex, SNIFF_BYTES, uniqueName, validateName, sanitizeName, type FileRecord, type Folder } from "@crate/file-core";
+import { copyName, detectFormat, HASH_LIMIT_BYTES, sha256Hex, SNIFF_BYTES, uniqueName, validateName, sanitizeName, type AnnotationSet, type FileRecord, type Folder } from "@crate/file-core";
 import { useToast } from "@crate/ui";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { describeError, importFiles, type ImportOutcome, type ImportProgress } from "@/lib/library/import";
@@ -58,6 +58,11 @@ interface LibraryValue {
     get: (fileId: string) => Promise<Draft | null>;
     put: (draft: Draft) => Promise<void>;
     remove: (fileId: string) => Promise<void>;
+  };
+  /** PDF annotations, kept beside the file. `get` returns raw data for the caller to validate. */
+  annotations: {
+    get: (fileId: string) => Promise<unknown>;
+    put: (set: AnnotationSet) => Promise<void>;
   };
 }
 
@@ -466,6 +471,14 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     [need],
   );
 
+  const annotations = useMemo(
+    () => ({
+      get: (id: string) => need().getAnnotations(id),
+      put: (set: AnnotationSet) => need().putAnnotations(set),
+    }),
+    [need],
+  );
+
   const value = useMemo<LibraryValue>(
     () => ({
       status,
@@ -491,8 +504,9 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       createFile,
       saveContent,
       drafts,
+      annotations,
     }),
-    [status, snapshot, storageKind, job, doImport, createFolder, rename, move, duplicate, setStarred, trash, restore, deleteForever, emptyTrash, markOpened, getBytes, download, eraseAll, createFile, saveContent, drafts],
+    [status, snapshot, storageKind, job, doImport, createFolder, rename, move, duplicate, setStarred, trash, restore, deleteForever, emptyTrash, markOpened, getBytes, download, eraseAll, createFile, saveContent, drafts, annotations],
   );
 
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;

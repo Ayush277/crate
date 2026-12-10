@@ -9,6 +9,8 @@ import { useLibrary } from "@/components/library/library-context";
 export interface ViewerProps {
   file: FileRecord;
   blob: Blob;
+  /** Edit mode on the file page; for PDFs this means annotating. */
+  editing?: boolean;
 }
 
 /** Fills the preview area: toolbar on top, scrolling body below. */

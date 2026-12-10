@@ -34,3 +34,7 @@
 | 0030 | The website gets its Content Security Policy from a meta tag, allowing inline scripts (Next.js boot data) but nothing from or to other sites | Accepted |
 | 0031 | Library bytes in IndexedDB are ArrayBuffers, not Blobs (Safari private windows refuse Blobs); drafts record their tab so recovery ignores drafts from tabs still open | Accepted |
 | 0032 | One version number for the whole repo, held in `version.ts` and enforced by a test | Accepted |
+| 0033 | PDF annotations live beside the PDF (IndexedDB store `annotations` on the web, an SQLite table on the Mac), keyed by file id, in page points at scale 1 with the page's rotation applied, so they stay aligned at any zoom. The PDF itself is never changed | Accepted |
+| 0034 | Annotated copies are written with `@cantoo/pdf-lib` (MIT, pinned; a maintained fork of pdf-lib). Notes become PDF comments; text Helvetica can't draw becomes a comment rather than "?" characters | Accepted |
+| 0035 | "New" asks for a name and a folder. It makes only formats Crate can open and edit: Crate document, Excel workbook, text, Markdown and JSON. No new presentations, since Crate can't edit them | Accepted |
+| 0036 | Focus mode hides the sidebar, title bar, tabs and details for the open file; full screen uses the browser's Fullscreen API or the Mac window, and is offered only where it works | Accepted |

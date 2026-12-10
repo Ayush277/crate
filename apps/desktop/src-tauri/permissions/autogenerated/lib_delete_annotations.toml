@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lib-delete-annotations"
+description = "Enables the lib_delete_annotations command without any pre-configured scope."
+commands.allow = ["lib_delete_annotations"]
+
+[[permission]]
+identifier = "deny-lib-delete-annotations"
+description = "Denies the lib_delete_annotations command without any pre-configured scope."
+commands.deny = ["lib_delete_annotations"]

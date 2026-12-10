@@ -1,4 +1,4 @@
-import type { FileRecord, Folder } from "@crate/file-core";
+import type { AnnotationSet, FileRecord, Folder } from "@crate/file-core";
 import { ConflictError, validateRecords, type Draft, type LibraryBackend, type Snapshot } from "@/lib/library/store";
 import { bytesOf, call, commandError } from "./native";
 import { invoke } from "@tauri-apps/api/core";
@@ -61,6 +61,18 @@ export class DesktopStore implements LibraryBackend {
 
   async deleteDraft(fileId: string): Promise<void> {
     await call("lib_delete_draft", { fileId });
+  }
+
+  async getAnnotations(fileId: string): Promise<unknown> {
+    return call<unknown>("lib_get_annotations", { fileId });
+  }
+
+  async putAnnotations(set: AnnotationSet): Promise<void> {
+    await call("lib_put_annotations", { set });
+  }
+
+  async deleteAnnotations(fileId: string): Promise<void> {
+    await call("lib_delete_annotations", { fileId });
   }
 
   async putFiles(records: FileRecord[]): Promise<void> {

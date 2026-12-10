@@ -14,6 +14,7 @@ function fakeDesktop() {
   const files = new Map<string, string>();
   const folders = new Map<string, string>();
   const drafts = new Map<string, string>();
+  const annotations = new Map<string, string>();
   const bytes = new Map<string, Uint8Array>();
   const staged = new Map<string, Uint8Array>();
   const saved = new Map<string, Uint8Array>();
@@ -79,6 +80,15 @@ function fakeDesktop() {
       case "lib_delete_draft":
         drafts.delete(keys(args, ["fileId"]).fileId as string);
         return null;
+      case "lib_get_annotations": {
+        const d = annotations.get(keys(args, ["fileId"]).fileId as string);
+        return d ? JSON.parse(d) : null;
+      }
+      case "lib_put_annotations": {
+        const d = keys(args, ["set"]).set as { fileId: string };
+        annotations.set(d.fileId, JSON.stringify(d));
+        return null;
+      }
       case "lib_delete_forever": {
         const a = keys(args, ["fileIds", "folderIds"]);
         for (const id of a.fileIds as string[]) {
@@ -172,6 +182,14 @@ describe("the Mac app's library", () => {
     await store.deleteForever([rec!], []);
     expect((await store.snapshot()).files).toEqual([]);
     expect(await store.getDraft(rec!.id)).toBeNull();
+  });
+
+  it("stores PDF annotations through their own commands", async () => {
+    const store = await DesktopStore.open();
+    const set = { fileId: "f1", sha256: "ab", updatedAt: 1, annotations: [] };
+    expect(await store.getAnnotations("f1")).toBeNull();
+    await store.putAnnotations(set);
+    expect(await store.getAnnotations("f1")).toEqual(set);
   });
 
   it("saves exports through the Save dialog", async () => {

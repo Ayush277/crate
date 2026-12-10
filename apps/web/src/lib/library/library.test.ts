@@ -234,4 +234,18 @@ describe("saving edits", () => {
     await store.deleteForever([f], []);
     expect(await store.getDraft(f.id)).toBeNull();
   });
+
+  it("keeps PDF annotations per file; deleting or erasing removes them", async () => {
+    const a = await one();
+    const b = await one();
+    const set = (fileId: string) => ({ fileId, sha256: null, updatedAt: 1, annotations: [{ id: "n", kind: "note" as const, page: 1, colour: "#e5484d", createdAt: 1, at: [1, 2] as [number, number], text: fileId }] });
+    await store.putAnnotations(set(a.id));
+    await store.putAnnotations(set(b.id));
+    expect(await store.getAnnotations(a.id)).toEqual(set(a.id));
+    await store.deleteForever([a], []);
+    expect(await store.getAnnotations(a.id)).toBeNull();
+    expect(await store.getAnnotations(b.id)).toEqual(set(b.id));
+    await store.eraseAll();
+    expect(await store.getAnnotations(b.id)).toBeNull();
+  });
 });

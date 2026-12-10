@@ -2,7 +2,8 @@
 
 import { CommandPalette, cx, Dialog, Kbd, ToastProvider, TooltipProvider } from "@crate/ui";
 import * as RD from "@radix-ui/react-dialog";
-import type { ReactNode } from "react";
+import { Minimize2 } from "lucide-react";
+import { useEffect, type ReactNode } from "react";
 import { getShortcut, shortcuts, shortcutKeys } from "@/lib/shortcuts";
 import { LibraryProvider } from "@/components/library/library-context";
 import { LibraryUIProvider } from "@/components/library/library-ui";
@@ -29,9 +30,28 @@ export function AppShell({ children }: { children: ReactNode }) {
 }
 
 function ShellFrame({ children }: { children: ReactNode }) {
-  const { prefs, overlay, setOverlay, tabs } = useShell();
+  const { prefs, overlay, setOverlay, tabs, focus, setFocus, path } = useShell();
   useGlobalShortcuts();
   const items = usePaletteItems();
+
+  // Focus mode belongs to the open file: leaving the file page leaves it.
+  const onFile = path.startsWith("/app/file/");
+  useEffect(() => {
+    if (focus && !onFile) setFocus(false);
+  }, [focus, onFile, setFocus]);
+
+  // Escape leaves focus mode, unless something else (a dialog, a menu, a field) uses it first.
+  useEffect(() => {
+    if (!focus) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || overlay) return;
+      const el = document.activeElement;
+      if (el && (el.closest("input, textarea, select, [contenteditable=true], [role=dialog], [role=menu]") || document.querySelector("[role=dialog], [role=menu]"))) return;
+      setFocus(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [focus, overlay, setFocus]);
 
   return (
     <div className="flex h-dvh overflow-hidden bg-app text-ink">
@@ -44,6 +64,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
       <aside
         className={cx(
           "hidden shrink-0 border-r border-line-subtle md:block",
+          focus && "!hidden",
           "w-[var(--sidebar-rail-w)] transition-[width] duration-[var(--motion-slow)] ease-in-out",
           !prefs.sidebarCollapsed && "lg:w-[var(--sidebar-w)]",
         )}
@@ -54,8 +75,20 @@ function ShellFrame({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <TitleBar />
-        <TabStrip />
+        {focus ? (
+          <button
+            type="button"
+            onClick={() => setFocus(false)}
+            className="fixed right-3 top-3 z-[var(--z-toast)] inline-flex h-8 items-center gap-1.5 rounded-sm border border-line bg-raised px-2.5 text-xs font-medium text-ink shadow-2 outline-none hover:bg-hover focus-visible:shadow-focus"
+          >
+            <Minimize2 size={14} aria-hidden /> Exit focus <Kbd keys={["Esc"]} />
+          </button>
+        ) : (
+          <>
+            <TitleBar />
+            <TabStrip />
+          </>
+        )}
         <main
           id="main"
           tabIndex={-1}

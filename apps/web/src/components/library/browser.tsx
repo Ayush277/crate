@@ -18,7 +18,7 @@ import {
   MenuTrigger,
   Tooltip,
 } from "@crate/ui";
-import { ArrowDownUp, ChevronDown, ChevronRight, FilePlus2, FileText, Filter, FolderPlus, LayoutGrid, List, Loader2, PanelRight, Search, Sheet, Upload, X } from "lucide-react";
+import { ArrowDownUp, Braces, ChevronDown, ChevronRight, FilePlus2, FileText, FileType, Filter, FolderPlus, LayoutGrid, List, Loader2, PanelRight, Search, Sheet, Upload, X } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { filterByFamily, itemId, sortItems, type Item, type SortKey } from "@/lib/library/ops";
@@ -290,11 +290,21 @@ export function AddButtons({ folderId, showFolder = true }: { folderId: string |
           </Button>
         </MenuTrigger>
         <MenuContent label="New">
-          <MenuItem icon={<FileText size={14} aria-hidden />} shortcut={shortcutKeys(getShortcut("newDocument"), mac)} onSelect={() => void ui.createNew("document", folderId)}>
+          <MenuItem icon={<FileText size={14} aria-hidden />} shortcut={shortcutKeys(getShortcut("newDocument"), mac)} onSelect={() => ui.createNew("document", folderId)}>
             Document
           </MenuItem>
-          <MenuItem icon={<Sheet size={14} aria-hidden />} onSelect={() => void ui.createNew("spreadsheet", folderId)}>
+          <MenuItem icon={<Sheet size={14} aria-hidden />} onSelect={() => ui.createNew("spreadsheet", folderId)}>
             Spreadsheet
+          </MenuItem>
+          <MenuSeparator />
+          <MenuItem icon={<FileType size={14} aria-hidden />} onSelect={() => ui.createNew("text", folderId)}>
+            Text file
+          </MenuItem>
+          <MenuItem icon={<FileText size={14} aria-hidden />} onSelect={() => ui.createNew("markdown", folderId)}>
+            Markdown file
+          </MenuItem>
+          <MenuItem icon={<Braces size={14} aria-hidden />} onSelect={() => ui.createNew("json", folderId)}>
+            JSON file
           </MenuItem>
         </MenuContent>
       </Menu>

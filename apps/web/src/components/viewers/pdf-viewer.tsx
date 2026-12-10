@@ -1,9 +1,13 @@
 "use client";
 
-import { Button, IconButton, TextField } from "@crate/ui";
+import type { Annotation } from "@crate/file-core";
+import { Button, IconButton, TextField, useToast } from "@crate/ui";
 import { ChevronDown, ChevronUp, Lock, Minus, Plus } from "lucide-react";
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useLibrary } from "@/components/library/library-context";
+import { downloadBlob } from "@/lib/download";
+import { AnnotationNotices, AnnotationToolbar, annotationKeys, PageAnnotations, useAnnotations, type Annotations, type ToolSettings } from "./pdf-annotations";
 import { Meta, Sep, ToolbarToggle, ViewerError, ViewerFrame, type ViewerProps } from "./frame";
 
 const ASSETS = "/vendor/pdfjs";
@@ -29,8 +33,20 @@ function explain(e: unknown): { title: string; detail: string } {
  * PDF.js in a worker. Pages render to canvas only when near the viewport. Scripts, forms and
  * XFA are never run; the password, if any, stays in memory for this view only.
  */
-export default function PdfViewer({ file, blob }: ViewerProps) {
+export default function PdfViewer({ file, blob, editing = false }: ViewerProps) {
   const [load, setLoad] = useState<Load>({ state: "loading" });
+  const notes = useAnnotations(file);
+  const [settings, setSettings] = useState<ToolSettings>({ tool: "pen", colour: "#e5484d", size: 1 });
+  const [selected, setSelected] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const { createFile } = useLibrary();
+  const toast = useToast();
+  // Leaving annotate mode clears the selection; the tool and colour are remembered.
+  const [wasEditing, setWasEditing] = useState(editing);
+  if (wasEditing !== editing) {
+    setWasEditing(editing);
+    if (!editing) setSelected(null);
+  }
   const [zoom, setZoom] = useState<number | "fit">("fit");
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(1);
@@ -99,6 +115,29 @@ export default function PdfViewer({ file, blob }: ViewerProps) {
     if (next) setZoom(next);
   };
 
+  const exportCopy = async (to: "download" | "library") => {
+    if (load.state !== "ready") return;
+    setExporting(true);
+    try {
+      const { exportAnnotated } = await import("@/lib/pdf/annotated-export");
+      const pagesUsed = [...new Set(notes.list.map((a: Annotation) => a.page))].filter((n) => n <= load.doc.numPages);
+      const transforms = new Map(await Promise.all(pagesUsed.map(async (n) => [n, (await load.doc.getPage(n)).getViewport({ scale: 1 }).transform as unknown as [number, number, number, number, number, number]] as const)));
+      const { bytes, notes: caveats } = await exportAnnotated(new Uint8Array(await blob.arrayBuffer()), notes.list, transforms);
+      const name = `${file.name.replace(/\.pdf$/i, "")} (annotated).pdf`;
+      const out = new Blob([bytes as Uint8Array<ArrayBuffer>], { type: "application/pdf" });
+      if (to === "download") downloadBlob(name, out);
+      else {
+        const made = await createFile(name, file.folderId, out);
+        toast.show({ message: `Saved “${made.name}” to the library. The original is unchanged.` });
+      }
+      for (const c of caveats) toast.show({ message: c });
+    } catch (e) {
+      toast.show({ message: e instanceof Error ? e.message : "The annotated copy couldn't be made. Your annotations are still kept in Crate.", tone: "danger" });
+    } finally {
+      setExporting(false);
+    }
+  };
+
   if (load.state === "loading") return <p className="p-6 text-sm text-ink-3" role="status">Opening PDF…</p>;
   if (load.state === "error") return <ViewerError file={file} title={load.title}>{load.detail}</ViewerError>;
   if (load.state === "password") return <PasswordForm wrong={load.wrong} onSubmit={(pw) => { setLoad({ state: "loading" }); load.retry(pw); }} />;
@@ -152,11 +191,37 @@ export default function PdfViewer({ file, blob }: ViewerProps) {
         </>
       }
     >
-      <div ref={scroller} tabIndex={0} role="region" aria-label={`Pages of ${file.name}`} className="h-full overflow-auto bg-sunken outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]">
-        <div className="flex flex-col items-center" style={{ gap: GAP, padding: GAP }}>
-          {Array.from({ length: pages }, (_, i) => (
-            <PdfPage key={i} doc={load.doc} n={i + 1} scale={scale} guess={load.base} root={scroller} onVisible={setPage} />
-          ))}
+      <div className="flex h-full min-h-0 flex-col">
+        {editing ? (
+          <AnnotationToolbar
+            settings={settings}
+            onChange={setSettings}
+            notes={notes}
+            selected={selected}
+            onDelete={() => {
+              notes.commit(notes.list.filter((a) => a.id !== selected));
+              setSelected(null);
+            }}
+            onExport={(to) => void exportCopy(to)}
+            exporting={exporting}
+          />
+        ) : null}
+        <AnnotationNotices notes={notes} />
+        <div
+          ref={scroller}
+          tabIndex={0}
+          role="region"
+          aria-label={`Pages of ${file.name}`}
+          onKeyDown={(e) => {
+            if (editing && annotationKeys(e, { notes, selected, setSelected, setTool: (tool) => setSettings((s) => ({ ...s, tool })) })) e.preventDefault();
+          }}
+          className="min-h-0 flex-1 overflow-auto bg-sunken outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]"
+        >
+          <div className="flex flex-col items-center" style={{ gap: GAP, padding: GAP }}>
+            {Array.from({ length: pages }, (_, i) => (
+              <PdfPage key={i} doc={load.doc} n={i + 1} scale={scale} guess={load.base} root={scroller} onVisible={setPage} layer={{ notes, active: editing && notes.state !== "unreadable" && notes.state !== "loading", settings, selected, onSelect: setSelected }} />
+            ))}
+          </div>
         </div>
       </div>
     </ViewerFrame>
@@ -170,6 +235,7 @@ function PdfPage({
   guess,
   root,
   onVisible,
+  layer,
 }: {
   doc: PDFDocumentProxy;
   n: number;
@@ -177,6 +243,7 @@ function PdfPage({
   guess: { w: number; h: number };
   root: React.RefObject<HTMLDivElement | null>;
   onVisible: (n: number) => void;
+  layer: { notes: Annotations; active: boolean; settings: ToolSettings; selected: string | null; onSelect: (id: string | null) => void };
 }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -232,7 +299,7 @@ function PdfPage({
     <div
       ref={box}
       data-page={n}
-      role="img"
+      role="group"
       aria-label={`Page ${n}`}
       className="relative shrink-0 bg-white shadow-2"
       style={{ width: Math.floor(size.w * scale), height: Math.floor(size.h * scale) }}
@@ -240,8 +307,11 @@ function PdfPage({
       {failed ? (
         <p className="absolute inset-0 grid place-items-center p-4 text-center text-xs text-danger">Page {n} couldn&apos;t be drawn: {failed}</p>
       ) : (
-        <canvas ref={canvas} className="block h-full w-full" />
+        <div role="img" aria-label={`Page ${n}`} className="h-full w-full">
+          <canvas ref={canvas} className="block h-full w-full" />
+        </div>
       )}
+      {near ? <PageAnnotations page={n} size={size} scale={scale} {...layer} /> : null}
     </div>
   );
 }

@@ -97,13 +97,13 @@ test.describe("editing", () => {
     await open(page);
     await add(page, [{ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("line one\r\nline two\r\n") }]);
     const p = await openFile(page, "notes.txt");
-    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await page.getByRole("radio", { name: "Edit" }).click();
     const editor = p.getByRole("textbox", { name: "Edit notes.txt" });
     await editor.click();
     await page.keyboard.press(`${mod}+End`);
     await page.keyboard.type("line three");
     await expect(status(page)).toHaveText("Saved", { timeout: 10_000 });
-    await page.getByRole("button", { name: "Done" }).click();
+    await page.getByRole("radio", { name: "View" }).click();
     await expect(p.getByRole("textbox", { name: "Contents of notes.txt" })).toContainText("line three");
     const [d] = await Promise.all([page.waitForEvent("download"), page.locator("main").getByRole("button", { name: "Download", exact: true }).first().click()]);
     expect((await readFile((await d.path())!)).toString()).toBe("line one\r\nline two\r\nline three");
@@ -113,7 +113,7 @@ test.describe("editing", () => {
     await open(page);
     await add(page, [{ name: "stock.csv", mimeType: "text/csv", buffer: Buffer.from("item;qty\nPens;4\nPaper;2\n") }]);
     const p = await openFile(page, "stock.csv");
-    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await page.getByRole("radio", { name: "Edit" }).click();
     const grid = p.getByRole("grid", { name: "Sheet CSV in stock.csv" });
     await grid.focus();
     await page.keyboard.press("ArrowDown");
@@ -134,7 +134,7 @@ test.describe("editing", () => {
     await expect(grid.getByRole("row").nth(2)).toContainText("Pens");
     await expect(status(page)).toHaveText("Saved", { timeout: 10_000 });
 
-    await page.getByRole("button", { name: "Done" }).click();
+    await page.getByRole("radio", { name: "View" }).click();
     await expect(p.getByRole("grid", { name: "Table in stock.csv" })).toContainText("Paper, A4");
     const [d] = await Promise.all([page.waitForEvent("download"), page.locator("main").getByRole("button", { name: "Download", exact: true }).first().click()]);
     expect((await readFile((await d.path())!)).toString()).toBe("item;qty\nPens;40\nPaper, A4;2\n");
@@ -147,7 +147,7 @@ test.describe("editing", () => {
     await expect(p.getByRole("grid", { name: "Sheet Orders in orders.xlsx" })).toHaveAttribute("aria-readonly", "true");
     await expect(p.getByRole("note").first()).toContainText("Not kept from this file: Fonts, colours, fills and borders");
     await expect(p).toContainText("2 cells have formulas");
-    await expect(page.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("radio", { name: "Edit" })).toHaveCount(0);
 
     await p.getByRole("button", { name: "Edit a copy" }).click();
     await expect(page.locator("main h2.text-xl")).toHaveText("orders (edited).xlsx");
@@ -174,7 +174,7 @@ test.describe("editing", () => {
     await add(page, [{ name: "draft.md", mimeType: "text/markdown", buffer: Buffer.from("# Draft\n") }]);
     const p = await openFile(page, "draft.md");
     const url = page.url();
-    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await page.getByRole("radio", { name: "Edit" }).click();
     await p.getByRole("textbox", { name: "Edit draft.md" }).click();
     await page.keyboard.press(`${mod}+End`);
     await page.keyboard.type("Unsaved thought");
@@ -183,13 +183,13 @@ test.describe("editing", () => {
 
     const next = await context.newPage();
     await next.goto(url);
-    await next.getByRole("button", { name: "Edit", exact: true }).click();
+    await next.getByRole("radio", { name: "Edit" }).click();
     const prompt = next.getByRole("alertdialog", { name: "Recover unsaved changes?" });
     await expect(prompt).toBeVisible();
     await prompt.getByRole("button", { name: "Restore changes" }).click();
     await expect(next.getByRole("textbox", { name: "Edit draft.md" })).toContainText("Unsaved thought");
     await expect(next.getByTestId("save-status")).toHaveText("Saved", { timeout: 10_000 });
-    await next.getByRole("button", { name: "Done" }).click();
+    await next.getByRole("radio", { name: "View" }).click();
     await expect(next.getByRole("region", { name: "Preview" }).getByRole("document")).toContainText("Unsaved thought");
   });
 
@@ -200,7 +200,7 @@ test.describe("editing", () => {
     const url = page.url();
     const other = await context.newPage();
     await other.goto(url);
-    for (const p of [page, other]) await p.getByRole("button", { name: "Edit", exact: true }).click();
+    for (const p of [page, other]) await p.getByRole("radio", { name: "Edit" }).click();
 
     await page.getByRole("textbox", { name: "Edit shared.txt" }).click();
     await page.keyboard.type("A ");

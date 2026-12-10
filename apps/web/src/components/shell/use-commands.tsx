@@ -80,7 +80,7 @@ export function useShortcutActions(): Record<ShortcutId, () => void> {
         if (window.location.pathname !== "/app/library/") navigate("/app/library/");
         ui.openNewFolder();
       },
-      newDocument: () => void ui.createNew("document"),
+      newDocument: () => ui.createNew("document"),
       toggleInspector: () => setPrefs({ inspector: !prefs.inspector }),
     };
   }, [prefs.sidebarCollapsed, prefs.inspector, setPrefs, dispatchTabs, setOverlay, navigate, tabs, ui]);
@@ -161,7 +161,10 @@ export function usePaletteItems(): PaletteItem[] {
       { id: "add-files", group: "Files", label: "Add files…", keywords: ["import", "upload", "open"], icon: <Upload size={16} aria-hidden />, shortcut: keys("addFiles"), run: actions.addFiles },
       { id: "new-folder", group: "Files", label: "New folder…", keywords: ["create", "directory"], icon: <FolderPlus size={16} aria-hidden />, shortcut: keys("newFolder"), run: actions.newFolder },
       { id: "new-document", group: "Files", label: "New document", keywords: ["create", "write", "doc", "text", "word"], icon: <FilePlus2 size={16} aria-hidden />, shortcut: keys("newDocument"), run: actions.newDocument },
-      { id: "new-spreadsheet", group: "Files", label: "New spreadsheet", keywords: ["create", "sheet", "excel", "table", "xlsx"], icon: <Sheet size={16} aria-hidden />, run: () => void ui.createNew("spreadsheet") },
+      { id: "new-spreadsheet", group: "Files", label: "New spreadsheet", keywords: ["create", "sheet", "excel", "table", "xlsx"], icon: <Sheet size={16} aria-hidden />, run: () => ui.createNew("spreadsheet") },
+      { id: "new-text", group: "Files", label: "New text file", keywords: ["create", "txt", "plain"], icon: <FilePlus2 size={16} aria-hidden />, run: () => ui.createNew("text") },
+      { id: "new-markdown", group: "Files", label: "New Markdown file", keywords: ["create", "md", "notes"], icon: <FilePlus2 size={16} aria-hidden />, run: () => ui.createNew("markdown") },
+      { id: "new-json", group: "Files", label: "New JSON file", keywords: ["create", "data"], icon: <FilePlus2 size={16} aria-hidden />, run: () => ui.createNew("json") },
       ...places.map((p) => {
       const Icon = placeIcons[p.id];
       return {

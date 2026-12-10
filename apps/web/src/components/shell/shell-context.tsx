@@ -36,6 +36,9 @@ interface ShellValue {
   /** Current path with query, e.g. /app/library/?folder=… */
   href: string;
   navigate: (href: string) => void;
+  /** Focus mode: only the open file and its tools; the sidebar, title bar and tabs are hidden. */
+  focus: boolean;
+  setFocus: (on: boolean) => void;
 }
 
 const ShellContext = createContext<ShellValue | null>(null);
@@ -63,6 +66,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   const [prefsPersisted, setPrefsPersisted] = useState(true);
   const [loaded, setLoaded] = useState(false);
   const [overlay, setOverlay] = useState<Overlay>(null);
+  const [focus, setFocus] = useState(false);
   const [mac, setMac] = useState(true);
   const [tabs, dispatchTabs] = useReducer(
     (s: TabsState, a: TabsAction | { type: "replace"; state: TabsState }) =>
@@ -142,8 +146,8 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<ShellValue>(
-    () => ({ prefs, setPrefs, prefsPersisted, tabs, dispatchTabs, overlay, setOverlay, mac, path, href, navigate }),
-    [prefs, setPrefs, prefsPersisted, tabs, overlay, mac, path, href, navigate],
+    () => ({ prefs, setPrefs, prefsPersisted, tabs, dispatchTabs, overlay, setOverlay, mac, path, href, navigate, focus, setFocus }),
+    [prefs, setPrefs, prefsPersisted, tabs, overlay, mac, path, href, navigate, focus],
   );
 
   return (

@@ -1,5 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
-import { fileRecordSchema, folderSchema, type FileRecord, type Folder } from "@crate/file-core";
+import { fileRecordSchema, folderSchema, type AnnotationSet, type FileRecord, type Folder } from "@crate/file-core";
 
 /**
  * Local persistence. Metadata lives in IndexedDB; file bytes live in the Origin Private File
@@ -8,7 +8,7 @@ import { fileRecordSchema, folderSchema, type FileRecord, type Folder } from "@c
  */
 
 export const DB_NAME = "crate";
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const OPFS_DIR = "crate-files";
 
 interface CrateDB extends DBSchema {
@@ -17,6 +17,8 @@ interface CrateDB extends DBSchema {
   /** Older libraries hold `Blob`s; new writes are `StoredBytes`. */
   blobs: { key: string; value: Blob | StoredBytes };
   drafts: { key: string; value: Draft };
+  /** PDF annotations, one set per file (kept beside the PDF, never written into it). */
+  annotations: { key: string; value: AnnotationSet };
 }
 
 /**
@@ -61,6 +63,10 @@ export interface LibraryBackend {
   getDraft(fileId: string): Promise<Draft | null>;
   putDraft(draft: Draft): Promise<void>;
   deleteDraft(fileId: string): Promise<void>;
+  /** Raw stored annotations for a file, validated by the caller so bad data is reported, not hidden. */
+  getAnnotations(fileId: string): Promise<unknown>;
+  putAnnotations(set: AnnotationSet): Promise<void>;
+  deleteAnnotations(fileId: string): Promise<void>;
   putFiles(records: FileRecord[]): Promise<void>;
   putFolders(folders: Folder[]): Promise<void>;
   getBytes(record: FileRecord): Promise<Blob | null>;
@@ -181,6 +187,7 @@ export class LibraryStore implements LibraryBackend {
           d.createObjectStore("blobs");
         }
         if (oldVersion < 2) d.createObjectStore("drafts", { keyPath: "fileId" });
+        if (oldVersion < 3) d.createObjectStore("annotations", { keyPath: "fileId" });
       },
     });
     const idb = new IdbBytes(db);
@@ -242,6 +249,18 @@ export class LibraryStore implements LibraryBackend {
     await this.db.delete("drafts", fileId);
   }
 
+  async getAnnotations(fileId: string): Promise<unknown> {
+    return (await this.db.get("annotations", fileId)) ?? null;
+  }
+
+  async putAnnotations(set: AnnotationSet): Promise<void> {
+    await this.db.put("annotations", set);
+  }
+
+  async deleteAnnotations(fileId: string): Promise<void> {
+    await this.db.delete("annotations", fileId);
+  }
+
   async putFiles(records: FileRecord[]): Promise<void> {
     const tx = this.db.transaction("files", "readwrite");
     await Promise.all([...records.map((r) => tx.store.put(r)), tx.done]);
@@ -258,10 +277,11 @@ export class LibraryStore implements LibraryBackend {
 
   /** Removes records first, then bytes: an interrupted delete leaves orphaned bytes, never a broken record. */
   async deleteForever(files: FileRecord[], folderIds: string[]): Promise<void> {
-    const tx = this.db.transaction(["files", "folders", "drafts"], "readwrite");
+    const tx = this.db.transaction(["files", "folders", "drafts", "annotations"], "readwrite");
     await Promise.all([
       ...files.map((f) => tx.objectStore("files").delete(f.id)),
       ...files.map((f) => tx.objectStore("drafts").delete(f.id)),
+      ...files.map((f) => tx.objectStore("annotations").delete(f.id)),
       ...folderIds.map((id) => tx.objectStore("folders").delete(id)),
       tx.done,
     ]);
@@ -270,8 +290,8 @@ export class LibraryStore implements LibraryBackend {
 
   /** Erases every file, folder and byte Crate has stored in this browser. */
   async eraseAll(): Promise<void> {
-    const tx = this.db.transaction(["files", "folders", "drafts"], "readwrite");
-    await Promise.all([tx.objectStore("files").clear(), tx.objectStore("folders").clear(), tx.objectStore("drafts").clear(), tx.done]);
+    const tx = this.db.transaction(["files", "folders", "drafts", "annotations"], "readwrite");
+    await Promise.all([tx.objectStore("files").clear(), tx.objectStore("folders").clear(), tx.objectStore("drafts").clear(), tx.objectStore("annotations").clear(), tx.done]);
     await this.stores.idb?.clear();
     await this.stores.opfs?.clear();
   }

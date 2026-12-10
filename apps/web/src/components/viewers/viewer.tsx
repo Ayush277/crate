@@ -65,9 +65,19 @@ export function canView(file: FileRecord): boolean {
   return has(file, "view") && (file.formatId in viewers || WORKBOOKS.has(file.formatId) || file.formatId === "cratedoc");
 }
 
-/** Formats with a separate Edit mode (the page shows Edit / Done). */
+/** Formats with a separate Edit mode (the page shows Edit / Done). PDFs are annotated, never changed. */
 export function canToggleEdit(file: FileRecord): boolean {
-  return has(file, "edit") && (TEXT_EDIT.has(file.formatId) || TABLE_EDIT.has(file.formatId));
+  return (has(file, "edit") && (TEXT_EDIT.has(file.formatId) || TABLE_EDIT.has(file.formatId))) || canAnnotate(file);
+}
+
+/** Shown by a viewer with no editing at all (documents and workbooks edit in place, so they don't count). */
+export function viewOnly(file: FileRecord): boolean {
+  return canView(file) && !canToggleEdit(file) && file.formatId !== "cratedoc" && !WORKBOOKS.has(file.formatId);
+}
+
+/** PDFs get annotations kept beside them; the PDF itself is never edited. */
+export function canAnnotate(file: FileRecord): boolean {
+  return file.formatId === "pdf";
 }
 
 export function FileViewer({ file, editing, live }: { file: FileRecord; editing: boolean; live: boolean }) {
@@ -108,5 +118,5 @@ export function FileViewer({ file, editing, live }: { file: FileRecord; editing:
   if (editing && live && TABLE_EDIT.has(id)) return <SheetEditor key={generation} {...props} onReload={reload} editable />;
   if (editing && live && TEXT_EDIT.has(id)) return <TextEditor key={generation} {...props} onReload={reload} />;
   const View = viewers[id];
-  return View ? <View key={generation} {...props} /> : null;
+  return View ? <View key={generation} {...props} editing={editing && live && canAnnotate(file)} /> : null;
 }
