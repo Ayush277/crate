@@ -49,6 +49,7 @@ export function TabStrip() {
   return (
     <div className="flex h-[var(--tabstrip-h)] items-end gap-1 border-b border-line-subtle px-2">
       <div className="flex min-w-0 flex-1 items-end gap-1">
+      {newTab}
       <div ref={listRef} role="tablist" aria-label="Open tabs" className="flex min-w-0 items-end gap-0.5 overflow-x-auto [scrollbar-width:none]">
         {tabs.tabs.map((t, i) => {
           const active = t.id === tabs.activeId;
@@ -103,7 +104,6 @@ export function TabStrip() {
           );
         })}
       </div>
-      {newTab}
       </div>
       {many ? (
         <Tooltip content="Close other tabs: keep only this one">
