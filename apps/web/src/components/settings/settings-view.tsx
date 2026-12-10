@@ -8,6 +8,7 @@ import { AppPage } from "@/components/shell/page";
 import { ShortcutTable } from "@/components/shell/app-shell";
 import { useShell } from "@/components/shell/shell-context";
 import { capabilityLabels, CURRENT_PHASE, formatPlan, statusLabel, type Capability } from "@/lib/format-plan";
+import { APP_VERSION } from "@/lib/version";
 import { formatBytes } from "@crate/file-core";
 import { licences } from "@/lib/licences";
 import { settingsSections, type SettingsSectionId } from "@/lib/places";
@@ -15,7 +16,7 @@ import { defaultPrefs, PREFS_KEY, type DensityPref, type ThemePref } from "@/lib
 import { shortcuts } from "@/lib/shortcuts";
 import { TABS_KEY } from "@/lib/tabs";
 import { useLibrary } from "@/components/library/library-context";
-import { libraryUsage, revealLibrary, useOnDesktop } from "@/lib/desktop/native";
+import { libraryUsage, placeWords, revealLibrary, useOnDesktop } from "@/lib/desktop/native";
 
 export function SettingsView({ section }: { section: SettingsSectionId }) {
   const { navigate } = useShell();
@@ -417,15 +418,16 @@ export function LicenceTable() {
 }
 
 function About() {
+  const where = placeWords(useOnDesktop());
   return (
     <Section title="About & licences">
       <dl className="mb-6 grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1.5 text-sm">
         <dt className="text-ink-3">Version</dt>
-        <dd>0.1.0</dd>
+        <dd>{APP_VERSION}</dd>
         <dt className="text-ink-3">Milestone</dt>
-        <dd>Phase {CURRENT_PHASE} of 8 · Application foundation</dd>
+        <dd>Phase {CURRENT_PHASE} of 8 · Quality and release</dd>
         <dt className="text-ink-3">Data</dt>
-        <dd>Stored only in this browser</dd>
+        <dd>Stored only in {where.place}</dd>
       </dl>
       <h4 className="mb-2 text-2xs font-medium text-ink-3">Open-source software in this app</h4>
       <LicenceTable />

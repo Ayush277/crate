@@ -4,12 +4,20 @@ import TurndownService from "turndown";
 import { strikethrough } from "turndown-plugin-gfm";
 import { docExtensions } from "./schema";
 
+/**
+ * An element in a document with no browsing context: HTML parsed into it never loads images or runs
+ * handlers, unlike an element of the live page, even one that is never attached.
+ */
+function inertBox(): HTMLDivElement {
+  return document.implementation.createHTMLDocument("").createElement("div");
+}
+
 /** Renders a document to HTML with the editor's own schema (no editor instance needed). */
 export function docHtml(content: JSONContent): string {
   const schema = getSchema(docExtensions());
   const node = Node.fromJSON(schema, content);
-  const frag = DOMSerializer.fromSchema(schema).serializeFragment(node.content);
-  const div = document.createElement("div");
+  const frag = DOMSerializer.fromSchema(schema).serializeFragment(node.content, { document: document.implementation.createHTMLDocument("") });
+  const div = frag.ownerDocument!.createElement("div");
   div.append(frag);
   return div.innerHTML;
 }
@@ -40,7 +48,7 @@ export function exportMarkdown(content: JSONContent): { text: string; skipped: s
   });
   const html = docHtml(content);
   // List items hold paragraphs in the editor; unwrapping the first one gives tight "1. item" lists.
-  const box = document.createElement("div");
+  const box = inertBox();
   box.innerHTML = html;
   for (const p of box.querySelectorAll("li > p:first-child")) p.replaceWith(...p.childNodes);
   const skipped: string[] = [];

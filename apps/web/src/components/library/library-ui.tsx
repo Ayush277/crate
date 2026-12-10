@@ -5,7 +5,7 @@ import { Button, cx, Dialog, IconButton, TextField, useToast } from "@crate/ui";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, CircleAlert, CircleMinus, Folder as FolderIcon, Library, Upload, X } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { descendantFolderIds, folderHidden, folderMap, itemName, takenNames, type Item } from "@/lib/library/ops";
+import { descendantFolderIds, folderHidden, folderMap, itemId, itemName, takenNames, type Item } from "@/lib/library/ops";
 import { fileHref, hrefParam, normalizePath } from "@/lib/places";
 import { useShell } from "@/components/shell/shell-context";
 import { useLibrary } from "./library-context";
@@ -263,8 +263,13 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
   );
 }
 
-function RenameDialog({ item, onClose }: { item: Item; onClose: () => void }) {
+function RenameDialog({ item, onClose: close }: { item: Item; onClose: () => void }) {
   const { rename } = useLibrary();
+  // Back to the item's row, which may have re-rendered or moved: browsers differ in restoring focus to it.
+  const onClose = () => {
+    close();
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(itemId(item))}"]`)?.focus());
+  };
   const [name, setName] = useState(itemName(item));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

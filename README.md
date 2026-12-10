@@ -2,7 +2,7 @@
 
 Everything in one workspace: a local-first file workspace for web and macOS.
 
-**Status:** Phase 7 (optional cloud) is a [cost plan](docs/architecture/phase-7-cloud-plan.md) waiting for approval; nothing in Crate uses the network. Phase 6 (macOS app) built: a Tauri app around the same web build, with the library in SQLite and files on disk, native Open and Save dialogs, Finder drops and a menu bar (not yet checked end to end by hand; see the Phase 6 notes). Phase 5 (more formats) complete: approximate PowerPoint slide preview with thumbnails, present mode and an exact text outline; ZIP listing with safe extraction; audio and video in the browser's own player; a large-file performance pass. Phase 4 (local editing) complete: edit text, CSV and Crate documents with autosave, crash recovery and conflict protection; edit copies of workbooks; convert and export Word, Markdown and Excel files. Import files by picker, drop or paste; organise them in folders;
+**Status:** Phase 8 (quality and release) done, except the [release checklist](docs/release/release-checklist.md) sign-off: tested in Chromium and WebKit, with a [security review](docs/release/security-review.md), an [accessibility audit](docs/release/accessibility-audit.md) and a [release process](docs/release/release-process.md). Phase 7 (optional cloud) is a [cost plan](docs/architecture/phase-7-cloud-plan.md) waiting for approval; nothing in Crate uses the network. Phase 6 (macOS app) built: a Tauri app around the same web build, with the library in SQLite and files on disk, native Open and Save dialogs, Finder drops and a menu bar (not yet checked end to end by hand; see the Phase 6 notes). Phase 5 (more formats) complete: approximate PowerPoint slide preview with thumbnails, present mode and an exact text outline; ZIP listing with safe extraction; audio and video in the browser's own player; a large-file performance pass. Phase 4 (local editing) complete: edit text, CSV and Crate documents with autosave, crash recovery and conflict protection; edit copies of workbooks; convert and export Word, Markdown and Excel files. Import files by picker, drop or paste; organise them in folders;
 search, sort, filter, star, rename, move, duplicate, download, trash and restore. Open PDFs, images, SVG,
 text and code, Markdown, JSON/YAML/XML (with a tree), CSV/TSV, workbooks and Word files. Files are never
 executed, and everything stays in the browser (IndexedDB + OPFS).
@@ -26,7 +26,8 @@ npm run desktop:build   # Crate.app and a .dmg in apps/desktop/src-tauri/target/
 ## Check it
 
 ```bash
-npm run check        # lint, typecheck, unit tests, static build, end-to-end tests
+npm run check        # lint, typecheck, unit tests, static build, end-to-end tests (Chromium)
+npm run e2e:matrix   # the same end-to-end tests in WebKit, Firefox and iPhone layouts
 ```
 
 Individual steps: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run e2e`.

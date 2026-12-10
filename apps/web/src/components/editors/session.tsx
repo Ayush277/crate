@@ -10,6 +10,7 @@ import { takenNames } from "@/lib/library/ops";
 import { fileHref } from "@/lib/places";
 import { Autosave, saveStateLabel, type SaveState } from "@/lib/editing/autosave";
 import type { Draft } from "@/lib/library/store";
+import { tabId, tabOpen } from "@/lib/library/tab-presence";
 
 export interface Session<T> {
   state: SaveState;
@@ -54,7 +55,7 @@ export function useEditorSession<T>({ file, kind, serialize }: { file: FileRecor
         base.current = next.modifiedAt;
       },
       draft: (v) =>
-        v === null ? drafts.remove(file.id) : drafts.put({ fileId: file.id, kind, data: v, baseModifiedAt: base.current, updatedAt: Date.now() }),
+        v === null ? drafts.remove(file.id) : drafts.put({ fileId: file.id, kind, data: v, baseModifiedAt: base.current, updatedAt: Date.now(), tabId: tabId() }),
       onState: setState,
     });
     auto.current = a;
@@ -71,10 +72,14 @@ export function useEditorSession<T>({ file, kind, serialize }: { file: FileRecor
 
   useEffect(() => {
     let cancelled = false;
-    drafts.get(file.id).then(
-      (d) => !cancelled && setRecovery(d),
-      () => !cancelled && setRecovery(null),
-    );
+    drafts
+      .get(file.id)
+      // A draft another open tab is still writing isn't lost work: that tab saves it or reports the conflict.
+      .then(async (d) => (d && (await tabOpen(d.tabId)) ? null : d))
+      .then(
+        (d) => !cancelled && setRecovery(d),
+        () => !cancelled && setRecovery(null),
+      );
     return () => {
       cancelled = true;
     };

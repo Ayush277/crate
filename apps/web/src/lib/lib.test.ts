@@ -206,3 +206,16 @@ describe("licences", () => {
     expect(crates.filter((c) => !listed.has(c))).toEqual([]);
   });
 });
+
+describe("version", () => {
+  it("every manifest carries the app's version", async () => {
+    const { APP_VERSION } = await import("./version");
+    const root = join(__dirname, "../../../..");
+    const json = (p: string) => (JSON.parse(readFileSync(join(root, p), "utf8")) as { version?: string }).version;
+    for (const p of ["apps/web/package.json", "apps/desktop/package.json", "apps/desktop/src-tauri/tauri.conf.json", ...readdirSync(join(root, "packages")).map((d) => `packages/${d}/package.json`)]) {
+      expect(json(p), p).toBe(APP_VERSION);
+    }
+    const cargo = readFileSync(join(root, "apps/desktop/src-tauri/Cargo.toml"), "utf8");
+    expect(cargo.match(/^version = "(.+)"$/m)?.[1]).toBe(APP_VERSION);
+  });
+});

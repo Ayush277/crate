@@ -13,6 +13,10 @@ export default defineConfig({
   projects: [
     { name: "desktop", use: { browserName: "chromium", viewport: { width: 1280, height: 800 } }, grepInvert: /@mobile/ },
     { name: "mobile", use: { ...devices["Pixel 7"] }, grep: /@mobile/ },
+    // Browser matrix (Phase 8): the same desktop suite in Safari's and Firefox's engines.
+    { name: "webkit", use: { browserName: "webkit", viewport: { width: 1280, height: 800 } }, grepInvert: /@mobile/ },
+    { name: "firefox", use: { browserName: "firefox", viewport: { width: 1280, height: 800 } }, grepInvert: /@mobile/ },
+    { name: "mobile-safari", use: { ...devices["iPhone 15"] }, grep: /@mobile/ },
   ],
   webServer: {
     command: "npm run build && npm run serve",

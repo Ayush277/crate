@@ -24,6 +24,7 @@ const sample: { name: string; family: FileFamily; ext: string; size: string; whe
 
 const faq = [
   { q: "Is Crate free?", a: "Yes. The local-first release needs no account, subscription or paid service." },
+  { q: "Is there a Mac app?", a: "Yes, built from the same code, with native Open and Save dialogs, Finder drag-in and a menu bar. There's no signed download yet: for now it's built from source, and Apple's notarisation is a paid step that hasn't been taken." },
   { q: "Where are my files stored?", a: "In your browser's own storage on this device, or on your Mac's disk in the desktop app. Nothing is uploaded. Clearing this site's data in your browser deletes what Crate stored." },
   { q: "Can Crate replace Microsoft Office or Google Workspace?", a: "Not today. Crate opens and edits a defined set of formats with documented limits. The format plan lists exactly what each phase supports." },
   { q: "What works right now?", a: `This is Phase ${CURRENT_PHASE} of 8. You can import and organise files, view PDFs, images, code, spreadsheets, Word files, PowerPoint decks, ZIP archives, audio and video, and edit text, spreadsheets and Crate documents with autosave. The format plan lists the limits of each.` },

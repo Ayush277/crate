@@ -14,7 +14,8 @@ const OPFS_DIR = "crate-files";
 interface CrateDB extends DBSchema {
   files: { key: string; value: FileRecord };
   folders: { key: string; value: Folder };
-  blobs: { key: string; value: Blob };
+  /** Older libraries hold `Blob`s; new writes are `StoredBytes`. */
+  blobs: { key: string; value: Blob | StoredBytes };
   drafts: { key: string; value: Draft };
 }
 
@@ -29,6 +30,8 @@ export interface Draft {
   /** The file's modifiedAt when editing started; tells whether the file changed since. */
   baseModifiedAt: number;
   updatedAt: number;
+  /** The tab that wrote it (see tab-presence.ts). Missing in drafts from before Phase 8. */
+  tabId?: string;
 }
 
 /** The file was saved elsewhere (another tab) after this editor loaded it. */
@@ -91,14 +94,26 @@ export interface ByteStore {
   clear(): Promise<void>;
 }
 
+/**
+ * Bytes kept as an ArrayBuffer rather than a Blob: Safari refuses to store Blobs in IndexedDB in private
+ * windows and other ephemeral contexts ("Error preparing Blob/File data to be stored in object store").
+ */
+interface StoredBytes {
+  type: string;
+  data: ArrayBuffer;
+}
+
 class IdbBytes implements ByteStore {
   readonly kind = "idb" as const;
   constructor(private db: IDBPDatabase<CrateDB>) {}
   async put(id: string, data: Blob) {
-    await this.db.put("blobs", data, id);
+    const stored: StoredBytes = { type: data.type, data: await data.arrayBuffer() };
+    await this.db.put("blobs", stored, id);
   }
   async get(id: string) {
-    return (await this.db.get("blobs", id)) ?? null;
+    const v = await this.db.get("blobs", id);
+    if (!v) return null;
+    return v instanceof Blob ? v : new Blob([v.data], { type: v.type });
   }
   async delete(id: string) {
     await this.db.delete("blobs", id);

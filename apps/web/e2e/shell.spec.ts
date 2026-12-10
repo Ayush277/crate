@@ -118,9 +118,10 @@ test.describe("app shell", () => {
     await expect(dialog).toBeHidden();
   });
 
-  test("skip link is the first stop for keyboard users", async ({ page }) => {
+  test("skip link is the first stop for keyboard users", async ({ page, browserName }) => {
     await freshApp(page);
-    await page.keyboard.press("Tab");
+    // Safari moves through links with Option-Tab unless "Press Tab to highlight each item" is on.
+    await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
     await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page.locator("#main")).toBeFocused();
@@ -174,7 +175,22 @@ test.describe("settings", () => {
 });
 
 test.describe("accessibility", () => {
-  for (const path of ["/", "/formats/", "/app/", "/app/library/", "/app/settings/appearance/", "/app/settings/storage/"]) {
+  for (const path of [
+    "/",
+    "/formats/",
+    "/open-source/",
+    "/shortcuts/",
+    "/app/",
+    "/app/recent/",
+    "/app/starred/",
+    "/app/library/",
+    "/app/trash/",
+    "/app/settings/appearance/",
+    "/app/settings/storage/",
+    "/app/settings/shortcuts/",
+    "/app/settings/formats/",
+    "/app/settings/about/",
+  ]) {
     for (const theme of ["light", "dark"] as const) {
       test(`${path} has no serious axe violations (${theme})`, async ({ page }) => {
         await page.goto(path);
@@ -187,6 +203,26 @@ test.describe("accessibility", () => {
       });
     }
   }
+
+  test("open overlays have no serious axe violations", async ({ page }) => {
+    const check = async (label: string) => {
+      // Measure the settled dialog, not its fade-in: mid-animation text is semi-transparent.
+      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+      const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+      expect(serious.map((v) => `${label} ${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+    };
+    await freshApp(page);
+    await page.keyboard.press(`${mod}+k`);
+    const palette = page.getByRole("dialog", { name: "Command palette" });
+    await expect(palette).toBeVisible();
+    await check("palette");
+    await page.keyboard.press("Escape");
+    await expect(palette).toBeHidden();
+    await page.keyboard.press("Shift+Slash");
+    await expect(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible();
+    await check("shortcuts");
+  });
 });
 
 test.describe("mobile @mobile", () => {
@@ -207,4 +243,22 @@ test.describe("mobile @mobile", () => {
       expect(overflow, path).toBeLessThanOrEqual(0);
     }
   });
+});
+
+test("the page's security policy blocks other sites and nothing on the page breaks it", async ({ page }) => {
+  const violations: string[] = [];
+  page.on("console", (m) => /Content Security Policy|Refused to/i.test(m.text()) && violations.push(m.text()));
+  await page.goto("/app/");
+  await expect(page.locator("main")).toBeVisible();
+  const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
+  expect(csp).toContain("connect-src 'self'");
+  expect(csp).toContain("object-src 'none'");
+  const blocked = await page.evaluate(() =>
+    fetch("https://example.com/").then(
+      () => false,
+      () => true,
+    ),
+  );
+  expect(blocked).toBe(true);
+  expect(violations.filter((v) => !v.includes("example.com"))).toEqual([]);
 });

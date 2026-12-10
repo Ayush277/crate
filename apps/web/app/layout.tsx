@@ -18,10 +18,32 @@ export const viewport: Viewport = {
   ],
 };
 
+/**
+ * The static export can't send headers, so the policy rides in a meta tag (frame-ancestors can't).
+ * Nothing may load from or connect to another site: even an injected script couldn't send files
+ * anywhere. Inline scripts are allowed because Next.js inlines its boot data; the Mac app's header
+ * policy (tauri.conf.json) additionally pins them by hash. Not in development, where hot reload needs eval.
+ */
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "media-src 'self' blob:",
+  "connect-src 'self' blob: data: ipc: http://ipc.localhost",
+  "worker-src 'self' blob:",
+  "frame-src 'self' blob: data:",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join("; ");
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
       <head>
+        {process.env.NODE_ENV === "production" ? <meta httpEquiv="Content-Security-Policy" content={CSP} /> : null}
         {/* Sets data-theme and data-density before first paint. */}
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>

@@ -13,7 +13,7 @@ paid service. Items that would cost money are marked 💰 and need explicit appr
 | **5 · More formats** ✅ ([notes](../architecture/phase-5.md), [spike](../architecture/spikes/pptx-viewing.md)) | PPTX view (spike first) + outline fallback; ZIP listing/safe extract; audio/video; large-file performance pass | Spike report; perf budgets met (e.g. 100k-row CSV scrolls smoothly) |
 | **6 · macOS** ✅ built ([notes](../architecture/phase-6.md); hand check of the real app pending) | Tauri 2 shell; native open/save; Finder drag-in; menus; SQLite metadata; local unsigned `.app`/`.dmg` | Same E2E suite against the desktop build; 💰 signing/notarisation deferred (Apple Developer Program) |
 | **7 · Optional cloud** 📝 cost plan written, waiting for approval ([plan](../architecture/phase-7-cloud-plan.md)) | Accounts, sync, sharing (only if wanted) | 💰 Needs a cost plan before any work |
-| **8 · Quality & release** | Security review, accessibility audit, browser matrix, docs, release process | Checklist signed off |
+| **8 · Quality & release** ✅ done; checklist awaiting sign-off ([checklist](../release/release-checklist.md)) | Security review, accessibility audit, browser matrix, docs, release process | Checklist signed off |
 
 ## Proposed first Phase 1 slice (after approval)
 

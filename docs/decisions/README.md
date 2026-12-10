@@ -30,3 +30,7 @@
 | 0026 | The Mac app's page never names a file path: Open, Save and Finder drops hand it one-time tokens; only Crate's own commands are granted, with no shell, file system or HTTP plugins | Accepted |
 | 0027 | Ad-hoc signing only; Developer ID signing and notarisation wait for the paid Apple Developer Program 💰 | Accepted |
 | 0028 | Cloud features are not built until the [cost plan](../architecture/phase-7-cloud-plan.md) is approved. If they are, the recommended ₹0 start is Cloudflare R2 + Neon Postgres + an API on Workers, which replaces the brief's Express API | Proposed |
+| 0029 | Everyday checks run Chromium; WebKit, Firefox and iPhone layouts run as `e2e:matrix` and in CI. Firefox runs only in CI because it doesn't start on the macOS 27 build machine | Accepted |
+| 0030 | The website gets its Content Security Policy from a meta tag, allowing inline scripts (Next.js boot data) but nothing from or to other sites | Accepted |
+| 0031 | Library bytes in IndexedDB are ArrayBuffers, not Blobs (Safari private windows refuse Blobs); drafts record their tab so recovery ignores drafts from tabs still open | Accepted |
+| 0032 | One version number for the whole repo, held in `version.ts` and enforced by a test | Accepted |

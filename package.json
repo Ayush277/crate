@@ -17,6 +17,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "npm run e2e -w @crate/web",
+    "e2e:matrix": "npm run e2e:matrix -w @crate/web",
     "check": "npm run lint && npm run typecheck && npm run test && npm run build && npm run e2e",
     "desktop:dev": "npm run dev -w @crate/desktop",
     "desktop:build": "npm run build -w @crate/desktop",

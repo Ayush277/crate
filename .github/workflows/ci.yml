@@ -40,3 +40,49 @@ jobs:
           name: playwright-report
           path: apps/web/playwright-report
           retention-days: 7
+
+  # The same suite in Safari's (WebKit) and Firefox's engines.
+  browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright WebKit and Firefox
+        run: npx playwright install --with-deps webkit firefox
+        working-directory: apps/web
+      - name: Build and end-to-end tests in WebKit and Firefox
+        run: npm run e2e:matrix
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-browsers
+          path: apps/web/playwright-report
+          retention-days: 7
+
+  # Rust tests for the Mac app's library store, path grants, navigation guard and permissions.
+  # They run on Linux to stay inside free CI minutes; Tauri needs WebKitGTK there to compile.
+  desktop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Tauri's Linux build dependencies
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Build the web app the desktop app embeds
+        run: npm run build
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - name: Rust tests
+        run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml

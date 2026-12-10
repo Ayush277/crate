@@ -127,7 +127,7 @@ export function formatForExtension(ext: string): FormatDescriptor | undefined {
 export const capabilityLabels: Record<Capability, string> = { view: "View", edit: "Edit", import: "Import", export: "Export" };
 
 /** The milestone this build represents. Update when a phase ships. */
-export const CURRENT_PHASE = 5;
+export const CURRENT_PHASE = 8;
 
 export function isAvailable(s: SupportStatus, currentPhase = CURRENT_PHASE): boolean {
   return s !== "unsupported" && s.phase <= currentPhase;
