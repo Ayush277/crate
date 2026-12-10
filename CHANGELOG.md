@@ -13,6 +13,13 @@
 - Assistant pane beside any viewable file: gather a prompt from the file (selection or whole text, shown before sharing), copy it, open ChatGPT, Gemini or Claude in the browser, and keep the pasted answer beside the file or save it as Markdown. Resizable, with sessions; nothing is sent by Crate.
 - Convert…: spreadsheets, JSON and YAML, Word, Markdown and Crate documents, images and PDFs into other formats, on the device. Each option says what the result can't keep; several images can become one PDF.
 - PDF tools: rearrange, turn and remove pages, extract pages, split into several PDFs, and merge PDFs chosen in the library. Always new files; the originals are unchanged.
+- PDF: fixed "Page 1 couldn't be drawn" when switching to Annotate. Select and copy text. "Save to this PDF" writes annotations into the file itself. Right-click a page to add a note there, or to highlight, underline or strike through selected text.
+- Spreadsheets: an editable formula bar; formulas recalculate (SUM, AVERAGE, MIN, MAX, COUNT, IF, IFERROR, ROUND, SUMIF, COUNTIF, text functions and more); AutoSum and a Functions menu; references move when rows or columns are inserted or deleted. Right-click a cell for notes (saved as Excel comments), rows and columns. Add, rename, duplicate and delete sheets.
+- Documents: fonts, sizes, text colour, highlight and alignment; find and replace; word count; notes on text (right-click), exported to Word as comments. Word files can be edited in place after a warning about what Word-only layout is lost, or as a copy.
+- PowerPoint: edit the text of slides and speaker notes; only the changed paragraphs are rewritten.
+- Library: a labelled Details toggle and a close button on the details panel (hidden by default); New folder can take chosen files, and "New folder with these N…" appears for a selection.
+- Tabs: the + button sits beside the tabs on the left; "Close other tabs" button, and a right-click menu with Close, Close other tabs and Close tabs to the right.
+- Website: new landing page and site header in the reference layout, with Crate's own content.
 
 ## 0.1.0 (unreleased; release checklist pending sign-off)
 

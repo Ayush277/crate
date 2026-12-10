@@ -152,7 +152,7 @@ export function FileView() {
               ) : null}
               {viewable ? (
                 <Tooltip content={prefs.assistant ? "Close the assistant" : "Work with an AI assistant beside this file (copy and paste; nothing is sent)"}>
-                  <Button size="sm" variant="ghost" aria-pressed={prefs.assistant} icon={<MessagesSquare size={14} aria-hidden />} onClick={() => setPrefs({ assistant: !prefs.assistant })}>
+                  <Button size="sm" variant="ghost" aria-pressed={prefs.assistant} icon={<MessagesSquare size={14} aria-hidden />} onClick={() => setPrefs({ assistant: !prefs.assistant, ...(prefs.assistant ? {} : { inspector: false }) })}>
                     Assistant
                   </Button>
                 </Tooltip>
@@ -166,9 +166,9 @@ export function FileView() {
               ) : null}
               {focus ? null : (
                 <Tooltip content={prefs.inspector ? "Hide details" : "Show details"} shortcut={shortcutKeys(getShortcut("toggleInspector"), mac)}>
-                  <IconButton label="Show details" size="sm" className="max-lg:hidden" aria-pressed={prefs.inspector} onClick={() => setPrefs({ inspector: !prefs.inspector })}>
-                    <PanelRight size={14} aria-hidden />
-                  </IconButton>
+                  <Button size="sm" variant="ghost" className="max-lg:hidden" aria-pressed={prefs.inspector} icon={<PanelRight size={14} aria-hidden />} onClick={() => setPrefs({ inspector: !prefs.inspector, assistant: false })}>
+                    {prefs.inspector ? "Hide details" : "Details"}
+                  </Button>
                 </Tooltip>
               )}
             </div>

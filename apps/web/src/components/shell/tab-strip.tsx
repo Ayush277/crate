@@ -1,8 +1,8 @@
 "use client";
 
-import { cx, IconButton, Tooltip } from "@crate/ui";
-import { FileText, Folder, Plus, X } from "lucide-react";
-import { useRef, type KeyboardEvent } from "react";
+import { cx, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Tooltip } from "@crate/ui";
+import { FileText, Folder, Plus, SquareX, X } from "lucide-react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { hrefParam, normalizePath, placeForPath } from "@/lib/places";
 import { useHrefTitle } from "@/components/library/use-href-title";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
@@ -36,9 +36,20 @@ export function TabStrip() {
     }
   };
 
+  const [menuFor, setMenuFor] = useState<{ id: string; x: number; y: number } | null>(null);
+  const many = tabs.tabs.length > 1;
+  const newTab = (
+    <Tooltip content="New tab" shortcut={shortcutKeys(getShortcut("newTab"), mac)}>
+      <IconButton label="New tab" size="xs" className="mb-[3px] shrink-0" onClick={() => dispatchTabs({ type: "open", href: "/app/" })}>
+        <Plus size={14} aria-hidden />
+      </IconButton>
+    </Tooltip>
+  );
+
   return (
     <div className="flex h-[var(--tabstrip-h)] items-end gap-1 border-b border-line-subtle px-2">
-      <div ref={listRef} role="tablist" aria-label="Open tabs" className="flex min-w-0 flex-1 items-end gap-0.5 overflow-x-auto [scrollbar-width:none]">
+      <div className="flex min-w-0 flex-1 items-end gap-1">
+      <div ref={listRef} role="tablist" aria-label="Open tabs" className="flex min-w-0 items-end gap-0.5 overflow-x-auto [scrollbar-width:none]">
         {tabs.tabs.map((t, i) => {
           const active = t.id === tabs.activeId;
           const place = placeForPath(t.href);
@@ -64,6 +75,10 @@ export function TabStrip() {
                 tabIndex={active ? 0 : -1}
                 onClick={() => dispatchTabs({ type: "activate", id: t.id })}
                 onAuxClick={(e) => e.button === 1 && dispatchTabs({ type: "close", id: t.id })}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setMenuFor({ id: t.id, x: e.clientX, y: e.clientY });
+                }}
                 onKeyDown={(e) => onKeyDown(e, i, t.id)}
                 className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-t-sm pl-2.5 pr-1 text-left outline-none focus-visible:shadow-focus"
               >
@@ -88,11 +103,31 @@ export function TabStrip() {
           );
         })}
       </div>
-      <Tooltip content="New tab" shortcut={shortcutKeys(getShortcut("newTab"), mac)}>
-        <IconButton label="New tab" size="xs" className="mb-[3px]" onClick={() => dispatchTabs({ type: "open", href: "/app/" })}>
-          <Plus size={14} aria-hidden />
-        </IconButton>
-      </Tooltip>
+      {newTab}
+      </div>
+      {many ? (
+        <Tooltip content="Close other tabs: keep only this one">
+          <IconButton label="Close other tabs" size="xs" className="mb-[3px] shrink-0" onClick={() => dispatchTabs({ type: "closeOthers", id: tabs.activeId })}>
+            <SquareX size={14} aria-hidden />
+          </IconButton>
+        </Tooltip>
+      ) : null}
+      <Menu open={menuFor !== null} onOpenChange={(o) => !o && setMenuFor(null)}>
+        <MenuTrigger asChild>
+          <span aria-hidden className="pointer-events-none fixed size-0" style={{ left: menuFor?.x ?? 0, top: menuFor?.y ?? 0 }} />
+        </MenuTrigger>
+        <MenuContent label="Tab">
+          <MenuItem onSelect={() => menuFor && dispatchTabs({ type: "close", id: menuFor.id })}>Close tab</MenuItem>
+          <MenuItem disabled={!many} onSelect={() => menuFor && dispatchTabs({ type: "closeOthers", id: menuFor.id })}>
+            Close other tabs
+          </MenuItem>
+          <MenuItem disabled={!menuFor || tabs.tabs.at(-1)?.id === menuFor.id} onSelect={() => menuFor && dispatchTabs({ type: "closeRight", id: menuFor.id })}>
+            Close tabs to the right
+          </MenuItem>
+          <MenuSeparator />
+          <MenuItem onSelect={() => dispatchTabs({ type: "open", href: "/app/" })}>New tab</MenuItem>
+        </MenuContent>
+      </Menu>
     </div>
   );
 }

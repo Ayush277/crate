@@ -9,7 +9,7 @@ export const prefsSchema = z.object({
   libraryView: z.enum(["list", "grid"]).catch("list"),
   sortKey: z.enum(["name", "modified", "size", "kind"]).catch("name"),
   sortDir: z.enum(["asc", "desc"]).catch("asc"),
-  inspector: z.boolean().catch(true),
+  inspector: z.boolean().catch(false),
   assistant: z.boolean().catch(false),
   assistantWidth: z.number().int().min(300).max(900).catch(400),
 });
@@ -25,7 +25,7 @@ export const defaultPrefs: Prefs = {
   libraryView: "list",
   sortKey: "name",
   sortDir: "asc",
-  inspector: true,
+  inspector: false,
   assistant: false,
   assistantWidth: 400,
 };

@@ -9,6 +9,7 @@ import {
   ExternalLink,
   FolderInput,
   FolderOpen,
+  FolderPlus,
   Layers,
   Pencil,
   RotateCcw,
@@ -82,6 +83,9 @@ export function useItemActions(context: ListContext) {
         a.push({ id: "reveal", label: "Show in folder", icon: <FolderOpen size={14} aria-hidden />, run: () => navigate(folderHref(single.file.folderId)) });
       }
       a.push({ id: "rename", label: "Rename…", icon: <Pencil size={14} aria-hidden />, separatorBefore: true, run: () => ui.openRename(single) });
+    }
+    if (context === "library" && files.length >= 1 && files.length === items.length && !single) {
+      a.push({ id: "newFolderWith", label: `New folder with these ${files.length}…`, icon: <FolderPlus size={14} aria-hidden />, separatorBefore: true, run: () => ui.openNewFolder(undefined, files.map((f) => f.id)) });
     }
     a.push({ id: "move", label: "Move to…", icon: <FolderInput size={14} aria-hidden />, separatorBefore: !single, run: () => ui.openMove(items) });
     if (files.length && files.length === items.length && files.length <= 50 && convertible(files)) {

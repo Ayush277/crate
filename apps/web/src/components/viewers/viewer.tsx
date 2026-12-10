@@ -44,7 +44,6 @@ const viewers: Record<string, ComponentType<ViewerProps>> = {
   xml: Data,
   csv: Csv,
   tsv: Csv,
-  docx: Docx,
   pptx: Slides,
   zip: Archive,
   mp3: Media,
@@ -65,17 +64,17 @@ export function canView(file: FileRecord): boolean {
   return has(file, "view") && (file.formatId in viewers || WORKBOOKS.has(file.formatId) || file.formatId === "cratedoc");
 }
 
-/** Formats with a separate Edit mode (the page shows Edit / Done). PDFs are annotated, never changed. */
+/** Formats with a separate Edit mode (the page shows Edit / Done). For PDFs that mode is Annotate. */
 export function canToggleEdit(file: FileRecord): boolean {
   return (has(file, "edit") && (TEXT_EDIT.has(file.formatId) || TABLE_EDIT.has(file.formatId))) || canAnnotate(file);
 }
 
 /** Shown by a viewer with no editing at all (documents and workbooks edit in place, so they don't count). */
 export function viewOnly(file: FileRecord): boolean {
-  return canView(file) && !canToggleEdit(file) && file.formatId !== "cratedoc" && !WORKBOOKS.has(file.formatId);
+  return canView(file) && !canToggleEdit(file) && !["cratedoc", "docx", "pptx"].includes(file.formatId) && !WORKBOOKS.has(file.formatId);
 }
 
-/** PDFs get annotations kept beside them; the PDF itself is never edited. */
+/** PDFs get annotations kept beside them until the person saves them into the PDF. */
 export function canAnnotate(file: FileRecord): boolean {
   return file.formatId === "pdf";
 }
@@ -90,7 +89,8 @@ export function FileViewer({ file, editing, live }: { file: FileRecord; editing:
   };
 
   // Editors own their content once open; viewers re-read after a save so they show the latest.
-  const inEditor = file.formatId === "cratedoc" || WORKBOOKS.has(file.formatId) || (editing && live);
+  // Annotating a PDF doesn't touch its bytes, so it doesn't count: re-reading would reload the PDF.
+  const inEditor = file.formatId === "cratedoc" || WORKBOOKS.has(file.formatId) || (editing && live && !canAnnotate(file));
   const version = inEditor ? -1 : file.modifiedAt;
 
   useEffect(() => {
@@ -114,6 +114,8 @@ export function FileViewer({ file, editing, live }: { file: FileRecord; editing:
   const props = { file, blob };
   const id = file.formatId;
   if (id === "cratedoc") return <DocEditor key={generation} {...props} onReload={reload} readOnly={!live} />;
+  if (id === "pptx") return <Slides key={generation} {...props} editable={live} />;
+  if (id === "docx") return <Docx key={generation} {...props} onReload={reload} editable={live} />;
   if (WORKBOOKS.has(id)) return <SheetEditor key={generation} {...props} onReload={reload} editable={live && file.origin === "crate"} />;
   if (editing && live && TABLE_EDIT.has(id)) return <SheetEditor key={generation} {...props} onReload={reload} editable />;
   if (editing && live && TEXT_EDIT.has(id)) return <TextEditor key={generation} {...props} onReload={reload} />;

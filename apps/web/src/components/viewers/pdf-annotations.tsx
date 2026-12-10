@@ -17,32 +17,7 @@ import {
   type ShapeKind,
 } from "@crate/file-core";
 import { Button, cx, IconButton, Menu, MenuContent, MenuItem, MenuTrigger, Tooltip } from "@crate/ui";
-import {
-  AlertTriangle,
-  ArrowUpRight,
-  Brush,
-  Check,
-  ChevronDown,
-  Circle,
-  Download,
-  Eraser,
-  FilePlus2,
-  Highlighter,
-  Loader2,
-  Minus,
-  MousePointer2,
-  Pen,
-  Redo2,
-  Shapes,
-  Square,
-  SquareDashed,
-  StickyNote,
-  Strikethrough,
-  Trash2,
-  Type,
-  Underline,
-  Undo2,
-} from "lucide-react";
+import { AlertTriangle, ArrowUpRight, Brush, Check, ChevronDown, Circle, Download, Eraser, FilePlus2, Highlighter, Loader2, Minus, MousePointer2, Pen, Redo2, Save, Shapes, Square, SquareDashed, StickyNote, Strikethrough, Trash2, Type, Underline, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useLibrary } from "@/components/library/library-context";
 
@@ -86,7 +61,7 @@ const SHAPES: { kind: ShapeKind; label: string; icon: ReactNode }[] = [
 const newId = () => crypto.randomUUID().replace(/-/g, "").slice(0, 20);
 
 /** The fields every new annotation starts with. */
-function fresh(page: number, colour: string) {
+export function fresh(page: number, colour: string) {
   return { id: newId(), page, colour, createdAt: Date.now() };
 }
 
@@ -109,6 +84,8 @@ export interface Annotations {
   canRedo: boolean;
   retry: () => void;
   startOver: () => void;
+  /** Forgets every mark, saved straight away: used once they've been written into the PDF itself. */
+  clear: () => Promise<void>;
 }
 
 const SAVE_DELAY = 400;
@@ -255,6 +232,18 @@ export function useAnnotations(file: FileRecord): Annotations {
     canUndo: !locked && counts.past > 0,
     canRedo: !locked && counts.future > 0,
     retry: () => void save(),
+    clear: async () => {
+      if (timer.current !== null) window.clearTimeout(timer.current);
+      timer.current = null;
+      history.current = { past: [], future: [] };
+      setCounts({ past: 0, future: 0 });
+      latest.current = [];
+      version.current++;
+      setList([]);
+      await store.put({ fileId: file.id, sha256: null, annotations: [], updatedAt: Date.now() });
+      savedVersion.current = version.current;
+      setState("empty");
+    },
     startOver: () => {
       setProblem(null);
       history.current = { past: [], future: [] };
@@ -321,7 +310,7 @@ export function AnnotationToolbar({
   notes: Annotations;
   selected: string | null;
   onDelete: () => void;
-  onExport: (to: "download" | "library") => void;
+  onExport: (to: "download" | "library" | "into") => void;
   exporting: boolean;
 }) {
   const pick = (tool: Tool) => onChange({ ...settings, tool });
@@ -412,10 +401,13 @@ export function AnnotationToolbar({
             Try again
           </Button>
         ) : null}
+        <Button size="sm" variant="primary" disabled={exporting || notes.list.length === 0 || notes.state === "saving"} icon={exporting ? <Loader2 size={14} aria-hidden className="animate-spin" /> : <Save size={14} aria-hidden />} onClick={() => onExport("into")}>
+          Save to this PDF
+        </Button>
         <Menu>
           <MenuTrigger asChild>
-            <Button size="sm" disabled={exporting || notes.list.length === 0} icon={exporting ? <Loader2 size={14} aria-hidden className="animate-spin" /> : <Download size={14} aria-hidden />}>
-              Export annotated PDF
+            <Button size="sm" disabled={exporting || notes.list.length === 0} icon={<Download size={14} aria-hidden />}>
+              Copy…
             </Button>
           </MenuTrigger>
           <MenuContent label="Export annotated PDF">
@@ -544,6 +536,8 @@ export function PageAnnotations({
   settings,
   selected,
   onSelect,
+  pending = null,
+  onPendingDone,
 }: {
   page: number;
   size: { w: number; h: number };
@@ -553,6 +547,9 @@ export function PageAnnotations({
   settings: ToolSettings;
   selected: string | null;
   onSelect: (id: string | null) => void;
+  /** A note just added from the right-click menu, open for typing. */
+  pending?: string | null;
+  onPendingDone?: () => void;
 }) {
   const svg = useRef<SVGSVGElement>(null);
   const [draft, setDraft] = useState<Annotation | null>(null);
@@ -658,7 +655,7 @@ export function PageAnnotations({
     .filter((a) => !erasing?.has(a.id))
     .map((a) => (drag?.id === a.id ? moved(a, drag.d[0], drag.d[1]) : a));
   const cursor = !active ? undefined : settings.tool === "select" ? "default" : settings.tool === "text" ? "text" : settings.tool === "eraser" ? "cell" : "crosshair";
-  const noteShown = (id: string) => editing?.kind === "note" && editing.id === id;
+  const noteShown = (id: string) => (editing?.kind === "note" && editing.id === id) || pending === id;
   const pct = (p: Point) => ({ left: `${(p[0] / size.w) * 100}%`, top: `${(p[1] / size.h) * 100}%` });
 
   return (
@@ -701,7 +698,11 @@ export function PageAnnotations({
 
       {mine.map((a) =>
         a.kind === "note" && (open === a.id || noteShown(a.id)) ? (
-          <NotePopover key={`pop-${a.id}`} text={a.text} editable={noteShown(a.id)} style={pct([a.at[0] + NOTE_SIZE + 4, a.at[1]])} onDone={(t) => (noteShown(a.id) ? finishNote(a.id, t) : setOpen(null))} />
+          <NotePopover key={`pop-${a.id}`} text={a.text} editable={noteShown(a.id)} style={pct([a.at[0] + NOTE_SIZE + 4, a.at[1]])} onDone={(t) => {
+              if (!noteShown(a.id)) return setOpen(null);
+              finishNote(a.id, t);
+              if (pending === a.id) onPendingDone?.();
+            }} />
         ) : null,
       )}
 

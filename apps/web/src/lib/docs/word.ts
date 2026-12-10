@@ -2,6 +2,9 @@ import type { JSONContent } from "@tiptap/core";
 import {
   AlignmentType,
   BorderStyle,
+  CommentRangeEnd,
+  CommentRangeStart,
+  CommentReference,
   Document,
   ExternalHyperlink,
   HeadingLevel,
@@ -9,6 +12,7 @@ import {
   LevelFormat,
   Packer,
   Paragraph,
+  ShadingType,
   Table,
   TableCell,
   TableRow,
@@ -57,9 +61,33 @@ function dataUrlBytes(src: string): Uint8Array | null {
   return out;
 }
 
+/** "#c0392b" or "rgb(192, 57, 43)" → "C0392B" for Word; anything else is ignored. */
+export function hex(c: string | null | undefined): string | null {
+  if (!c) return null;
+  const h = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c.trim());
+  if (h) return (h[1]!.length === 3 ? [...h[1]!].map((x) => x + x).join("") : h[1]!).toUpperCase();
+  const rgb = /^rgba?\((\d+),\s*(\d+),\s*(\d+)/i.exec(c.trim());
+  return rgb ? rgb.slice(1, 4).map((x) => Math.min(255, Number(x)).toString(16).padStart(2, "0")).join("").toUpperCase() : null;
+}
+
+/** CSS font size ("16px", "12pt") in points. */
+export function toPoints(size: string): number | null {
+  const m = /^([\d.]+)(px|pt)?$/.exec(size.trim());
+  if (!m) return null;
+  const n = Number(m[1]);
+  return m[2] === "pt" ? n : n * 0.75;
+}
+
+const ALIGN = { left: AlignmentType.LEFT, center: AlignmentType.CENTER, right: AlignmentType.RIGHT, justify: AlignmentType.JUSTIFIED } as const;
+const align = (n: JSONContent) => {
+  const a = n.attrs?.textAlign as keyof typeof ALIGN | undefined;
+  return a && a !== "left" && ALIGN[a] ? { alignment: ALIGN[a] } : {};
+};
+
 export async function exportDocx(doc: JSONContent, title: string): Promise<ExportResult> {
   const skipped: string[] = [];
   let listInstance = 0;
+  const comments: { id: number; text: string; open: ParagraphChild[]; endAt: number }[] = [];
 
   const runs = (nodes: JSONContent[] | undefined, extra: { code?: boolean } = {}): ParagraphChild[] => {
     const out: ParagraphChild[] = [];
@@ -71,17 +99,39 @@ export async function exportDocx(doc: JSONContent, title: string): Promise<Expor
       if (n.type !== "text") continue;
       const marks = new Map((n.marks ?? []).map((m) => [m.type, m]));
       const code = extra.code || marks.has("code");
+      const style = (marks.get("textStyle")?.attrs ?? {}) as { color?: string | null; fontSize?: string | null; fontFamily?: string | null };
+      const colour = hex(style.color);
+      const mark = marks.has("highlight") ? (hex(marks.get("highlight")?.attrs?.color as string | undefined) ?? "FFF59D") : null;
+      const pt = style.fontSize ? toPoints(style.fontSize) : null;
+      const family = style.fontFamily ? style.fontFamily.split(",")[0]!.replace(/["']/g, "").trim() : null;
       const run = new TextRun({
         text: n.text ?? "",
         bold: marks.has("bold"),
         italics: marks.has("italic"),
         underline: marks.has("underline") ? {} : undefined,
         strike: marks.has("strike"),
-        ...(code ? { font: "Courier New" } : {}),
+        ...(code ? { font: "Courier New" } : family ? { font: family } : {}),
+        ...(colour ? { color: colour } : {}),
+        ...(mark ? { shading: { fill: mark, color: "auto", type: ShadingType.CLEAR } } : {}),
+        ...(pt ? { size: Math.round(pt * 2) } : {}),
         ...(marks.has("link") ? { style: "Hyperlink" } : {}),
       });
       const href = marks.get("link")?.attrs?.href as string | undefined;
-      out.push(href && isSafeHref(href) ? new ExternalHyperlink({ link: href, children: [run] }) : run);
+      const piece = href && isSafeHref(href) ? new ExternalHyperlink({ link: href, children: [run] }) : run;
+      const note = String(marks.get("note")?.attrs?.text ?? "").trim();
+      if (note) {
+        // Neighbouring runs with the same note share one Word comment.
+        const last = comments.at(-1);
+        const same = last && last.text === note && last.open === out && last.endAt === out.length;
+        const id = same ? last.id : comments.length;
+        if (same) out.splice(-2, 2); // the previous run's end and reference move after this run
+        else {
+          comments.push({ id, text: note, open: out, endAt: 0 });
+          out.push(new CommentRangeStart(id));
+        }
+        out.push(piece, new CommentRangeEnd(id), new TextRun({ children: [new CommentReference(id)] }));
+        comments[id]!.endAt = out.length;
+      } else out.push(piece);
     }
     return out;
   };
@@ -95,13 +145,14 @@ export async function exportDocx(doc: JSONContent, title: string): Promise<Expor
           out.push(
             new Paragraph({
               children: runs(n.content),
+              ...align(n),
               ...indent,
               ...(ctx.list ? (ctx.list.ordered ? { numbering: { reference: "crate-numbers", level: ctx.list.level, instance: ctx.list.instance } } : { bullet: { level: ctx.list.level } }) : {}),
             }),
           );
           break;
         case "heading":
-          out.push(new Paragraph({ heading: headings[Math.min(4, Number(n.attrs?.level ?? 1)) - 1], children: runs(n.content) }));
+          out.push(new Paragraph({ heading: headings[Math.min(4, Number(n.attrs?.level ?? 1)) - 1], children: runs(n.content), ...align(n) }));
           break;
         case "codeBlock":
           for (const line of (n.content ?? []).map((t) => t.text ?? "").join("").split("\n")) {
@@ -179,9 +230,11 @@ export async function exportDocx(doc: JSONContent, title: string): Promise<Expor
     return out;
   };
 
+  const body = blocks(doc.content);
   const document = new Document({
     title,
     creator: "Crate",
+    ...(comments.length ? { comments: { children: comments.map((c) => ({ id: c.id, author: "Crate", initials: "CR", date: new Date(), children: [new Paragraph({ children: [new TextRun(c.text)] })] })) } } : {}),
     numbering: {
       config: [
         {
@@ -196,7 +249,7 @@ export async function exportDocx(doc: JSONContent, title: string): Promise<Expor
         },
       ],
     },
-    sections: [{ children: blocks(doc.content) }],
+    sections: [{ children: body }],
   });
   return { blob: await Packer.toBlob(document), skipped };
 }

@@ -1,5 +1,8 @@
-import type { Extensions, JSONContent } from "@tiptap/core";
+import { Mark, mergeAttributes, type Extensions, type JSONContent } from "@tiptap/core";
+import Highlight from "@tiptap/extension-highlight";
 import Image from "@tiptap/extension-image";
+import TextAlign from "@tiptap/extension-text-align";
+import { TextStyleKit } from "@tiptap/extension-text-style";
 import { TableKit } from "@tiptap/extension-table";
 import StarterKit from "@tiptap/starter-kit";
 import { z } from "zod";
@@ -18,6 +21,31 @@ const SAFE_LINK = /^(https?:|mailto:|#)/i;
 /** Links are limited to web, mail and in-document anchors; javascript: and data: never become links. */
 export const isSafeHref = (href: string) => SAFE_LINK.test(href.trim());
 
+/**
+ * A note attached to a run of text (right-click → Add note). Shown highlighted with the note as
+ * its tooltip, and exported to Word as a real comment.
+ */
+export const NoteMark = Mark.create({
+  name: "note",
+  inclusive: false,
+  excludes: "",
+  addAttributes() {
+    return {
+      text: {
+        default: "",
+        parseHTML: (el) => el.getAttribute("data-note") ?? "",
+        renderHTML: (a) => ({ "data-note": String(a.text ?? ""), title: `Note: ${String(a.text ?? "")}` }),
+      },
+    };
+  },
+  parseHTML() {
+    return [{ tag: "span[data-note]" }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ["span", mergeAttributes(HTMLAttributes, { class: "crate-note" }), 0];
+  },
+});
+
 export function docExtensions(): Extensions {
   return [
     StarterKit.configure({
@@ -34,6 +62,11 @@ export function docExtensions(): Extensions {
     TableKit.configure({ table: { resizable: false } }),
     // Images live inside the document as data URLs; nothing is fetched from the network.
     Image.configure({ allowBase64: true, inline: false }),
+    // Word-style formatting: font, size, colour, highlight and alignment, all exported to .docx.
+    TextStyleKit.configure({ backgroundColor: false, lineHeight: false }),
+    Highlight.configure({ multicolor: true }),
+    TextAlign.configure({ types: ["heading", "paragraph"] }),
+    NoteMark,
   ];
 }
 

@@ -82,6 +82,10 @@
 .crate-doc table { display: table; width: 100%; table-layout: fixed; }
 .crate-doc td, .crate-doc th { position: relative; vertical-align: top; min-width: 4em; }
 .crate-doc td > p, .crate-doc th > p { margin: 0; }
+.crate-doc mark { color: inherit; border-radius: 2px; padding: 0 1px; background-color: #fff59d; }
+.dark .crate-doc mark:not([style]) { background-color: rgb(250 204 21 / 0.35); }
+.crate-doc .crate-note { background: rgb(245 165 36 / 0.18); border-bottom: 2px solid rgb(245 165 36); cursor: help; }
+.crate-doc .crate-find { background: rgb(59 130 246 / 0.35); border-radius: 2px; }
 .crate-doc .selectedCell::after { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--accent) 14%, transparent); pointer-events: none; }
 .crate-doc img.ProseMirror-selectednode { outline: 2px solid var(--accent); outline-offset: 2px; }
 .crate-doc p.is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; height: 0; color: var(--text-3); pointer-events: none; }

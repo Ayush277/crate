@@ -21,6 +21,8 @@ export type TabsAction =
   | { type: "open"; href: string } // new tab at href, becomes active
   | { type: "activate"; id: string }
   | { type: "close"; id: string }
+  | { type: "closeOthers"; id: string } // keep only this tab
+  | { type: "closeRight"; id: string }
   | { type: "reopen" }
   | { type: "cycle"; dir: 1 | -1 };
 
@@ -66,6 +68,16 @@ export function tabsReducer(s: TabsState, a: TabsAction): TabsState {
       const tabs = s.tabs.filter((t) => t.id !== a.id);
       const activeId = s.activeId === a.id ? (tabs[Math.min(i, tabs.length - 1)]!.id) : s.activeId;
       return { ...s, tabs, activeId, closed };
+    }
+    case "closeOthers":
+    case "closeRight": {
+      const i = s.tabs.findIndex((t) => t.id === a.id);
+      if (i < 0) return s;
+      const keep = a.type === "closeOthers" ? [s.tabs[i]!] : s.tabs.slice(0, i + 1);
+      const gone = s.tabs.filter((t) => !keep.includes(t));
+      if (!gone.length) return s;
+      const activeId = keep.some((t) => t.id === s.activeId) ? s.activeId : a.id;
+      return { ...s, tabs: keep, activeId, closed: [...s.closed, ...gone].slice(-MAX_CLOSED) };
     }
     case "reopen": {
       const last = s.closed[s.closed.length - 1];

@@ -236,7 +236,7 @@ test.describe("PDF annotations", () => {
     await page.getByRole("dialog", { name: "Sticky note" }).getByRole("button", { name: "Done" }).click();
     await saved(page);
 
-    await tools(page).getByRole("button", { name: "Export annotated PDF" }).click();
+    await tools(page).getByRole("button", { name: "Copy…" }).click();
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: "Download a copy" }).click()]);
     expect(download.suggestedFilename()).toBe("contract (annotated).pdf");
     const copy = await PDFDocument.load(await readFile((await download.path())!));
@@ -250,7 +250,7 @@ test.describe("PDF annotations", () => {
 
     // The copy saved to the library shows the rectangle when drawn by PDF.js.
     await annotate(page);
-    await tools(page).getByRole("button", { name: "Export annotated PDF" }).click();
+    await tools(page).getByRole("button", { name: "Copy…" }).click();
     await page.getByRole("menuitem", { name: "Save a copy to the library" }).click();
     await expect(page.getByText("Saved “contract (annotated).pdf” to the library.")).toBeVisible();
     await page.getByRole("link", { name: "Library" }).first().click();

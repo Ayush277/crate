@@ -219,3 +219,26 @@ describe("version", () => {
     expect(cargo.match(/^version = "(.+)"$/m)?.[1]).toBe(APP_VERSION);
   });
 });
+
+describe("closing several tabs", () => {
+  const open = (s: TabsState, href: string) => tabsReducer(s, { type: "open", href });
+  const three = () => open(open(initialTabs("/app/library"), "/app/recent"), "/app/starred");
+
+  it("keeps only the chosen tab and lets each closed one be reopened", () => {
+    const s = three();
+    const keep = s.tabs[1]!.id;
+    const one = tabsReducer(s, { type: "closeOthers", id: keep });
+    expect(one.tabs.map((t) => t.id)).toEqual([keep]);
+    expect(one.activeId).toBe(keep);
+    expect(one.closed).toHaveLength(2);
+    expect(tabsReducer(one, { type: "reopen" }).tabs).toHaveLength(2);
+  });
+
+  it("closes the tabs to the right and keeps the active tab when it survives", () => {
+    const s = tabsReducer(three(), { type: "activate", id: "t1" });
+    const left = tabsReducer(s, { type: "closeRight", id: s.tabs[0]!.id });
+    expect(left.tabs).toHaveLength(1);
+    expect(left.activeId).toBe("t1");
+    expect(tabsReducer(left, { type: "closeRight", id: left.tabs[0]!.id })).toBe(left);
+  });
+});

@@ -2,6 +2,7 @@ import Papa from "papaparse";
 import * as XLSX from "xlsx";
 import { decodeText } from "@crate/file-core";
 import { parseDelimited } from "@/lib/viewers/parse";
+import { evaluate, shiftFormula, Unsupported } from "./formula";
 
 /**
  * Crate's editable spreadsheet model, read and written with SheetJS Community Edition (and
@@ -13,7 +14,7 @@ export type CellValue = string | number | boolean | null;
 
 export interface Cell {
   v: CellValue;
-  /** Formula without "=", kept as written. Crate doesn't recalculate formulas. */
+  /** Formula without "=". Crate recalculates the ones its engine supports (see formula.ts). */
   f?: string;
   /** Number format, e.g. "0.00" or "yyyy-mm-dd". */
   z?: string;
@@ -29,6 +30,8 @@ export interface SheetModel {
   rows: Row[];
   /** Count of merged ranges. Sorting is off on sheets that have any. */
   merges: number;
+  /** The sheet's name in the original file, when it has been renamed (to carry its settings over). */
+  origin?: string;
 }
 
 export type BookSource = "csv" | "tsv" | "xlsx" | "xls" | "ods";
@@ -58,7 +61,7 @@ export interface LoadedBook {
 export const SHEET_FORMATS: Record<string, BookSource> = { csv: "csv", tsv: "tsv", xlsx: "xlsx", xls: "xls", ods: "ods" };
 
 /** What saving keeps, for the banner. */
-export const KEPT = "values, formulas (not recalculated), number formats, merged cells, column widths and comments";
+export const KEPT = "values, formulas, number formats, merged cells, column widths and notes (comments)";
 
 export function readBook(bytes: Uint8Array, source: BookSource): LoadedBook {
   if (source === "csv" || source === "tsv") {
@@ -149,8 +152,9 @@ export function display(cell: Cell | null): string {
   return String(cell.v);
 }
 
-/** Text put in the edit box: the raw value, never the formatted one. */
+/** Text put in the edit box: the formula, or the raw value, never the formatted one. */
 export function editText(cell: Cell | null): string {
+  if (cell?.f) return `=${cell.f}`;
   if (!cell || cell.v === null) return "";
   if (typeof cell.v === "number" && cell.z && XLSX.SSF.is_date(cell.z)) return XLSX.SSF.format("yyyy-mm-dd", cell.v);
   if (typeof cell.v === "boolean") return cell.v ? "TRUE" : "FALSE";
@@ -163,13 +167,15 @@ const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 /**
  * Turns typed text into a cell. In workbooks, numbers and TRUE/FALSE become typed values and an
  * ISO date in a date-formatted cell becomes a date. CSV keeps exactly what was typed.
- * Typing replaces any formula: Crate can't evaluate formulas.
+ * Text starting with "=" becomes a formula in workbooks; `recalc` fills in its result.
+ * Typing anything else replaces a formula.
  */
 export function parseInput(text: string, prev: Cell | null, source: BookSource): Cell | null {
   if (text === "") return prev?.c ? { v: null, c: prev.c } : null;
   const keep = { ...(prev?.c ? { c: prev.c } : {}), ...(prev?.l ? { l: prev.l } : {}) };
   if (source === "csv" || source === "tsv") return { v: text, ...keep };
   const z = prev?.z;
+  if (text.length > 1 && text.startsWith("=")) return { v: prev?.f === text.slice(1) ? prev.v : null, f: text.slice(1), ...(z ? { z } : {}), ...keep };
   const date = ISO_DATE.exec(text);
   if (date && z && XLSX.SSF.is_date(z)) {
     const serial = (Date.UTC(+date[1]!, +date[2]! - 1, +date[3]!) - Date.UTC(1899, 11, 30)) / 86_400_000;
@@ -207,7 +213,7 @@ export function writeBook(model: BookModel, base: XLSX.WorkBook | null, bookType
       });
     });
     ws["!ref"] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(0, sheet.rows.length - 1), c: maxC } });
-    const old = base?.Sheets[sheet.name];
+    const old = base?.Sheets[sheet.origin ?? sheet.name];
     if (old?.["!merges"] && sheet.merges) ws["!merges"] = old["!merges"];
     if (old?.["!cols"]) ws["!cols"] = old["!cols"];
     XLSX.utils.book_append_sheet(wb, ws, sheet.name);
@@ -258,23 +264,114 @@ export function sortRows(rows: Row[], col: number, dir: 1 | -1, header: boolean)
 }
 
 export function insertRow(rows: Row[], at: number): Row[] {
-  return [...rows.slice(0, at), [], ...rows.slice(at)];
+  const shifted = shiftRefs(rows, "row", at, 1);
+  return [...shifted.slice(0, at), [], ...shifted.slice(at)];
 }
 
 export function deleteRow(rows: Row[], at: number): Row[] {
-  return rows.filter((_, i) => i !== at);
+  return shiftRefs(rows, "row", at, -1).filter((_, i) => i !== at);
 }
 
 export function insertColumn(rows: Row[], at: number): Row[] {
-  return rows.map((r) => (r.length > at ? [...r.slice(0, at), null, ...r.slice(at)] : r));
+  return shiftRefs(rows, "col", at, 1).map((r) => (r.length > at ? [...r.slice(0, at), null, ...r.slice(at)] : r));
 }
 
 export function deleteColumn(rows: Row[], at: number): Row[] {
-  return rows.map((r) => (r.length > at ? [...r.slice(0, at), ...r.slice(at + 1)] : r));
+  return shiftRefs(rows, "col", at, -1).map((r) => (r.length > at ? [...r.slice(0, at), ...r.slice(at + 1)] : r));
 }
 
 export function columnCount(rows: Row[]): number {
   let n = 0;
   for (const r of rows) n = Math.max(n, r.length);
   return n;
+}
+
+/**
+ * Recalculates every formula on the sheet that the engine supports, in dependency order.
+ * Formulas it can't calculate keep their last result, and other cells read that result.
+ * Rows that don't change keep their identity.
+ */
+export function recalc(rows: Row[]): Row[] {
+  const memo = new Map<number, CellValue | { err: string }>();
+  const busy = new Set<number>();
+  const results = new Map<number, CellValue>();
+  const key = (r: number, c: number) => r * 20_000 + c;
+  const get = (r: number, c: number): CellValue | { err: string } => {
+    const cell = rows[r]?.[c];
+    if (!cell) return null;
+    if (!cell.f) return cell.v;
+    const k = key(r, c);
+    const hit = memo.get(k);
+    if (hit !== undefined) return hit;
+    if (busy.has(k)) return { err: "#CYCLE!" };
+    busy.add(k);
+    let out: CellValue | { err: string };
+    try {
+      out = evaluate(cell.f, get as never);
+      results.set(k, typeof out === "object" && out !== null ? out.err : out);
+    } catch (e) {
+      if (!(e instanceof Unsupported)) throw e;
+      out = cell.v;
+    }
+    busy.delete(k);
+    memo.set(k, out);
+    return out;
+  };
+  let changed = false;
+  const next = rows.map((row, r) => {
+    let copy: Row | null = null;
+    row.forEach((cell, c) => {
+      if (!cell?.f) return;
+      get(r, c);
+      const k = key(r, c);
+      if (!results.has(k)) return;
+      const v = results.get(k)!;
+      if (v === cell.v) return;
+      copy ??= row.slice();
+      copy[c] = { ...cell, v };
+    });
+    if (copy) changed = true;
+    return copy ?? row;
+  });
+  return changed ? next : rows;
+}
+
+/** Moves formula references after inserting (count > 0) or deleting (count < 0) rows or columns. */
+export function shiftRefs(rows: Row[], axis: "row" | "col", at: number, count: number): Row[] {
+  return rows.map((row) => {
+    if (!row.some((c) => c?.f)) return row;
+    return row.map((c) => (c?.f ? { ...c, f: shiftFormula(c.f, axis, at, count) } : c));
+  });
+}
+
+/** A cell's note (Excel comment) as plain text, or "" when there is none. */
+export function noteText(cell: Cell | null): string {
+  const c = cell?.c;
+  if (!Array.isArray(c)) return "";
+  return c
+    .map((x: unknown) => (typeof x === "object" && x !== null && "t" in x ? String((x as { t: unknown }).t ?? "") : ""))
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** Sets or removes a cell's note. An empty cell with no note left is removed. */
+export function withNote(cell: Cell | null, text: string): Cell | null {
+  const t = text.trim();
+  const base: Cell = cell ? { ...cell } : { v: null };
+  if (t) base.c = Object.assign([{ a: "Crate", t }], { hidden: true });
+  else delete base.c;
+  return base.v === null && !base.f && !base.c && !base.l ? null : base;
+}
+
+const BAD_SHEET = /[\\/?*[\]:]/;
+
+/** Why a sheet name can't be used, or null when it can. Excel's rules: 1–31 characters, unique, none of \ / ? * [ ] : */
+export function sheetNameProblem(name: string, others: string[]): string | null {
+  const n = name.trim();
+  if (!n) return "Give the sheet a name.";
+  if (n.length > 31) return "Sheet names can be at most 31 characters.";
+  if (BAD_SHEET.test(n)) return "Sheet names can't contain \\ / ? * [ ] or :";
+  if (n.startsWith("'") || n.endsWith("'")) return "Sheet names can't start or end with an apostrophe.";
+  if (others.some((o) => o.toLowerCase() === n.toLowerCase())) return "Another sheet already has that name.";
+  return null;
 }

@@ -53,6 +53,8 @@ export function exportMarkdown(content: JSONContent): { text: string; skipped: s
   for (const p of box.querySelectorAll("li > p:first-child")) p.replaceWith(...p.childNodes);
   const skipped: string[] = [];
   if (/<u>/.test(html)) skipped.push("Underlining (Markdown has no underline)");
+  if (/<span[^>]*style="[^"]*(color|font)/.test(html) || /<mark/.test(html)) skipped.push("Fonts, sizes, colours and highlights");
+  if (/text-align:\s*(center|right|justify)/.test(html)) skipped.push("Text alignment");
   // Tables with merged cells or several paragraphs per cell can't be expressed in Markdown.
   if (/<(td|th)[^>]*(colspan|rowspan)="[2-9]/.test(html)) skipped.push("Merged table cells");
   return { text: td.turndown(box.innerHTML).trim() + "\n", skipped };

@@ -1,8 +1,9 @@
 "use client";
 
 import { capabilityLabels, formatBytes, getFormat, isAvailable, statusLabel, type Capability } from "@crate/file-core";
-import { Button, cx } from "@crate/ui";
-import { AlertTriangle, Download, FolderInput, FolderOpen, Pencil, Star, Trash2 } from "lucide-react";
+import { Button, cx, IconButton } from "@crate/ui";
+import { useShell } from "@/components/shell/shell-context";
+import { AlertTriangle, Download, FolderInput, FolderOpen, Pencil, Star, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { revealLibrary, useOnDesktop } from "@/lib/desktop/native";
 import { readFacts, type Fact } from "@/lib/library/facts";
@@ -178,7 +179,7 @@ export function Inspector({ items, context }: { items: Item[]; context: "library
 
 function Header({ item }: { item: Item }) {
   return (
-    <div className="flex items-start gap-3">
+    <div className="flex items-start gap-3 pr-8">
       <div className="grid size-12 shrink-0 place-items-center rounded-md bg-sunken">
         <ItemGlyph item={item} large />
       </div>
@@ -191,8 +192,12 @@ function Header({ item }: { item: Item }) {
 }
 
 function Panel({ children }: { children: ReactNode }) {
+  const { setPrefs } = useShell();
   return (
-    <aside aria-label="Details" className="w-full p-4">
+    <aside aria-label="Details" className="relative w-full p-4">
+      <IconButton label="Hide details" size="sm" className="absolute right-2 top-2" onClick={() => setPrefs({ inspector: false })}>
+        <X size={14} aria-hidden />
+      </IconButton>
       {children}
     </aside>
   );

@@ -1,24 +1,26 @@
 "use client";
 
-import type { Annotation } from "@crate/file-core";
-import { Button, IconButton, TextField, useToast } from "@crate/ui";
-import { ChevronDown, ChevronUp, Lock, Minus, Plus } from "lucide-react";
+import { NOTE_SIZE, type Annotation } from "@crate/file-core";
+import { Button, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, TextField, useToast } from "@crate/ui";
+import { ChevronDown, ChevronUp, Copy, Highlighter, Lock, Minus, Plus, StickyNote, Strikethrough, Underline as UnderlineIcon } from "lucide-react";
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { downloadBlob } from "@/lib/download";
-import { AnnotationNotices, AnnotationToolbar, annotationKeys, PageAnnotations, useAnnotations, type Annotations, type ToolSettings } from "./pdf-annotations";
+import { AnnotationNotices, AnnotationToolbar, annotationKeys, fresh, PageAnnotations, useAnnotations, type Annotations, type ToolSettings } from "./pdf-annotations";
 import { Meta, Sep, ToolbarToggle, ViewerError, ViewerFrame, type ViewerProps } from "./frame";
+import "./pdf-text-layer.css";
 
 const ASSETS = "/vendor/pdfjs";
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 const GAP = 16;
+let loads = 0;
 
 type Load =
   | { state: "loading" }
   | { state: "password"; retry: (pw: string) => void; wrong: boolean }
   | { state: "error"; title: string; detail: string }
-  | { state: "ready"; doc: PDFDocumentProxy; base: { w: number; h: number } };
+  | { state: "ready"; doc: PDFDocumentProxy; base: { w: number; h: number }; serial: number };
 
 /** Explains pdf.js failures in plain words. */
 function explain(e: unknown): { title: string; detail: string } {
@@ -39,7 +41,7 @@ export default function PdfViewer({ file, blob, editing = false }: ViewerProps) 
   const [settings, setSettings] = useState<ToolSettings>({ tool: "pen", colour: "#e5484d", size: 1 });
   const [selected, setSelected] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
-  const { createFile } = useLibrary();
+  const { createFile, saveContent } = useLibrary();
   const toast = useToast();
   // Leaving annotate mode clears the selection; the tool and colour are remembered.
   const [wasEditing, setWasEditing] = useState(editing);
@@ -75,7 +77,8 @@ export default function PdfViewer({ file, blob, editing = false }: ViewerProps) 
         doc = await task.promise;
         const first = await doc.getPage(1);
         const vp = first.getViewport({ scale: 1 });
-        if (!cancelled) setLoad({ state: "ready", doc, base: { w: vp.width, h: vp.height } });
+        // A new serial per load: pages from an earlier document are never reused with this one.
+        if (!cancelled) setLoad({ state: "ready", doc, base: { w: vp.width, h: vp.height }, serial: ++loads });
       } catch (e) {
         if (!cancelled) setLoad({ state: "error", ...explain(e) });
       }
@@ -115,8 +118,14 @@ export default function PdfViewer({ file, blob, editing = false }: ViewerProps) 
     if (next) setZoom(next);
   };
 
-  const exportCopy = async (to: "download" | "library") => {
+  const [confirmInto, setConfirmInto] = useState(false);
+  const exportCopy = async (to: "download" | "library" | "into") => {
     if (load.state !== "ready") return;
+    if (to === "into" && !confirmInto) {
+      setConfirmInto(true);
+      return;
+    }
+    setConfirmInto(false);
     setExporting(true);
     try {
       const { exportAnnotated } = await import("@/lib/pdf/annotated-export");
@@ -125,7 +134,13 @@ export default function PdfViewer({ file, blob, editing = false }: ViewerProps) 
       const { bytes, notes: caveats } = await exportAnnotated(new Uint8Array(await blob.arrayBuffer()), notes.list, transforms);
       const name = `${file.name.replace(/\.pdf$/i, "")} (annotated).pdf`;
       const out = new Blob([bytes as Uint8Array<ArrayBuffer>], { type: "application/pdf" });
-      if (to === "download") downloadBlob(name, out);
+      if (to === "into") {
+        const count = notes.list.length;
+        await saveContent(file, out, file.modifiedAt);
+        // The marks are in the PDF now; drawing them again from Crate's list would double them.
+        await notes.clear();
+        toast.show({ message: `Saved ${count} mark${count === 1 ? "" : "s"} into “${file.name}”.` });
+      } else if (to === "download") downloadBlob(name, out);
       else {
         const made = await createFile(name, file.folderId, out);
         toast.show({ message: `Saved “${made.name}” to the library. The original is unchanged.` });
@@ -192,6 +207,22 @@ export default function PdfViewer({ file, blob, editing = false }: ViewerProps) 
       }
     >
       <div className="flex h-full min-h-0 flex-col">
+        <Dialog
+          open={confirmInto}
+          onOpenChange={setConfirmInto}
+          title={`Save your marks into “${file.name}”?`}
+          description="They become part of the PDF, so every app shows them. After saving, they're part of the page and can't be moved or erased in Crate. Text that the standard PDF font can't show is added as a comment instead."
+          footer={
+            <>
+              <Button variant="ghost" onClick={() => setConfirmInto(false)}>
+                Cancel
+              </Button>
+              <Button variant="primary" onClick={() => void exportCopy("into")}>
+                Save to this PDF
+              </Button>
+            </>
+          }
+        />
         {editing ? (
           <AnnotationToolbar
             settings={settings}
@@ -219,7 +250,7 @@ export default function PdfViewer({ file, blob, editing = false }: ViewerProps) 
         >
           <div className="flex flex-col items-center" style={{ gap: GAP, padding: GAP }}>
             {Array.from({ length: pages }, (_, i) => (
-              <PdfPage key={i} doc={load.doc} n={i + 1} scale={scale} guess={load.base} root={scroller} onVisible={setPage} layer={{ notes, active: editing && notes.state !== "unreadable" && notes.state !== "loading", settings, selected, onSelect: setSelected }} />
+              <PdfPage key={`${load.doc.fingerprints[0]}:${load.serial}:${i}`} doc={load.doc} n={i + 1} scale={scale} guess={load.base} root={scroller} onVisible={setPage} layer={{ notes, active: editing && notes.state !== "unreadable" && notes.state !== "loading", settings, selected, onSelect: setSelected }} />
             ))}
           </div>
         </div>
@@ -251,6 +282,48 @@ function PdfPage({
   const [size, setSize] = useState(guess);
   const [failed, setFailed] = useState<string | null>(null);
   const pageRef = useRef<PDFPageProxy | null>(null);
+  const textBox = useRef<HTMLDivElement>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; at: [number, number]; rects: [number, number, number, number][]; text: string } | null>(null);
+  const [pending, setPending] = useState<string | null>(null);
+
+  // Right-click anywhere on the page: a note there, or a highlight on the selected text.
+  const onContextMenu = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = box.current;
+    if (!el || layer.notes.state === "loading" || layer.notes.state === "unreadable") return;
+    e.preventDefault();
+    const r = el.getBoundingClientRect();
+    const toPage = (x: number, y: number): [number, number] => [((x - r.left) / r.width) * size.w, ((y - r.top) / r.height) * size.h];
+    const sel = window.getSelection();
+    const rects: [number, number, number, number][] = [];
+    let text = "";
+    if (sel && !sel.isCollapsed && sel.rangeCount) {
+      for (const rect of Array.from(sel.getRangeAt(0).getClientRects())) {
+        const inside = rect.width > 1 && rect.height > 1 && rect.right > r.left && rect.left < r.right && rect.bottom > r.top && rect.top < r.bottom;
+        if (inside) rects.push([...toPage(Math.max(rect.left, r.left), Math.max(rect.top, r.top)), ...toPage(Math.min(rect.right, r.right), Math.min(rect.bottom, r.bottom))]);
+      }
+      if (rects.length) text = sel.toString();
+    }
+    setMenu({ x: e.clientX, y: e.clientY, at: toPage(e.clientX, e.clientY), rects, text });
+  };
+
+  const addNote = () => {
+    if (!menu) return;
+    const note: Annotation = { ...fresh(n, "#f5a524"), kind: "note", at: [menu.at[0] - NOTE_SIZE / 2, menu.at[1] - NOTE_SIZE / 2], text: "" };
+    layer.notes.commit([...layer.notes.list, note]);
+    setPending(note.id);
+  };
+
+  const markText = (kind: "highlight" | "underline" | "strike") => {
+    if (!menu?.rects.length) return;
+    const colour = kind === "highlight" ? "#f5d90a" : layer.settings.colour;
+    const marks = menu.rects.map(([x1, y1, x2, y2]): Annotation => {
+      if (kind === "highlight") return { ...fresh(n, colour), kind, width: 1, from: [x1, y1], to: [x2, y2] };
+      const y = kind === "underline" ? y2 - 0.5 : (y1 + y2) / 2;
+      return { ...fresh(n, colour), kind, width: 1.5, from: [x1, y], to: [x2, y] };
+    });
+    layer.notes.commit([...layer.notes.list, ...marks]);
+    window.getSelection()?.removeAllRanges();
+  };
 
   useEffect(() => {
     const el = box.current;
@@ -269,6 +342,7 @@ function PdfPage({
   useEffect(() => {
     if (!near) return;
     let task: RenderTask | null = null;
+    let text: { cancel: () => void } | null = null;
     let cancelled = false;
     (async () => {
       try {
@@ -284,6 +358,17 @@ function PdfPage({
         c.height = Math.floor(vp.height);
         task = page.render({ canvas: c, viewport: vp });
         await task.promise;
+        // Selectable text, laid over the canvas at CSS-pixel scale.
+        const tl = textBox.current;
+        if (!tl || cancelled) return;
+        const { TextLayer } = await import("pdfjs-dist");
+        tl.replaceChildren();
+        tl.style.setProperty("--total-scale-factor", String(scale));
+        tl.style.setProperty("--scale-round-x", "1px");
+        tl.style.setProperty("--scale-round-y", "1px");
+        const layer = new TextLayer({ textContentSource: page.streamTextContent(), container: tl, viewport: page.getViewport({ scale }) });
+        text = layer;
+        await layer.render();
       } catch (e) {
         const name = e && typeof e === "object" && "name" in e ? String((e as { name: unknown }).name) : "";
         if (!cancelled && name !== "RenderingCancelledException") setFailed(e instanceof Error ? e.message : "Unknown error");
@@ -292,6 +377,7 @@ function PdfPage({
     return () => {
       cancelled = true;
       task?.cancel();
+      text?.cancel();
     };
   }, [near, doc, n, scale]);
 
@@ -301,17 +387,48 @@ function PdfPage({
       data-page={n}
       role="group"
       aria-label={`Page ${n}`}
+      onContextMenu={onContextMenu}
       className="relative shrink-0 bg-white shadow-2"
       style={{ width: Math.floor(size.w * scale), height: Math.floor(size.h * scale) }}
     >
       {failed ? (
         <p className="absolute inset-0 grid place-items-center p-4 text-center text-xs text-danger">Page {n} couldn&apos;t be drawn: {failed}</p>
       ) : (
-        <div role="img" aria-label={`Page ${n}`} className="h-full w-full">
-          <canvas ref={canvas} className="block h-full w-full" />
-        </div>
+        <>
+          <div role="img" aria-label={`Page ${n}`} className="h-full w-full">
+            <canvas ref={canvas} className="block h-full w-full" />
+          </div>
+          <div ref={textBox} className="textLayer" data-text-layer={n} />
+        </>
       )}
-      {near ? <PageAnnotations page={n} size={size} scale={scale} {...layer} /> : null}
+      {near ? <PageAnnotations page={n} size={size} scale={scale} {...layer} pending={pending} onPendingDone={() => setPending(null)} /> : null}
+      <Menu open={menu !== null} onOpenChange={(o) => !o && setMenu(null)}>
+        <MenuTrigger asChild>
+          <span aria-hidden className="pointer-events-none fixed size-0" style={{ left: menu?.x ?? 0, top: menu?.y ?? 0 }} />
+        </MenuTrigger>
+        <MenuContent label={`Page ${n}`}>
+          <MenuItem icon={<StickyNote size={14} aria-hidden />} onSelect={addNote}>
+            Add note here
+          </MenuItem>
+          {menu?.rects.length ? (
+            <>
+              <MenuSeparator />
+              <MenuItem icon={<Highlighter size={14} aria-hidden />} onSelect={() => markText("highlight")}>
+                Highlight selected text
+              </MenuItem>
+              <MenuItem icon={<UnderlineIcon size={14} aria-hidden />} onSelect={() => markText("underline")}>
+                Underline selected text
+              </MenuItem>
+              <MenuItem icon={<Strikethrough size={14} aria-hidden />} onSelect={() => markText("strike")}>
+                Strike through selected text
+              </MenuItem>
+              <MenuItem icon={<Copy size={14} aria-hidden />} onSelect={() => void navigator.clipboard.writeText(menu.text).catch(() => undefined)}>
+                Copy text
+              </MenuItem>
+            </>
+          ) : null}
+        </MenuContent>
+      </Menu>
     </div>
   );
 }

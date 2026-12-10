@@ -1,9 +1,9 @@
 "use client";
 
 import { splitName, uniqueName, type FileRecord } from "@crate/file-core";
-import { Button, cx, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, useToast } from "@crate/ui";
+import { Button, cx, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, TextField, useToast } from "@crate/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowDownAZ, ArrowUpZA, ChevronDown, Copy, Download, Filter, Redo2, Rows3, Search, Undo2 } from "lucide-react";
+import { ArrowDownAZ, ArrowUpZA, ChevronDown, Copy, Download, Filter, Plus, Redo2, Rows3, Search, Sigma, SquareFunction, StickyNote, Undo2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { useLibrary } from "@/components/library/library-context";
@@ -22,10 +22,14 @@ import {
   insertRow,
   KEPT,
   mimeFor,
+  noteText,
   parseInput,
   readBook,
+  recalc,
   setCell,
   SHEET_FORMATS,
+  sheetNameProblem,
+  withNote,
   sortRows,
   writeBook,
   type BookModel,
@@ -113,6 +117,17 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
     editingRef.current = v;
     setEditingState(v);
   };
+  /** Where typing goes: the cell itself or the formula bar above the grid. */
+  const [editIn, setEditIn] = useState<"cell" | "bar">("cell");
+  const startEdit = (v: string, where: "cell" | "bar" = "cell") => {
+    setEditIn(where);
+    setEditing(v);
+  };
+  const bar = useRef<HTMLInputElement>(null);
+  const [cellMenu, setCellMenu] = useState<{ x: number; y: number } | null>(null);
+  const [sheetMenu, setSheetMenu] = useState<{ x: number; y: number; index: number } | null>(null);
+  const [noteFor, setNoteFor] = useState<{ r: number; c: number; text: string } | null>(null);
+  const [renaming, setRenaming] = useState<{ index: number; name: string } | null>(null);
   const [header, setHeader] = useState(true);
   const [filter, setFilter] = useState("");
   const [find, setFind] = useState("");
@@ -145,13 +160,94 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
   const structural = editable && sheet.merges === 0;
   const lockReason = sheet.merges ? "Off because this sheet has merged cells" : undefined;
 
-  /** Applies a change to the current sheet as one undo step. */
-  const commitRows = (next: Row[]) => {
-    const nextBook: BookModel = { ...book, sheets: book.sheets.map((s, i) => (i === sheetIndex ? { ...s, rows: next } : s)) };
+  const isBook = book.source !== "csv" && book.source !== "tsv";
+
+  /** Applies a change to the whole book as one undo step. */
+  const commitBook = (nextBook: BookModel) => {
     setPast((p) => [...p.slice(-HISTORY + 1), book]);
     setFuture([]);
     setBook(nextBook);
     session.change(nextBook);
+  };
+
+  /** Applies a change to the current sheet as one undo step; workbook formulas are recalculated. */
+  const commitRows = (next: Row[]) => {
+    const rows2 = isBook ? recalc(next) : next;
+    commitBook({ ...book, sheets: book.sheets.map((s, i) => (i === sheetIndex ? { ...s, rows: rows2 } : s)) });
+  };
+
+  const addSheet = () => {
+    const names = book.sheets.map((s) => s.name);
+    let n = book.sheets.length + 1;
+    while (names.some((x) => x.toLowerCase() === `sheet${n}`)) n++;
+    commitBook({ ...book, sheets: [...book.sheets, { name: `Sheet${n}`, rows: [], merges: 0 }] });
+    setSheetIndex(book.sheets.length);
+    setActive({ vr: 0, c: 0 });
+  };
+
+  const renameSheet = (index: number, name: string) => {
+    const old = book.sheets[index]!;
+    const n = name.trim();
+    if (n === old.name) return;
+    const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const quoted = (x: string) => (/^[A-Za-z_][\w.]*$/.test(x) ? x : `'${x.replace(/'/g, "''")}'`);
+    const find = new RegExp(`(^|[^\\w.'])(${esc(old.name)}|'${esc(old.name.replace(/'/g, "''"))}')!`, "gi");
+    // Formulas on any sheet that point at this one follow the new name, as in Excel.
+    const sheets = book.sheets.map((s, i) => {
+      const rows2 = s.rows.map((row) => (row.some((c) => c?.f) ? row.map((c) => (c?.f ? { ...c, f: c.f.replace(find, (_m, pre: string) => `${pre}${quoted(n)}!`) } : c)) : row));
+      return i === index ? { ...s, rows: rows2, name: n, origin: s.origin ?? old.name } : { ...s, rows: rows2 };
+    });
+    commitBook({ ...book, sheets });
+  };
+
+  const deleteSheet = (index: number) => {
+    if (book.sheets.length < 2) return;
+    const name = book.sheets[index]!.name;
+    commitBook({ ...book, sheets: book.sheets.filter((_, i) => i !== index) });
+    setSheetIndex((i) => Math.max(0, i >= index ? i - 1 : i));
+    setActive({ vr: 0, c: 0 });
+    toast.show({ message: `Deleted sheet “${name}”.`, action: { label: "Undo", onClick: () => travel("undo") } });
+  };
+
+  const duplicateSheet = (index: number) => {
+    const src = book.sheets[index]!;
+    const names = book.sheets.map((s) => s.name);
+    let n = 2;
+    const stem = src.name.slice(0, 25);
+    while (names.some((x) => x.toLowerCase() === `${stem} (${n})`.toLowerCase())) n++;
+    const copy = { name: `${stem} (${n})`, rows: src.rows, merges: src.merges };
+    commitBook({ ...book, sheets: [...book.sheets.slice(0, index + 1), copy, ...book.sheets.slice(index + 1)] });
+    setSheetIndex(index + 1);
+  };
+
+  /** Σ: sums the run of numbers above the cell (or to its left) and opens the formula to confirm. */
+  const autoSum = () => {
+    const r = rowAt(active.vr);
+    const c = active.c;
+    const num = (rr: number, cc: number) => typeof rows[rr]?.[cc]?.v === "number";
+    let top = r;
+    while (top > 0 && num(top - 1, c)) top--;
+    if (top < r) return startEdit(`=SUM(${columnName(c)}${top + 1}:${columnName(c)}${r})`);
+    let left = c;
+    while (left > 0 && num(r, left - 1)) left--;
+    if (left < c) return startEdit(`=SUM(${columnName(left)}${r + 1}:${columnName(c - 1)}${r + 1})`);
+    startEdit("=SUM()");
+  };
+
+  const insertFunction = (fn: string) => {
+    const current = editingRef.current ?? "";
+    const base = current.startsWith("=") ? current : "=";
+    startEdit(`${base}${fn}(`, "bar");
+    requestAnimationFrame(() => {
+      const el = bar.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    });
+  };
+
+  const saveNote = (r: number, c: number, text: string) => {
+    commitRows(setCell(rows, r, c, withNote(rows[r]?.[c] ?? null, text)));
   };
 
   const travel = (dir: "undo" | "redo") => {
@@ -235,14 +331,14 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
       travel("redo");
     } else if (e.key === "Enter" || e.key === "F2") {
       e.preventDefault();
-      setEditing(editText(rows[rowAt(active.vr)]?.[active.c] ?? null));
+      startEdit(editText(rows[rowAt(active.vr)]?.[active.c] ?? null));
     } else if (e.key === "Delete" || e.key === "Backspace") {
       e.preventDefault();
       const r = rowAt(active.vr);
       if (rows[r]?.[active.c]) commitRows(setCell(rows, r, active.c, parseInput("", rows[r]![active.c]!, book.source)));
     } else if (e.key.length === 1 && !mod && !e.altKey) {
       e.preventDefault();
-      setEditing(e.key);
+      startEdit(e.key);
     }
   };
 
@@ -303,7 +399,9 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
   const activeRow = rowAt(active.vr);
   const activeCell = rows[activeRow]?.[active.c] ?? null;
   const address = `${columnName(active.c)}${activeRow + 1}`;
-  const workbook = book.source !== "csv" && book.source !== "tsv";
+  const workbook = isBook;
+  const activeNote = noteText(activeCell);
+  const notesOk = editable && isBook;
   const lost = loaded.fidelity.lost;
 
   return (
@@ -347,6 +445,31 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
                   </MenuItem>
                 </MenuContent>
               </Menu>
+              {isBook ? (
+                <>
+                  <Sep />
+                  <IconButton label="AutoSum: add up the numbers above or to the left" size="sm" onClick={autoSum}>
+                    <Sigma size={14} aria-hidden />
+                  </IconButton>
+                  <Menu>
+                    <MenuTrigger asChild>
+                      <Button size="sm" variant="ghost" icon={<SquareFunction size={14} aria-hidden />}>
+                        Functions <ChevronDown size={12} aria-hidden />
+                      </Button>
+                    </MenuTrigger>
+                    <MenuContent label="Insert a function">
+                      {["SUM", "AVERAGE", "COUNT", "MIN", "MAX", "IF", "ROUND", "SUMIF", "COUNTIF", "CONCAT", "IFERROR", "TODAY"].map((fn) => (
+                        <MenuItem key={fn} onSelect={() => insertFunction(fn)}>
+                          {fn}
+                        </MenuItem>
+                      ))}
+                    </MenuContent>
+                  </Menu>
+                  <IconButton label={activeNote ? `Edit note on ${address}` : `Add a note to ${address}`} size="sm" onClick={() => setNoteFor({ r: activeRow, c: active.c, text: activeNote })}>
+                    <StickyNote size={14} aria-hidden />
+                  </IconButton>
+                </>
+              ) : null}
               <Sep />
             </>
           ) : null}
@@ -411,9 +534,11 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
           </ViewerNotice>
         ) : null}
         {loaded.fidelity.formulas ? (
-          <ViewerNotice tone="warn">
-            {loaded.fidelity.formulas.toLocaleString()} {loaded.fidelity.formulas === 1 ? "cell has a formula" : "cells have formulas"}. Crate shows their last calculated results and doesn&apos;t recalculate them
-            {editable ? ", so results can be out of date after edits until the file is opened in a spreadsheet app. Typing in a formula cell replaces the formula with a value" : ""}.
+          <ViewerNotice>
+            {loaded.fidelity.formulas.toLocaleString()} {loaded.fidelity.formulas === 1 ? "cell has a formula" : "cells have formulas"}.{" "}
+            {editable
+              ? "Crate recalculates common functions (SUM, AVERAGE, IF, COUNTIF and more) as you edit; formulas that use other functions or other sheets keep their last calculated result."
+              : "Crate shows their last calculated results."}
           </ViewerNotice>
         ) : null}
         {editable && book.reencoded ? <ViewerNotice tone="warn">This file isn&apos;t UTF-8. Saving changes converts it to UTF-8.</ViewerNotice> : null}
@@ -422,10 +547,42 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
           <span className="w-14 shrink-0 font-medium text-ink" aria-label="Selected cell">
             {address}
           </span>
-          <span className="truncate text-ink-2" aria-label="Cell contents">
-            {activeCell?.f ? `=${activeCell.f}` : editText(activeCell)}
-          </span>
-          <span className="flex-1" />
+          {editable ? (
+            <input
+              ref={bar}
+              aria-label={`Contents of ${address}`}
+              value={editing !== null ? editing : editText(activeCell)}
+              onFocus={() => {
+                if (editingRef.current === null) startEdit(editText(activeCell), "bar");
+                else setEditIn("bar");
+              }}
+              onChange={(e) => startEdit(e.target.value, "bar")}
+              onBlur={() => editIn === "bar" && editingRef.current !== null && commitEdit(editingRef.current)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  commitEdit(editing ?? "", [e.shiftKey ? -1 : 1, 0]);
+                } else if (e.key === "Escape") {
+                  e.preventDefault();
+                  setEditing(null);
+                  scroller.current?.focus();
+                }
+              }}
+              placeholder={isBook ? "Type a value, or = for a formula" : "Type a value"}
+              className="h-6 min-w-0 flex-1 rounded-xs bg-transparent px-1 text-ink outline-none placeholder:text-ink-3 focus:bg-surface focus:shadow-focus"
+            />
+          ) : (
+            <span className="truncate text-ink-2" aria-label="Cell contents">
+              {editText(activeCell)}
+            </span>
+          )}
+          {!editable ? <span className="flex-1" /> : null}
+          {activeNote ? (
+            <span className="max-w-[30%] truncate font-sans text-ink-2" title={activeNote}>
+              <StickyNote size={12} aria-hidden className="mr-1 inline text-amber-500" />
+              {activeNote}
+            </span>
+          ) : null}
           {filtering ? <Meta>{`${Math.max(0, visible.length - (header ? 1 : 0)).toLocaleString()} of ${Math.max(0, rows.length - (header ? 1 : 0)).toLocaleString()} rows`}</Meta> : null}
           {found ? (
             <span role="status" className="font-sans text-ink-2">
@@ -493,6 +650,7 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
                     const cell = row?.[c.index] ?? null;
                     const on = v.index === active.vr && c.index === active.c;
                     const text = display(cell);
+                    const note = noteText(cell);
                     return (
                       <div
                         key={c.key}
@@ -505,8 +663,16 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
                           if (editingRef.current !== null) commitEdit(editingRef.current);
                           setActive({ vr: v.index, c: c.index });
                         }}
-                        onDoubleClick={() => editable && setEditing(editText(cell))}
-                        title={text.length > 18 ? text : undefined}
+                        onDoubleClick={() => editable && startEdit(editText(cell))}
+                        onContextMenu={(e) => {
+                          e.preventDefault();
+                          if (!on) {
+                            if (editingRef.current !== null) commitEdit(editingRef.current);
+                            setActive({ vr: v.index, c: c.index });
+                          }
+                          setCellMenu({ x: e.clientX, y: e.clientY });
+                        }}
+                        title={note ? `Note: ${note}` : text.length > 18 ? text : undefined}
                         className={cx(
                           "absolute top-0 truncate border-b border-r border-line-subtle px-1.5 leading-[27px] text-ink",
                           typeof cell?.v === "number" && "text-right tabular-nums",
@@ -516,13 +682,15 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
                         )}
                         style={{ left: NUM_W + c.start, width: c.size, height: ROW_H }}
                       >
-                        {on && editing !== null ? (
+                        {note ? <span aria-hidden className="absolute right-0 top-0 size-0 border-l-[7px] border-t-[7px] border-l-transparent border-t-amber-500" /> : null}
+                        {note ? <span className="sr-only">(has a note)</span> : null}
+                        {on && editing !== null && editIn === "cell" ? (
                           <input
                             autoFocus
                             aria-label={`Edit cell ${address}`}
                             value={editing}
                             onChange={(e) => setEditing(e.target.value)}
-                            onBlur={() => editingRef.current !== null && commitEdit(editingRef.current)}
+                            onBlur={(e) => e.relatedTarget !== bar.current && editingRef.current !== null && commitEdit(editingRef.current)}
                             onKeyDown={(e) => {
                               e.stopPropagation();
                               if (e.key === "Enter") {
@@ -551,24 +719,205 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
           </div>
         </div>
 
-        {book.sheets.length > 1 ? (
-          <div role="group" aria-label="Sheets" className="flex shrink-0 gap-0.5 overflow-x-auto border-t border-line-subtle bg-app px-2 py-1">
+        {book.sheets.length > 1 || (editable && isBook) ? (
+          <div role="group" aria-label="Sheets" className="flex shrink-0 items-center gap-0.5 overflow-x-auto border-t border-line-subtle bg-app px-2 py-1">
             {book.sheets.map((s, i) => (
-              <ToolbarToggle
-                key={s.name}
-                pressed={i === sheetIndex}
-                onClick={() => {
-                  setSheetIndex(i);
-                  setActive({ vr: 0, c: 0 });
-                  setEditing(null);
+              <span
+                key={`${i}:${s.name}`}
+                onDoubleClick={() => editable && isBook && setRenaming({ index: i, name: s.name })}
+                onContextMenu={(e) => {
+                  if (!editable || !isBook) return;
+                  e.preventDefault();
+                  setSheetMenu({ x: e.clientX, y: e.clientY, index: i });
                 }}
               >
-                {s.name}
-              </ToolbarToggle>
+                <ToolbarToggle
+                  pressed={i === sheetIndex}
+                  onClick={() => {
+                    setSheetIndex(i);
+                    setActive({ vr: 0, c: 0 });
+                    setEditing(null);
+                  }}
+                >
+                  {s.name}
+                </ToolbarToggle>
+              </span>
             ))}
+            {editable && isBook ? (
+              <IconButton label="Add a sheet" size="xs" onClick={addSheet}>
+                <Plus size={13} aria-hidden />
+              </IconButton>
+            ) : null}
           </div>
+        ) : null}
+
+        <Menu open={cellMenu !== null} onOpenChange={(o) => !o && setCellMenu(null)}>
+          <MenuTrigger asChild>
+            <span aria-hidden className="pointer-events-none fixed size-0" style={{ left: cellMenu?.x ?? 0, top: cellMenu?.y ?? 0 }} />
+          </MenuTrigger>
+          <MenuContent label={`Cell ${address}`}>
+            <MenuItem icon={<Copy size={14} aria-hidden />} onSelect={() => void navigator.clipboard.writeText(display(activeCell)).catch(() => undefined)}>
+              Copy
+            </MenuItem>
+            {editable ? (
+              <>
+                <MenuSeparator />
+                <MenuItem icon={<StickyNote size={14} aria-hidden />} disabled={!notesOk} onSelect={() => setNoteFor({ r: activeRow, c: active.c, text: activeNote })}>
+                  {!isBook ? "Notes need a workbook (CSV can't keep them)" : activeNote ? "Edit note…" : "Add note…"}
+                </MenuItem>
+                {activeNote ? (
+                  <MenuItem onSelect={() => saveNote(activeRow, active.c, "")}>Delete note</MenuItem>
+                ) : null}
+                <MenuSeparator />
+                <MenuItem disabled={!structural} onSelect={() => commitRows(insertRow(rows, activeRow))}>
+                  Insert row above
+                </MenuItem>
+                <MenuItem disabled={!structural} onSelect={() => commitRows(insertRow(rows, activeRow + 1))}>
+                  Insert row below
+                </MenuItem>
+                <MenuItem disabled={!structural} onSelect={() => commitRows(insertColumn(rows, active.c))}>
+                  Insert column left
+                </MenuItem>
+                <MenuItem disabled={!structural} onSelect={() => commitRows(insertColumn(rows, active.c + 1))}>
+                  Insert column right
+                </MenuItem>
+                <MenuItem danger disabled={!structural || activeRow >= rows.length} onSelect={() => commitRows(deleteRow(rows, activeRow))}>
+                  Delete row {activeRow + 1}
+                </MenuItem>
+                <MenuItem danger disabled={!structural} onSelect={() => commitRows(deleteColumn(rows, active.c))}>
+                  Delete column {columnName(active.c)}
+                </MenuItem>
+                <MenuSeparator />
+                <MenuItem disabled={!activeCell} onSelect={() => commitRows(setCell(rows, activeRow, active.c, parseInput("", activeCell, book.source)))}>
+                  Clear contents
+                </MenuItem>
+              </>
+            ) : null}
+          </MenuContent>
+        </Menu>
+
+        <Menu open={sheetMenu !== null} onOpenChange={(o) => !o && setSheetMenu(null)}>
+          <MenuTrigger asChild>
+            <span aria-hidden className="pointer-events-none fixed size-0" style={{ left: sheetMenu?.x ?? 0, top: sheetMenu?.y ?? 0 }} />
+          </MenuTrigger>
+          <MenuContent label="Sheet">
+            <MenuItem onSelect={() => sheetMenu && setRenaming({ index: sheetMenu.index, name: book.sheets[sheetMenu.index]!.name })}>Rename…</MenuItem>
+            <MenuItem onSelect={() => sheetMenu && duplicateSheet(sheetMenu.index)}>Duplicate</MenuItem>
+            <MenuItem onSelect={addSheet}>Add a sheet</MenuItem>
+            <MenuSeparator />
+            <MenuItem danger disabled={book.sheets.length < 2} onSelect={() => sheetMenu && deleteSheet(sheetMenu.index)}>
+              Delete sheet
+            </MenuItem>
+          </MenuContent>
+        </Menu>
+
+        {noteFor ? (
+          <NoteDialog
+            cell={`${columnName(noteFor.c)}${noteFor.r + 1}`}
+            initial={noteFor.text}
+            onClose={() => setNoteFor(null)}
+            onSave={(t) => {
+              saveNote(noteFor.r, noteFor.c, t);
+              setNoteFor(null);
+            }}
+          />
+        ) : null}
+        {renaming ? (
+          <RenameSheetDialog
+            initial={renaming.name}
+            others={book.sheets.filter((_, i) => i !== renaming.index).map((s) => s.name)}
+            onClose={() => setRenaming(null)}
+            onSave={(n) => {
+              renameSheet(renaming.index, n);
+              setRenaming(null);
+            }}
+          />
         ) : null}
       </div>
     </ViewerFrame>
+  );
+}
+
+function NoteDialog({ cell, initial, onSave, onClose }: { cell: string; initial: string; onSave: (t: string) => void; onClose: () => void }) {
+  const [text, setText] = useState(initial);
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={initial ? `Note on ${cell}` : `Add a note to ${cell}`}
+      description="Saved in the workbook as a cell note, so Excel and other spreadsheet apps show it too."
+      footer={
+        <>
+          {initial ? (
+            <Button variant="ghost" onClick={() => onSave("")}>
+              Delete note
+            </Button>
+          ) : null}
+          <span className="flex-1" />
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" onClick={() => onSave(text)}>
+            Save note
+          </Button>
+        </>
+      }
+    >
+      <textarea
+        autoFocus
+        aria-label="Note text"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+            e.preventDefault();
+            onSave(text);
+          }
+        }}
+        rows={5}
+        className="w-full resize-y rounded-sm border border-line bg-surface px-2.5 py-2 text-sm text-ink outline-none focus:shadow-focus"
+      />
+    </Dialog>
+  );
+}
+
+function RenameSheetDialog({ initial, others, onSave, onClose }: { initial: string; others: string[]; onSave: (n: string) => void; onClose: () => void }) {
+  const [name, setName] = useState(initial);
+  const [error, setError] = useState<string | null>(null);
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const problem = sheetNameProblem(name, others);
+    if (problem) return setError(problem);
+    onSave(name);
+  };
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title="Rename sheet"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" form="sheet-name-form">
+            Rename
+          </Button>
+        </>
+      }
+    >
+      <form id="sheet-name-form" onSubmit={submit}>
+        <TextField
+          label="Sheet name"
+          value={name}
+          autoFocus
+          error={error ?? undefined}
+          onChange={(e) => {
+            setName(e.target.value);
+            setError(null);
+          }}
+        />
+      </form>
+    </Dialog>
   );
 }

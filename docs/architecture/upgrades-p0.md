@@ -48,9 +48,20 @@ CSV values that look like plain numbers or TRUE/FALSE become real values in a wo
 
 **Account & sync** — Settings explains that Crate needs no account, what is stored where, and that sync and provider sign-in aren't available and why. There is no sign-in control.
 
+**Office-style editing (this round)**
+
+- PDF (`viewers/pdf-viewer.tsx`, `pdf-text-layer.css`): pages are keyed per load so an old document's pages are never reused (the cause of the `sendWithPromise` crash); toggling Annotate no longer re-reads the file. Each page has pdf.js's text layer. "Save to this PDF" runs the annotated export into the same file record (`saveContent`) and clears the stored list. Right-click: Add note here; with a selection, highlight / underline / strike-through rectangles taken from the selection's client rects.
+- Spreadsheets (`lib/sheets/formula.ts`, `book.ts` `recalc`, `shiftRefs`, `noteText`, `withNote`, `sheetNameProblem`; `editors/sheet-editor.tsx`): every edit to a workbook sheet recalculates in dependency order with cycle detection (`#CYCLE!`). Renamed sheets carry their original name (`origin`) so merges and widths still apply on save, and formulas on other sheets follow the new name.
+- Documents (`lib/docs/schema.ts`, `word.ts`, `editors/doc-editor.tsx`, `docx-viewer.tsx`): TextStyleKit (font family, size, colour), Highlight (multicolour), TextAlign, and a `note` mark. Word export writes colour, size (half-points), font, shading for highlights, paragraph alignment and comments. A `.docx` opened with Edit loads through Mammoth into the same editor and autosaves through `exportDocx`.
+- PowerPoint (`lib/slides/edit.ts`): `readEditable` lists text boxes and notes paragraphs per slide; `applyTextEdits` rewrites only those paragraphs, keeps the first run's `a:rPr`, and leaves every other part untouched (tested).
+- Library and tabs: `closeOthers` / `closeRight` in the tabs reducer (both reopenable); New folder dialog with a file checklist; Details toggle defaults to hidden.
+
 ## Limits
 
-- No text selection or text-anchored highlights yet: highlights are drawn, not attached to text.
+- PDF highlights from a selection are rectangles over the text, not text-anchored annotations; they don't follow reflowed text (PDFs don't reflow).
+- The formula engine has no lookup functions (VLOOKUP, XLOOKUP, INDEX/MATCH), dates beyond TODAY, array formulas or cross-sheet references; those cells keep their last calculated value.
+- Editing a Word file rebuilds it: page setup, headers and footers, styles, footnotes, tracked changes and Word's own comments are lost (the person is told first).
+- PowerPoint: text only. No new slides, reordering, shapes or notes pages.
 - No ink smoothing beyond point thinning; no pressure.
 - Annotations aren't shared between two copies of the same bytes (they follow the file record, not the hash).
 - The Mac app's new annotation, full-screen and connected-folder commands haven't been checked in a rebuilt app yet (their Rust tests pass).

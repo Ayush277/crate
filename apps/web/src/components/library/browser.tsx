@@ -202,10 +202,10 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
                   <LayoutGrid size={14} aria-hidden />
                 </IconButton>
               </div>
-              <Tooltip content="Details" shortcut={inspectorKeys}>
-                <IconButton label="Show details" size="sm" className="max-xl:hidden" aria-pressed={prefs.inspector} onClick={() => setPrefs({ inspector: !prefs.inspector })}>
-                  <PanelRight size={14} aria-hidden />
-                </IconButton>
+              <Tooltip content={prefs.inspector ? "Hide the details panel" : "Show details of the selected file"} shortcut={inspectorKeys}>
+                <Button size="sm" variant="ghost" className="max-lg:hidden" aria-pressed={prefs.inspector} icon={<PanelRight size={14} aria-hidden />} onClick={() => setPrefs({ inspector: !prefs.inspector })}>
+                  {prefs.inspector ? "Hide details" : "Details"}
+                </Button>
               </Tooltip>
             </div>
           </div>
@@ -262,7 +262,7 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
         </div>
       </div>
       {prefs.inspector ? (
-        <div className="w-[300px] shrink-0 overflow-auto border-l border-line-subtle bg-app max-xl:hidden" data-testid="inspector">
+        <div className="w-[300px] shrink-0 overflow-auto border-l border-line-subtle bg-app max-lg:hidden" data-testid="inspector">
           <Inspector items={selectedItems} context={context === "trash" ? "trash" : "other"} />
         </div>
       ) : null}

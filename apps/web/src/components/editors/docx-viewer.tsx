@@ -1,9 +1,10 @@
 "use client";
 
 import { splitName, uniqueName } from "@crate/file-core";
-import { Button, useToast } from "@crate/ui";
+import { Button, Dialog, useToast } from "@crate/ui";
 import { EditorContent, useEditor } from "@tiptap/react";
-import { FilePen } from "lucide-react";
+import { FilePen, Pencil } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useLibrary } from "@/components/library/library-context";
@@ -13,12 +14,32 @@ import { importDocx, type WordImport } from "@/lib/docs/word";
 import { takenNames } from "@/lib/library/ops";
 import { fileHref } from "@/lib/places";
 
+const DocEditor = dynamic(() => import("./doc-editor"), { ssr: false });
+
+/** What rebuilding a Word file from Crate's editor can't carry over, said before the first edit. */
+const REBUILT_LOSES = "page size and margins, headers and footers, styles and themes, footnotes, tracked changes, comments made in Word, text boxes, charts and shapes";
+
 /**
  * Word documents are shown by converting them (Mammoth) and loading the result into the document
- * schema, which drops anything it doesn't know, scripts included. The file itself is never changed.
+ * schema, which drops anything it doesn't know, scripts included. The file changes only after the
+ * person chooses Edit and agrees to what rebuilding it loses.
  */
-export default function DocxViewer({ file, blob }: ViewerProps) {
+export default function DocxViewer({ file, blob, onReload, editable = false }: ViewerProps & { onReload?: () => void; editable?: boolean }) {
   const [result, setResult] = useState<WordImport | { error: string } | null>(null);
+  const [mode, setMode] = useState<"preview" | "ask" | "edit">("preview");
+  const { createFile, snapshot } = useLibrary();
+  const router = useRouter();
+  const toast = useToast();
+  const editCopy = async () => {
+    try {
+      const name = uniqueName(`${splitName(file.name).base} (edited).docx`, takenNames(snapshot, file.folderId));
+      const copy = await createFile(name, file.folderId, blob);
+      toast.show({ message: `Made “${name}”. Choose Edit there to change it.` });
+      router.push(fileHref(copy.id));
+    } catch (e) {
+      toast.show({ message: `Couldn't make a copy. ${e instanceof Error ? e.message : ""}`, tone: "danger" });
+    }
+  };
   useEffect(() => {
     let cancelled = false;
     blob
@@ -41,10 +62,37 @@ export default function DocxViewer({ file, blob }: ViewerProps) {
       </ViewerError>
     );
   }
-  return <Preview file={file} result={result} />;
+  if (mode === "edit") return <DocEditor file={file} blob={blob} onReload={onReload ?? (() => undefined)} format="docx" />;
+  return (
+    <>
+      <Preview file={file} result={result} onEdit={editable ? () => setMode("ask") : undefined} />
+      <Dialog
+        open={mode === "ask"}
+        onOpenChange={(o) => !o && setMode("preview")}
+        title={`Edit “${file.name}” here?`}
+        description="Crate saves your changes back into this Word file. Text, headings, bold/italic, fonts, colours, alignment, lists, links, tables and images are kept."
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setMode("preview")}>
+              Cancel
+            </Button>
+            <Button onClick={() => void editCopy()}>Edit a copy</Button>
+            <Button variant="primary" onClick={() => setMode("edit")}>
+              Edit this file
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-ink-2">
+          The first save rebuilds the file, so Word-only layout is lost: {REBUILT_LOSES}
+          {result.notKept.length ? `, and from this file: ${result.notKept.join("; ")}` : ""}. Crate doesn&apos;t keep old versions, so to keep the original as it is, edit a copy.
+        </p>
+      </Dialog>
+    </>
+  );
 }
 
-function Preview({ file, result }: { file: ViewerProps["file"]; result: WordImport }) {
+function Preview({ file, result, onEdit }: { file: ViewerProps["file"]; result: WordImport; onEdit?: () => void }) {
   const { createFile, snapshot } = useLibrary();
   const router = useRouter();
   const toast = useToast();
@@ -76,7 +124,12 @@ function Preview({ file, result }: { file: ViewerProps["file"]; result: WordImpo
         <>
           <Meta>Preview · converted from Word</Meta>
           <span className="flex-1" />
-          <Button size="sm" variant="primary" icon={<FilePen size={14} aria-hidden />} disabled={busy || !editor} onClick={() => void convert()}>
+          {onEdit ? (
+            <Button size="sm" variant="primary" icon={<Pencil size={14} aria-hidden />} onClick={onEdit}>
+              Edit
+            </Button>
+          ) : null}
+          <Button size="sm" variant={onEdit ? "ghost" : "primary"} icon={<FilePen size={14} aria-hidden />} disabled={busy || !editor} onClick={() => void convert()}>
             Convert to Crate document
           </Button>
         </>

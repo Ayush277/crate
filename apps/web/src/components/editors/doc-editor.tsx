@@ -3,11 +3,23 @@
 import { splitName, type FileRecord } from "@crate/file-core";
 import { Button, cx, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, TextField, useToast } from "@crate/ui";
 import type { JSONContent } from "@tiptap/core";
+import type { Transaction } from "@tiptap/pm/state";
 import { Placeholder } from "@tiptap/extensions";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import {
+  AlignCenter,
+  AlignJustify,
+  AlignLeft,
+  AlignRight,
+  Baseline,
   Bold,
   ChevronDown,
+  Copy as CopyIcon,
+  Highlighter,
+  Replace,
+  Scissors,
+  StickyNote,
+  ClipboardPaste,
   Code,
   Download,
   ImagePlus,
@@ -23,8 +35,8 @@ import {
   Underline,
   Undo2,
 } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Sep, ViewerError, ViewerFrame, type ViewerProps } from "@/components/viewers/frame";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Meta, Sep, ViewerError, ViewerFrame, type ViewerProps } from "@/components/viewers/frame";
 import { docText, docExtensions, isSafeHref, parseDoc, serializeDoc } from "@/lib/docs/schema";
 import { downloadBlob } from "@/lib/download";
 import { ConflictNotice, RecoveryPrompt, SaveStatus, useEditorSession, type Session } from "./session";
@@ -32,21 +44,31 @@ import { ConflictNotice, RecoveryPrompt, SaveStatus, useEditorSession, type Sess
 const IMAGE_LIMIT = 5 * 1024 * 1024;
 
 /** Crate documents: rich text, autosaved, exportable to Word, Markdown and plain text. */
-export default function DocEditor({ file, blob, onReload, readOnly = false }: ViewerProps & { onReload: () => void; readOnly?: boolean }) {
+export default function DocEditor({ file, blob, onReload, readOnly = false, format = "cratedoc" }: ViewerProps & { onReload: () => void; readOnly?: boolean; format?: "cratedoc" | "docx" }) {
   const [parsed, setParsed] = useState<ReturnType<typeof parseDoc> | null>(null);
-  const session = useEditorSession<JSONContent>({ file, kind: "doc", serialize: serializeDoc });
+  // A Word file is saved back as Word: rebuilt from the document, so Word-only layout isn't kept (the person agreed to that first).
+  const serialize = format === "docx" ? async (c: JSONContent) => (await (await import("@/lib/docs/word")).exportDocx(c, splitName(file.name).base)).blob : serializeDoc;
+  const session = useEditorSession<JSONContent>({ file, kind: "doc", serialize });
   const [initial, setInitial] = useState<JSONContent | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    blob.text().then(
-      (t) => !cancelled && setParsed(parseDoc(t)),
-      () => !cancelled && setParsed({ ok: false, message: "The file's contents couldn't be read from browser storage." }),
+    const read =
+      format === "docx"
+        ? blob.arrayBuffer().then(async (b) => {
+            const [{ importDocx }, { generateJSON }] = await Promise.all([import("@/lib/docs/word"), import("@tiptap/core")]);
+            const r = await importDocx(new Uint8Array(b));
+            return { ok: true as const, doc: { format: "crate-doc" as const, version: 1 as const, content: generateJSON(r.html, docExtensions()) } };
+          })
+        : blob.text().then((t) => parseDoc(t));
+    read.then(
+      (p) => !cancelled && setParsed(p),
+      (e) => !cancelled && setParsed({ ok: false, message: format === "docx" ? `This Word document couldn't be read. ${e instanceof Error ? e.message : ""}` : "The file's contents couldn't be read from browser storage." }),
     );
     return () => {
       cancelled = true;
     };
-  }, [blob]);
+  }, [blob, format]);
 
   useEffect(() => {
     if (parsed?.ok && (readOnly || session.recovery === null) && initial === null) setInitial(parsed.doc.content); // eslint-disable-line react-hooks/set-state-in-effect
@@ -74,12 +96,29 @@ function DocWorkspace({ file, initial, session, onReload, readOnly }: { file: Fi
       if (!readOnly) session.change(e.getJSON());
     },
   });
+  const [finding, setFinding] = useState(false);
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const [noteOpen, setNoteOpen] = useState(false);
   if (!editor) return <p className="p-6 text-sm text-ink-3" role="status">Starting editor…</p>;
+
+  const onContextMenu = (e: React.MouseEvent) => {
+    if (readOnly || e.shiftKey) return; // Shift+right-click keeps the browser's own menu (spelling suggestions).
+    e.preventDefault();
+    const at = editor.view.posAtCoords({ left: e.clientX, top: e.clientY });
+    const { from, to } = editor.state.selection;
+    // Right-clicking outside the selection moves the cursor there, as word processors do.
+    if (at && (from === to || at.pos < from || at.pos > to)) editor.commands.setTextSelection(at.pos);
+    setMenu({ x: e.clientX, y: e.clientY });
+  };
+
   return (
-    <ViewerFrame toolbar={<DocToolbar editor={editor} file={file} session={session} readOnly={readOnly} />}>
+    <ViewerFrame toolbar={<DocToolbar editor={editor} file={file} session={session} readOnly={readOnly} onFind={() => setFinding((f) => !f)} onNote={() => setNoteOpen(true)} />}>
       <div className="flex h-full min-h-0 flex-col">
         <ConflictNotice session={session} onReload={onReload} />
-        <div className="min-h-0 flex-1 overflow-auto" onClick={(e) => e.target === e.currentTarget && editor.commands.focus("end")}>
+        {finding ? <FindBar editor={editor} readOnly={readOnly} onClose={() => setFinding(false)} /> : null}
+        <DocContextMenu editor={editor} at={menu} onClose={() => setMenu(null)} onNote={() => setNoteOpen(true)} />
+        {noteOpen ? <DocNoteDialog editor={editor} onClose={() => setNoteOpen(false)} /> : null}
+        <div className="min-h-0 flex-1 overflow-auto" onContextMenu={onContextMenu} onClick={(e) => e.target === e.currentTarget && editor.commands.focus("end")}>
           <EditorContent editor={editor} className="min-h-full" />
         </div>
       </div>
@@ -105,7 +144,54 @@ function Tool({ label, on, disabled, onClick, children }: { label: string; on?: 
   );
 }
 
-function DocToolbar({ editor, file, session, readOnly }: { editor: Editor; file: FileRecord; session: Session<JSONContent>; readOnly: boolean }) {
+const FONTS = [
+  { label: "Default font", value: "" },
+  { label: "Arial", value: "Arial, Helvetica, sans-serif" },
+  { label: "Georgia", value: "Georgia, serif" },
+  { label: "Times New Roman", value: "\"Times New Roman\", Times, serif" },
+  { label: "Verdana", value: "Verdana, sans-serif" },
+  { label: "Courier New", value: "\"Courier New\", monospace" },
+];
+const SIZES = ["8", "9", "10", "11", "12", "14", "16", "18", "24", "30", "36", "48"];
+const COLOURS = [
+  { name: "Black", v: "#1f1f1f" },
+  { name: "Grey", v: "#6b6b6b" },
+  { name: "Red", v: "#c0392b" },
+  { name: "Orange", v: "#d35400" },
+  { name: "Green", v: "#1e8449" },
+  { name: "Blue", v: "#1f5fbf" },
+  { name: "Purple", v: "#7d3c98" },
+];
+const MARKERS = [
+  { name: "Yellow", v: "#fff59d" },
+  { name: "Green", v: "#c8f7c5" },
+  { name: "Blue", v: "#c6e2ff" },
+  { name: "Pink", v: "#ffd1dc" },
+  { name: "Orange", v: "#ffe0b2" },
+];
+
+function Swatches({ label, colours, onPick, onClear, clearLabel, icon }: { label: string; colours: { name: string; v: string }[]; onPick: (v: string) => void; onClear: () => void; clearLabel: string; icon: ReactNode }) {
+  return (
+    <Menu>
+      <MenuTrigger asChild>
+        <Button size="sm" variant="ghost" icon={icon} onMouseDown={(e) => e.preventDefault()} aria-label={label} title={label}>
+          <ChevronDown size={12} aria-hidden />
+        </Button>
+      </MenuTrigger>
+      <MenuContent label={label}>
+        {colours.map((c) => (
+          <MenuItem key={c.v} icon={<span aria-hidden className="block size-3.5 rounded-xs border border-line" style={{ background: c.v }} />} onSelect={() => onPick(c.v)}>
+            {c.name}
+          </MenuItem>
+        ))}
+        <MenuSeparator />
+        <MenuItem onSelect={onClear}>{clearLabel}</MenuItem>
+      </MenuContent>
+    </Menu>
+  );
+}
+
+function DocToolbar({ editor, file, session, readOnly, onFind, onNote }: { editor: Editor; file: FileRecord; session: Session<JSONContent>; readOnly: boolean; onFind: () => void; onNote: () => void }) {
   const toast = useToast();
   const [linkOpen, setLinkOpen] = useState(false);
   const imageInput = useRef<HTMLInputElement>(null);
@@ -123,6 +209,11 @@ function DocToolbar({ editor, file, session, readOnly }: { editor: Editor; file:
       ordered: e.isActive("orderedList"),
       quote: e.isActive("blockquote"),
       table: e.isActive("table"),
+      align: (["center", "right", "justify"] as const).find((a) => e.isActive({ textAlign: a })) ?? "left",
+      font: (e.getAttributes("textStyle").fontFamily as string | undefined) ?? "",
+      size: String((e.getAttributes("textStyle").fontSize as string | undefined) ?? "").replace(/pt$/, ""),
+      note: e.isActive("note"),
+      words: e.state.doc.textBetween(0, e.state.doc.content.size, " ", " ").split(/\s+/).filter(Boolean).length,
       undo: e.can().undo(),
       redo: e.can().redo(),
     }),
@@ -210,11 +301,57 @@ function DocToolbar({ editor, file, session, readOnly }: { editor: Editor; file:
       <Tool label="Strikethrough" on={s.strike} onClick={() => chain().toggleStrike().run()}>
         <Strikethrough size={14} aria-hidden />
       </Tool>
+      <label className="sr-only" htmlFor="doc-font">
+        Font
+      </label>
+      <select
+        id="doc-font"
+        value={FONTS.some((f) => f.value === s.font) ? s.font : ""}
+        onChange={(e) => (e.target.value ? chain().setFontFamily(e.target.value).run() : chain().unsetFontFamily().run())}
+        className="h-7 max-w-[8.5rem] rounded-sm border border-line bg-surface px-1.5 text-xs text-ink outline-none focus-visible:shadow-focus"
+      >
+        {FONTS.map((f) => (
+          <option key={f.label} value={f.value}>
+            {f.label}
+          </option>
+        ))}
+      </select>
+      <label className="sr-only" htmlFor="doc-size">
+        Font size in points
+      </label>
+      <select
+        id="doc-size"
+        value={SIZES.includes(s.size) ? s.size : ""}
+        onChange={(e) => (e.target.value ? chain().setFontSize(`${e.target.value}pt`).run() : chain().unsetFontSize().run())}
+        className="h-7 rounded-sm border border-line bg-surface px-1 text-xs text-ink outline-none focus-visible:shadow-focus"
+      >
+        <option value="">Size</option>
+        {SIZES.map((n) => (
+          <option key={n} value={n}>
+            {n}
+          </option>
+        ))}
+      </select>
+      <Swatches label="Text colour" icon={<Baseline size={14} aria-hidden />} colours={COLOURS} onPick={(v) => chain().setColor(v).run()} onClear={() => chain().unsetColor().run()} clearLabel="Automatic colour" />
+      <Swatches label="Highlight" icon={<Highlighter size={14} aria-hidden />} colours={MARKERS} onPick={(v) => chain().setHighlight({ color: v }).run()} onClear={() => chain().unsetHighlight().run()} clearLabel="No highlight" />
       <Tool label="Inline code" on={s.code} onClick={() => chain().toggleCode().run()}>
         <Code size={14} aria-hidden />
       </Tool>
       <Tool label={s.link ? "Edit link" : "Add link"} on={s.link} onClick={() => setLinkOpen(true)}>
         <Link2 size={14} aria-hidden />
+      </Tool>
+      <Sep />
+      <Tool label="Align left" on={s.align === "left"} onClick={() => chain().setTextAlign("left").run()}>
+        <AlignLeft size={14} aria-hidden />
+      </Tool>
+      <Tool label="Centre" on={s.align === "center"} onClick={() => chain().setTextAlign("center").run()}>
+        <AlignCenter size={14} aria-hidden />
+      </Tool>
+      <Tool label="Align right" on={s.align === "right"} onClick={() => chain().setTextAlign("right").run()}>
+        <AlignRight size={14} aria-hidden />
+      </Tool>
+      <Tool label="Justify" on={s.align === "justify"} onClick={() => chain().setTextAlign("justify").run()}>
+        <AlignJustify size={14} aria-hidden />
       </Tool>
       <Sep />
       <Tool label="Bulleted list" on={s.bullet} onClick={() => chain().toggleBulletList().run()}>
@@ -262,9 +399,17 @@ function DocToolbar({ editor, file, session, readOnly }: { editor: Editor; file:
           </MenuItem>
         </MenuContent>
       </Menu>
+      <Sep />
+      <Tool label={s.note ? "Edit note" : "Add a note to the selected text"} on={s.note} onClick={onNote}>
+        <StickyNote size={14} aria-hidden />
+      </Tool>
         </>
       )}
+      <Tool label={readOnly ? "Find" : "Find and replace"} onClick={onFind}>
+        <Replace size={14} aria-hidden />
+      </Tool>
       <span className="flex-1" />
+      <Meta>{`${s.words.toLocaleString()} ${s.words === 1 ? "word" : "words"}`}</Meta>
       <Menu>
         <MenuTrigger asChild>
           <Button size="sm" variant="ghost" icon={<Download size={14} aria-hidden />}>
@@ -326,6 +471,223 @@ function LinkDialog({ open, onOpenChange, editor }: { open: boolean; onOpenChang
       >
         <TextField label="Address" value={href} autoFocus placeholder="https://example.com" onChange={(e) => setHref(e.target.value)} error={error} />
       </form>
+    </Dialog>
+  );
+}
+
+/** Every match of `q` in the document, as positions; searches each paragraph's text, ignoring case. */
+function findAll(editor: Editor, q: string): { from: number; to: number }[] {
+  const out: { from: number; to: number }[] = [];
+  if (!q) return out;
+  const needle = q.toLowerCase();
+  editor.state.doc.descendants((node, pos) => {
+    if (!node.isTextblock) return true;
+    // One character per position: inline images and breaks become a placeholder.
+    const text = node.textBetween(0, node.content.size, undefined, "\ufffc").toLowerCase();
+    for (let i = text.indexOf(needle); i !== -1; i = text.indexOf(needle, i + needle.length)) out.push({ from: pos + 1 + i, to: pos + 1 + i + needle.length });
+    return false;
+  });
+  return out;
+}
+
+/** Replaces a range with text that keeps the formatting (and note) of the text it replaces. */
+function replaceKeepingMarks(tr: Transaction, m: { from: number; to: number }, text: string) {
+  if (!text) return void tr.delete(m.from, m.to);
+  const marks = tr.doc.nodeAt(m.from)?.marks ?? [];
+  tr.replaceWith(m.from, m.to, tr.doc.type.schema.text(text, marks));
+}
+
+function FindBar({ editor, readOnly, onClose }: { editor: Editor; readOnly: boolean; onClose: () => void }) {
+  const [q, setQ] = useState("");
+  const [rep, setRep] = useState("");
+  const [index, setIndex] = useState(-1);
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    const bump = () => setVersion((v) => v + 1);
+    editor.on("update", bump);
+    return () => {
+      editor.off("update", bump);
+    };
+  }, [editor]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `version` re-runs the search after edits
+  const matches = useMemo(() => findAll(editor, q), [editor, q, version]);
+  const go = (dir: 1 | -1) => {
+    if (!matches.length) return;
+    const at = editor.state.selection.from;
+    let i = dir === 1 ? matches.findIndex((m) => m.from > at) : matches.findLastIndex((m) => m.from < at);
+    if (i === -1) i = dir === 1 ? 0 : matches.length - 1;
+    const m = matches[i]!;
+    editor.chain().setTextSelection(m).scrollIntoView().run();
+    setIndex(i);
+  };
+  const replaceOne = () => {
+    const { from, to } = editor.state.selection;
+    const hit = matches.find((m) => m.from === from && m.to === to);
+    if (!hit) return go(1);
+    editor.chain().command(({ tr }) => (replaceKeepingMarks(tr, hit, rep), true)).run();
+    go(1);
+  };
+  const replaceAll = () => {
+    if (!matches.length) return;
+    const n = matches.length;
+    editor
+      .chain()
+      .command(({ tr }) => {
+        for (const m of [...matches].reverse()) replaceKeepingMarks(tr, m, rep);
+        return true;
+      })
+      .run();
+    setIndex(-1);
+    setStatus(`Replaced ${n}.`);
+  };
+  const [status, setStatus] = useState<string | null>(null);
+  const field = "h-7 w-40 rounded-sm border border-line bg-surface px-2 text-xs text-ink outline-none focus:shadow-focus";
+  return (
+    <div role="search" aria-label="Find in document" className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-line-subtle bg-app px-3 py-1.5 text-xs">
+      <input
+        autoFocus
+        aria-label="Find"
+        placeholder="Find"
+        value={q}
+        onChange={(e) => {
+          setQ(e.target.value);
+          setIndex(-1);
+          setStatus(null);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            go(e.shiftKey ? -1 : 1);
+          } else if (e.key === "Escape") onClose();
+        }}
+        className={field}
+      />
+      <span role="status" className="min-w-[5rem] text-ink-3">
+        {status ?? (q ? (matches.length ? `${index >= 0 ? `${index + 1} of ` : ""}${matches.length} found` : "No matches") : "")}
+      </span>
+      <Button size="xs" variant="ghost" disabled={!matches.length} onClick={() => go(-1)}>
+        Previous
+      </Button>
+      <Button size="xs" variant="ghost" disabled={!matches.length} onClick={() => go(1)}>
+        Next
+      </Button>
+      {!readOnly ? (
+        <>
+          <Sep />
+          <input aria-label="Replace with" placeholder="Replace with" value={rep} onChange={(e) => setRep(e.target.value)} className={field} />
+          <Button size="xs" variant="ghost" disabled={!matches.length} onClick={replaceOne}>
+            Replace
+          </Button>
+          <Button size="xs" variant="ghost" disabled={!matches.length} onClick={replaceAll}>
+            Replace all
+          </Button>
+        </>
+      ) : null}
+      <span className="flex-1" />
+      <Button size="xs" variant="ghost" onClick={onClose}>
+        Close
+      </Button>
+    </div>
+  );
+}
+
+/** The word around the cursor, for "Add note" with nothing selected. */
+function wordAround(editor: Editor): { from: number; to: number } | null {
+  const { $from, from, to } = editor.state.selection;
+  if (from !== to) return { from, to };
+  const parent = $from.parent;
+  if (!parent.isTextblock) return null;
+  const text = parent.textBetween(0, parent.content.size, undefined, "\ufffc");
+  const off = $from.parentOffset;
+  let a = off;
+  let b = off;
+  while (a > 0 && /[\p{L}\p{N}'’-]/u.test(text[a - 1]!)) a--;
+  while (b < text.length && /[\p{L}\p{N}'’-]/u.test(text[b]!)) b++;
+  return a === b ? null : { from: from - (off - a), to: from + (b - off) };
+}
+
+function DocContextMenu({ editor, at, onClose, onNote }: { editor: Editor; at: { x: number; y: number } | null; onClose: () => void; onNote: () => void }) {
+  const hasNote = editor.isActive("note");
+  const empty = editor.state.selection.empty;
+  const word = at ? wordAround(editor) : null;
+  return (
+    <Menu open={at !== null} onOpenChange={(o) => !o && onClose()}>
+      <MenuTrigger asChild>
+        <span aria-hidden className="pointer-events-none fixed size-0" style={{ left: at?.x ?? 0, top: at?.y ?? 0 }} />
+      </MenuTrigger>
+      <MenuContent label="Document">
+        <MenuItem icon={<StickyNote size={14} aria-hidden />} disabled={!hasNote && !word} onSelect={onNote}>
+          {hasNote ? "Edit note…" : empty ? "Add note to this word…" : "Add note to selection…"}
+        </MenuItem>
+        {hasNote ? <MenuItem onSelect={() => editor.chain().focus().extendMarkRange("note").unsetMark("note").run()}>Remove note</MenuItem> : null}
+        <MenuSeparator />
+        <MenuItem icon={<Scissors size={14} aria-hidden />} disabled={empty} onSelect={() => (editor.commands.focus(), document.execCommand("cut"))}>
+          Cut
+        </MenuItem>
+        <MenuItem icon={<CopyIcon size={14} aria-hidden />} disabled={empty} onSelect={() => (editor.commands.focus(), document.execCommand("copy"))}>
+          Copy
+        </MenuItem>
+        <MenuItem
+          icon={<ClipboardPaste size={14} aria-hidden />}
+          onSelect={() =>
+            void navigator.clipboard
+              .readText()
+              .then((t) => editor.chain().focus().insertContent(t).run())
+              .catch(() => undefined)
+          }
+        >
+          Paste as plain text
+        </MenuItem>
+        <MenuSeparator />
+        <MenuItem onSelect={() => editor.chain().focus().selectAll().run()}>Select all</MenuItem>
+        <p className="px-2.5 pb-1 pt-1.5 text-[11px] text-ink-3">Shift+right-click for the browser&apos;s menu</p>
+      </MenuContent>
+    </Menu>
+  );
+}
+
+function DocNoteDialog({ editor, onClose }: { editor: Editor; onClose: () => void }) {
+  const existing = editor.isActive("note") ? String(editor.getAttributes("note").text ?? "") : "";
+  const [range] = useState(() => (existing ? null : wordAround(editor)));
+  const [text, setText] = useState(existing);
+  const save = () => {
+    const t = text.trim();
+    const c = editor.chain().focus();
+    if (existing) (t ? c.extendMarkRange("note").updateAttributes("note", { text: t }) : c.extendMarkRange("note").unsetMark("note")).run();
+    else if (t && range) c.setTextSelection(range).setMark("note", { text: t }).run();
+    onClose();
+  };
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={existing ? "Edit note" : "Add a note"}
+      description={existing ? undefined : range ? `On “${editor.state.doc.textBetween(range.from, range.to, " ").slice(0, 60)}”. Exported to Word as a comment.` : "Select some text first."}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" disabled={!existing && !range} onClick={save}>
+            {existing && !text.trim() ? "Remove note" : "Save note"}
+          </Button>
+        </>
+      }
+    >
+      <textarea
+        autoFocus
+        aria-label="Note text"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+            e.preventDefault();
+            save();
+          }
+        }}
+        rows={4}
+        className="w-full resize-y rounded-sm border border-line bg-surface px-2.5 py-2 text-sm text-ink outline-none focus:shadow-focus"
+      />
     </Dialog>
   );
 }

@@ -1,166 +1,503 @@
 import { FormatGlyph, Kbd } from "@crate/ui";
 import type { FileFamily } from "@crate/design-system";
+import {
+  ArrowRight,
+  Bot,
+  Command,
+  FileSpreadsheet,
+  FolderPlus,
+  HardDrive,
+  Laptop,
+  PanelsTopLeft,
+  PenLine,
+  Repeat2,
+  ShieldCheck,
+  StickyNote,
+  WifiOff,
+} from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { SiteFooter, SiteHeader } from "@/components/marketing/site-chrome";
-import { CURRENT_PHASE } from "@/lib/format-plan";
-import { shortcutKeys, shortcuts } from "@/lib/shortcuts";
 
-const studios: { name: string; family: FileFamily; ext: string; body: string; status: string }[] = [
-  { name: "Spreadsheet Studio", family: "sheet", ext: "xlsx", body: "Open workbooks and CSV, sort and filter, edit values, export. Tells you what a file would lose before you edit or export it.", status: "Available" },
-  { name: "Document Studio", family: "doc", ext: "docx", body: "Write Crate documents with autosave. Preview Word files and convert them, with a list of what conversion drops.", status: "Available" },
-  { name: "PDF & Media", family: "pdf", ext: "pdf", body: "PDF reading with zoom and page jumps; PNG, JPEG, GIF, WebP and SVG images; audio and video your browser can play; ZIP archives listed and extracted safely.", status: "Available" },
-  { name: "Developer Studio", family: "code", ext: "json", body: "JSON, YAML, XML, SQL, logs and source code with tree views, syntax highlighting and errors shown where they are. Nothing is ever executed.", status: "Available" },
-  { name: "Presentation Studio", family: "slide", ext: "pptx", body: "Approximate PowerPoint slide preview with thumbnails and present mode, plus an exact text outline with speaker notes. Viewing only.", status: "Available · preview is approximate" },
-];
+/* Fixed colours: the page is designed as light and dark bands regardless of the app's theme. */
+const INK = "text-[#0A0A0A]";
+const INK2 = "text-[#525252]";
+const BLUE = "#2747D9";
 
-const sample: { name: string; family: FileFamily; ext: string; size: string; when: string }[] = [
-  { name: "Q3 vendor invoices.xlsx", family: "sheet", ext: "xlsx", size: "248 KB", when: "Today 09:42" },
-  { name: "Lease agreement, Flat 4B.pdf", family: "pdf", ext: "pdf", size: "1.8 MB", when: "Yesterday" },
-  { name: "Thesis draft v7.docx", family: "doc", ext: "docx", size: "611 KB", when: "8 Dec" },
-  { name: "Board update, November.pptx", family: "slide", ext: "pptx", size: "6.4 MB", when: "2 Dec" },
-  { name: "orders-api-response.json", family: "code", ext: "json", size: "84 KB", when: "1 Dec" },
-  { name: "site-survey-photos.zip", family: "archive", ext: "zip", size: "42.7 MB", when: "25 Nov" },
+const formats: { family: FileFamily; ext: string }[] = [
+  { family: "sheet", ext: "xlsx" },
+  { family: "doc", ext: "docx" },
+  { family: "slide", ext: "pptx" },
+  { family: "pdf", ext: "pdf" },
+  { family: "sheet", ext: "csv" },
+  { family: "code", ext: "json" },
+  { family: "doc", ext: "md" },
+  { family: "media", ext: "png" },
+  { family: "archive", ext: "zip" },
+  { family: "media", ext: "mp4" },
 ];
 
 const faq = [
-  { q: "Is Crate free?", a: "Yes. The local-first release needs no account, subscription or paid service." },
-  { q: "Is there a Mac app?", a: "Yes, built from the same code, with native Open and Save dialogs, Finder drag-in and a menu bar. There's no signed download yet: for now it's built from source, and Apple's notarisation is a paid step that hasn't been taken." },
+  { q: "Is Crate free?", a: "Yes. It needs no account, subscription or paid service." },
   { q: "Where are my files stored?", a: "In your browser's own storage on this device, or on your Mac's disk in the desktop app. Nothing is uploaded. Clearing this site's data in your browser deletes what Crate stored." },
-  { q: "Can Crate replace Microsoft Office or Google Workspace?", a: "Not today. Crate opens and edits a defined set of formats with documented limits. The format plan lists exactly what each phase supports." },
-  { q: "What works right now?", a: `This is Phase ${CURRENT_PHASE} of 8. You can import and organise files, view PDFs, images, code, spreadsheets, Word files, PowerPoint decks, ZIP archives, audio and video, and edit text, spreadsheets and Crate documents with autosave. The format plan lists the limits of each.` },
+  { q: "Can I edit Word, Excel and PowerPoint files?", a: "Yes, with honest limits. Spreadsheets keep values, formulas, formats, merged cells, widths and notes, and Crate recalculates common functions. Word files can be edited in place; the first save rebuilds the file, so Word-only layout such as headers and page setup is lost, and Crate says so before you start. In PowerPoint decks you edit the words on slides and in speaker notes, and everything else in the file stays as it was." },
+  { q: "Do my PDF marks stay in Crate or go into the PDF?", a: "Both are possible. Marks are kept beside the PDF while you work; “Save to this PDF” writes them into the file itself so any PDF reader shows them. You can also save a marked-up copy instead." },
+  { q: "Is there a Mac app?", a: "Yes, built from the same code, with native Open and Save dialogs, Finder drag-in and connected folders. There's no signed download yet: for now it's built from source, and Apple's notarisation is a paid step that hasn't been taken." },
+  { q: "Does Crate use AI?", a: "Not by itself. The Assistant pane is a place to copy text out to the AI chat you already use and paste the answer back; Crate sends nothing anywhere on its own." },
+];
+
+/* ---------------------------------------------------------------------------------------------
+ * Product fragments: small, static slices of the real interface used as illustrations.
+ */
+
+function AppFrame() {
+  const rows: (string | number)[][] = [
+    ["Vendor", "Invoice", "Due", "Amount"],
+    ["Northwind Paper", "INV-2041", "12 Oct", 1840],
+    ["Atlas Freight", "INV-2042", "15 Oct", 3275.5],
+    ["Kiln & Co.", "INV-2047", "18 Oct", 960],
+    ["Harbor Print", "INV-2050", "21 Oct", 2410],
+    ["Larch Studio", "INV-2053", "28 Oct", 4120],
+    ["Total", "", "", 12605.5],
+  ];
+  return (
+    <div aria-hidden className="overflow-hidden rounded-[18px] border border-white/10 bg-[#0F0F11] text-[12px] text-white/80 shadow-[0_0_0_4px_#F7F6F2,0_30px_80px_rgb(0_0_0/0.25)]">
+      <div className="grid grid-cols-[200px_minmax(0,1fr)] max-md:grid-cols-1">
+        <aside className="border-r border-white/[0.07] bg-[#0B0B0C] p-3 max-md:hidden">
+          <div className="flex items-center gap-2 px-1.5 pb-3 font-semibold text-white">
+            <span className="grid size-5 place-items-center rounded-[6px] bg-white/10">▢</span> Crate
+          </div>
+          <div className="mb-3 flex h-7 items-center justify-between rounded-[7px] border border-white/10 px-2 text-white/40">
+            Search <span className="text-[10px]">⌘K</span>
+          </div>
+          {["Home", "Recent", "Starred", "Library", "Trash"].map((p) => (
+            <div key={p} className={`rounded-[7px] px-2 py-1.5 ${p === "Library" ? "bg-white/[0.08] text-white" : "text-white/55"}`}>
+              {p}
+            </div>
+          ))}
+          <p className="mt-4 px-2 pb-1 text-[10px] font-medium uppercase tracking-wider text-white/30">Folders</p>
+          {[
+            ["Finance", 14],
+            ["Thesis", 9],
+            ["Client work", 23],
+          ].map(([n, c]) => (
+            <div key={n} className="flex justify-between rounded-[7px] px-2 py-1.5 text-white/55">
+              {n} <span className="text-white/30">{c}</span>
+            </div>
+          ))}
+        </aside>
+        <div className="min-w-0">
+          <div className="flex h-10 items-end gap-1 border-b border-white/[0.07] px-2">
+            <span className="mb-1.5 grid size-6 place-items-center rounded-[6px] text-white/50">+</span>
+            {["Q3 vendor invoices.xlsx", "Lease agreement.pdf", "Board update.pptx"].map((t, i) => (
+              <span key={t} className={`flex h-8 min-w-0 items-center gap-2 truncate rounded-t-[8px] px-3 ${i === 0 ? "bg-[#17171A] text-white" : "text-white/45"}`}>
+                {t}
+              </span>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.07] bg-[#17171A] px-4 py-2.5">
+            <span className="text-[15px] font-semibold text-white">Q3 vendor invoices.xlsx</span>
+            <span className="rounded-[5px] bg-[#1E8449]/25 px-1.5 py-0.5 text-[10px] font-medium text-[#6FDC9A]">Saved</span>
+            <span className="ml-auto flex gap-1.5 text-white/50">
+              {["Σ", "Functions", "Note", "Export"].map((b) => (
+                <span key={b} className="rounded-[6px] border border-white/10 px-2 py-1">
+                  {b}
+                </span>
+              ))}
+            </span>
+          </div>
+          <div className="flex items-center gap-3 border-b border-white/[0.07] bg-[#131315] px-4 py-1.5 font-mono text-[11px]">
+            <span className="w-8 text-white">D7</span>
+            <span className="text-[#9DB0FF]">=SUM(D2:D6)</span>
+          </div>
+          <div className="overflow-hidden bg-[#131315]">
+            <div className="grid grid-cols-[36px_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1fr)] font-mono text-[11px]">
+              {["", "A", "B", "C", "D"].map((h) => (
+                <div key={h} className="border-b border-r border-white/[0.06] bg-[#0F0F11] py-1 text-center text-white/35">
+                  {h}
+                </div>
+              ))}
+              {rows.map((r, i) => (
+                <Row key={i} n={i + 1} cells={r} head={i === 0} total={i === rows.length - 1} />
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Row({ n, cells, head, total }: { n: number; cells: (string | number)[]; head: boolean; total: boolean }) {
+  return (
+    <>
+      <div className="border-b border-r border-white/[0.06] bg-[#0F0F11] py-1.5 pr-2 text-right text-white/30">{n}</div>
+      {cells.map((c, j) => (
+        <div
+          key={j}
+          className={`relative truncate border-b border-r border-white/[0.06] px-2 py-1.5 ${typeof c === "number" ? "text-right tabular-nums" : ""} ${head || total ? "font-semibold text-white" : "text-white/75"} ${total && j === 3 ? "shadow-[inset_0_0_0_2px_#7088FF] text-[#9DB0FF]" : ""}`}
+        >
+          {typeof c === "number" ? c.toLocaleString("en-GB", { minimumFractionDigits: 2 }) : c}
+          {n === 3 && j === 3 ? <i className="absolute right-0 top-0 size-0 border-l-[7px] border-t-[7px] border-l-transparent border-t-amber-400" /> : null}
+        </div>
+      ))}
+    </>
+  );
+}
+
+function PdfFragment() {
+  return (
+    <div aria-hidden className="relative mx-auto mt-8 w-full max-w-[540px] rounded-[10px] bg-white p-7 pb-14 pr-[13.5rem] max-sm:pr-7 text-[#1f1f1f] shadow-[0_20px_60px_rgb(0_0_0/0.5)]">
+      <p className="text-[15px] font-semibold">Lease agreement, Flat 4B</p>
+      <p className="mt-3 text-[11px] leading-5 text-[#555]">
+        The tenant shall pay <mark className="rounded-[2px] bg-[#fff59d] px-0.5 text-[#1f1f1f]">rent of £1,450 on the first day</mark> of each month by bank transfer. The deposit is held in a
+        government-approved scheme and returned within <span className="border-b-2 border-[#c0392b]">ten working days</span> of the end of the tenancy.
+      </p>
+      <p className="mt-2 text-[11px] leading-5 text-[#555]">Either party may end the agreement with two months&apos; written notice after the first six months.</p>
+      <svg className="absolute bottom-6 left-8 h-8 w-40" viewBox="0 0 160 32" fill="none">
+        <path d="M4 24c18-14 30-14 40-4s22 8 36-6 30-8 40 2 22 6 36-4" stroke={BLUE} strokeWidth="2.2" strokeLinecap="round" />
+      </svg>
+      <span className="absolute right-[11.5rem] top-[4.6rem] grid size-6 place-items-center rounded-[5px] bg-[#f5a524] text-[11px] text-white shadow max-sm:hidden">✎</span>
+      <span className="absolute right-4 top-[4.4rem] w-40 rounded-[8px] border border-black/10 bg-white p-2.5 text-[11px] leading-4 text-[#333] shadow-lg max-sm:hidden">Check with the agent whether the deposit scheme is DPS or TDS.</span>
+      <div className="absolute -bottom-4 left-1/2 flex -translate-x-1/2 gap-1.5 whitespace-nowrap rounded-[10px] border border-white/10 bg-[#17171A] p-1.5 text-[10px] text-white/70 shadow-xl">
+        {["Pen", "Highlight", "Note"].map((t) => (
+          <span key={t} className="rounded-[6px] px-2 py-1">
+            {t}
+          </span>
+        ))}
+        <span className="rounded-[6px] bg-[#2747D9] px-2 py-1 font-medium text-white">Save to this PDF</span>
+      </div>
+    </div>
+  );
+}
+
+function FormulaFragment() {
+  return (
+    <div aria-hidden className="mt-5 overflow-hidden rounded-[10px] border border-white/10 bg-[#131315] font-mono text-[11px]">
+      <div className="flex gap-3 border-b border-white/[0.07] px-3 py-2">
+        <span className="text-white">C4</span>
+        <span className="text-[#9DB0FF]">=IF(B4&gt;A4,&quot;Over&quot;,&quot;OK&quot;)</span>
+      </div>
+      {[
+        ["Budget", "Spent", "Status"],
+        ["1,200", "980", "OK"],
+        ["800", "1,040", "Over"],
+      ].map((r, i) => (
+        <div key={i} className="grid grid-cols-3 border-b border-white/[0.05] last:border-0">
+          {r.map((c, j) => (
+            <span key={j} className={`px-3 py-1.5 ${i === 0 ? "text-white/40" : c === "Over" ? "text-[#FF8A80]" : "text-white/75"} ${i === 2 && j === 2 ? "shadow-[inset_0_0_0_2px_#7088FF]" : ""}`}>
+              {c}
+            </span>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function TabsFragment() {
+  return (
+    <div aria-hidden className="mt-5 rounded-[10px] border border-white/10 bg-[#131315] p-2 text-[11px]">
+      <div className="flex items-center gap-1">
+        <span className="grid size-6 place-items-center rounded-[6px] bg-white/[0.06] text-white/60">+</span>
+        <span className="rounded-[6px] bg-white/[0.1] px-2 py-1 text-white">Thesis draft.docx</span>
+        <span className="rounded-[6px] px-2 py-1 text-white/40">notes.md</span>
+        <span className="ml-auto rounded-[6px] border border-white/10 px-2 py-1 text-white/50">Close others</span>
+      </div>
+      <div className="mt-2 flex items-center gap-2 rounded-[8px] border border-dashed border-white/15 px-3 py-2 text-white/55">
+        <FolderPlus size={13} /> New folder with these 3 files…
+      </div>
+    </div>
+  );
+}
+
+function Bento({ className, title, body, children, tone = "dark" }: { className?: string; title: string; body: string; children?: ReactNode; tone?: "dark" | "accent" }) {
+  return (
+    <div
+      className={`relative overflow-hidden rounded-[18px] p-6 ${tone === "accent" ? "bg-[#2747D9] text-white" : "border border-white/[0.08] bg-[#141416] text-white"} ${className ?? ""}`}
+    >
+      <h3 className="text-[17px] font-semibold tracking-[-0.01em]">{title}</h3>
+      <p className={`mt-1.5 max-w-[42ch] text-[14px] leading-[1.45] ${tone === "accent" ? "text-white/80" : "text-white/55"}`}>{body}</p>
+      {children}
+    </div>
+  );
+}
+
+const story: { icon: ReactNode; title: string; body: string; shot: ReactNode }[] = [
+  {
+    icon: <HardDrive size={16} />,
+    title: "Bring files in",
+    body: "Drop files or whole folders onto the window, or connect a folder on your disk. Crate reads them where they are; nothing is uploaded.",
+    shot: (
+      <div className="grid gap-1.5 text-[12px]">
+        {[
+          ["xlsx", "sheet", "Q3 vendor invoices.xlsx", "248 KB"],
+          ["pdf", "pdf", "Lease agreement, Flat 4B.pdf", "1.8 MB"],
+          ["docx", "doc", "Thesis draft v7.docx", "611 KB"],
+          ["pptx", "slide", "Board update, November.pptx", "6.4 MB"],
+        ].map(([ext, fam, name, size]) => (
+          <div key={name} className="flex items-center gap-3 rounded-[10px] border border-black/[0.06] bg-white px-3 py-2">
+            <FormatGlyph family={fam as FileFamily} ext={ext!} className="w-12 shrink-0" />
+            <span className={`truncate ${INK}`}>{name}</span>
+            <span className={`ml-auto font-mono text-[11px] ${INK2}`}>{size}</span>
+          </div>
+        ))}
+      </div>
+    ),
+  },
+  {
+    icon: <PenLine size={16} />,
+    title: "Open and edit in place",
+    body: "Each kind of file opens in a studio built for it: formulas in spreadsheets, fonts and alignment in documents, words on slides, marks on PDFs.",
+    shot: (
+      <div className="rounded-[12px] border border-black/[0.06] bg-white p-4 text-[12px]">
+        <div className="mb-3 flex flex-wrap gap-1.5 text-[11px] text-[#525252]">
+          {["Georgia", "14", "B", "I", "U", "A", "≡", "Note", "Find"].map((b) => (
+            <span key={b} className="rounded-[6px] border border-black/10 px-2 py-0.5">
+              {b}
+            </span>
+          ))}
+        </div>
+        <p className="text-center font-serif text-[18px] text-[#1f5fbf]">Chapter 3: Methods</p>
+        <p className={`mt-2 leading-6 ${INK2}`}>
+          Interviews were held with <span className="border-b-2 border-[#f5a524] bg-[#f5a524]/15">twelve participants</span> over four weeks, and each was
+          <mark className="mx-1 rounded-[2px] bg-[#c8f7c5] px-0.5">recorded with consent</mark>.
+        </p>
+      </div>
+    ),
+  },
+  {
+    icon: <StickyNote size={16} />,
+    title: "Mark it up",
+    body: "Right-click anywhere to leave a note: on a PDF page, a spreadsheet cell or a word in a document. Notes travel with the file as real comments.",
+    shot: (
+      <div className="relative rounded-[12px] border border-black/[0.06] bg-white p-4 text-[12px]">
+        <p className={`leading-6 ${INK2}`}>
+          Revenue grew <mark className="rounded-[2px] bg-[#fff59d] px-0.5">twelve percent</mark> while costs stayed flat.
+        </p>
+        <div className="absolute left-36 top-11 w-48 rounded-[10px] border border-black/10 bg-white p-1 text-[12px] shadow-xl">
+          {["Add note here", "Highlight selected text", "Underline selected text", "Copy text"].map((m, i) => (
+            <div key={m} className={`rounded-[7px] px-2.5 py-1.5 ${i === 1 ? "bg-[#2747D9]/10 text-[#2747D9]" : INK}`}>
+              {m}
+            </div>
+          ))}
+        </div>
+        <div className="h-28" />
+      </div>
+    ),
+  },
+  {
+    icon: <Repeat2 size={16} />,
+    title: "Save it the way you need",
+    body: "Save back into the same file, or export: PDF pages to images, workbooks to CSV, documents to Word or Markdown. Crate lists what a format can't keep before you export.",
+    shot: (
+      <div className="grid gap-2 text-[12px]">
+        {[
+          ["xlsx", "csv", "One CSV per sheet"],
+          ["pdf", "png", "Every page as an image"],
+          ["md", "docx", "Headings, lists, tables, links"],
+        ].map(([a, b, note]) => (
+          <div key={a} className="flex items-center gap-3 rounded-[10px] border border-black/[0.06] bg-white px-3 py-2.5">
+            <span className="rounded-[6px] bg-[#F1F0EC] px-2 py-0.5 font-mono text-[11px] uppercase text-[#404040]">{a}</span>
+            <ArrowRight size={13} className="text-[#A1A1A1]" />
+            <span className="rounded-[6px] bg-[#2747D9]/10 px-2 py-0.5 font-mono text-[11px] uppercase text-[#2747D9]">{b}</span>
+            <span className={`ml-auto ${INK2}`}>{note}</span>
+          </div>
+        ))}
+      </div>
+    ),
+  },
 ];
 
 export default function HomePage() {
-  const keyShortcuts = shortcuts.filter((s) => ["palette", "toggleSidebar", "goLibrary", "newTab", "reopenTab", "shortcuts"].includes(s.id));
   return (
-    <div className="min-h-dvh bg-app">
+    <div className="min-h-dvh bg-[#F7F6F2]">
+      <div className="absolute inset-x-0 top-0 -z-0 h-[980px] overflow-hidden" aria-hidden>
+        {/* Crate's own backdrop: a faint grid of file "cells" fading out, with a soft blue light below. */}
+        <div className="absolute inset-0 [background-image:linear-gradient(#0000000d_1px,transparent_1px),linear-gradient(90deg,#0000000d_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_70%_55%_at_50%_38%,#000_20%,transparent_75%)]" />
+        <div className="absolute left-1/2 top-[430px] h-[520px] w-[1100px] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,#2747D933,transparent)]" />
+      </div>
       <SiteHeader />
-      <main>
-        <section className="mx-auto max-w-[1200px] px-4 pb-10 pt-14 md:px-8 md:pt-20">
-          <p className="mb-5 inline-flex items-center gap-2 rounded-sm border border-line bg-surface px-2 py-1 text-xs text-ink-2">
-            <span className="size-1.5 rounded-full bg-accent" aria-hidden /> In development · Phase {CURRENT_PHASE} of 8
+      <main className="relative">
+        <section id="home" className="mx-auto max-w-[1180px] px-5 pb-14 pt-20 text-center md:px-8 md:pt-28">
+          <Link href="/app/" className="inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white py-1 pl-1 pr-3 text-[13px] text-[#404040] shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:border-black/15">
+            <span className="rounded-full bg-[#2747D9] px-2 py-0.5 text-[11px] font-semibold text-white">NEW</span>
+            Edit Word, Excel and PowerPoint files in place
+          </Link>
+          <h1 className={`mx-auto mt-6 max-w-[15ch] text-[clamp(42px,6.2vw,72px)] font-semibold leading-[1] tracking-[-0.045em] text-balance ${INK}`}>All your files, opened and edited in one place</h1>
+          <p className={`mx-auto mt-5 max-w-[52ch] text-[clamp(17px,1.6vw,20px)] leading-[1.45] ${INK2}`}>
+            Spreadsheets, documents, slides, PDFs and data files in one calm workspace. Local-first: your files never leave your device.
           </p>
-          <h1 className="max-w-[14ch] text-[clamp(40px,6.4vw,64px)] font-semibold leading-[1] tracking-[-0.035em] text-ink">
-            Everything in one workspace.
-          </h1>
-          <p className="mt-5 max-w-[56ch] text-lg text-ink-2">
-            Spreadsheets, documents, PDFs, slides, data files and media in one calm workspace, on the web and macOS. Local-first:
-            your files stay on your device.
-          </p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <Link href="/app/" className="inline-flex h-10 items-center rounded-sm bg-accent px-4 text-md font-medium text-accent-ink outline-none hover:bg-accent-hover focus-visible:shadow-focus">
-              Open Crate
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <Link href="/app/" className="inline-flex h-11 items-center gap-2 rounded-[12px] bg-[#0A0A0A] px-5 text-[15px] font-medium text-white shadow-[0_6px_16px_rgb(0_0_0/0.18)] outline-none hover:bg-[#262626] focus-visible:shadow-focus">
+              Open Crate <ArrowRight size={15} aria-hidden />
             </Link>
-            <Link href="/formats/" className="inline-flex h-10 items-center rounded-sm bg-surface px-4 text-md font-medium text-ink shadow-1 outline-none hover:bg-hover focus-visible:shadow-focus">
-              See the format plan
+            <Link href="/formats/" className="inline-flex h-11 items-center rounded-[12px] border border-black/10 bg-white px-5 text-[15px] font-medium text-[#0A0A0A] outline-none hover:bg-[#FAFAFA] focus-visible:shadow-focus">
+              See every format
             </Link>
           </div>
+          <p className={`mt-4 text-[13px] ${INK2}`}>Free · No account · Works offline</p>
         </section>
 
-        <section aria-label="Design preview" className="mx-auto max-w-[1200px] px-4 md:px-8">
-          <div className="overflow-hidden rounded-xl bg-surface shadow-3">
-            <div className="flex h-11 items-center gap-3 border-b border-line-subtle bg-app px-4">
-              <span className="flex gap-1.5" aria-hidden>
-                <i className="size-2.5 rounded-full bg-line" />
-                <i className="size-2.5 rounded-full bg-line" />
-                <i className="size-2.5 rounded-full bg-line" />
-              </span>
-              <span className="mx-auto flex h-7 w-full max-w-[360px] items-center justify-between rounded-sm border border-line bg-sunken px-2.5 text-sm text-ink-3">
-                Search commands and places <Kbd keys={["⌘", "K"]} />
-              </span>
-            </div>
-            <div className="grid md:grid-cols-[200px_minmax(0,1fr)]">
-              <ul className="hidden border-r border-line-subtle bg-app p-2 text-sm text-ink-2 md:block" aria-hidden>
-                {["Home", "Recent", "Starred", "Library", "Trash"].map((p) => (
-                  <li key={p} className={`rounded-sm px-2.5 py-1.5 ${p === "Library" ? "bg-selected font-medium text-ink" : ""}`}>
-                    {p}
-                  </li>
-                ))}
-              </ul>
-              <div className="min-w-0">
-                <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-6 border-b border-line-subtle px-4 py-2 text-2xs font-medium text-ink-3 max-sm:grid-cols-[minmax(0,1fr)_auto]">
-                  <span>Name</span>
-                  <span className="text-right">Size</span>
-                  <span className="max-sm:hidden">Modified</span>
-                </div>
-                <ul>
-                  {sample.map((f, i) => (
-                    <li
-                      key={f.name}
-                      className={`grid h-10 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-6 border-b border-line-subtle px-4 text-sm last:border-b-0 max-sm:grid-cols-[minmax(0,1fr)_auto] ${i === 1 ? "bg-selected" : ""}`}
-                    >
-                      <span className="flex min-w-0 items-center gap-3">
-                        <FormatGlyph family={f.family} ext={f.ext} className="w-14 shrink-0" />
-                        <span className="truncate text-ink">{f.name}</span>
-                      </span>
-                      <span className="text-right font-mono text-xs text-ink-2">{f.size}</span>
-                      <span className="font-mono text-xs text-ink-2 max-sm:hidden">{f.when}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </div>
-          <p className="mt-3 text-xs text-ink-3">Design preview with sample files. File features ship from Phase 2.</p>
+        <section aria-label="Crate, showing a spreadsheet with a formula" className="mx-auto max-w-[1180px] px-3 md:px-8">
+          <AppFrame />
         </section>
 
-        <section className="mx-auto max-w-[1200px] px-4 py-20 md:px-8">
-          <h2 className="max-w-[20ch] text-[clamp(28px,3.4vw,44px)] font-semibold leading-[1.05] tracking-[-0.03em]">
-            One workspace, a purpose-built studio for each kind of file.
+        <section aria-labelledby="formats-strip" className="mx-auto max-w-[1180px] px-5 pb-16 pt-20 text-center md:px-8">
+          <h2 id="formats-strip" className={`text-[14px] font-medium ${INK2}`}>
+            Opens the files you already have
           </h2>
-          <ul className="mt-10 divide-y divide-line border-y border-line">
-            {studios.map((s) => (
-              <li key={s.name} className="grid gap-2 py-5 md:grid-cols-[260px_minmax(0,1fr)_160px] md:items-baseline md:gap-8">
-                <h3 className="flex items-center gap-3 text-lg font-semibold">
-                  <FormatGlyph family={s.family} ext={s.ext} className="w-14" />
-                  {s.name}
-                </h3>
-                <p className="max-w-[62ch] text-md text-ink-2">{s.body}</p>
-                <p className="text-xs text-ink-3 md:text-right">{s.status}</p>
+          <ul className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-4">
+            {formats.map((f) => (
+              <li key={f.ext}>
+                <FormatGlyph family={f.family} ext={f.ext} className="w-14" />
               </li>
             ))}
           </ul>
         </section>
 
-        <section className="border-y border-line-subtle bg-surface">
-          <div className="mx-auto grid max-w-[1200px] gap-12 px-4 py-20 md:grid-cols-2 md:px-8">
-            <div>
-              <h2 className="text-[clamp(28px,3.4vw,40px)] font-semibold leading-[1.05] tracking-[-0.03em]">Your files stay with you.</h2>
-              <ul className="mt-6 space-y-4 text-md text-ink-2">
-                <li><b className="font-semibold text-ink">No account.</b> Open the app and start; nothing to sign up for.</li>
-                <li><b className="font-semibold text-ink">Nothing uploaded.</b> Files are read and stored in your browser or on your Mac.</li>
-                <li><b className="font-semibold text-ink">Honest about limits.</b> Before an export drops anything, Crate tells you what and asks.</li>
-                <li><b className="font-semibold text-ink">Untrusted by default.</b> Scripts, macros and embedded code in files never run.</li>
-              </ul>
+        {/* Horizon: the light half of the page turns into the dark half. */}
+        <div aria-hidden className="relative h-40 overflow-hidden bg-[linear-gradient(#F7F6F2,#0B0B0C)]">
+          <div className="absolute inset-x-[-10%] bottom-[-60px] h-[140px] rounded-[50%] bg-[radial-gradient(closest-side,#4D6BFF99,transparent)] blur-md" />
+        </div>
+
+        <section id="features" className="bg-[#0B0B0C] pb-24 text-white">
+          <div className="mx-auto max-w-[1180px] px-5 md:px-8">
+            <div className="mx-auto max-w-[860px] pt-10 text-center">
+              <h2 className="text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance">Everything a file needs, nothing it doesn&apos;t</h2>
+              <p className="mx-auto mt-4 max-w-[56ch] text-[17px] leading-[1.5] text-white/55">Read, edit, annotate, convert and organise, all without uploading a byte.</p>
             </div>
-            <div>
-              <h2 className="text-[clamp(28px,3.4vw,40px)] font-semibold leading-[1.05] tracking-[-0.03em]">Keyboard first.</h2>
-              <p className="mt-6 text-md text-ink-2">Everything is one palette away. These work today:</p>
-              <dl className="mt-4 divide-y divide-line-subtle border-y border-line-subtle">
-                {keyShortcuts.map((s) => (
-                  <div key={s.id} className="flex items-center justify-between gap-4 py-2.5 text-md">
-                    <dt>{s.label}</dt>
-                    <dd><Kbd keys={shortcutKeys(s, true)} /></dd>
-                  </div>
+
+            <div className="mt-14 grid gap-4 md:grid-cols-3 md:grid-rows-[auto_auto]">
+              <Bento className="md:col-span-2 md:row-span-2" title="Mark up PDFs, then save into the file" body="Pen, highlighter, shapes, text and sticky notes. Select text to highlight it. Save the marks into the same PDF, or keep a copy.">
+                <PdfFragment />
+              </Bento>
+              <Bento title="Spreadsheets that calculate" body="A formula bar, SUM, AVERAGE, IF, COUNTIF and more, recalculated as you type. Cell notes saved as Excel comments.">
+                <FormulaFragment />
+              </Bento>
+              <Bento tone="accent" title="Local-first by default" body="Crate is a workspace on your device, not a cloud drive.">
+                <ul className="mt-5 grid gap-2 text-[13px]">
+                  {[
+                    [<ShieldCheck key="a" size={14} />, "No account, ever"],
+                    [<HardDrive key="b" size={14} />, "Nothing uploaded"],
+                    [<WifiOff key="c" size={14} />, "Works offline"],
+                  ].map(([icon, text]) => (
+                    <li key={String(text)} className="flex items-center gap-2 rounded-[10px] bg-white/[0.12] px-3 py-2">
+                      {icon} {text}
+                    </li>
+                  ))}
+                </ul>
+              </Bento>
+              <Bento className="md:col-span-3" title="Tabs, folders and a tidy library" body="Open files side by side in tabs, close all but one, and gather scattered files into a new folder in one step.">
+                <TabsFragment />
+              </Bento>
+            </div>
+
+            <ul className="mt-16 grid gap-8 border-t border-white/[0.08] pt-10 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                [<Command key="k" size={18} />, "Keyboard first", "Every action is one palette away."],
+                [<PanelsTopLeft key="p" size={18} />, "Details on demand", "Show or hide the details panel when you need the space."],
+                [<Bot key="b" size={18} />, "Your own AI", "Copy text to the chat you already use and paste the answer back."],
+                [<Laptop key="l" size={18} />, "Web and Mac", "The same workspace in the browser or as a Mac app."],
+              ].map(([icon, title, body]) => (
+                <li key={String(title)}>
+                  <span className="grid size-9 place-items-center rounded-[10px] border border-white/10 bg-white/[0.04] text-white/80">{icon}</span>
+                  <h3 className="mt-4 text-[15px] font-semibold">{title}</h3>
+                  <p className="mt-1 text-[14px] leading-[1.45] text-white/50">{body}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section id="how" className="bg-[#F7F6F2]">
+          <div className="mx-auto grid max-w-[1180px] gap-12 px-5 py-24 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:px-8">
+            <div className="md:sticky md:top-28 md:self-start">
+              <h2 className={`text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance ${INK}`}>From a messy folder to finished work</h2>
+              <p className={`mt-4 max-w-[44ch] text-[17px] leading-[1.5] ${INK2}`}>Four steps, one window. No converting back and forth between apps.</p>
+              <ol className="mt-8 space-y-1">
+                {story.map((s, i) => (
+                  <li key={s.title} className="flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-[15px] font-medium text-[#262626]">
+                    <span className="grid size-8 place-items-center rounded-[9px] border border-black/[0.08] bg-white text-[#2747D9]">{s.icon}</span>
+                    <span className="text-[#A1A1A1]">0{i + 1}</span> {s.title}
+                  </li>
                 ))}
-              </dl>
-              <p className="mt-3 text-xs text-ink-3">Shown for macOS; Ctrl and Alt on Windows and Linux.</p>
+              </ol>
+              <Link href="/app/" className="mt-8 inline-flex h-11 items-center gap-2 rounded-[12px] bg-[#0A0A0A] px-5 text-[15px] font-medium text-white hover:bg-[#262626]">
+                Try it now <ArrowRight size={15} aria-hidden />
+              </Link>
+            </div>
+            <div className="space-y-6">
+              {story.map((s, i) => (
+                <article key={s.title} className="rounded-[18px] border border-black/[0.06] bg-[#EFEDE7] p-6 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
+                  <p className="text-[12px] font-medium text-[#2747D9]">Step 0{i + 1}</p>
+                  <h3 className={`mt-1 text-[20px] font-semibold tracking-[-0.015em] ${INK}`}>{s.title}</h3>
+                  <p className={`mt-1.5 max-w-[56ch] text-[15px] leading-[1.5] ${INK2}`}>{s.body}</p>
+                  <div className="mt-5">{s.shot}</div>
+                </article>
+              ))}
             </div>
           </div>
         </section>
 
-        <section className="mx-auto grid max-w-[1200px] gap-10 px-4 py-20 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:px-8">
-          <h2 className="text-[clamp(28px,3.4vw,40px)] font-semibold leading-[1.05] tracking-[-0.03em]">Questions</h2>
-          <div className="divide-y divide-line border-y border-line">
-            {faq.map((f) => (
-              <details key={f.q} className="group py-4">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-xs text-md font-medium outline-none focus-visible:shadow-focus [&::-webkit-details-marker]:hidden">
-                  {f.q}
-                  <span aria-hidden className="text-ink-3 transition-transform duration-[var(--motion-fast)] group-open:rotate-45">+</span>
-                </summary>
-                <p className="mt-2 max-w-[62ch] text-md text-ink-2">{f.a}</p>
-              </details>
-            ))}
+        <section id="studios" className="border-t border-black/[0.06] bg-white">
+          <div className="mx-auto max-w-[1180px] px-5 py-24 md:px-8">
+            <h2 className={`max-w-[18ch] text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance ${INK}`}>A studio for each kind of file</h2>
+            <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {[
+                ["sheet", "xlsx", "Spreadsheets", "Excel, ODS, CSV and TSV. Formulas, notes, sheets, sorting, filters."],
+                ["doc", "docx", "Documents", "Word files and Crate documents. Fonts, colours, alignment, tables, notes, find and replace."],
+                ["slide", "pptx", "Presentations", "PowerPoint preview, present mode, and editing of slide text and speaker notes."],
+                ["pdf", "pdf", "PDFs", "Read, search, select text, annotate, rotate, split, merge and extract pages."],
+                ["code", "json", "Data and code", "JSON, YAML, XML, SQL, logs and source with tree views and highlighting. Never executed."],
+                ["media", "mp4", "Images and media", "Images, audio and video your browser can play; ZIP archives listed and extracted safely."],
+              ].map(([fam, ext, title, body]) => (
+                <div key={title} className="rounded-[16px] border border-black/[0.07] bg-[#FAFAF8] p-5">
+                  <FormatGlyph family={fam as FileFamily} ext={ext!} className="w-14" />
+                  <h3 className={`mt-4 text-[16px] font-semibold ${INK}`}>{title}</h3>
+                  <p className={`mt-1 text-[14px] leading-[1.5] ${INK2}`}>{body}</p>
+                </div>
+              ))}
+            </div>
+            <p className={`mt-6 text-[13px] ${INK2}`}>
+              Every studio says what it can&apos;t keep before you save or export. <Link href="/formats/" className="font-medium text-[#2747D9] underline underline-offset-2">Read the format plan</Link>.
+            </p>
+          </div>
+        </section>
+
+        <section id="faq" className="bg-[#F7F6F2]">
+          <div className="mx-auto grid max-w-[1180px] gap-10 px-5 py-24 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:px-8">
+            <div>
+              <h2 className={`text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance ${INK}`}>Questions</h2>
+              <p className={`mt-4 max-w-[36ch] text-[16px] ${INK2}`}>
+                Straight answers, including the limits. Shortcuts: <Kbd keys={["⌘", "K"]} /> opens everything.
+              </p>
+            </div>
+            <div className="space-y-2">
+              {faq.map((f) => (
+                <details key={f.q} className="group rounded-[14px] border border-black/[0.07] bg-white px-5 py-4 open:shadow-[0_2px_8px_rgb(0_0_0/0.04)]">
+                  <summary className={`flex cursor-pointer list-none items-center justify-between gap-4 rounded-xs text-[16px] font-medium outline-none focus-visible:shadow-focus [&::-webkit-details-marker]:hidden ${INK}`}>
+                    {f.q}
+                    <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-[#F1F0EC] text-[#525252] transition-transform duration-200 group-open:rotate-45">
+                      +
+                    </span>
+                  </summary>
+                  <p className={`mt-2 max-w-[62ch] text-[15px] leading-[1.55] ${INK2}`}>{f.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="relative overflow-hidden bg-[#0B0B0C] text-center text-white">
+          <div aria-hidden className="absolute left-1/2 top-[-120px] h-[300px] w-[900px] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,#2747D966,transparent)]" />
+          <div className="relative mx-auto max-w-[1180px] px-5 py-28 md:px-8">
+            <FileSpreadsheet aria-hidden size={28} className="mx-auto text-white/40" />
+            <h2 className="mx-auto mt-5 max-w-[16ch] text-[clamp(34px,4.6vw,56px)] font-semibold leading-[1] tracking-[-0.04em]">Open your first file in seconds</h2>
+            <p className="mx-auto mt-4 max-w-[44ch] text-[17px] text-white/55">No sign-up, no install. Drop a file on the window and start.</p>
+            <Link href="/app/" className="mt-8 inline-flex h-11 items-center gap-2 rounded-[12px] bg-white px-5 text-[15px] font-medium text-[#0A0A0A] hover:bg-white/90">
+              Open Crate <ArrowRight size={15} aria-hidden />
+            </Link>
           </div>
         </section>
       </main>

@@ -20,7 +20,7 @@ const ConvertDialog = lazy(() => import("@/components/convert/convert-dialog"));
 type DialogState =
   | { kind: "rename"; item: Item }
   | { kind: "move"; items: Item[] }
-  | { kind: "newFolder"; parentId: string | null; then?: (id: string) => void }
+  | { kind: "newFolder"; parentId: string | null; then?: (id: string) => void; files?: string[] }
   | { kind: "newFile"; fileKind: NewFileKind; folderId: string | null }
   | { kind: "pdfTools"; file: FileRecord }
   | { kind: "mergePdfs"; files: FileRecord[] }
@@ -35,7 +35,8 @@ interface LibraryUIValue {
   pickFiles: (folderId?: string | null) => void;
   openRename: (item: Item) => void;
   openMove: (items: Item[]) => void;
-  openNewFolder: (parentId?: string | null) => void;
+  /** New folder; `files` are ticked to move into it. */
+  openNewFolder: (parentId?: string | null, files?: string[]) => void;
   /** Creates an empty Crate document or spreadsheet in the folder and opens it. */
   /** Asks for a name and a folder, then creates and opens the file. */
   createNew: (kind: NewFileKind, folderId?: string | null) => void;
@@ -207,7 +208,7 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       openConvert: (files: FileRecord[]) => setDialog({ kind: "convert", files }),
       openRename: (item) => setDialog({ kind: "rename", item }),
       openMove: (items) => setDialog({ kind: "move", items }),
-      openNewFolder: (parentId) => setDialog({ kind: "newFolder", parentId: parentId === undefined ? currentFolder : parentId }),
+      openNewFolder: (parentId, files) => setDialog({ kind: "newFolder", parentId: parentId === undefined ? currentFolder : parentId, ...(files ? { files } : {}) }),
       confirmDeleteForever: (items) => setDialog({ kind: "deleteForever", items }),
       confirmEmptyTrash: () => setDialog({ kind: "emptyTrash" }),
     }),
@@ -244,7 +245,7 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       <ImportTray />
       {dialog?.kind === "rename" ? <RenameDialog item={dialog.item} onClose={close} /> : null}
       {dialog?.kind === "move" ? <MoveDialog items={dialog.items} onClose={close} /> : null}
-      {dialog?.kind === "newFolder" ? <NewFolderDialog parentId={dialog.parentId} onClose={close} /> : null}
+      {dialog?.kind === "newFolder" ? <NewFolderDialog parentId={dialog.parentId} preselected={dialog.files ?? []} onClose={close} /> : null}
       {dialog?.kind === "newFile" ? <NewFileDialog kind={dialog.fileKind} folderId={dialog.folderId} onClose={close} /> : null}
       {dialog?.kind === "pdfTools" || dialog?.kind === "mergePdfs" || dialog?.kind === "convert" ? (
         <Suspense fallback={null}>
@@ -328,16 +329,31 @@ function RenameDialog({ item, onClose: close }: { item: Item; onClose: () => voi
   );
 }
 
-function NewFolderDialog({ parentId, onClose }: { parentId: string | null; onClose: () => void }) {
-  const { createFolder } = useLibrary();
+function NewFolderDialog({ parentId, preselected, onClose }: { parentId: string | null; preselected: string[]; onClose: () => void }) {
+  const { createFolder, move, snapshot } = useLibrary();
   const [name, setName] = useState("New folder");
   const [error, setError] = useState<string | null>(null);
   const [target, setTarget] = useState<string | null>(parentId);
+  const [chosen, setChosen] = useState<Set<string>>(() => new Set(preselected));
+  const [filter, setFilter] = useState("");
+  const [showFiles, setShowFiles] = useState(preselected.length > 0);
+  const fm = useMemo(() => folderMap(snapshot.folders), [snapshot.folders]);
+  const files = useMemo(() => snapshot.files.filter((f) => f.trashedAt === null && !folderHidden(fm, f.folderId)).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })), [snapshot.files, fm]);
+  const shown = useMemo(() => {
+    const q = filter.trim().toLowerCase();
+    return (q ? files.filter((f) => f.name.toLowerCase().includes(q)) : files).slice(0, 300);
+  }, [files, filter]);
+  const where = (folderId: string | null) => (folderId ? folderPath(fm, folderId).map((f) => f.name).join(" / ") : "Library");
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const r = await createFolder(name, target);
-    if ("error" in r) setError(r.error);
-    else onClose();
+    if ("error" in r) return setError(r.error);
+    const items = files.filter((f) => chosen.has(f.id)).map((file) => ({ type: "file" as const, file }));
+    if (items.length) {
+      const problem = await move(items, r.id);
+      if (problem) return setError(`The folder was made, but the files couldn't be moved: ${problem}`);
+    }
+    onClose();
   };
   return (
     <Dialog
@@ -355,7 +371,7 @@ function NewFolderDialog({ parentId, onClose }: { parentId: string | null; onClo
         </>
       }
     >
-      <form id="folder-form" onSubmit={submit}>
+      <form id="folder-form" onSubmit={submit} className="flex flex-col">
         <TextField
           label="Folder name"
           value={name}
@@ -374,6 +390,42 @@ function NewFolderDialog({ parentId, onClose }: { parentId: string | null; onClo
             setError(null);
           }}
         />
+        <label className="mt-3 flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={showFiles} onChange={(e) => setShowFiles(e.target.checked)} />
+          Put files in it{chosen.size ? ` (${chosen.size} chosen)` : ""}
+        </label>
+        {showFiles ? (
+          <div className="mt-2 flex flex-col gap-2">
+            <input type="search" aria-label="Find files to put in the folder" placeholder="Find files…" value={filter} onChange={(e) => setFilter(e.target.value)} className={inputClass} />
+            <ul aria-label="Files" className="max-h-56 divide-y divide-line-subtle overflow-auto rounded-sm border border-line-subtle">
+              {shown.length ? (
+                shown.map((f) => (
+                  <li key={f.id}>
+                    <label className="flex cursor-pointer items-center gap-2 px-2.5 py-1.5 hover:bg-hover">
+                      <input
+                        type="checkbox"
+                        checked={chosen.has(f.id)}
+                        onChange={(e) =>
+                          setChosen((c) => {
+                            const next = new Set(c);
+                            if (e.target.checked) next.add(f.id);
+                            else next.delete(f.id);
+                            return next;
+                          })
+                        }
+                      />
+                      <span className="min-w-0 flex-1 truncate">{f.name}</span>
+                      <span className="max-w-[40%] shrink-0 truncate text-xs text-ink-3">{where(f.folderId)}</span>
+                    </label>
+                  </li>
+                ))
+              ) : (
+                <li className="px-2.5 py-2 text-xs text-ink-3">{files.length ? "No files match." : "There are no files in the library yet."}</li>
+              )}
+            </ul>
+            <p className="text-xs text-ink-3">Chosen files are moved into the new folder, not copied.</p>
+          </div>
+        ) : null}
       </form>
     </Dialog>
   );

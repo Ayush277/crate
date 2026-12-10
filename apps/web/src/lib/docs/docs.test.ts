@@ -108,3 +108,39 @@ describe("Word import", () => {
     expect(r.notKept).toContain("Fonts, colours, page size and margins");
   });
 });
+
+describe("Word-style formatting and notes", () => {
+  it("exports alignment, colour, size, font, highlight and notes as Word comments", async () => {
+    const { exportDocx, hex, toPoints } = await import("./word");
+    expect(hex("#abc")).toBe("AABBCC");
+    expect(hex("rgb(192, 57, 43)")).toBe("C0392B");
+    expect(toPoints("16px")).toBe(12);
+    const doc = {
+      type: "doc",
+      content: [
+        { type: "paragraph", attrs: { textAlign: "center" }, content: [{ type: "text", text: "Centred red", marks: [{ type: "textStyle", attrs: { color: "#c0392b", fontSize: "24px", fontFamily: "Georgia" } }] }] },
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Check ", marks: [{ type: "note", attrs: { text: "Is this right?" } }] },
+            { type: "text", text: "this", marks: [{ type: "note", attrs: { text: "Is this right?" } }, { type: "bold" }] },
+            { type: "text", text: " marked", marks: [{ type: "highlight", attrs: { color: "#fff59d" } }] },
+          ],
+        },
+      ],
+    };
+    const { blob } = await exportDocx(doc, "t");
+    const JSZip = (await import("jszip")).default;
+    const zip = await JSZip.loadAsync(new Uint8Array(await blob.arrayBuffer()));
+    const xml = await zip.file("word/document.xml")!.async("string");
+    const comments = await zip.file("word/comments.xml")?.async("string");
+    expect(xml).toContain('w:jc w:val="center"');
+    expect(xml).toContain('w:color w:val="C0392B"');
+    expect(xml).toContain('w:sz w:val="36"');
+    expect(xml).toContain("Georgia");
+    expect(xml).toContain('w:fill="FFF59D"');
+    expect(xml.match(/commentRangeStart/g)?.length).toBe(1);
+    expect(xml.match(/commentRangeEnd/g)?.length).toBe(1);
+    expect(comments).toContain("Is this right?");
+  });
+});

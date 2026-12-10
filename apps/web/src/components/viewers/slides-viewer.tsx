@@ -1,8 +1,10 @@
 "use client";
 
 import { formatBytes } from "@crate/file-core";
-import { Button, cx, IconButton } from "@crate/ui";
-import { ChevronLeft, ChevronRight, Download, EyeOff, Play } from "lucide-react";
+import { Button, cx, IconButton, useToast } from "@crate/ui";
+import { ChevronLeft, ChevronRight, Download, EyeOff, Pencil, Play, Save } from "lucide-react";
+import { useLibrary } from "@/components/library/library-context";
+import { applyTextEdits, readEditable, type EditSlide } from "@/lib/slides/edit";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { downloadBlob } from "@/lib/download";
 import { DeckError, outlineMarkdown, readDeck, type Deck, type SlideOutline } from "@/lib/slides/outline";
@@ -111,7 +113,53 @@ function SlideText({ slide }: { slide: SlideOutline }) {
 
 const slideName = (s: SlideOutline) => s.title || "Untitled slide";
 
-export default function SlidesViewer({ file, blob }: ViewerProps) {
+const PPTX_MIME = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+
+/** Text boxes and speaker notes of one slide as fields; only changed paragraphs are written back. */
+function SlideEditor({ slide, edits, onEdit }: { slide: EditSlide; edits: Record<string, string>; onEdit: (key: string, text: string) => void }) {
+  const field = "w-full resize-y rounded-sm border border-line bg-surface px-2 py-1 text-sm text-ink outline-none focus:shadow-focus disabled:opacity-60";
+  return (
+    <div className="space-y-3">
+      {slide.boxes.length === 0 ? <p className="text-xs text-ink-3">This slide has no text boxes.</p> : null}
+      {slide.boxes.map((b, i) => (
+        <fieldset key={i} className="space-y-1">
+          <legend className="mb-1 text-xs font-medium text-ink-2">{b.name}</legend>
+          {b.paras.map((p) => (
+            <textarea
+              key={p.key}
+              aria-label={`${b.name}, paragraph`}
+              rows={Math.max(1, (edits[p.key] ?? p.text).split("\n").length)}
+              disabled={p.locked}
+              title={p.locked ? "Has a slide number or date field; edit it in PowerPoint" : undefined}
+              value={edits[p.key] ?? p.text}
+              onChange={(e) => onEdit(p.key, e.target.value)}
+              className={field}
+              style={{ marginLeft: p.level * 16, width: `calc(100% - ${p.level * 16}px)` }}
+            />
+          ))}
+        </fieldset>
+      ))}
+      <fieldset className="space-y-1">
+        <legend className="mb-1 text-xs font-medium text-ink-2">Speaker notes</legend>
+        {slide.notes.length ? (
+          slide.notes.map((p) => (
+            <textarea key={p.key} aria-label="Speaker notes paragraph" rows={Math.max(1, (edits[p.key] ?? p.text).split("\n").length)} value={edits[p.key] ?? p.text} onChange={(e) => onEdit(p.key, e.target.value)} className={field} />
+          ))
+        ) : (
+          <p className="text-xs text-ink-3">{slide.hasNotesPage ? "The notes page has no text box." : "This slide has no notes page. Add one in PowerPoint, Keynote or LibreOffice to write notes here."}</p>
+        )}
+      </fieldset>
+    </div>
+  );
+}
+
+export default function SlidesViewer({ file, blob, editable = false }: ViewerProps & { editable?: boolean }) {
+  const [editMode, setEditMode] = useState(false);
+  const [editables, setEditables] = useState<EditSlide[] | null>(null);
+  const [edits, setEdits] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const { saveContent } = useLibrary();
+  const toast = useToast();
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [previews, setPreviews] = useState<Previews>({ state: "loading" });
   const [view, setView] = useState<"slides" | "outline">("slides");
@@ -155,6 +203,25 @@ export default function SlidesViewer({ file, blob }: ViewerProps) {
       cancelled = true;
     };
   }, [blob, draw]);
+
+  useEffect(() => {
+    if (!editMode) return;
+    let cancelled = false;
+    blob
+      .arrayBuffer()
+      .then(readEditable)
+      .then(
+        (s) => !cancelled && setEditables(s),
+        (e) => {
+          if (cancelled) return;
+          setEditMode(false);
+          toast.show({ message: `This deck's text can't be edited here. ${e instanceof Error ? e.message : ""}`, tone: "danger" });
+        },
+      );
+    return () => {
+      cancelled = true;
+    };
+  }, [blob, editMode, toast]);
 
   useEffect(() => {
     const onChange = () => setPresenting(document.fullscreenElement === presentRef.current && presentRef.current !== null);
@@ -201,6 +268,30 @@ export default function SlidesViewer({ file, blob }: ViewerProps) {
     }
   };
 
+  const changed = Object.keys(edits).length;
+  const saveEdits = async () => {
+    setSaving(true);
+    try {
+      const out = await applyTextEdits(await blob.arrayBuffer(), edits);
+      await saveContent(file, new Blob([out], { type: PPTX_MIME }), file.modifiedAt);
+      setEdits({});
+      toast.show({ message: `Saved ${changed} ${changed === 1 ? "change" : "changes"} to “${file.name}”.` });
+    } catch (e) {
+      toast.show({ message: `Couldn't save. ${e instanceof Error ? e.message : ""}`, tone: "danger" });
+    } finally {
+      setSaving(false);
+    }
+  };
+  const onEdit = (key: string, text: string) =>
+    setEdits((all) => {
+      const original = editables?.flatMap((s) => [...s.boxes.flatMap((b) => b.paras), ...s.notes]).find((p) => p.key === key)?.text;
+      const next = { ...all };
+      if (text === original) delete next[key];
+      else next[key] = text;
+      return next;
+    });
+  const editSlide = editables?.[current] ?? null;
+
   const fit = (w: number, h: number) => Math.max(0, Math.min(w, (h * deck.width) / deck.height));
 
   return (
@@ -236,6 +327,26 @@ export default function SlidesViewer({ file, blob }: ViewerProps) {
           <Button size="sm" variant="ghost" icon={<Download size={14} aria-hidden />} onClick={() => downloadBlob(file.name.replace(/\.pptx$/i, "") + " outline.md", new Blob([outlineMarkdown(deck, file.name)], { type: "text/markdown" }))}>
             Save outline
           </Button>
+          {editable ? (
+            <>
+              <Sep />
+              <Button size="sm" variant="ghost" icon={<Pencil size={14} aria-hidden />} aria-pressed={editMode} onClick={() => (setEditMode((m) => !m), setView("slides"))} disabled={changed > 0 && editMode}>
+                {editMode ? "Done editing" : "Edit text"}
+              </Button>
+              {editMode ? (
+                <>
+                  <Button size="sm" variant="primary" icon={<Save size={14} aria-hidden />} disabled={!changed || saving} onClick={() => void saveEdits()}>
+                    {saving ? "Saving…" : changed ? `Save ${changed} ${changed === 1 ? "change" : "changes"}` : "Saved"}
+                  </Button>
+                  {changed ? (
+                    <Button size="sm" variant="ghost" onClick={() => setEdits({})}>
+                      Discard
+                    </Button>
+                  ) : null}
+                </>
+              ) : null}
+            </>
+          ) : null}
         </>
       }
     >
@@ -257,6 +368,9 @@ export default function SlidesViewer({ file, blob }: ViewerProps) {
           </ViewerNotice>
         ) : null}
 
+        {editMode ? (
+          <ViewerNotice>Edit the words on each slide and in its speaker notes. Saving changes only that text inside this file; layout, pictures and animations stay as they are. An edited paragraph takes the formatting of its first word.</ViewerNotice>
+        ) : null}
         {view === "outline" ? (
           <div tabIndex={0} role="region" aria-label={`Outline of ${file.name}`} className="min-h-0 flex-1 overflow-auto bg-surface px-6 py-4 text-sm text-ink outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]">
             <ol className="mx-auto max-w-[72ch] space-y-6">
@@ -319,7 +433,12 @@ export default function SlidesViewer({ file, blob }: ViewerProps) {
                   </div>
                 )}
               </div>
-              <section aria-label="Slide text" className="shrink-0 border-t border-line-subtle bg-surface px-4 py-3 text-sm text-ink">
+              {editMode ? (
+                <section aria-label={`Edit text of slide ${slide.n}`} className="max-h-[50%] shrink-0 overflow-auto border-t border-line-subtle bg-surface px-4 py-3 text-sm text-ink">
+                  {editSlide ? <SlideEditor slide={editSlide} edits={edits} onEdit={onEdit} /> : <p role="status" className="text-xs text-ink-3">Reading the slide text…</p>}
+                </section>
+              ) : null}
+              <section aria-label="Slide text" className={cx("shrink-0 border-t border-line-subtle bg-surface px-4 py-3 text-sm text-ink", editMode && "hidden")}>
                 <p className="mb-1 flex items-center gap-2 text-xs text-ink-2">
                   <span aria-live="polite">
                     Slide {slide.n} of {count}
