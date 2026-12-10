@@ -3,7 +3,7 @@
 import { getFormat, isAvailable, type FileRecord } from "@crate/file-core";
 import { Button, cx, EmptyState, IconButton, Segmented, Tooltip } from "@crate/ui";
 import { canAnnotate, canToggleEdit, canView, FileViewer, viewOnly } from "@/components/viewers/viewer";
-import { ChevronRight, Download, Expand, Eye, FileQuestion, Highlighter, Layers, Loader2, Maximize2, Minimize2, PanelRight, Pencil, RotateCcw, Star } from "lucide-react";
+import { ArrowRightLeft, ChevronRight, Download, Expand, Eye, FileQuestion, Highlighter, Layers, Loader2, Maximize2, Minimize2, PanelRight, Pencil, RotateCcw, Star } from "lucide-react";
 import { canFullscreen, isFullscreen, toggleFullscreen } from "@/lib/fullscreen";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import Link from "next/link";
@@ -15,6 +15,7 @@ import { ComingLater } from "@/components/shell/page";
 import { Inspector } from "./inspector";
 import { useLibrary } from "./library-context";
 import { useLibraryUI } from "./library-ui";
+import { canConvert } from "@/lib/convert/convert";
 import { placeWords, useOnDesktop } from "@/lib/desktop/native";
 import { ItemGlyph } from "./file-list";
 
@@ -120,6 +121,11 @@ export function FileView() {
                   <Button size="sm" variant="ghost" aria-pressed={file.starred} icon={<Star size={14} aria-hidden className={file.starred ? "fill-current text-warn" : undefined} />} onClick={() => void setStarred([file], !file.starred)}>
                     {file.starred ? "Starred" : "Star"}
                   </Button>
+                  {canConvert(file) ? (
+                    <Button size="sm" variant="ghost" icon={<ArrowRightLeft size={14} aria-hidden />} onClick={() => ui.openConvert([file])}>
+                      Convert…
+                    </Button>
+                  ) : null}
                   {file.formatId === "pdf" ? (
                     <Tooltip content="Rearrange, turn, extract or split pages into a new PDF">
                       <Button size="sm" variant="ghost" icon={<Layers size={14} aria-hidden />} onClick={() => ui.openPdfTools(file)}>

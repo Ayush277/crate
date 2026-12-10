@@ -15,6 +15,7 @@ import { describeError } from "@/lib/library/import";
 // The PDF tools bring pdf-lib and PDF.js, so they load only when opened.
 const PdfToolsDialog = lazy(() => import("@/components/pdf-tools/pdf-tools-dialog"));
 const MergeDialog = lazy(() => import("@/components/pdf-tools/merge-dialog"));
+const ConvertDialog = lazy(() => import("@/components/convert/convert-dialog"));
 
 type DialogState =
   | { kind: "rename"; item: Item }
@@ -23,6 +24,7 @@ type DialogState =
   | { kind: "newFile"; fileKind: NewFileKind; folderId: string | null }
   | { kind: "pdfTools"; file: FileRecord }
   | { kind: "mergePdfs"; files: FileRecord[] }
+  | { kind: "convert"; files: FileRecord[] }
   | { kind: "deleteForever"; items: Item[] }
   | { kind: "emptyTrash" }
   | null;
@@ -39,6 +41,8 @@ interface LibraryUIValue {
   createNew: (kind: NewFileKind, folderId?: string | null) => void;
   /** Rearrange, extract or split a PDF's pages into new files. */
   openPdfTools: (file: FileRecord) => void;
+  /** Convert files into new files of another format. */
+  openConvert: (files: FileRecord[]) => void;
   /** Join whole PDFs into one new file. */
   openMerge: (files: FileRecord[]) => void;
   confirmDeleteForever: (items: Item[]) => void;
@@ -200,6 +204,7 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       createNew,
       openPdfTools: (file: FileRecord) => setDialog({ kind: "pdfTools", file }),
       openMerge: (files: FileRecord[]) => setDialog({ kind: "mergePdfs", files }),
+      openConvert: (files: FileRecord[]) => setDialog({ kind: "convert", files }),
       openRename: (item) => setDialog({ kind: "rename", item }),
       openMove: (items) => setDialog({ kind: "move", items }),
       openNewFolder: (parentId) => setDialog({ kind: "newFolder", parentId: parentId === undefined ? currentFolder : parentId }),
@@ -241,9 +246,9 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       {dialog?.kind === "move" ? <MoveDialog items={dialog.items} onClose={close} /> : null}
       {dialog?.kind === "newFolder" ? <NewFolderDialog parentId={dialog.parentId} onClose={close} /> : null}
       {dialog?.kind === "newFile" ? <NewFileDialog kind={dialog.fileKind} folderId={dialog.folderId} onClose={close} /> : null}
-      {dialog?.kind === "pdfTools" || dialog?.kind === "mergePdfs" ? (
+      {dialog?.kind === "pdfTools" || dialog?.kind === "mergePdfs" || dialog?.kind === "convert" ? (
         <Suspense fallback={null}>
-          {dialog.kind === "pdfTools" ? <PdfToolsDialog file={dialog.file} onClose={close} /> : <MergeDialog files={dialog.files} onClose={close} />}
+          {dialog.kind === "pdfTools" ? <PdfToolsDialog file={dialog.file} onClose={close} /> : dialog.kind === "mergePdfs" ? <MergeDialog files={dialog.files} onClose={close} /> : <ConvertDialog files={dialog.files} onClose={close} />}
         </Suspense>
       ) : null}
       {dialog?.kind === "deleteForever" ? (

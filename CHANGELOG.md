@@ -8,6 +8,7 @@
 - Details: PDF page count and size, image and video dimensions, audio and video duration. Mac app: correct "Stored in" and Show library in Finder.
 - New text, Markdown and JSON files; New asks for a name and a folder.
 - Focus mode and full screen for the open file.
+- Convert…: spreadsheets, JSON and YAML, Word, Markdown and Crate documents, images and PDFs into other formats, on the device. Each option says what the result can't keep; several images can become one PDF.
 - PDF tools: rearrange, turn and remove pages, extract pages, split into several PDFs, and merge PDFs chosen in the library. Always new files; the originals are unchanged.
 
 ## 0.1.0 (unreleased; release checklist pending sign-off)

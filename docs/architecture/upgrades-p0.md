@@ -26,14 +26,31 @@ From the Feature Upgrade and PDF Reader Annotation addenda. Phases are not renum
 - Merge: select two or more PDFs in the library, then Merge N PDFs…; choose the order, name and folder.
 - Every result is a new file; the original is unchanged. Bookmarks aren't kept, Crate annotations stay with the original, and password-protected PDFs are refused with a clear message. No compression, unlocking or OCR is offered.
 
+**Convert…** (P1; `lib/convert/convert.ts`, `components/convert/convert-dialog.tsx`) — from a file's page or the menu for one or more selected files. Each source format lists only targets Crate produces, with a note on what's lost; the user picks the name (or a new folder for many files) and the location. Progress is shown; results that lost something list exactly what.
+
+| From | To |
+|---|---|
+| XLSX, XLS, ODS, CSV, TSV | XLSX, ODS, CSV, TSV (first sheet), JSON (first sheet, first row as field names) |
+| JSON | YAML, CSV (lists of objects or rows only) |
+| YAML | JSON |
+| Crate document | Word, Markdown, HTML, text |
+| Word (.docx) | Crate document, Markdown, HTML, text |
+| Markdown | Crate document, HTML |
+| Text | Crate document |
+| PNG, JPEG, GIF, WebP | PDF, PNG, JPEG, WebP (where the browser can write WebP); several images can become one PDF |
+| PDF | PNG or JPEG image of each page (144 dpi, up to 300 pages), text |
+
+CSV values that look like plain numbers or TRUE/FALSE become real values in a workbook; IDs with leading zeros and text starting with "=" stay text. Not offered: documents to PDF (needs a layout engine), SVG, PowerPoint and OpenDocument text sources, OCR.
+
 ## Limits
 
 - No text selection or text-anchored highlights yet: highlights are drawn, not attached to text.
 - No ink smoothing beyond point thinning; no pressure.
 - Annotations aren't shared between two copies of the same bytes (they follow the file record, not the hash).
 - The Mac app's new annotation and full-screen commands haven't been checked in a rebuilt app yet.
+- Convert: the spreadsheet, JSON/YAML and document conversions have unit tests; image and PDF conversions use the browser canvas and haven't been run in a browser yet.
 - Tests: unit tests for the model, storage (web and Mac) and export pass. `e2e/annotations.spec.ts` exists; its last run passed 2 of 4 (the two failures were in the test's own selectors, one since fixed). Browser end-to-end runs were paused at the user's request.
 
 ## Not built (needs decisions)
 
-P1: AI split pane, Convert…. P2: drive connections, optional login.
+P1: AI split pane. P2: drive connections, optional login.

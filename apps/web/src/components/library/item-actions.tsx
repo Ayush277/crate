@@ -2,6 +2,7 @@
 
 import { MenuItem, MenuSeparator } from "@crate/ui";
 import {
+  ArrowRightLeft,
   Combine,
   Copy,
   Download,
@@ -23,6 +24,15 @@ import type { Item } from "@/lib/library/ops";
 import { useShell } from "@/components/shell/shell-context";
 import { useLibrary } from "./library-context";
 import { useLibraryUI } from "./library-ui";
+import { targetsFor } from "@/lib/convert/convert";
+
+/** Whether the files share at least one conversion (checked by format, so it's cheap). */
+function convertible(files: { formatId: string }[]): boolean {
+  const ids = new Set(files.map((f) => f.formatId));
+  if (ids.size === 1) return targetsFor(files[0]!.formatId).length > 0;
+  const [first, ...rest] = [...ids].map((id) => targetsFor(id).map((t) => t.id));
+  return first!.some((t) => rest.every((r) => r.includes(t)));
+}
 
 export type ListContext = "library" | "search" | "recent" | "starred" | "trash" | "home";
 
@@ -74,6 +84,9 @@ export function useItemActions(context: ListContext) {
       a.push({ id: "rename", label: "Rename…", icon: <Pencil size={14} aria-hidden />, separatorBefore: true, run: () => ui.openRename(single) });
     }
     a.push({ id: "move", label: "Move to…", icon: <FolderInput size={14} aria-hidden />, separatorBefore: !single, run: () => ui.openMove(items) });
+    if (files.length && files.length === items.length && files.length <= 50 && convertible(files)) {
+      a.push({ id: "convert", label: "Convert…", icon: <ArrowRightLeft size={14} aria-hidden />, run: () => ui.openConvert(files) });
+    }
     if (single?.type === "file" && single.file.formatId === "pdf") {
       a.push({ id: "pdfTools", label: "PDF tools…", icon: <Layers size={14} aria-hidden />, run: () => ui.openPdfTools(single.file) });
     }
