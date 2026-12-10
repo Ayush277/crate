@@ -2,11 +2,13 @@
 
 import { MenuItem, MenuSeparator } from "@crate/ui";
 import {
+  Combine,
   Copy,
   Download,
   ExternalLink,
   FolderInput,
   FolderOpen,
+  Layers,
   Pencil,
   RotateCcw,
   Star,
@@ -72,6 +74,12 @@ export function useItemActions(context: ListContext) {
       a.push({ id: "rename", label: "Rename…", icon: <Pencil size={14} aria-hidden />, separatorBefore: true, run: () => ui.openRename(single) });
     }
     a.push({ id: "move", label: "Move to…", icon: <FolderInput size={14} aria-hidden />, separatorBefore: !single, run: () => ui.openMove(items) });
+    if (single?.type === "file" && single.file.formatId === "pdf") {
+      a.push({ id: "pdfTools", label: "PDF tools…", icon: <Layers size={14} aria-hidden />, run: () => ui.openPdfTools(single.file) });
+    }
+    if (files.length >= 2 && files.length === items.length && files.every((f) => f.formatId === "pdf")) {
+      a.push({ id: "mergePdfs", label: `Merge ${files.length} PDFs…`, icon: <Combine size={14} aria-hidden />, run: () => ui.openMerge(files) });
+    }
     if (single?.type === "file") {
       a.push({ id: "duplicate", label: "Duplicate", icon: <Copy size={14} aria-hidden />, run: () => void lib.duplicate(single.file) });
     }

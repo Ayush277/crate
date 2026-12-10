@@ -38,3 +38,4 @@
 | 0034 | Annotated copies are written with `@cantoo/pdf-lib` (MIT, pinned; a maintained fork of pdf-lib). Notes become PDF comments; text Helvetica can't draw becomes a comment rather than "?" characters | Accepted |
 | 0035 | "New" asks for a name and a folder. It makes only formats Crate can open and edit: Crate document, Excel workbook, text, Markdown and JSON. No new presentations, since Crate can't edit them | Accepted |
 | 0036 | Focus mode hides the sidebar, title bar, tabs and details for the open file; full screen uses the browser's Fullscreen API or the Mac window, and is offered only where it works | Accepted |
+| 0037 | PDF tools (rearrange, turn, remove, extract, split, merge) use `@cantoo/pdf-lib` and always write new files beside the original. No compression, unlocking or OCR: Crate can't do them well locally, so they aren't offered | Accepted |

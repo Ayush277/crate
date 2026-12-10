@@ -1,10 +1,10 @@
 "use client";
 
-import { formatBytes, MAX_FILES_PER_IMPORT, validateName } from "@crate/file-core";
+import { formatBytes, MAX_FILES_PER_IMPORT, validateName, type FileRecord } from "@crate/file-core";
 import { Button, cx, Dialog, IconButton, inputClass, TextField, useToast } from "@crate/ui";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, CircleAlert, CircleMinus, Folder as FolderIcon, Library, Upload, X } from "lucide-react";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { descendantFolderIds, folderHidden, folderMap, folderPath, itemId, itemName, takenNames, type Item } from "@/lib/library/ops";
 import { fileHref, hrefParam, normalizePath } from "@/lib/places";
 import { useShell } from "@/components/shell/shell-context";
@@ -12,11 +12,17 @@ import { useLibrary } from "./library-context";
 import { listenDesktop, onDesktop, pickFiles as pickNative, placeWords, readSelection, useOnDesktop, type NativeSelection } from "@/lib/desktop/native";
 import { describeError } from "@/lib/library/import";
 
+// The PDF tools bring pdf-lib and PDF.js, so they load only when opened.
+const PdfToolsDialog = lazy(() => import("@/components/pdf-tools/pdf-tools-dialog"));
+const MergeDialog = lazy(() => import("@/components/pdf-tools/merge-dialog"));
+
 type DialogState =
   | { kind: "rename"; item: Item }
   | { kind: "move"; items: Item[] }
   | { kind: "newFolder"; parentId: string | null; then?: (id: string) => void }
   | { kind: "newFile"; fileKind: NewFileKind; folderId: string | null }
+  | { kind: "pdfTools"; file: FileRecord }
+  | { kind: "mergePdfs"; files: FileRecord[] }
   | { kind: "deleteForever"; items: Item[] }
   | { kind: "emptyTrash" }
   | null;
@@ -31,6 +37,10 @@ interface LibraryUIValue {
   /** Creates an empty Crate document or spreadsheet in the folder and opens it. */
   /** Asks for a name and a folder, then creates and opens the file. */
   createNew: (kind: NewFileKind, folderId?: string | null) => void;
+  /** Rearrange, extract or split a PDF's pages into new files. */
+  openPdfTools: (file: FileRecord) => void;
+  /** Join whole PDFs into one new file. */
+  openMerge: (files: FileRecord[]) => void;
   confirmDeleteForever: (items: Item[]) => void;
   confirmEmptyTrash: () => void;
 }
@@ -188,6 +198,8 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       currentFolder,
       pickFiles,
       createNew,
+      openPdfTools: (file: FileRecord) => setDialog({ kind: "pdfTools", file }),
+      openMerge: (files: FileRecord[]) => setDialog({ kind: "mergePdfs", files }),
       openRename: (item) => setDialog({ kind: "rename", item }),
       openMove: (items) => setDialog({ kind: "move", items }),
       openNewFolder: (parentId) => setDialog({ kind: "newFolder", parentId: parentId === undefined ? currentFolder : parentId }),
@@ -229,6 +241,11 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       {dialog?.kind === "move" ? <MoveDialog items={dialog.items} onClose={close} /> : null}
       {dialog?.kind === "newFolder" ? <NewFolderDialog parentId={dialog.parentId} onClose={close} /> : null}
       {dialog?.kind === "newFile" ? <NewFileDialog kind={dialog.fileKind} folderId={dialog.folderId} onClose={close} /> : null}
+      {dialog?.kind === "pdfTools" || dialog?.kind === "mergePdfs" ? (
+        <Suspense fallback={null}>
+          {dialog.kind === "pdfTools" ? <PdfToolsDialog file={dialog.file} onClose={close} /> : <MergeDialog files={dialog.files} onClose={close} />}
+        </Suspense>
+      ) : null}
       {dialog?.kind === "deleteForever" ? (
         <ConfirmDialog
           title={dialog.items.length === 1 ? `Delete “${itemName(dialog.items[0]!)}” forever?` : `Delete ${dialog.items.length} items forever?`}
@@ -566,7 +583,7 @@ function useFolderChoices(): { id: string | null; label: string }[] {
   }, [snapshot.folders]);
 }
 
-function LocationField({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
+export function LocationField({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
   const choices = useFolderChoices();
   return (
     <label className="mt-3 block text-xs font-medium text-ink-2">

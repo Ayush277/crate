@@ -19,6 +19,13 @@ From the Feature Upgrade and PDF Reader Annotation addenda. Phases are not renum
 
 **Focus mode** (P1) — hides everything but the open file; Exit focus button or Escape. Full screen in browsers with the Fullscreen API (not iPhone Safari) and in the Mac app.
 
+**PDF tools** (P1; `lib/pdf/tools.ts`, `components/pdf-tools/`) — from a PDF's page (PDF tools) or its menu (PDF tools…):
+- Pages: thumbnails to drag or move with buttons, turn left or right, remove; saved as "<name> (edited).pdf".
+- Extract: ranges like "1-3, 5, 8-" into one new PDF.
+- Split: every N pages, or one PDF per range (at most 100 files at once).
+- Merge: select two or more PDFs in the library, then Merge N PDFs…; choose the order, name and folder.
+- Every result is a new file; the original is unchanged. Bookmarks aren't kept, Crate annotations stay with the original, and password-protected PDFs are refused with a clear message. No compression, unlocking or OCR is offered.
+
 ## Limits
 
 - No text selection or text-anchored highlights yet: highlights are drawn, not attached to text.
@@ -29,4 +36,4 @@ From the Feature Upgrade and PDF Reader Annotation addenda. Phases are not renum
 
 ## Not built (needs decisions)
 
-P1: AI split pane, Convert…, PDF tools (merge, split, rotate, reorder). P2: drive connections, optional login.
+P1: AI split pane, Convert…. P2: drive connections, optional login.
