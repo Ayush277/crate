@@ -29,3 +29,4 @@
 | 0025 | The Mac app is a Tauri 2 shell around the static web build; platform differences sit behind `LibraryBackend` and `src/lib/desktop/` | Accepted |
 | 0026 | The Mac app's page never names a file path: Open, Save and Finder drops hand it one-time tokens; only Crate's own commands are granted, with no shell, file system or HTTP plugins | Accepted |
 | 0027 | Ad-hoc signing only; Developer ID signing and notarisation wait for the paid Apple Developer Program 💰 | Accepted |
+| 0028 | Cloud features are not built until the [cost plan](../architecture/phase-7-cloud-plan.md) is approved. If they are, the recommended ₹0 start is Cloudflare R2 + Neon Postgres + an API on Workers, which replaces the brief's Express API | Proposed |
