@@ -1,0 +1,78 @@
+"use client";
+
+import * as DM from "@radix-ui/react-dropdown-menu";
+import { Check } from "lucide-react";
+import type { ReactNode } from "react";
+import { cx } from "./cx.ts";
+import { Kbd } from "./kbd.tsx";
+
+export const Menu = DM.Root;
+export const MenuTrigger = DM.Trigger;
+
+const panel =
+  "z-[var(--z-dropdown)] min-w-[200px] rounded-md bg-raised p-1 text-sm text-ink shadow-2 " +
+  "data-[state=open]:animate-[crate-pop_var(--motion-base)_var(--ease-out)]";
+
+const item =
+  "relative flex h-7 cursor-default select-none items-center gap-2 rounded-sm px-2 outline-none " +
+  "data-[highlighted]:bg-hover data-[disabled]:opacity-50";
+
+export function MenuContent({ children, align = "start" }: { children: ReactNode; align?: "start" | "center" | "end" }) {
+  return (
+    <DM.Portal>
+      <DM.Content align={align} sideOffset={4} className={panel}>
+        {children}
+      </DM.Content>
+    </DM.Portal>
+  );
+}
+
+export interface MenuItemProps {
+  onSelect: () => void;
+  icon?: ReactNode;
+  shortcut?: readonly string[] | undefined;
+  danger?: boolean;
+  disabled?: boolean;
+  children: ReactNode;
+}
+
+export function MenuItem({ onSelect, icon, shortcut, danger, disabled, children }: MenuItemProps) {
+  return (
+    <DM.Item onSelect={onSelect} disabled={disabled ?? false} className={cx(item, danger && "text-danger")}>
+      <span className="grid w-4 place-items-center text-ink-2">{icon}</span>
+      <span className="flex-1">{children}</span>
+      {shortcut ? <Kbd keys={shortcut} /> : null}
+    </DM.Item>
+  );
+}
+
+export interface MenuRadioProps<T extends string> {
+  value: T;
+  onValueChange: (v: T) => void;
+  options: ReadonlyArray<{ value: T; label: string }>;
+}
+
+export function MenuRadioGroup<T extends string>({ value, onValueChange, options }: MenuRadioProps<T>) {
+  return (
+    <DM.RadioGroup value={value} onValueChange={(v) => onValueChange(v as T)}>
+      {options.map((o) => (
+        <DM.RadioItem key={o.value} value={o.value} className={item}>
+          <span className="grid w-4 place-items-center">
+            <DM.ItemIndicator>
+              <Check size={14} aria-hidden />
+            </DM.ItemIndicator>
+          </span>
+          {o.label}
+        </DM.RadioItem>
+      ))}
+    </DM.RadioGroup>
+  );
+}
+
+export function MenuLabel({ children }: { children: ReactNode }) {
+  return <DM.Label className="px-2 pb-1 pt-1.5 text-2xs font-medium text-ink-3">{children}</DM.Label>;
+}
+
+export function MenuSeparator() {
+  return <DM.Separator className="-mx-1 my-1 h-px bg-line-subtle" />;
+}

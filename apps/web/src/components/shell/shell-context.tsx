@@ -1,0 +1,142 @@
+"use client";
+
+import { usePathname, useRouter } from "next/navigation";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  type Dispatch,
+  type ReactNode,
+} from "react";
+import { defaultPrefs, loadPrefs, resolveTheme, savePrefs, type Prefs } from "@/lib/prefs";
+import { isMacPlatform } from "@/lib/shortcuts";
+import { activeTab, initialTabs, parseTabs, TABS_KEY, tabsReducer, type TabsAction, type TabsState } from "@/lib/tabs";
+import { normalizePath } from "@/lib/places";
+
+type Overlay = "palette" | "shortcuts" | "drawer" | null;
+
+interface ShellValue {
+  prefs: Prefs;
+  setPrefs: (patch: Partial<Prefs>) => void;
+  /** False if preferences could not be written (storage blocked). */
+  prefsPersisted: boolean;
+  tabs: TabsState;
+  dispatchTabs: Dispatch<TabsAction>;
+  overlay: Overlay;
+  setOverlay: (o: Overlay) => void;
+  mac: boolean;
+  path: string;
+  navigate: (href: string) => void;
+}
+
+const ShellContext = createContext<ShellValue | null>(null);
+
+export function useShell(): ShellValue {
+  const v = useContext(ShellContext);
+  if (!v) throw new Error("useShell must be used inside <ShellProvider>");
+  return v;
+}
+
+function readTabs(path: string): TabsState {
+  try {
+    return parseTabs(window.localStorage.getItem(TABS_KEY), path);
+  } catch {
+    return initialTabs(path);
+  }
+}
+
+export function ShellProvider({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const path = normalizePath(usePathname() ?? "/app/");
+  const [prefs, setPrefsState] = useState<Prefs>(defaultPrefs);
+  const [prefsPersisted, setPrefsPersisted] = useState(true);
+  const [loaded, setLoaded] = useState(false);
+  const [overlay, setOverlay] = useState<Overlay>(null);
+  const [mac, setMac] = useState(true);
+  const [tabs, dispatchTabs] = useReducer(
+    (s: TabsState, a: TabsAction | { type: "replace"; state: TabsState }) =>
+      a.type === "replace" ? a.state : tabsReducer(s, a),
+    path,
+    initialTabs,
+  );
+
+  const lastActive = useRef(tabs.activeId);
+
+  // Load stored state once, after hydration (the static HTML is identical for everyone, so
+  // browser-only state cannot be read during render without a hydration mismatch).
+  useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect -- one-time sync from localStorage after hydration */
+    setPrefsState(loadPrefs());
+    setMac(isMacPlatform());
+    const restored = readTabs(path);
+    lastActive.current = restored.activeId; // restoring is not a tab switch
+    dispatchTabs({ type: "replace", state: restored });
+    setLoaded(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
+  }, []);
+
+  // Apply theme and density to <html>; follow the OS while the preference is "system".
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      document.documentElement.dataset.theme = resolveTheme(prefs.theme, mq.matches);
+      document.documentElement.dataset.density = prefs.density;
+    };
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, [prefs.theme, prefs.density]);
+
+  const setPrefs = useCallback((patch: Partial<Prefs>) => {
+    setPrefsState((p) => {
+      const next = { ...p, ...patch };
+      setPrefsPersisted(savePrefs(next));
+      return next;
+    });
+  }, []);
+
+  // The URL drives the active tab…
+  useEffect(() => {
+    dispatchTabs({ type: "navigate", href: path });
+  }, [path]);
+
+  // …and switching tabs drives the URL. Always push, even if the URL already matches, so a
+  // navigation still in flight from the previous tab cannot land in the newly active one.
+  const current = activeTab(tabs);
+  useEffect(() => {
+    if (lastActive.current === current.id) return;
+    lastActive.current = current.id;
+    router.push(current.href);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only react to tab switches
+  }, [current.id]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      window.localStorage.setItem(TABS_KEY, JSON.stringify(tabs));
+    } catch {
+      /* storage unavailable: tabs simply won't survive a reload */
+    }
+  }, [tabs, loaded]);
+
+  const navigate = useCallback(
+    (href: string) => {
+      setOverlay((o) => (o === "drawer" ? null : o));
+      router.push(normalizePath(href));
+    },
+    [router],
+  );
+
+  const value = useMemo<ShellValue>(
+    () => ({ prefs, setPrefs, prefsPersisted, tabs, dispatchTabs, overlay, setOverlay, mac, path, navigate }),
+    [prefs, setPrefs, prefsPersisted, tabs, overlay, mac, path, navigate],
+  );
+
+  return <ShellContext.Provider value={value}>{children}</ShellContext.Provider>;
+}

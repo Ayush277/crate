@@ -1,0 +1,17 @@
+import type { NextConfig } from "next";
+
+/**
+ * Static export: the same `out/` folder is served on the web and loaded by the Tauri shell (Phase 6).
+ * Consequences: no API routes, no server actions, no image optimiser, no dynamic routes without
+ * generateStaticParams. See docs/decisions (0002).
+ */
+const config: NextConfig = {
+  output: "export",
+  trailingSlash: true,
+  reactStrictMode: true,
+  images: { unoptimized: true },
+  transpilePackages: ["@crate/ui", "@crate/design-system"],
+  poweredByHeader: false,
+};
+
+export default config;

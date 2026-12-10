@@ -1,0 +1,128 @@
+"use client";
+
+import { CommandPalette, cx, Dialog, Kbd, ToastProvider, TooltipProvider } from "@crate/ui";
+import * as RD from "@radix-ui/react-dialog";
+import type { ReactNode } from "react";
+import { getShortcut, shortcuts, shortcutKeys } from "@/lib/shortcuts";
+import { ShellProvider, useShell } from "./shell-context";
+import { Sidebar } from "./sidebar";
+import { TabStrip } from "./tab-strip";
+import { TitleBar } from "./title-bar";
+import { useGlobalShortcuts, usePaletteItems } from "./use-commands";
+
+export function AppShell({ children }: { children: ReactNode }) {
+  return (
+    <TooltipProvider delayDuration={500} skipDelayDuration={200}>
+      <ToastProvider>
+        <ShellProvider>
+          <ShellFrame>{children}</ShellFrame>
+        </ShellProvider>
+      </ToastProvider>
+    </TooltipProvider>
+  );
+}
+
+function ShellFrame({ children }: { children: ReactNode }) {
+  const { prefs, overlay, setOverlay, tabs } = useShell();
+  useGlobalShortcuts();
+  const items = usePaletteItems();
+
+  return (
+    <div className="flex h-dvh overflow-hidden bg-app text-ink">
+      <a
+        href="#main"
+        className="sr-only z-[var(--z-toast)] rounded-sm bg-accent px-3 py-2 text-sm text-accent-ink focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+      >
+        Skip to content
+      </a>
+      <aside
+        className={cx(
+          "hidden shrink-0 border-r border-line-subtle md:block",
+          "w-[var(--sidebar-rail-w)] transition-[width] duration-[var(--motion-slow)] ease-in-out",
+          !prefs.sidebarCollapsed && "lg:w-[var(--sidebar-w)]",
+        )}
+        data-testid="sidebar"
+        data-collapsed={prefs.sidebarCollapsed}
+      >
+        <Sidebar variant="auto" />
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <TitleBar />
+        <TabStrip />
+        <main
+          id="main"
+          tabIndex={-1}
+          aria-labelledby={`tab-${tabs.activeId}`}
+          role="tabpanel"
+          className="min-h-0 flex-1 overflow-auto bg-surface outline-none"
+        >
+          {children}
+        </main>
+      </div>
+
+      <CommandPalette open={overlay === "palette"} onOpenChange={(o) => setOverlay(o ? "palette" : null)} items={items} />
+      <ShortcutsDialog />
+      <NavDrawer />
+    </div>
+  );
+}
+
+function ShortcutsDialog() {
+  const { overlay, setOverlay, mac } = useShell();
+  const groups = [...new Set(shortcuts.map((s) => s.group))];
+  return (
+    <Dialog
+      open={overlay === "shortcuts"}
+      onOpenChange={(o) => setOverlay(o ? "shortcuts" : null)}
+      title="Keyboard shortcuts"
+      description={`Press ${shortcutKeys(getShortcut("shortcuts"), mac).join("")} anywhere to open this list.`}
+      width={520}
+    >
+      <ShortcutTable groups={groups} mac={mac} />
+    </Dialog>
+  );
+}
+
+export function ShortcutTable({ groups, mac }: { groups: readonly string[]; mac: boolean }) {
+  return (
+    <div className="flex flex-col gap-4">
+      {groups.map((g) => (
+        <section key={g}>
+          <h3 className="mb-1 text-2xs font-medium text-ink-3">{g}</h3>
+          <dl className="divide-y divide-line-subtle">
+            {shortcuts
+              .filter((s) => s.group === g)
+              .map((s) => (
+                <div key={s.id} className="flex items-center justify-between gap-4 py-1.5">
+                  <dt className="text-sm text-ink">{s.label}</dt>
+                  <dd>
+                    <Kbd keys={shortcutKeys(s, mac)} />
+                  </dd>
+                </div>
+              ))}
+          </dl>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** Below 768px the sidebar becomes a drawer. */
+function NavDrawer() {
+  const { overlay, setOverlay } = useShell();
+  return (
+    <RD.Root open={overlay === "drawer"} onOpenChange={(o) => setOverlay(o ? "drawer" : null)}>
+      <RD.Portal>
+        <RD.Overlay className="fixed inset-0 z-[var(--z-overlay)] bg-black/30 md:hidden" />
+        <RD.Content
+          aria-describedby={undefined}
+          className="fixed inset-y-0 left-0 z-[var(--z-dialog)] w-[min(280px,85vw)] border-r border-line bg-app shadow-3 outline-none md:hidden data-[state=open]:animate-[crate-fade_var(--motion-base)_var(--ease-out)]"
+        >
+          <RD.Title className="sr-only">Navigation</RD.Title>
+          <Sidebar variant="drawer" />
+        </RD.Content>
+      </RD.Portal>
+    </RD.Root>
+  );
+}

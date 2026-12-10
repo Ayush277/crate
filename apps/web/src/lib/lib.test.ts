@@ -1,0 +1,186 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { CURRENT_PHASE, formatPlan, statusLabel } from "./format-plan";
+import { licences } from "./licences";
+import { normalizePath, placeForPath, titleForPath } from "./places";
+import { defaultPrefs, parsePrefs, resolveTheme } from "./prefs";
+import { chordKeys, createMatcher, shortcutKeys, shortcuts, type KeyLike } from "./shortcuts";
+import { activeTab, HOME, initialTabs, parseTabs, tabsReducer, type TabsState } from "./tabs";
+
+const key = (code: string, mods: Partial<KeyLike> = {}): KeyLike => ({
+  code,
+  metaKey: false,
+  ctrlKey: false,
+  altKey: false,
+  shiftKey: false,
+  ...mods,
+});
+
+describe("prefs", () => {
+  it("falls back to defaults for missing or corrupt data", () => {
+    expect(parsePrefs(null)).toEqual(defaultPrefs);
+    expect(parsePrefs("{not json")).toEqual(defaultPrefs);
+    expect(parsePrefs("42")).toEqual(defaultPrefs);
+  });
+
+  it("keeps valid fields and repairs invalid ones individually", () => {
+    expect(parsePrefs(JSON.stringify({ theme: "dark", density: "huge", sidebarCollapsed: "yes" }))).toEqual({
+      theme: "dark",
+      density: "default",
+      sidebarCollapsed: false,
+    });
+  });
+
+  it("resolves the system theme", () => {
+    expect(resolveTheme("system", true)).toBe("dark");
+    expect(resolveTheme("system", false)).toBe("light");
+    expect(resolveTheme("light", true)).toBe("light");
+  });
+});
+
+describe("shortcuts", () => {
+  it("formats keys per platform", () => {
+    expect(chordKeys({ mod: true, code: "KeyK" }, true)).toEqual(["⌘", "K"]);
+    expect(chordKeys({ mod: true, code: "KeyK" }, false)).toEqual(["Ctrl", "K"]);
+    expect(chordKeys({ alt: true, shift: true, code: "KeyT" }, true)).toEqual(["⌥", "⇧", "T"]);
+    expect(chordKeys({ shift: true, code: "Slash" }, true)).toEqual(["?"]);
+  });
+
+  it("formats sequences with 'then'", () => {
+    const s = shortcuts.find((x) => x.id === "goLibrary")!;
+    expect(shortcutKeys(s, true)).toEqual(["G", "then", "L"]);
+  });
+
+  it("has no two shortcuts with the same keys", () => {
+    const sigs = shortcuts.map((s) => shortcutKeys(s, true).join(" "));
+    expect(new Set(sigs).size).toBe(sigs.length);
+  });
+
+  it("matches single chords with the platform modifier only", () => {
+    const m = createMatcher(shortcuts, true);
+    expect(m.feed(key("KeyK", { metaKey: true }), 0, false)).toBe("palette");
+    expect(m.feed(key("KeyK", { ctrlKey: true }), 10, false)).toBeNull();
+    const w = createMatcher(shortcuts, false);
+    expect(w.feed(key("KeyK", { ctrlKey: true }), 0, false)).toBe("palette");
+  });
+
+  it("matches two-key sequences within the timeout", () => {
+    const m = createMatcher(shortcuts, true, 1000);
+    expect(m.feed(key("KeyG"), 0, false)).toBeNull();
+    expect(m.pending).toBe(true);
+    expect(m.feed(key("KeyL"), 500, false)).toBe("goLibrary");
+    expect(m.feed(key("KeyG"), 600, false)).toBeNull();
+    expect(m.feed(key("KeyL"), 2000, false)).toBeNull();
+  });
+
+  it("ignores non-global shortcuts while typing, but not ⌘K", () => {
+    const m = createMatcher(shortcuts, true);
+    expect(m.feed(key("KeyG"), 0, true)).toBeNull();
+    expect(m.pending).toBe(false);
+    expect(m.feed(key("Slash", { shiftKey: true }), 0, true)).toBeNull();
+    expect(m.feed(key("KeyK", { metaKey: true }), 0, true)).toBe("palette");
+  });
+});
+
+describe("places", () => {
+  it("normalises paths to trailing slashes", () => {
+    expect(normalizePath("/app/library")).toBe("/app/library/");
+    expect(normalizePath("/app/library/?q=1#x")).toBe("/app/library/");
+  });
+
+  it("titles every route", () => {
+    expect(titleForPath("/app/")).toBe("Home");
+    expect(titleForPath("/app/trash")).toBe("Trash");
+    expect(titleForPath("/app/settings/storage/")).toBe("Settings · Storage");
+    expect(titleForPath("/app/settings/")).toBe("Settings");
+    expect(placeForPath("/app/settings/about/")).toBe("settings");
+    expect(placeForPath("/elsewhere/")).toBeNull();
+  });
+});
+
+describe("tabs", () => {
+  const open = (s: TabsState, href: string) => tabsReducer(s, { type: "open", href });
+
+  it("moves the active tab when the URL changes", () => {
+    const s = tabsReducer(initialTabs(), { type: "navigate", href: "/app/library" });
+    expect(activeTab(s).href).toBe("/app/library/");
+  });
+
+  it("opens a tab after the active one and activates it", () => {
+    let s = initialTabs();
+    s = open(s, "/app/recent/");
+    s = tabsReducer(s, { type: "activate", id: "t1" });
+    s = open(s, "/app/trash/");
+    expect(s.tabs.map((t) => t.href)).toEqual([HOME, "/app/trash/", "/app/recent/"]);
+    expect(activeTab(s).href).toBe("/app/trash/");
+  });
+
+  it("activates the neighbour when the active tab closes", () => {
+    let s = open(open(initialTabs(), "/app/recent/"), "/app/trash/");
+    s = tabsReducer(s, { type: "activate", id: "t2" });
+    s = tabsReducer(s, { type: "close", id: "t2" });
+    expect(activeTab(s).href).toBe("/app/trash/");
+    expect(s.closed.map((t) => t.href)).toEqual(["/app/recent/"]);
+  });
+
+  it("never leaves zero tabs", () => {
+    const s = tabsReducer(tabsReducer(initialTabs(), { type: "navigate", href: "/app/trash/" }), { type: "close", id: "t1" });
+    expect(s.tabs).toHaveLength(1);
+    expect(activeTab(s).href).toBe(HOME);
+    expect(s.closed.at(-1)?.href).toBe("/app/trash/");
+  });
+
+  it("reopens the most recently closed tab", () => {
+    let s = open(initialTabs(), "/app/starred/");
+    s = tabsReducer(s, { type: "close", id: activeTab(s).id });
+    s = tabsReducer(s, { type: "reopen" });
+    expect(activeTab(s).href).toBe("/app/starred/");
+    expect(s.closed).toHaveLength(0);
+    expect(tabsReducer(s, { type: "reopen" })).toBe(s);
+  });
+
+  it("cycles in both directions with wrap-around", () => {
+    let s = open(open(initialTabs(), "/app/recent/"), "/app/trash/");
+    s = tabsReducer(s, { type: "cycle", dir: 1 });
+    expect(s.activeId).toBe("t1");
+    s = tabsReducer(s, { type: "cycle", dir: -1 });
+    expect(s.activeId).toBe("t3");
+  });
+
+  it("restores saved tabs and rejects tampered data", () => {
+    const saved = open(initialTabs(), "/app/recent/");
+    const restored = parseTabs(JSON.stringify(saved), "/app/trash/");
+    expect(restored.tabs).toHaveLength(2);
+    expect(activeTab(restored).href).toBe("/app/trash/");
+    expect(parseTabs(JSON.stringify({ ...saved, tabs: [{ id: "x", href: "https://evil.example/" }] }), "/app/")).toEqual(initialTabs("/app/"));
+    expect(parseTabs("garbage", "/app/recent")).toEqual(initialTabs("/app/recent/"));
+  });
+});
+
+describe("format plan", () => {
+  it("labels nothing as available beyond the current phase", () => {
+    for (const f of formatPlan) {
+      for (const s of Object.values(f.capabilities)) {
+        const label = statusLabel(s, CURRENT_PHASE);
+        if (s !== "unsupported" && s.phase > CURRENT_PHASE) expect(label).toMatch(/^Coming later/);
+      }
+    }
+    expect(statusLabel({ phase: 3 }, 3)).toBe("Available");
+    expect(statusLabel("unsupported", 9)).toBe("Unsupported");
+  });
+});
+
+describe("licences", () => {
+  it("lists every third-party runtime dependency of the shipped packages", () => {
+    const root = join(__dirname, "../../../..");
+    const manifests = [join(root, "apps/web/package.json"), ...readdirSync(join(root, "packages")).map((p) => join(root, "packages", p, "package.json"))];
+    const deps = new Set<string>();
+    for (const m of manifests) {
+      const pkg = JSON.parse(readFileSync(m, "utf8")) as { dependencies?: Record<string, string> };
+      for (const d of Object.keys(pkg.dependencies ?? {})) if (!d.startsWith("@crate/")) deps.add(d);
+    }
+    const listed = new Set(licences.map((l) => l.name));
+    expect([...deps].filter((d) => !listed.has(d))).toEqual([]);
+  });
+});

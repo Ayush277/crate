@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crate Phase 0 review</title>
+<meta name="claude:search" content="Design review page for Crate, a local-first file workspace for web and macOS. It compares three visual directions as live miniature app windows, shows a working prototype of the recommended app shell, and lays out design tokens, sitemap, information architecture, technical risks and the phased roadmap for approval.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a design review for one decision-maker, precise and calm
+   IDEA Crate's own workspace: the page is set in the recommended direction and the picture is the product
+   PICTURE three live miniature Crate windows (A, B, C), then a working prototype of the A shell
+   COLOUR paper #F6F4EF ground, graphite ink, one cobalt accent; file-family hues only on glyphs
+   TYPE Geist 600 display + Geist text, Geist Mono for sizes and paths
+   LAYOUT title and ask across the top, three windows in a row (stack under 900px), then bands */
+:root{color-scheme:light dark;--bg:light-dark(#F6F4EF,#141311);--sf:light-dark(#FFFFFF,#1C1B18);--sk:light-dark(#EEEBE4,#100F0D);--ink:light-dark(#18171A,#EDEAE3);--ink2:light-dark(#57534B,#A9A49A);--ink3:light-dark(#7C766B,#857F75);--line:light-dark(#E7E3DA,#2A2925);--line2:light-dark(#D9D4C8,#36342F);--ac:light-dark(#2747D9,#7088FF);--acs:light-dark(#2747D914,#7088FF24);--warn:light-dark(#A86A12,#E0A64A);--danger:light-dark(#C2362B,#F07167);--ok:light-dark(#1D7A4C,#4CC38A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-weight:600;letter-spacing:-.02em;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.4vw,48px)}
+h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:12px}
+h3{font-size:17px;letter-spacing:-.01em;margin-bottom:6px}
+p{margin:0 0 12px}
+.lead{font-size:18px;color:var(--ink2);max-width:62ch}
+.mono{font-family:"Geist Mono",ui-monospace,monospace}
+.muted{color:var(--ink2)}
+.small{font-size:14px}
+.scroll{overflow-x:auto}
+code{font-family:"Geist Mono",monospace;font-size:.9em;overflow-wrap:anywhere}
+a{color:var(--ac)}
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:end;margin-bottom:28px}
+.ask{background:var(--sf);border:1px solid var(--line2);border-radius:12px;padding:16px 18px;font-size:15px}
+.ask b{display:block;margin-bottom:4px}
+.ask ol{margin:6px 0 0;padding-left:20px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.dir{display:flex;flex-direction:column;gap:10px}
+.dir header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.dir header h3{margin:0}
+.pick{font-size:13px;font-weight:500;color:var(--ac);border:1px solid var(--ac);border-radius:6px;padding:1px 8px;white-space:nowrap}
+.dir p{font-size:14px;color:var(--ink2);margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2)}
+.chip i{width:14px;height:14px;border-radius:3px;display:inline-block;box-shadow:inset 0 0 0 1px #0002}
+/* miniature windows */
+.win{--r:8px;background:var(--m-bg);color:var(--m-ink);font-family:var(--m-font);border-radius:calc(var(--r) + 2px);overflow:hidden;box-shadow:0 0 0 1px #18171A1A,0 4px 8px -2px #18171A14,0 16px 32px -10px #18171A33;font-size:12.5px;line-height:1.35;height:320px;display:grid;grid-template-rows:34px 1fr}
+.win .bar{display:flex;align-items:center;gap:8px;padding:0 10px;border-bottom:1px solid var(--m-line)}
+.win .dots{display:flex;gap:5px}.win .dots i{width:9px;height:9px;border-radius:50%;background:var(--m-line2)}
+.win .q{flex:1;margin-left:6px;height:22px;border-radius:calc(var(--r) - 2px);background:var(--m-sk);color:var(--m-ink3);display:flex;align-items:center;padding:0 8px;justify-content:space-between;font-size:12px}
+.win .q kbd{font-family:var(--m-mono);font-size:11px}
+.win .body{display:grid;grid-template-columns:104px minmax(0,1fr);min-height:0}
+.win nav{padding:10px 6px;border-right:1px solid var(--m-line);display:flex;flex-direction:column;gap:1px;font-size:12px}
+.win nav span{padding:4px 7px;border-radius:calc(var(--r) - 3px);color:var(--m-ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win nav span.on{background:var(--m-sel);color:var(--m-ink);font-weight:500}
+.win nav em{font-style:normal;font-size:11px;color:var(--m-ink3);padding:8px 7px 2px}
+.win main{background:var(--m-sf);display:flex;flex-direction:column;min-height:0}
+.win .tb{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid var(--m-line)}
+.win .tb b{font-weight:600;font-size:13px}
+.win .btn{background:var(--m-ac);color:var(--m-acink);border-radius:calc(var(--r) - 2px);padding:3px 9px;font-size:12px;font-weight:500}
+.win .row{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:8px;align-items:center;padding:0 10px;height:30px;border-bottom:1px solid var(--m-line)}
+.win .row.sel{background:var(--m-sel);box-shadow:inset 2px 0 0 var(--m-ac)}
+.win .row span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win .row .sz{font-family:var(--m-mono);font-size:11px;color:var(--m-ink2)}
+.g{width:14px;height:14px;border-radius:3px;display:inline-block}
+.dA{--m-font:Geist,sans-serif;--m-mono:"Geist Mono",monospace;--m-bg:#F6F4EF;--m-sf:#FFFFFF;--m-sk:#EEEBE4;--m-ink:#18171A;--m-ink2:#57534B;--m-ink3:#857F74;--m-line:#E7E3DA;--m-line2:#D9D4C8;--m-ac:#2747D9;--m-acink:#fff;--m-sel:#2747D914}
+.dB{--m-font:Inter,sans-serif;--m-mono:"JetBrains Mono",monospace;--m-bg:#0F0F11;--m-sf:#151518;--m-sk:#1F1F23;--m-ink:#ECECEF;--m-ink2:#9A9AA3;--m-ink3:#6D6D76;--m-line:#25252A;--m-line2:#34343A;--m-ac:#3DDC97;--m-acink:#06140D;--m-sel:#3DDC971F}
+.dC{--r:1px;--m-font:"IBM Plex Sans",sans-serif;--m-mono:"IBM Plex Mono",monospace;--m-bg:#FFFFFF;--m-sf:#FFFFFF;--m-sk:#F2F2F2;--m-ink:#111111;--m-ink2:#5C5C5C;--m-ink3:#8A8A8A;--m-line:#E2E2E2;--m-line2:#111111;--m-ac:#111111;--m-acink:#fff;--m-sel:#F0F0F0}
+.dC .bar{border-bottom-color:#111}.dC .tb{border-bottom-color:#111}
+/* prototype */
+.proto{--r:8px;margin-top:20px}
+.shell{background:var(--m-bg);color:var(--m-ink);font-family:Geist,sans-serif;font-size:13px;line-height:1.4;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px #18171A1A,0 12px 32px -12px #18171A40;display:grid;grid-template-rows:40px 34px minmax(0,1fr) 26px;height:560px}
+.shell.dark{--m-bg:#141311;--m-sf:#1C1B18;--m-sk:#100F0D;--m-ink:#EDEAE3;--m-ink2:#A9A49A;--m-ink3:#7A766D;--m-line:#2A2925;--m-line2:#36342F;--m-ac:#7088FF;--m-acink:#0B0F2A;--m-sel:#7088FF24}
+.s-top{display:flex;align-items:center;gap:10px;padding:0 12px;border-bottom:1px solid var(--m-line)}
+.s-top .crumb{color:var(--m-ink2);white-space:nowrap}
+.s-top input{flex:1;max-width:360px;margin:0 auto;height:28px;border-radius:6px;border:1px solid var(--m-line2);background:var(--m-sk);color:var(--m-ink);font:inherit;font-size:13px;padding:0 10px}
+.s-top input:focus{outline:none;box-shadow:0 0 0 2px var(--m-sf),0 0 0 4px var(--m-ac)}
+.tbtn{font:inherit;font-size:13px;height:28px;padding:0 10px;border-radius:6px;border:1px solid var(--m-line2);background:var(--m-sf);color:var(--m-ink);cursor:pointer;white-space:nowrap}
+.tbtn:hover{background:color-mix(in srgb,var(--m-ink) 5%,var(--m-sf))}
+.tbtn:focus-visible,.s-row:focus-visible,.tab:focus-visible,.side button:focus-visible,th button:focus-visible{outline:none;box-shadow:0 0 0 2px var(--m-sf),0 0 0 4px var(--m-ac)}
+.tabs{display:flex;align-items:stretch;gap:2px;padding:4px 8px 0;border-bottom:1px solid var(--m-line);overflow-x:auto}
+.tab{font:inherit;font-size:12.5px;display:flex;align-items:center;gap:6px;padding:0 6px 0 10px;border:1px solid transparent;border-bottom:0;border-radius:6px 6px 0 0;background:none;color:var(--m-ink2);cursor:pointer;white-space:nowrap}
+.tab.on{background:var(--m-sf);color:var(--m-ink);border-color:var(--m-line)}
+.tab .x{width:18px;height:18px;border-radius:4px;display:grid;place-items:center;color:var(--m-ink3)}
+.tab .x:hover{background:var(--m-sk);color:var(--m-ink)}
+.s-mid{display:grid;grid-template-columns:184px minmax(0,1fr) 248px;min-height:0}
+.side{border-right:1px solid var(--m-line);padding:10px 8px;overflow:auto;display:flex;flex-direction:column;gap:1px}
+.side button{font:inherit;font-size:13px;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 8px;border:0;border-radius:6px;background:none;color:var(--m-ink2);cursor:pointer}
+.side button:hover{background:color-mix(in srgb,var(--m-ink) 5%,transparent)}
+.side button.on{background:var(--m-sel);color:var(--m-ink);font-weight:500}
+.side button small{font-family:"Geist Mono",monospace;font-size:11px;color:var(--m-ink3)}
+.side .lbl{font-size:11px;font-weight:500;color:var(--m-ink3);padding:12px 8px 4px}
+.side .store{margin-top:auto;padding:10px 8px 2px;font-size:12px;color:var(--m-ink2)}
+.meter{height:4px;border-radius:2px;background:var(--m-line);margin-top:6px;overflow:hidden}.meter i{display:block;height:100%;background:var(--m-ink2)}
+.center{background:var(--m-sf);overflow:auto;min-height:0}
+.ptable{width:100%;border-collapse:collapse;font-size:13px}
+.ptable th{position:sticky;top:0;background:var(--m-sf);text-align:left;font-size:11px;font-weight:500;color:var(--m-ink3);border-bottom:1px solid var(--m-line);padding:0;height:30px;z-index:1}
+.ptable th button{font:inherit;color:inherit;background:none;border:0;padding:0 12px;height:30px;width:100%;text-align:inherit;cursor:pointer;border-radius:4px}
+.ptable th.r,.ptable td.r{text-align:right}
+.ptable td{padding:0 12px;height:32px;border-bottom:1px solid var(--m-line);white-space:nowrap}
+.ptable td.n{max-width:1px;width:100%;overflow:hidden;text-overflow:ellipsis}
+.ptable td .g{vertical-align:-2px;margin-right:8px}
+.s-row{cursor:default;outline:none}
+.s-row:hover{background:color-mix(in srgb,var(--m-ink) 3%,transparent)}
+.s-row.sel{background:var(--m-sel)}
+.ptable .num{font-family:"Geist Mono",monospace;font-size:12px;color:var(--m-ink2)}
+.empty{padding:40px 20px;text-align:center;color:var(--m-ink2)}
+.insp{border-left:1px solid var(--m-line);padding:14px;overflow:auto;background:var(--m-bg)}
+.insp h4{margin:8px 0 2px;font-size:14px;font-weight:600;word-break:break-word}
+.insp dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;margin:12px 0;font-size:12px}
+.insp dt{color:var(--m-ink3)}.insp dd{margin:0;overflow-wrap:anywhere}
+.lab{display:inline-block;font-size:11px;font-weight:500;padding:1px 6px;border-radius:4px;border:1px solid var(--m-line2);margin:0 4px 4px 0;color:var(--m-ink)}
+.lab.no{color:var(--m-ink3);border-style:dashed}
+.warnbox{font-size:12px;border-left:2px solid var(--warn);padding:6px 8px;background:color-mix(in srgb,var(--warn) 8%,transparent);color:var(--m-ink)}
+.spec{padding:24px 28px;max-width:720px}
+.spec h4{font-size:20px;font-weight:600;letter-spacing:-.02em;margin:0 0 4px}
+.spec ul{padding-left:18px;margin:10px 0}.spec li{margin-bottom:5px}
+.status{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:0 12px;border-top:1px solid var(--m-line);font-size:11.5px;color:var(--m-ink2);white-space:nowrap;overflow:hidden}
+.status .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);margin-right:6px;vertical-align:1px}
+.protobar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center}
+/* sections */
+.cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
+.cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+.alt{background:var(--sf);border-block:1px solid var(--line)}
+ul.tight{padding-left:18px;margin:0}ul.tight li{margin-bottom:6px}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th{text-align:left;font-size:13px;font-weight:500;color:var(--ink2);border-bottom:1px solid var(--line2);padding:8px 10px 8px 0}
+table.t td{border-bottom:1px solid var(--line);padding:8px 10px 8px 0;vertical-align:top}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.sw div{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--sf);font-size:12.5px}
+.sw div i{display:flex;height:44px}
+.sw div i b{flex:1}
+.sw div span{display:block;padding:6px 8px}
+.sw div code{color:var(--ink2);font-size:11.5px}
+.typ div{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line)}
+.typ code{color:var(--ink2);font-size:12px}
+.tree{font-family:"Geist Mono",monospace;font-size:13.5px;line-height:1.8;margin:0;white-space:pre;background:var(--sk);border-radius:8px;padding:14px 16px;overflow-x:auto}
+.phases{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px;margin-top:16px}
+.ph{border-top:3px solid var(--line2);padding-top:8px;font-size:13px}
+.ph b{display:block;font-size:14px}
+.ph.now{border-top-color:var(--ac)}.ph.now b{color:var(--ac)}
+.ph.cost{border-top-style:dashed}
+.sev{font-size:12px;font-weight:500;white-space:nowrap}.sev.h{color:var(--danger)}.sev.m{color:var(--warn)}
+.foot{font-size:14px;color:var(--ink2)}
+@media(max-width:1000px){.s-mid{grid-template-columns:52px minmax(0,1fr)}.insp{display:none}.side .lbl,.side .store,.side button small,.side button .tx{display:none}.side button{justify-content:center;padding:6px 0}}
+@media(max-width:900px){.trio,.cols3{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:minmax(0,1fr)}.phases{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:14px}}
+@media(max-width:700px){.cols2{grid-template-columns:minmax(0,1fr);gap:24px}.ptable .hide{display:none}.s-top .crumb{display:none}.shell{height:520px}}
+@media(max-width:600px){table.t{font-size:13px}table.t th,table.t td{padding:6px 6px 6px 0}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0}.stack td::before{content:attr(data-l);color:var(--ink2);font-size:12px;flex:none}}
+@media(prefers-reduced-motion:no-preference){.s-row,.tab,.side button{transition:background-color 140ms cubic-bezier(.2,.8,.2,1)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Crate should look like paper and graphite, with one cobalt accent</h1>
+      <p class="lead" style="margin-top:14px">Phase 0 design review for Crate, the local-first file workspace for web and macOS. Three directions below, rendered with the same files; the recommended one is also a working prototype further down.</p>
+    </div>
+    <div class="ask"><b>What needs your approval before Phase 1</b>
+      <ol><li>Direction A, Paper &amp; Graphite</li><li>Core screens and app structure</li><li>Proposed library choices and the ₹0 plan</li></ol>
+    </div>
+  </div>
+
+  <div class="trio" id="trio"></div>
+  <p class="small muted" style="margin-top:14px">File names, sizes and dates in every mock are sample data.</p>
+</div></section>
+
+<section class="band alt" id="prototype"><div class="wrap">
+  <div class="protobar">
+    <div><h2>Direction A, working shell</h2>
+    <p class="muted" style="margin:0;max-width:70ch">Search, sort by column, filter by type in the sidebar, select with click or arrow keys, open with Enter or double-click. An opened file shows the spec for its studio.</p></div>
+    <button class="tbtn" id="themeBtn" type="button" style="height:36px;background:var(--sf);color:var(--ink);border-color:var(--line2)">Show dark theme</button>
+  </div>
+  <div class="proto dA">
+    <div class="shell" id="shell">
+      <div class="s-top"><span class="crumb" id="crumb">Library</span><input id="q" type="search" placeholder="Search files   ⌘K" aria-label="Search files" autocomplete="off"><button class="tbtn" type="button" id="inspBtn">Details</button></div>
+      <div class="tabs" id="tabs" role="tablist"></div>
+      <div class="s-mid">
+        <div class="side" id="side"></div>
+        <div class="center" id="center"></div>
+        <aside class="insp" id="insp" aria-label="File details"></aside>
+      </div>
+      <div class="status" id="status"></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="analysis"><div class="wrap cols2">
+  <div>
+    <h2>What we take from Accretion</h2>
+    <p class="muted">Inspected at 1440 and 375 wide, with computed styles read from the live page. We translate the principles, not its brand, copy, orange or task-board concepts.</p>
+    <ul class="tight">
+      <li><b>Show the product.</b> The hero image is a dense, believable app frame, not adjectives.</li>
+      <li><b>One accent, used rarely.</b> Colour marks the main action and meaning, nothing else.</li>
+      <li><b>One type family, hierarchy by weight.</b> Display at line-height 1.0; product labels at 11–12px, weight 500.</li>
+      <li><b>Airy frame, dense interior.</b> Marketing breathes; the app runs 28–32px rows.</li>
+      <li><b>Quiet depth.</b> Hairline rings and stacked 1–5% shadows, no blur or glow.</li>
+      <li><b>Fragments, not feature cards.</b> Each capability is shown by a working slice of UI.</li>
+      <li><b>Mobile is recomposed</b>, not shrunk.</li>
+    </ul>
+  </div>
+  <div>
+    <h3>Measured on the reference</h3>
+    <div class="scroll"><table class="t">
+      <thead><tr><th>Property</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td>Ground</td><td><code>#F8F6F1</code> light bands, <code>#0A0A0A</code> dark bands</td></tr>
+        <tr><td>Neutrals</td><td>Pure grey ramp, <code>#FAFAFA</code> to <code>#171717</code></td></tr>
+        <tr><td>Type</td><td>Switzer only; H1 56/56 600, lead 20/28, UI 11–12 500</td></tr>
+        <tr><td>Radii</td><td>15–16 cards, 12 panels, 7–9 controls</td></tr>
+        <tr><td>Motion</td><td>Nav compacts on scroll; sticky feature list swaps visuals</td></tr>
+        <tr><td>Not for Crate</td><td>Logo strips, ratings and % claims (unverifiable), pills inside the app, Switzer (ITF free licence, not open source)</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="tokens"><div class="wrap">
+  <h2>Draft tokens</h2>
+  <p class="muted" style="max-width:70ch">Semantic names, light and dark values; components never use raw hex. File-family hues only fill glyphs of 20px or less, always beside the extension.</p>
+  <div class="sw" id="swatches"></div>
+  <div class="cols2" style="margin-top:32px">
+    <div class="typ">
+      <h3>Type, Geist and Geist Mono (SIL OFL)</h3>
+      <div><code>11 / 500</code><span style="font-size:11px;font-weight:500">Column header · Modified</span></div>
+      <div><code>12 / 400</code><span style="font-size:12px">Metadata · 248 KB · Today 09:42</span></div>
+      <div><code>13 / 400</code><span style="font-size:13px">App base: Q3 vendor invoices.xlsx</span></div>
+      <div><code>16 / 400</code><span style="font-size:16px">Document body for Crate docs</span></div>
+      <div><code>20 / 600</code><span style="font-size:20px;font-weight:600;letter-spacing:-.02em">Largest in-app title</span></div>
+      <div><code>64 / 600</code><span style="font-size:clamp(32px,5vw,64px);font-weight:600;letter-spacing:-.03em;line-height:1">Marketing</span></div>
+    </div>
+    <div>
+      <h3>Space, shape, depth, motion</h3>
+      <div class="scroll"><table class="t">
+        <tbody>
+          <tr><td>Space</td><td><code>4px base: 2 4 6 8 12 16 20 24 32 40 48 64 96</code></td></tr>
+          <tr><td>Controls</td><td>24 · 28 · 32 · 40px high; 44px on touch</td></tr>
+          <tr><td>Rows</td><td>28 compact · 32 default · 40 comfortable</td></tr>
+          <tr><td>Radius</td><td>3 tags · 6 buttons · 8 menus · 12 panels · 16 marketing</td></tr>
+          <tr><td>Depth</td><td>1px ring + stacked low shadows; dark theme uses a light ring</td></tr>
+          <tr><td>Motion</td><td>80 press · 140 hover · 200 menus · 280 panels; reduced motion = opacity only</td></tr>
+          <tr><td>Icons</td><td>Lucide 16px, 1.5 stroke</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="structure"><div class="wrap cols2">
+  <div>
+    <h2>Marketing site has no pricing and no invented proof</h2>
+    <p class="muted">Every format claim links to an honest support matrix. Download shows "Coming later" until a macOS build exists.</p>
+<pre class="tree">/                 Home
+/formats          Support matrix
+/studios          Five studios
+  /sheets /docs /slides /pdf-media /developer
+/privacy          Where files live
+/download         macOS
+/shortcuts        Generated from app
+/changelog
+/open-source      Licences, credits
+→ /app            Open Crate</pre>
+  </div>
+  <div>
+    <h2>The app is places, tabs and one palette</h2>
+    <p class="muted">Sidebar for places and type filters, tabs for open files, ⌘K for everything, inspector for details. Static export so the same build runs in Tauri.</p>
+    <div class="scroll"><table class="t stack">
+      <thead><tr><th>Route</th><th>Screen</th></tr></thead>
+      <tbody>
+        <tr><td><code>/app</code></td><td>Home: drop zone, continue, recent</td></tr>
+        <tr><td><code>/app/library</code></td><td>All files: search, filter, sort, list/grid</td></tr>
+        <tr><td><code>/app/folder/[id]</code></td><td>Folder contents</td></tr>
+        <tr><td><code>/app/file/[id]</code></td><td>Studio chosen by the format registry</td></tr>
+        <tr><td><code>/app/trash</code></td><td>Restore or delete forever</td></tr>
+        <tr><td><code>/app/settings</code></td><td>Appearance, storage, shortcuts, formats, licences</td></tr>
+      </tbody>
+    </table></div>
+    <p class="small muted" style="margin-top:10px">Web storage: IndexedDB for metadata, OPFS for bytes, real quota shown. macOS: files stay on disk, SQLite metadata.</p>
+  </div>
+</div></section>
+
+<section class="band alt" id="risks"><div class="wrap">
+  <h2>The real risk is silent data loss in Office formats</h2>
+  <p class="muted" style="max-width:72ch">Licences checked today against vendor docs. Every dependency still passes a gate: licence read in the installed version, recent release, works in a worker and in Tauri, measured bundle cost, corpus tests.</p>
+  <div class="scroll"><table class="t stack">
+    <thead><tr><th>Risk</th><th>Level</th><th>Mitigation</th></tr></thead>
+    <tbody id="riskRows"></tbody>
+  </table></div>
+</div></section>
+
+<section class="band" id="roadmap"><div class="wrap">
+  <h2>Nine phases, nothing paid until distribution</h2>
+  <p class="muted" style="max-width:72ch">Each phase ends runnable and tested. Dashed phases would involve cost and need your approval first.</p>
+  <div class="phases" id="phases"></div>
+  <div class="cols3" style="margin-top:36px">
+    <div><h3>Phase 1 first slice</h3><p class="small muted">Workspace and CI, tokens and fonts with contrast checks, Radix-based primitives, shell with routes, palette and shortcut registry, marketing home skeleton.</p></div>
+    <div><h3>Docs in the repo</h3><p class="small muted">Full text of every section is in <code>~/crate/docs</code>: analysis, directions, tokens, screen specs, IA, risks, roadmap and the decision log.</p></div>
+    <div><h3>Open questions</h3><p class="small muted">Public or private GitHub repo (macOS CI minutes)? Is "Crate" cleared as a name? Should DOCX open as preview first, or convert straight to a Crate doc?</p></div>
+  </div>
+</div></section>
+
+<footer class="band alt"><div class="wrap foot">Crate · Phase 0 · 10 Dec 2026 · Sources: accretion.framer.ai (inspected), docs.univer.ai, tiptap.dev, git.sheetjs.com, jsdelivr package listings.</div></footer>
+
+<script>
+{
+const FAM={sheet:['#1F8A55','#4FCB8C','Spreadsheet'],doc:['#3567D6','#7FA2FF','Document'],slide:['#D2602A','#F2915F','Presentation'],pdf:['#C7372D','#F2766C','PDF'],code:['#7553D6','#A98CFF','Code & data'],media:['#16879A','#4CC6D8','Media'],archive:['#8A6A3C','#C9A46D','Archive']};
+const FILES=[
+ {n:'Q3 vendor invoices.xlsx',f:'sheet',k:'Excel workbook',s:254000,d:'2026-12-10T09:42',l:'Browser'},
+ {n:'Lease agreement, Flat 4B.pdf',f:'pdf',k:'PDF document',s:1890000,d:'2026-12-09T18:05',l:'Browser'},
+ {n:'Thesis draft v7.docx',f:'doc',k:'Word document',s:626000,d:'2026-12-08T22:31',l:'Linked folder'},
+ {n:'Board update, November.pptx',f:'slide',k:'PowerPoint deck',s:6710000,d:'2026-12-02T11:15',l:'Browser'},
+ {n:'orders-api-response.json',f:'code',k:'JSON',s:86000,d:'2026-12-01T16:48',l:'Browser'},
+ {n:'Kitchen renovation budget.csv',f:'sheet',k:'CSV',s:12300,d:'2026-11-28T10:02',l:'Browser'},
+ {n:'site-survey-photos.zip',f:'archive',k:'ZIP archive',s:44800000,d:'2026-11-25T14:20',l:'Linked folder'},
+ {n:'nginx-error.log',f:'code',k:'Log file',s:3250000,d:'2026-11-24T08:57',l:'Browser'},
+ {n:'Q4 planning notes.md',f:'doc',k:'Markdown',s:9100,d:'2026-11-21T13:40',l:'Browser'},
+ {n:'floor-plan.svg',f:'media',k:'SVG image',s:142000,d:'2026-11-19T19:12',l:'Browser'}
+];
+const SUP={xlsx:[['View',1],['Edit values',1],['Export',1],['Formulas','later']],pdf:[['View',1],['Search',1],['Annotate','later']],docx:[['Preview',1],['Convert to Crate doc',1],['Edit in place',0]],pptx:[['Preview',1],['Outline',1],['Edit','later']],json:[['View',1],['Edit',1],['Format',1],['Tree',1]],csv:[['View',1],['Edit',1],['Export',1]],zip:[['List',1],['Extract',1]],log:[['View',1],['Search',1]],md:[['View',1],['Edit',1],['Export',1]],svg:[['View, sanitised',1],['Edit',0]]};
+const LIM={xlsx:'Charts, pivot tables, macros and conditional formats are listed and dropped on export, after you confirm.',pdf:'Password-protected files open after a local prompt; passwords are never stored.',docx:'Tracked changes, comments, headers and footers are not kept in the Crate copy.',pptx:'Slide rendering is a preview; the text outline is always exact.',json:'Over 5 MB opens read-only.',csv:'Delimiter and encoding detected; over 100k rows streams.',zip:'Extraction is limited by size, file count and compression ratio.',log:'Over 50 MB opens in a paged view.',md:'HTML inside Markdown is sanitised.',svg:'Rendered as an image only; scripts never run.'};
+const SPEC={sheet:['Spreadsheet Studio','Value bar with cell reference, virtualised grid, sheet tabs, Sum/Count/Avg of the selection.',['Type to replace, Enter and Tab move, F2 edits in place, undo and redo','Sort and filter by column, resize and freeze the header row','A fidelity banner lists what an export would drop before you confirm','Formula evaluation arrives in a later phase; cached values show meanwhile']],pdf:['PDF Studio','Thumbnail rail, continuous pages, zoom and fit modes, page field.',['Text search with hit count, next and previous','Fit width, fit page, 50 to 400%','Rotate view without changing the file','Annotations come later']],doc:['Document Studio','720px reading column on white, toolbar on selection, slash menu for blocks.',['Autosave with Saving, Saved and Could not save, retry','DOCX opens as a preview with a button to make an editable Crate copy','Export to Markdown, HTML, DOCX (structure) and text','The conversion lists what it drops before it runs']],slide:['Presentation Studio','Slide rail, 16:9 canvas, Present full screen with arrow keys.',['Text outline tab as an exact fallback','Rendering labelled Preview until tested on a real corpus','Editing and export are later phases']],code:['Developer Studio','CodeMirror with line numbers, search and replace, folding.',['Tree and Raw views for JSON, YAML and XML','Format, Validate with line:col errors, Copy path','Large files open read-only; logs page through','Nothing in a file is ever executed']],archive:['Archive view','Entry list with name, size and compression ratio.',['Extract one file or all into the Library','Limits on size, count and ratio stop archive bombs','Paths with .. are rejected']],media:['Media view','Fit and 1:1 zoom, metadata summary; audio and video with native controls.',['SVG drawn only as an image from a sanitised copy','Codec-unsupported state explains what to do']]};
+const ext=n=>n.split('.').pop().toLowerCase();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const size=b=>b>=1e6?(b/1e6).toFixed(1)+' MB':Math.round(b/1e3)+' KB';
+const today=new Date(2026,11,10);
+const when=iso=>{const d=new Date(iso);const days=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-today)/864e5);const t=d.toTimeString().slice(0,5);if(days===0)return 'Today '+t;if(days===-1)return 'Yesterday '+t;return d.getDate()+' '+d.toLocaleString('en-GB',{month:'short'});};
+
+/* three directions */
+const DIRS=[['dA','A · Paper & Graphite',true,'Warm paper chrome, white canvas, one cobalt accent. Geist. Calm and document-first.',[['#F6F4EF','Paper'],['#18171A','Graphite'],['#2747D9','Cobalt']]],
+['dB','B · Night Shift',false,'Dark-first and keyboard-first, phosphor green accent. Inter. Fights the white documents people bring.',[['#0F0F11','Charcoal'],['#ECECEF','Fog'],['#3DDC97','Phosphor']]],
+['dC','C · Format Index',false,'White, black hairlines, no accent; colour only encodes file type. IBM Plex. Selection gets ambiguous.',[['#FFFFFF','White'],['#111111','Ink'],['#D2602A','Type hues']]]];
+const dark=c=>c==='dB';
+const mini=(cls)=>`<div class="win ${cls}" aria-hidden="true"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="q">Search files<kbd>⌘K</kbd></span></div><div class="body"><nav><span>Home</span><span>Recent</span><span>Starred</span><span class="on">Library</span><em>Types</em><span>Spreadsheets</span><span>Documents</span><span>PDFs</span><span>Code &amp; data</span></nav><main><div class="tb"><b>Library</b><span class="btn">Import</span></div>${FILES.slice(0,8).map((f,i)=>`<div class="row${i===1?' sel':''}"><i class="g" style="background:${FAM[f.f][dark(cls)?1:0]}"></i><span>${esc(f.n)}</span><span class="sz">${size(f.s)}</span></div>`).join('')}</main></div></div>`;
+document.getElementById('trio').innerHTML=DIRS.map(([c,t,rec,p,ch])=>`<article class="dir"><header><h3>${t}</h3>${rec?'<span class="pick">Recommended</span>':''}</header>${mini(c)}<p>${p}</p><div class="chips">${ch.map(([h,l])=>`<span class="chip"><i style="background:${h}"></i>${l}</span>`).join('')}</div></article>`).join('');
+
+/* swatches */
+const SW=[['--bg-app','#F6F4EF','#141311'],['--bg-surface','#FFFFFF','#1C1B18'],['--border','#D9D4C8','#36342F'],['--text','#18171A','#EDEAE3'],['--text-2','#57534B','#A9A49A'],['--accent','#2747D9','#7088FF'],['--ok','#1D7A4C','#4CC38A'],['--warn','#A86A12','#E0A64A'],['--danger','#C2362B','#F07167']].concat(Object.entries(FAM).map(([k,v])=>['--ff-'+k,v[0],v[1]]));
+document.getElementById('swatches').innerHTML=SW.map(([n,l,d])=>`<div><i><b style="background:${l}"></b><b style="background:${d}"></b></i><span><code>${n}</code><br>${l} / ${d}</span></div>`).join('');
+
+/* risks */
+const RISKS=[['Office round-trip fidelity (XLSX, DOCX, PPTX)','h','Per-format kept/dropped lists, banner before edit and export, exports never overwrite originals, corpus round-trip tests'],
+['SheetJS on npm stops at 0.18.5 with CVE-2023-30533','h','Install pinned 0.20+ tarball from cdn.sheetjs.com, parse in a worker, CI check on the resolved version'],
+['Univer and Tiptap are open core; XLSX and DOCX I/O sit in paid tiers','m','No Pro packages (CI denies them); SheetJS for sheet I/O, Mammoth and docx for Word'],
+['PPTX rendering libraries are young','m','Spike on 20 real decks in Phase 5; always ship the exact text outline; label slides Preview'],
+['Browser storage can be evicted','h','Request persistence, show real quota, Export all, plain wording; never say backed up'],
+['Untrusted files: SVG scripts, zip bombs, XXE, HTML in docs','h','DOMPurify, SVG as image only, XML entities off, zip limits, strict CSP, workers'],
+['Next.js inside Tauri needs static export','m','Decide now: client-rendered app with output export; no API routes'],
+['macOS signing and notarisation cost US$99 a year','m','Local unsigned builds are free; public distribution waits for your approval'],
+['HyperFormula (formulas) is GPLv3 or commercial','m','Evaluate MIT formula parsers in Phase 4 before choosing']];
+document.getElementById('riskRows').innerHTML=RISKS.map(([r,l,m])=>`<tr><td>${r}</td><td><span class="sev ${l}">${l==='h'?'High':'Medium'}</span></td><td>${m}</td></tr>`).join('');
+
+/* phases */
+const PH=[['0','Discovery','This review',1],['1','Foundation','Shell, tokens, palette'],['2','File manager','Import, library, storage'],['3','Viewers','PDF, images, text, data, CSV'],['4','Editing','Sheets, Crate docs, DOCX'],['5','More formats','PPTX, ZIP, media, perf'],['6','macOS','Tauri, native dialogs'],['7','Cloud','Optional',0,1],['8','Release','Security, a11y, docs']];
+document.getElementById('phases').innerHTML=PH.map(([n,t,d,now,cost])=>`<div class="ph${now?' now':''}${cost?' cost':''}"><b>${n} · ${t}</b><span class="muted">${d}</span></div>`).join('');
+
+/* prototype */
+const S={q:'',fam:'all',sort:'d',dir:-1,sel:1,tabs:[],active:'lib',insp:true};
+const shell=document.getElementById('shell'),side=document.getElementById('side'),center=document.getElementById('center'),insp=document.getElementById('insp'),tabs=document.getElementById('tabs'),status=document.getElementById('status');
+const visible=()=>FILES.map((f,i)=>({...f,i})).filter(f=>(S.fam==='all'||f.f===S.fam)&&f.n.toLowerCase().includes(S.q.toLowerCase())).sort((a,b)=>{const k=S.sort;const va=k==='n'?a.n.toLowerCase():k==='k'?a.k:k==='s'?a.s:a.d;const vb=k==='n'?b.n.toLowerCase():k==='k'?b.k:k==='s'?b.s:b.d;return (va<vb?-1:va>vb?1:0)*S.dir;});
+const glyph=f=>`<i class="g" style="background:${FAM[f][shell.classList.contains('dark')?1:0]}"></i>`;
+function renderSide(){const fams=['all',...Object.keys(FAM)];side.innerHTML=`<button type="button" class="${S.fam==='all'?'on':''}" data-f="all" title="All files"><span class="tx">Library</span><small>${FILES.length}</small></button><div class="lbl">Types</div>`+fams.slice(1).map(k=>`<button type="button" data-f="${k}" class="${S.fam===k?'on':''}" aria-pressed="${S.fam===k}" title="${FAM[k][2]}"><span style="display:flex;align-items:center;gap:8px">${glyph(k)}<span class="tx">${FAM[k][2]}</span></span><small>${FILES.filter(f=>f.f===k).length}</small></button>`).join('')+`<div class="store">Stored in this browser<div class="meter"><i style="width:14%"></i></div><span style="font-size:11px">57 MB of 410 MB (sample)</span></div>`;}
+function renderTabs(){tabs.innerHTML=`<button type="button" role="tab" class="tab${S.active==='lib'?' on':''}" data-t="lib" aria-selected="${S.active==='lib'}">Library</button>`+S.tabs.map(i=>`<button type="button" role="tab" class="tab${S.active===i?' on':''}" data-t="${i}" aria-selected="${S.active===i}">${glyph(FILES[i].f)}${esc(FILES[i].n)}<span class="x" data-close="${i}" title="Close tab" aria-label="Close ${esc(FILES[i].n)}">×</span></button>`).join('');}
+function renderCenter(){if(S.active!=='lib'){const f=FILES[S.active];const sp=SPEC[f.f];center.innerHTML=`<div class="spec"><span class="small" style="color:var(--m-ink3)">${esc(f.n)} · spec for this workspace</span><h4>${sp[0]}</h4><p style="color:var(--m-ink2)">${sp[1]}</p><ul>${sp[2].map(x=>`<li>${x}</li>`).join('')}</ul><div class="warnbox">${LIM[ext(f.n)]}</div></div>`;document.getElementById('crumb').textContent=sp[0];return;}
+document.getElementById('crumb').textContent=S.fam==='all'?'Library':'Library / '+FAM[S.fam][2];const v=visible();const h=(k,l,c='')=>`<th class="${c}" aria-sort="${S.sort===k?(S.dir>0?'ascending':'descending'):'none'}"><button type="button" data-s="${k}">${l}${S.sort===k?(S.dir>0?' ↑':' ↓'):''}</button></th>`;
+center.innerHTML=v.length?`<table class="ptable"><thead><tr>${h('n','Name')}${h('k','Kind','hide')}${h('s','Size','r')}${h('d','Modified','hide')}</tr></thead><tbody>${v.map(f=>`<tr class="s-row${S.sel===f.i?' sel':''}" tabindex="${S.sel===f.i?0:-1}" data-i="${f.i}" aria-selected="${S.sel===f.i}"><td class="n">${glyph(f.f)}${esc(f.n)}</td><td class="hide" style="color:var(--m-ink2)">${f.k}</td><td class="r num">${size(f.s)}</td><td class="hide num">${when(f.d)}</td></tr>`).join('')}</tbody></table>`:`<div class="empty">No files match “${esc(S.q)}”${S.fam!=='all'?' in '+FAM[S.fam][2]:''}.<br><button type="button" class="tbtn" id="clear" style="margin-top:10px">Clear filters</button></div>`;}
+function renderInsp(){insp.style.display=S.insp?'':'none';const f=FILES[S.sel];if(!f){insp.innerHTML='<p style="color:var(--m-ink2)">Select a file to see its details.</p>';return;}const e=ext(f.n);insp.innerHTML=`${glyph(f.f)}<h4>${esc(f.n)}</h4><div style="color:var(--m-ink2);font-size:12px">${f.k}</div><div style="margin-top:12px">${SUP[e].map(([l,ok])=>`<span class="lab${ok===1?'':' no'}">${l}${ok==='later'?' · later':ok===0?' · no':''}</span>`).join('')}</div><dl><dt>Size</dt><dd class="mono">${size(f.s)}</dd><dt>Modified</dt><dd>${when(f.d)}</dd><dt>Stored</dt><dd>${f.l}</dd><dt>Format</dt><dd class="mono">.${e}</dd></dl><div class="warnbox">${LIM[e]}</div>`;}
+function renderStatus(){const v=visible();status.innerHTML=`<span><span class="dot"></span>All changes saved locally</span><span>${S.active==='lib'?v.length+' of '+FILES.length+' files':'Opened from '+FILES[S.active].l}</span>`;}
+function render(){renderSide();renderTabs();renderCenter();renderInsp();renderStatus();}
+function open(i){if(!S.tabs.includes(i))S.tabs.push(i);S.active=i;S.sel=i;render();}
+side.addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;S.fam=b.dataset.f==='all'||S.fam===b.dataset.f?'all':b.dataset.f;S.active='lib';render();});
+center.addEventListener('click',e=>{const s=e.target.closest('[data-s]');if(s){const k=s.dataset.s;S.dir=S.sort===k?-S.dir:(k==='n'||k==='k'?1:-1);S.sort=k;renderCenter();return;}if(e.target.id==='clear'){S.q='';S.fam='all';document.getElementById('q').value='';render();return;}const r=e.target.closest('.s-row');if(r){S.sel=+r.dataset.i;renderCenter();renderInsp();center.querySelector('.s-row.sel')?.focus();}});
+center.addEventListener('dblclick',e=>{const r=e.target.closest('.s-row');if(r)open(+r.dataset.i);});
+center.addEventListener('keydown',e=>{const r=e.target.closest('.s-row');if(!r)return;const v=visible();const idx=v.findIndex(f=>f.i===S.sel);if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=v[Math.max(0,Math.min(v.length-1,idx+(e.key==='ArrowDown'?1:-1)))];S.sel=n.i;renderCenter();renderInsp();center.querySelector('.s-row.sel')?.focus();}else if(e.key==='Enter'){open(S.sel);}});
+tabs.addEventListener('click',e=>{const x=e.target.closest('[data-close]');if(x){const i=+x.dataset.close;S.tabs=S.tabs.filter(t=>t!==i);if(S.active===i)S.active=S.tabs.length?S.tabs[S.tabs.length-1]:'lib';render();e.stopPropagation();return;}const t=e.target.closest('[data-t]');if(t){S.active=t.dataset.t==='lib'?'lib':+t.dataset.t;render();}});
+document.getElementById('q').addEventListener('input',e=>{S.q=e.target.value;S.active='lib';renderTabs();renderCenter();renderStatus();});
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();document.getElementById('q').focus();}});
+document.getElementById('inspBtn').addEventListener('click',()=>{S.insp=!S.insp;renderInsp();});
+const tb=document.getElementById('themeBtn');tb.addEventListener('click',()=>{const d=shell.classList.toggle('dark');tb.textContent=d?'Show light theme':'Show dark theme';render();});
+try{if(matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark'){shell.classList.add('dark');tb.textContent='Show light theme';}}catch(e){}
+render();
+}
+</script>
+</body>
+</html>

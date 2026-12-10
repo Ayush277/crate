@@ -1,0 +1,365 @@
+"use client";
+
+import { Button, cx, Dialog, FormatGlyph, Segmented, useToast } from "@crate/ui";
+import { Monitor, Moon, Sun } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useState, type ReactNode } from "react";
+import { AppPage } from "@/components/shell/page";
+import { ShortcutTable } from "@/components/shell/app-shell";
+import { useShell } from "@/components/shell/shell-context";
+import { capabilityLabels, CURRENT_PHASE, formatPlan, statusLabel, type Capability } from "@/lib/format-plan";
+import { licences } from "@/lib/licences";
+import { settingsSections, type SettingsSectionId } from "@/lib/places";
+import { defaultPrefs, PREFS_KEY, type DensityPref, type ThemePref } from "@/lib/prefs";
+import { shortcuts } from "@/lib/shortcuts";
+import { TABS_KEY } from "@/lib/tabs";
+
+export function SettingsView({ section }: { section: SettingsSectionId }) {
+  const { navigate } = useShell();
+  const body: Record<SettingsSectionId, ReactNode> = {
+    appearance: <Appearance />,
+    storage: <Storage />,
+    shortcuts: <Shortcuts />,
+    formats: <Formats />,
+    about: <About />,
+  };
+  return (
+    <AppPage title="Settings">
+      <div className="grid gap-6 md:grid-cols-[180px_minmax(0,1fr)] md:gap-10">
+        <nav aria-label="Settings sections" className="max-md:-mx-4 max-md:overflow-x-auto max-md:px-4">
+          <ul className="flex gap-1 md:flex-col">
+            {settingsSections.map((s) => {
+              const href = `/app/settings/${s.id}/`;
+              const active = s.id === section;
+              return (
+                <li key={s.id}>
+                  <Link
+                    href={href}
+                    aria-current={active ? "page" : undefined}
+                    onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.button !== 0) return;
+                      e.preventDefault();
+                      navigate(href);
+                    }}
+                    className={cx(
+                      "flex h-8 items-center whitespace-nowrap rounded-sm px-2.5 text-sm outline-none focus-visible:shadow-focus",
+                      active ? "bg-selected font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink",
+                    )}
+                  >
+                    {s.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        <div className="min-w-0">{body[section]}</div>
+      </div>
+    </AppPage>
+  );
+}
+
+function Row({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2 border-b border-line-subtle py-4 first:pt-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+      <div>
+        <div className="text-sm font-medium text-ink">{label}</div>
+        {hint ? <div className="mt-0.5 max-w-[52ch] text-xs text-ink-2">{hint}</div> : null}
+      </div>
+      <div className="shrink-0">{children}</div>
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title}>
+      <h3 className="mb-4 text-md font-semibold text-ink">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+function Appearance() {
+  const { prefs, setPrefs, prefsPersisted } = useShell();
+  return (
+    <Section title="Appearance">
+      <Row label="Theme" hint="Match system follows your operating system as it changes.">
+        <Segmented<ThemePref>
+          label="Theme"
+          value={prefs.theme}
+          onValueChange={(theme) => setPrefs({ theme })}
+          options={[
+            { value: "light", label: "Light", icon: <Sun size={14} aria-hidden /> },
+            { value: "dark", label: "Dark", icon: <Moon size={14} aria-hidden /> },
+            { value: "system", label: "System", icon: <Monitor size={14} aria-hidden /> },
+          ]}
+        />
+      </Row>
+      <Row label="Density" hint="Row height in lists, tables and menus.">
+        <Segmented<DensityPref>
+          label="Density"
+          value={prefs.density}
+          onValueChange={(density) => setPrefs({ density })}
+          options={[
+            { value: "compact", label: "Compact" },
+            { value: "default", label: "Default" },
+            { value: "comfortable", label: "Comfortable" },
+          ]}
+        />
+      </Row>
+      <div className="mt-4">
+        <div className="mb-2 text-2xs font-medium text-ink-3">Preview</div>
+        <ul className="overflow-hidden rounded-md shadow-0" aria-label="Density preview">
+          {formatPlan.slice(0, 4).map((f) => (
+            <li key={f.name} className="flex h-[var(--row-h)] items-center justify-between gap-3 border-b border-line-subtle px-3 text-sm last:border-b-0">
+              <span className="truncate">{f.name}</span>
+              <FormatGlyph family={f.family} ext={f.extensions[0]!} />
+            </li>
+          ))}
+        </ul>
+      </div>
+      {!prefsPersisted ? (
+        <p role="alert" className="mt-4 text-xs text-warn">
+          This browser is blocking storage, so these choices will reset when you reload.
+        </p>
+      ) : null}
+    </Section>
+  );
+}
+
+function bytes(n: number): string {
+  if (n < 1024) return `${n} B`;
+  const units = ["KB", "MB", "GB", "TB"];
+  let v = n / 1024;
+  let i = 0;
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  return `${v < 10 ? v.toFixed(1) : Math.round(v)} ${units[i]}`;
+}
+
+async function readStorage(): Promise<[{ usage: number; quota: number } | "unsupported", boolean | null]> {
+  if (!navigator.storage?.estimate) return ["unsupported", null];
+  const e = await navigator.storage.estimate();
+  const p = navigator.storage.persisted ? await navigator.storage.persisted() : null;
+  return [{ usage: e.usage ?? 0, quota: e.quota ?? 0 }, p];
+}
+
+function Storage() {
+  const toast = useToast();
+  const { setPrefs } = useShell();
+  const [est, setEst] = useState<{ usage: number; quota: number } | null | "unsupported">(null);
+  const [persisted, setPersisted] = useState<boolean | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    readStorage().then(([e, p]) => {
+      if (cancelled) return;
+      setEst(e);
+      setPersisted(p);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const requestPersist = async () => {
+    if (!navigator.storage?.persist) return;
+    const ok = await navigator.storage.persist();
+    setPersisted(ok);
+    toast.show({
+      message: ok ? "Storage is now persistent in this browser." : "The browser declined. It may still evict data when space runs low.",
+      tone: ok ? "neutral" : "danger",
+    });
+  };
+
+  const reset = () => {
+    try {
+      window.localStorage.removeItem(PREFS_KEY);
+      window.localStorage.removeItem(TABS_KEY);
+    } catch {
+      /* ignore */
+    }
+    setPrefs(defaultPrefs);
+    setConfirmReset(false);
+    toast.show({ message: "Preferences and tabs were reset." });
+  };
+
+  const pct = est && est !== "unsupported" && est.quota ? Math.min(100, (est.usage / est.quota) * 100) : 0;
+
+  return (
+    <Section title="Storage">
+      <p className="mb-4 max-w-[62ch] text-sm text-ink-2">
+        Crate keeps everything in this browser. Nothing is uploaded and there is no account. Clearing this site&apos;s data in your
+        browser deletes what Crate has stored.
+      </p>
+      <Row label="Used by Crate in this browser" hint="As reported by the browser; includes caches.">
+        {est === null ? (
+          <span className="text-sm text-ink-3">Checking…</span>
+        ) : est === "unsupported" ? (
+          <span className="text-sm text-ink-3">This browser does not report storage use.</span>
+        ) : (
+          <div className="w-56">
+            <div className="flex justify-between font-mono text-xs text-ink-2" data-testid="storage-usage">
+              <span>{bytes(est.usage)}</span>
+              <span>of {bytes(est.quota)}</span>
+            </div>
+            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-sunken" aria-hidden>
+              <div className="h-full bg-ink-2" style={{ width: `${Math.max(pct, 0.5)}%` }} />
+            </div>
+          </div>
+        )}
+      </Row>
+      <Row
+        label="Persistent storage"
+        hint="Asks the browser not to evict Crate's data when disk space runs low. Some browsers decide automatically."
+      >
+        {persisted === null ? (
+          <span className="text-sm text-ink-3">Not reported</span>
+        ) : persisted ? (
+          <span className="text-sm font-medium text-ok">On</span>
+        ) : (
+          <Button size="sm" onClick={requestPersist}>
+            Request persistence
+          </Button>
+        )}
+      </Row>
+      <Row label="Reset preferences" hint="Restores theme, density, sidebar and open tabs to their defaults.">
+        <Button size="sm" variant="secondary" onClick={() => setConfirmReset(true)}>
+          Reset…
+        </Button>
+      </Row>
+      <Dialog
+        open={confirmReset}
+        onOpenChange={setConfirmReset}
+        title="Reset preferences?"
+        description="Theme, density, sidebar and open tabs go back to their defaults. This cannot be undone."
+        footer={
+          <>
+            <Button onClick={() => setConfirmReset(false)}>Cancel</Button>
+            <Button variant="danger" onClick={reset}>
+              Reset preferences
+            </Button>
+          </>
+        }
+      />
+    </Section>
+  );
+}
+
+function Shortcuts() {
+  const { mac } = useShell();
+  return (
+    <Section title="Shortcuts">
+      <p className="mb-4 max-w-[62ch] text-sm text-ink-2">
+        In the browser, ⌘T, ⌘W and ⌘, belong to the browser, so tab shortcuts use {mac ? "⌥" : "Alt"}. Two-key shortcuts: press G,
+        then the letter.
+      </p>
+      <ShortcutTable groups={[...new Set(shortcuts.map((s) => s.group))]} mac={mac} />
+    </Section>
+  );
+}
+
+export function FormatTable() {
+  const caps: Capability[] = ["view", "edit", "import", "export"];
+  return (
+    <div className="overflow-x-auto rounded-md shadow-0">
+      <table className="w-full min-w-[720px] border-collapse text-sm">
+        <thead>
+          <tr className="border-b border-line text-left text-2xs font-medium text-ink-3">
+            <th className="px-3 py-2 font-medium">Format</th>
+            {caps.map((c) => (
+              <th key={c} className="px-3 py-2 font-medium">
+                {capabilityLabels[c]}
+              </th>
+            ))}
+            <th className="px-3 py-2 font-medium">Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {formatPlan.map((f) => (
+            <tr key={f.name} className="border-b border-line-subtle align-top last:border-b-0">
+              <th scope="row" className="px-3 py-2 text-left font-normal">
+                <div className="font-medium text-ink">{f.name}</div>
+                <div className="mt-1 flex flex-wrap gap-2">
+                  {f.extensions.map((e) => (
+                    <FormatGlyph key={e} family={f.family} ext={e} />
+                  ))}
+                </div>
+              </th>
+              {caps.map((c) => {
+                const s = f.capabilities[c];
+                return (
+                  <td key={c} className={cx("whitespace-nowrap px-3 py-2 text-xs", s === "unsupported" ? "text-ink-3" : "text-ink-2")}>
+                    {statusLabel(s, CURRENT_PHASE)}
+                  </td>
+                );
+              })}
+              <td className="px-3 py-2 text-xs text-ink-2">{f.note}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Formats() {
+  return (
+    <Section title="Formats">
+      <p className="mb-4 max-w-[62ch] text-sm text-ink-2">
+        What Crate will do with each format, and in which phase. This build (Phase {CURRENT_PHASE}) opens no files yet.
+      </p>
+      <FormatTable />
+    </Section>
+  );
+}
+
+export function LicenceTable() {
+  return (
+    <div className="overflow-x-auto rounded-md shadow-0">
+      <table className="w-full border-collapse text-sm">
+        <thead>
+          <tr className="border-b border-line text-left text-2xs text-ink-3">
+            <th className="px-3 py-2 font-medium">Package</th>
+            <th className="px-3 py-2 font-medium">Licence</th>
+            <th className="px-3 py-2 font-medium max-sm:hidden">Used for</th>
+          </tr>
+        </thead>
+        <tbody>
+          {licences.map((l) => (
+            <tr key={l.name} className="border-b border-line-subtle last:border-b-0">
+              <td className="px-3 py-2">
+                <a href={l.url} className="font-mono text-xs text-accent underline-offset-2 hover:underline" target="_blank" rel="noreferrer noopener">
+                  {l.name}
+                </a>
+              </td>
+              <td className="whitespace-nowrap px-3 py-2 text-xs text-ink-2">{l.licence}</td>
+              <td className="px-3 py-2 text-xs text-ink-2 max-sm:hidden">{l.use}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function About() {
+  return (
+    <Section title="About & licences">
+      <dl className="mb-6 grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1.5 text-sm">
+        <dt className="text-ink-3">Version</dt>
+        <dd>0.1.0</dd>
+        <dt className="text-ink-3">Milestone</dt>
+        <dd>Phase {CURRENT_PHASE} of 8 · Application foundation</dd>
+        <dt className="text-ink-3">Data</dt>
+        <dd>Stored only in this browser</dd>
+      </dl>
+      <h4 className="mb-2 text-2xs font-medium text-ink-3">Open-source software in this app</h4>
+      <LicenceTable />
+    </Section>
+  );
+}
