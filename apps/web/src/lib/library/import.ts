@@ -25,6 +25,8 @@ export interface ImportProgress {
 
 export interface ImportOptions {
   folderId: string | null;
+  /** Per-file destination, overriding folderId (used when extracting an archive's folders). */
+  folderFor?: (index: number) => string | null;
   signal?: AbortSignal;
   onProgress?: (p: ImportProgress) => void;
   /** Called after each file is stored, so the UI can show it immediately. */
@@ -58,11 +60,17 @@ export async function importFiles(store: LibraryStore, snapshot: Snapshot, input
   for (const f of input.slice(MAX_FILES_PER_IMPORT)) {
     out.push({ name: f.name, status: "skipped", reason: `Only ${MAX_FILES_PER_IMPORT} files can be added at once.` });
   }
-  const taken = takenNames(snapshot, opts.folderId);
+  const takenIn = new Map<string | null, string[]>();
+  const taken = (folderId: string | null) => {
+    let t = takenIn.get(folderId);
+    if (!t) takenIn.set(folderId, (t = takenNames(snapshot, folderId)));
+    return t;
+  };
   const hashes = new Map(snapshot.files.filter((f) => f.sha256 && f.trashedAt === null).map((f) => [f.sha256!, f.name]));
 
   for (let i = 0; i < files.length; i++) {
     const file = files[i]!;
+    const folderId = opts.folderFor ? opts.folderFor(i) : opts.folderId;
     opts.onProgress?.({ done: i, total: files.length, current: file.name });
     if (opts.signal?.aborted) {
       out.push({ name: file.name, status: "skipped", reason: "Import was cancelled." });
@@ -82,7 +90,7 @@ export async function importFiles(store: LibraryStore, snapshot: Snapshot, input
         continue;
       }
       const sha256 = file.size <= HASH_LIMIT_BYTES ? await sha256Hex(await file.arrayBuffer()) : null;
-      const name = uniqueName(sanitizeName(file.name), taken);
+      const name = uniqueName(sanitizeName(file.name), taken(folderId));
       const t = now();
       const record: FileRecord = {
         id: newId(),
@@ -92,7 +100,7 @@ export async function importFiles(store: LibraryStore, snapshot: Snapshot, input
         size: file.size,
         sha256,
         ...(detection.warning ? { detectionWarning: detection.warning } : {}),
-        folderId: opts.folderId,
+        folderId,
         createdAt: t,
         modifiedAt: t,
         originalModifiedAt: file.lastModified > 0 ? file.lastModified : null,
@@ -102,7 +110,7 @@ export async function importFiles(store: LibraryStore, snapshot: Snapshot, input
         storage: store.bytes.kind,
       };
       await store.addFile(record, file);
-      taken.push(name);
+      taken(folderId).push(name);
       const twin = sha256 ? hashes.get(sha256) : undefined;
       if (sha256 && !twin) hashes.set(sha256, name);
       const notes = [

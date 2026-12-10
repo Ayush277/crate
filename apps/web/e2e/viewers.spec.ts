@@ -253,15 +253,19 @@ test.describe("viewers", () => {
     await expect(e.getByRole("alert")).toContainText("This file has no rows");
   });
 
-  test("formats without a viewer keep the honest placeholder; damaged Word files explain", async ({ page }) => {
+  test("formats without a viewer keep the honest placeholder; damaged Word and PowerPoint files explain", async ({ page }) => {
     await open(page);
     const zip = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0, 0, 0, 0]);
     await add(page, [
+      { name: "talk.odp", mimeType: "application/zip", buffer: zip },
       { name: "deck.pptx", mimeType: "application/zip", buffer: zip },
       { name: "notes.docx", mimeType: "application/zip", buffer: zip },
     ]);
-    let p = await view(page, "deck.pptx");
-    await expect(p).toContainText("Coming later · Phase 5");
+    let p = await view(page, "talk.odp");
+    await expect(p).toContainText("Crate can't show this kind of file");
+    await page.goBack();
+    p = await view(page, "deck.pptx");
+    await expect(p.getByRole("alert")).toContainText("This presentation couldn't be read");
     await page.goBack();
     p = await view(page, "notes.docx");
     await expect(p.getByRole("alert")).toContainText("This Word document couldn't be read");

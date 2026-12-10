@@ -3,10 +3,10 @@
 import { formatBytes, getFormat, splitName } from "@crate/file-core";
 import { cx, FormatGlyph, Menu, MenuContent, MenuTrigger } from "@crate/ui";
 import { AlertTriangle, ArrowDown, ArrowUp, Folder as FolderIcon, MoreHorizontal, Star } from "lucide-react";
-import { useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
 import { folderMap, folderPath, itemId, itemName, type Item, type SortKey, type SortSpec } from "@/lib/library/ops";
 import { useLibrary } from "./library-context";
-import { ActionMenuItems, useItemActions, useOpenItem, type ListContext } from "./item-actions";
+import { ActionMenuItems, useItemActions, useOpenItem, type Action, type ListContext } from "./item-actions";
 
 const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 const dayFmt = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
@@ -204,6 +204,23 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
     setAnchor(i);
   };
 
+  const locationOf = (item: Item) => folderPath(fm, item.type === "file" ? item.file.folderId : item.folder.parentId).map((f) => f.name).join(" / ") || "Library";
+  const menuIndex = menuFor === null ? -1 : items.findIndex((x) => itemId(x) === menuFor);
+  const menuItem = menuIndex >= 0 ? items[menuIndex]! : null;
+  const menuActions = menuItem ? actionsFor(selected.has(itemId(menuItem)) ? selectedItems : [menuItem]) : null;
+
+  // Rows call back through this ref so their props stay stable (see Row).
+  const api = useRef<RowApi | null>(null);
+  // Runs after every render on purpose: the handlers close over this render's state.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    api.current = { onKeyDown, onClick, open, openMenu, setFocus, setMenuFor, onSelect };
+  });
+  const registerRow = useCallback((i: number, el: HTMLDivElement | null) => {
+    rowRefs.current[i] = el;
+  }, []);
+  const focusRow = useCallback((i: number) => rowRefs.current[i]?.focus(), []);
+
   const date = dateColumn[context];
   const header = (key: SortKey | null, text: string, className?: string) => {
     const active = sort && key && sort.key === key;
@@ -256,150 +273,196 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
       <div role="rowgroup" className={cx(view === "grid" && "grid grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-2")}>
         {items.map((item, i) => {
           const id = itemId(item);
-          const isSel = selected.has(id);
-          const isFocus = i === focusIndex;
-          const actions = actionsFor(isSel ? selectedItems : [item]);
-          const location =
-            item.type === "file"
-              ? folderPath(fm, item.file.folderId).map((f) => f.name).join(" / ") || "Library"
-              : folderPath(fm, item.folder.parentId).map((f) => f.name).join(" / ") || "Library";
-          const warn = item.type === "file" ? item.file.detectionWarning : undefined;
-          const starred = item.type === "file" && item.file.starred;
-          const menu = (
-            <Menu open={menuFor === id} onOpenChange={(o) => setMenuFor(o ? id : null)}>
-              <MenuTrigger asChild>
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  aria-label={`Actions for ${itemName(item)}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (!isSel) onSelect(new Set([id]));
-                  }}
-                  onDoubleClick={(e) => e.stopPropagation()}
-                  className={cx(
-                    "grid size-7 place-items-center rounded-sm text-ink-3 hover:bg-hover hover:text-ink focus-visible:shadow-focus focus-visible:outline-none",
-                    "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 data-[state=open]:opacity-100 max-md:opacity-100 [@media(hover:none)]:opacity-100",
-                    isSel && "opacity-100",
-                  )}
-                >
-                  <MoreHorizontal size={16} aria-hidden />
-                </button>
-              </MenuTrigger>
-              <MenuContent
-                align="end"
-                label={`Actions for ${itemName(item)}`}
-                onCloseAutoFocus={(e) => {
-                  e.preventDefault();
-                  rowRefs.current[i]?.focus();
-                }}
-              >
-                <ActionMenuItems actions={actions} />
-              </MenuContent>
-            </Menu>
-          );
-          const common = {
-            ref: (el: HTMLDivElement | null) => {
-              rowRefs.current[i] = el;
-            },
-            role: "row",
-            "aria-selected": isSel,
-            "aria-rowindex": i + (view === "list" ? 2 : 1),
-            tabIndex: isFocus ? 0 : -1,
-            "data-item-id": id,
-            onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
-              if (e.target !== e.currentTarget) return;
-              onKeyDown(e, i);
-            },
-            onClick: (e: MouseEvent) => onClick(e, i),
-            onDoubleClick: () => (context === "trash" ? undefined : open(item)),
-            onContextMenu: (e: MouseEvent) => {
-              e.preventDefault();
-              openMenu(i);
-            },
-            onFocus: () => setFocus(i),
-          } as const;
-
-          if (view === "grid") {
-            return (
-              <div
-                key={id}
-                {...common}
-                className={cx(
-                  "group relative flex cursor-default flex-col gap-2 rounded-md border p-3 outline-none focus-visible:shadow-focus",
-                  isSel ? "border-accent bg-selected" : "border-line-subtle hover:bg-hover",
-                )}
-              >
-                <div role="gridcell" className="flex min-w-0 flex-col gap-3">
-                  <div className="grid h-14 place-items-center rounded-sm bg-sunken">
-                    <ItemGlyph item={item} large />
-                  </div>
-                  <span className="flex min-w-0 items-center gap-1">
-                    <span className="truncate text-sm font-medium" title={itemName(item)}>
-                      {itemName(item)}
-                    </span>
-                    {starred ? <Star size={12} aria-label="Starred" className="shrink-0 fill-current text-warn" /> : null}
-                    {warn ? (
-                      <span title={warn} className="shrink-0 text-warn">
-                        <AlertTriangle size={12} aria-label={warn} />
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="truncate text-xs text-ink-2">
-                    {kindOf(item)}
-                    {item.type === "file" ? ` · ${formatBytes(item.file.size)}` : ""}
-                  </span>
-                </div>
-                <div role="gridcell" className="absolute right-1.5 top-1.5">
-                  {menu}
-                </div>
-              </div>
-            );
-          }
-
           return (
-            <div
+            <Row
               key={id}
-              {...common}
-              className={cx(
-                listCols,
-                "group h-[var(--row-h)] cursor-default border-b border-line-subtle text-sm outline-none last:border-b-0 focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]",
-                isSel ? "bg-selected" : "hover:bg-hover",
-              )}
-            >
-              <div role="gridcell" className="flex min-w-0 items-center gap-2.5">
-                <ItemGlyph item={item} />
-                <span className="truncate" title={itemName(item)}>
-                  {itemName(item)}
-                </span>
-                {starred ? <Star size={12} aria-label="Starred" className="shrink-0 fill-current text-warn" /> : null}
-                {warn ? (
-                  <span title={warn} className="shrink-0 text-warn">
-                    <AlertTriangle size={13} aria-label={warn} />
-                  </span>
-                ) : null}
-              </div>
-              <div role="gridcell" className="truncate text-ink-2 max-md:hidden">
-                {kindOf(item)}
-              </div>
-              {showLocation ? (
-                <div role="gridcell" className="truncate text-ink-2 max-lg:hidden" title={location}>
-                  {location}
-                </div>
-              ) : null}
-              <div role="gridcell" className="text-right font-mono text-xs tabular-nums text-ink-2 max-md:hidden">
-                {item.type === "file" ? formatBytes(item.file.size) : "—"}
-              </div>
-              <div role="gridcell" className="truncate text-ink-2 max-md:hidden">
-                {formatDate(dateValue(item, context))}
-              </div>
-              <div role="gridcell" className="flex justify-end">
-                {menu}
-              </div>
-            </div>
+              item={item}
+              index={i}
+              view={view}
+              context={context}
+              listCols={listCols}
+              location={showLocation ? locationOf(item) : null}
+              isSel={selected.has(id)}
+              isFocus={i === focusIndex}
+              menuActions={menuFor === id ? menuActions : null}
+              registerRow={registerRow}
+              focusRow={focusRow}
+              api={api}
+            />
           );
         })}
       </div>
     </div>
   );
 }
+
+interface RowApi {
+  onKeyDown: (e: KeyboardEvent<HTMLDivElement>, i: number) => void;
+  onClick: (e: MouseEvent, i: number) => void;
+  open: (item: Item) => void;
+  openMenu: (i: number) => void;
+  setFocus: (i: number) => void;
+  setMenuFor: (id: string | null) => void;
+  onSelect: (ids: Set<string>) => void;
+}
+
+interface RowProps {
+  item: Item;
+  index: number;
+  view: "list" | "grid";
+  context: ListContext;
+  listCols: string;
+  location: string | null;
+  isSel: boolean;
+  isFocus: boolean;
+  /** The open row's menu actions; null for every other row. */
+  menuActions: Action[] | null;
+  registerRow: (i: number, el: HTMLDivElement | null) => void;
+  focusRow: (i: number) => void;
+  api: RefObject<RowApi | null>;
+}
+
+/**
+ * One file or folder. Memoised with only primitive or stable props, so selecting, focusing or opening
+ * a menu re-renders the rows that changed rather than the whole library (5,000 rows took about a second).
+ */
+const Row = memo(function Row({ item, index: i, view, context, listCols, location, isSel, isFocus, menuActions, registerRow, focusRow, api }: RowProps) {
+  const id = itemId(item);
+  // Handlers always reach the list's latest state through api, which it refreshes after every render.
+  const call = () => api.current!;
+      const warn = item.type === "file" ? item.file.detectionWarning : undefined;
+      const starred = item.type === "file" && item.file.starred;
+      const menu = (
+        <Menu open={menuActions !== null} onOpenChange={(o) => call().setMenuFor(o ? id : null)}>
+          <MenuTrigger asChild>
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-label={`Actions for ${itemName(item)}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!isSel) call().onSelect(new Set([id]));
+              }}
+              onDoubleClick={(e) => e.stopPropagation()}
+              className={cx(
+                "grid size-7 place-items-center rounded-sm text-ink-3 hover:bg-hover hover:text-ink focus-visible:shadow-focus focus-visible:outline-none",
+                "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 data-[state=open]:opacity-100 max-md:opacity-100 [@media(hover:none)]:opacity-100",
+                isSel && "opacity-100",
+              )}
+            >
+              <MoreHorizontal size={16} aria-hidden />
+            </button>
+          </MenuTrigger>
+          {menuActions ? (
+            <MenuContent
+              align="end"
+              label={`Actions for ${itemName(item)}`}
+              onCloseAutoFocus={(e) => {
+                e.preventDefault();
+                focusRow(i);
+              }}
+            >
+              <ActionMenuItems actions={menuActions} />
+            </MenuContent>
+          ) : null}
+        </Menu>
+      );
+      const common = {
+        ref: (el: HTMLDivElement | null) => registerRow(i, el),
+        role: "row",
+        "aria-selected": isSel,
+        "aria-rowindex": i + (view === "list" ? 2 : 1),
+        tabIndex: isFocus ? 0 : -1,
+        "data-item-id": id,
+        onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
+          if (e.target !== e.currentTarget) return;
+          call().onKeyDown(e, i);
+        },
+        onClick: (e: MouseEvent) => call().onClick(e, i),
+        onDoubleClick: () => (context === "trash" ? undefined : call().open(item)),
+        onContextMenu: (e: MouseEvent) => {
+          e.preventDefault();
+          call().openMenu(i);
+        },
+        onFocus: () => call().setFocus(i),
+      } as const;
+
+      if (view === "grid") {
+        return (
+          <div
+            key={id}
+            {...common}
+            className={cx(
+              "group relative flex cursor-default flex-col gap-2 rounded-md border p-3 outline-none focus-visible:shadow-focus",
+              isSel ? "border-accent bg-selected" : "border-line-subtle hover:bg-hover",
+            )}
+          >
+            <div role="gridcell" className="flex min-w-0 flex-col gap-3">
+              <div className="grid h-14 place-items-center rounded-sm bg-sunken">
+                <ItemGlyph item={item} large />
+              </div>
+              <span className="flex min-w-0 items-center gap-1">
+                <span className="truncate text-sm font-medium" title={itemName(item)}>
+                  {itemName(item)}
+                </span>
+                {starred ? <Star size={12} aria-label="Starred" className="shrink-0 fill-current text-warn" /> : null}
+                {warn ? (
+                  <span title={warn} className="shrink-0 text-warn">
+                    <AlertTriangle size={12} aria-label={warn} />
+                  </span>
+                ) : null}
+              </span>
+              <span className="truncate text-xs text-ink-2">
+                {kindOf(item)}
+                {item.type === "file" ? ` · ${formatBytes(item.file.size)}` : ""}
+              </span>
+            </div>
+            <div role="gridcell" className="absolute right-1.5 top-1.5">
+              {menu}
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div
+          key={id}
+          {...common}
+          className={cx(
+            listCols,
+            "group h-[var(--row-h)] cursor-default border-b border-line-subtle text-sm outline-none last:border-b-0 focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]",
+            isSel ? "bg-selected" : "hover:bg-hover",
+          )}
+        >
+          <div role="gridcell" className="flex min-w-0 items-center gap-2.5">
+            <ItemGlyph item={item} />
+            <span className="truncate" title={itemName(item)}>
+              {itemName(item)}
+            </span>
+            {starred ? <Star size={12} aria-label="Starred" className="shrink-0 fill-current text-warn" /> : null}
+            {warn ? (
+              <span title={warn} className="shrink-0 text-warn">
+                <AlertTriangle size={13} aria-label={warn} />
+              </span>
+            ) : null}
+          </div>
+          <div role="gridcell" className="truncate text-ink-2 max-md:hidden">
+            {kindOf(item)}
+          </div>
+          {location !== null ? (
+            <div role="gridcell" className="truncate text-ink-2 max-lg:hidden" title={location}>
+              {location}
+            </div>
+          ) : null}
+          <div role="gridcell" className="text-right font-mono text-xs tabular-nums text-ink-2 max-md:hidden">
+            {item.type === "file" ? formatBytes(item.file.size) : "—"}
+          </div>
+          <div role="gridcell" className="truncate text-ink-2 max-md:hidden">
+            {formatDate(dateValue(item, context))}
+          </div>
+          <div role="gridcell" className="flex justify-end">
+            {menu}
+          </div>
+        </div>
+      );
+});

@@ -37,7 +37,7 @@ describe("format registry", () => {
   });
 
   it("claims exactly the capabilities this build has tested", () => {
-    const viewable = ["pdf", "png", "jpeg", "gif", "webp", "svg", "txt", "log", "md", "json", "yaml", "xml", "sql", "source", "csv", "tsv", "xlsx", "xls", "ods", "docx", "cratedoc"];
+    const viewable = ["pdf", "png", "jpeg", "gif", "webp", "svg", "txt", "log", "md", "json", "yaml", "xml", "sql", "source", "csv", "tsv", "xlsx", "xls", "ods", "docx", "cratedoc", "pptx", "zip", "mp3", "wav", "ogg", "mp4", "webm"];
     const editable = ["txt", "log", "md", "json", "yaml", "xml", "sql", "source", "csv", "tsv", "xlsx", "xls", "ods", "cratedoc"];
     const exportable = ["csv", "tsv", "xlsx", "xls", "ods", "docx", "cratedoc"];
     for (const f of [...formats, unknownFormat]) {

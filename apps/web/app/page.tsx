@@ -8,9 +8,9 @@ import { shortcutKeys, shortcuts } from "@/lib/shortcuts";
 const studios: { name: string; family: FileFamily; ext: string; body: string; status: string }[] = [
   { name: "Spreadsheet Studio", family: "sheet", ext: "xlsx", body: "Open workbooks and CSV, sort and filter, edit values, export. Tells you what a file would lose before you edit or export it.", status: "Available" },
   { name: "Document Studio", family: "doc", ext: "docx", body: "Write Crate documents with autosave. Preview Word files and convert them, with a list of what conversion drops.", status: "Available" },
-  { name: "PDF & Media", family: "pdf", ext: "pdf", body: "PDF reading with zoom and page jumps; PNG, JPEG, GIF, WebP and SVG images. Audio, video and ZIP listing come next.", status: "PDF and images available · media in Phase 5" },
+  { name: "PDF & Media", family: "pdf", ext: "pdf", body: "PDF reading with zoom and page jumps; PNG, JPEG, GIF, WebP and SVG images; audio and video your browser can play; ZIP archives listed and extracted safely.", status: "Available" },
   { name: "Developer Studio", family: "code", ext: "json", body: "JSON, YAML, XML, SQL, logs and source code with tree views, syntax highlighting and errors shown where they are. Nothing is ever executed.", status: "Available" },
-  { name: "Presentation Studio", family: "slide", ext: "pptx", body: "Slide preview and present mode, with an exact text outline alongside.", status: "Coming later · Phase 5" },
+  { name: "Presentation Studio", family: "slide", ext: "pptx", body: "Approximate PowerPoint slide preview with thumbnails and present mode, plus an exact text outline with speaker notes. Viewing only.", status: "Available · preview is approximate" },
 ];
 
 const sample: { name: string; family: FileFamily; ext: string; size: string; when: string }[] = [
@@ -26,7 +26,7 @@ const faq = [
   { q: "Is Crate free?", a: "Yes. The local-first release needs no account, subscription or paid service." },
   { q: "Where are my files stored?", a: "In your browser's own storage on this device, or on your Mac's disk in the desktop app. Nothing is uploaded. Clearing this site's data in your browser deletes what Crate stored." },
   { q: "Can Crate replace Microsoft Office or Google Workspace?", a: "Not today. Crate opens and edits a defined set of formats with documented limits. The format plan lists exactly what each phase supports." },
-  { q: "What works right now?", a: `This is Phase ${CURRENT_PHASE} of 8: the workspace shell, themes, command palette and keyboard shortcuts. File import arrives in Phase 2.` },
+  { q: "What works right now?", a: `This is Phase ${CURRENT_PHASE} of 8. You can import and organise files, view PDFs, images, code, spreadsheets, Word files, PowerPoint decks, ZIP archives, audio and video, and edit text, spreadsheets and Crate documents with autosave. The format plan lists the limits of each.` },
 ];
 
 export default function HomePage() {

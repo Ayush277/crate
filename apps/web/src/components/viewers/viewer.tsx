@@ -23,6 +23,9 @@ const TextEditor = dynamic(() => import("@/components/editors/text-editor"), { s
 const SheetEditor = dynamic(() => import("@/components/editors/sheet-editor"), { ssr: false, loading });
 const DocEditor = dynamic(() => import("@/components/editors/doc-editor"), { ssr: false, loading });
 const Docx = dynamic(() => import("@/components/editors/docx-viewer"), { ssr: false, loading });
+const Slides = dynamic(() => import("./slides-viewer"), { ssr: false, loading });
+const Archive = dynamic(() => import("./archive-viewer"), { ssr: false, loading });
+const Media = dynamic(() => import("./media-viewer"), { ssr: false, loading });
 
 const viewers: Record<string, ComponentType<ViewerProps>> = {
   pdf: Pdf,
@@ -42,6 +45,13 @@ const viewers: Record<string, ComponentType<ViewerProps>> = {
   csv: Csv,
   tsv: Csv,
   docx: Docx,
+  pptx: Slides,
+  zip: Archive,
+  mp3: Media,
+  wav: Media,
+  ogg: Media,
+  mp4: Media,
+  webm: Media,
 };
 
 const TEXT_EDIT = new Set(["txt", "log", "source", "sql", "md", "json", "yaml", "xml"]);

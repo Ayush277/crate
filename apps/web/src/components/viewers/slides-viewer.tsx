@@ -1,0 +1,358 @@
+"use client";
+
+import { formatBytes } from "@crate/file-core";
+import { Button, cx, IconButton } from "@crate/ui";
+import { ChevronLeft, ChevronRight, Download, EyeOff, Play } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { downloadBlob } from "@/lib/download";
+import { DeckError, outlineMarkdown, readDeck, type Deck, type SlideOutline } from "@/lib/slides/outline";
+import { PREVIEW_LIMIT_BYTES, renderSlides, slideDocument } from "@/lib/slides/preview";
+import { Meta, Sep, ViewerError, ViewerFrame, ViewerNotice, ViewSwitch, type ViewerProps } from "./frame";
+
+type Previews = { state: "ready"; html: string[] } | { state: "off"; reason: "large" } | { state: "failed"; message: string } | { state: "loading" };
+type Load = { state: "loading" } | { state: "error"; title: string; detail: string } | { state: "ready"; deck: Deck };
+
+/** One slide, drawn in a sandboxed iframe (no scripts, no network) and scaled to the given width. */
+function SlideFrame({ html, deck, width, className }: { html: string; deck: Deck; width: number; className?: string }) {
+  const scale = width / deck.width;
+  return (
+    <div className={cx("relative overflow-hidden bg-white", className)} style={{ width, height: deck.height * scale }}>
+      <iframe
+        // The outline beside it is the accessible version of this slide.
+        aria-hidden
+        tabIndex={-1}
+        title="Slide preview"
+        sandbox=""
+        referrerPolicy="no-referrer"
+        srcDoc={slideDocument(html)}
+        className="pointer-events-none absolute left-0 top-0 origin-top-left border-0"
+        style={{ width: deck.width, height: deck.height, transform: `scale(${scale})` }}
+      />
+    </div>
+  );
+}
+
+/** Mounts its slide only while near the viewport, so long decks don't build hundreds of iframes. */
+function LazyThumb({ html, deck, root }: { html: string | undefined; deck: Deck; root: HTMLElement | null }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !root) return;
+    const io = new IntersectionObserver(([e]) => setNear(Boolean(e?.isIntersecting)), { root, rootMargin: "400px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [root]);
+  const w = 128;
+  return (
+    <div ref={ref} style={{ width: w, height: (deck.height / deck.width) * w }} className="overflow-hidden rounded-xs border border-line bg-white">
+      {near && html !== undefined ? <SlideFrame html={html} deck={deck} width={w - 2} /> : null}
+    </div>
+  );
+}
+
+/** Tracks an element's size. A callback ref, so it works for elements that mount after the first render. */
+function useSize<T extends HTMLElement>() {
+  const [el, setEl] = useState<T | null>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => e && setSize({ w: e.contentRect.width, h: e.contentRect.height }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [el]);
+  return [setEl, size] as const;
+}
+
+function SlideText({ slide }: { slide: SlideOutline }) {
+  const parts: string[] = [];
+  if (slide.pictures) parts.push(`${slide.pictures} ${slide.pictures === 1 ? "picture" : "pictures"}`);
+  if (slide.charts) parts.push(`${slide.charts} ${slide.charts === 1 ? "chart" : "charts"}`);
+  if (slide.media) parts.push(`${slide.media} audio or video ${slide.media === 1 ? "clip" : "clips"}`);
+  return (
+    <>
+      {slide.blocks.length === 0 ? <p className="text-ink-3">No text on this slide.</p> : null}
+      {slide.blocks.map((b, i) => {
+        if (b.kind === "table") {
+          const [head, ...rest] = b.rows;
+          return (
+            <table key={i} className="my-2 border-collapse text-xs">
+              <thead>
+                <tr>{head?.map((c, j) => <th key={j} scope="col" className="border border-line px-2 py-1 text-left font-semibold">{c}</th>)}</tr>
+              </thead>
+              <tbody>
+                {rest.map((r, k) => (
+                  <tr key={k}>{r.map((c, j) => <td key={j} className="whitespace-pre-wrap border border-line px-2 py-1">{c}</td>)}</tr>
+                ))}
+              </tbody>
+            </table>
+          );
+        }
+        return (
+          <p key={i} className="flex gap-2 whitespace-pre-wrap" style={{ paddingLeft: b.level * 20 }}>
+            <span aria-hidden className="text-ink-3">•</span>
+            <span>
+              {b.level > 0 ? <span className="sr-only">{`Level ${b.level + 1}: `}</span> : null}
+              {b.text}
+            </span>
+          </p>
+        );
+      })}
+      {parts.length ? <p className="mt-2 text-xs text-ink-3">Also on this slide: {parts.join(", ")}.</p> : null}
+      {slide.notes ? (
+        <div className="mt-3 border-l-2 border-line pl-3">
+          <p className="text-xs font-semibold text-ink-2">Speaker notes</p>
+          <p className="whitespace-pre-wrap text-ink-2">{slide.notes}</p>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+const slideName = (s: SlideOutline) => s.title || "Untitled slide";
+
+export default function SlidesViewer({ file, blob }: ViewerProps) {
+  const [load, setLoad] = useState<Load>({ state: "loading" });
+  const [previews, setPreviews] = useState<Previews>({ state: "loading" });
+  const [view, setView] = useState<"slides" | "outline">("slides");
+  const [current, setCurrent] = useState(0);
+  const [presenting, setPresenting] = useState(false);
+  const [rail, setRail] = useState<HTMLElement | null>(null);
+  const [stageRef, stage] = useSize<HTMLDivElement>();
+  const presentRef = useRef<HTMLDivElement>(null);
+  const bytesRef = useRef<ArrayBuffer | null>(null);
+
+  const draw = useCallback(async (deck: Deck) => {
+    setPreviews({ state: "loading" });
+    try {
+      const html = await renderSlides(bytesRef.current!, deck);
+      setPreviews(html.length ? { state: "ready", html } : { state: "failed", message: "It found no slides to draw." });
+    } catch (e) {
+      setPreviews({ state: "failed", message: e instanceof Error ? e.message : String(e) });
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const bytes = await blob.arrayBuffer();
+        bytesRef.current = bytes;
+        const deck = await readDeck(bytes);
+        if (cancelled) return;
+        setLoad({ state: "ready", deck });
+        if (blob.size > PREVIEW_LIMIT_BYTES) {
+          setPreviews({ state: "off", reason: "large" });
+          setView("outline");
+        } else await draw(deck);
+      } catch (e) {
+        if (cancelled) return;
+        if (e instanceof DeckError) setLoad({ state: "error", title: e.title, detail: e.message });
+        else setLoad({ state: "error", title: "This presentation couldn't be read", detail: e instanceof Error ? e.message : String(e) });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [blob, draw]);
+
+  useEffect(() => {
+    const onChange = () => setPresenting(document.fullscreenElement === presentRef.current && presentRef.current !== null);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  useEffect(() => {
+    if (presenting) presentRef.current?.focus();
+  }, [presenting]);
+
+  // Keep the selected thumbnail in view.
+  useEffect(() => {
+    rail?.querySelector(`[data-slide="${current}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [current, rail]);
+
+  if (load.state === "loading") return <p className="p-6 text-sm text-ink-3" role="status">Opening presentation…</p>;
+  if (load.state === "error") return <ViewerError file={file} title={load.title}>{load.detail}</ViewerError>;
+
+  const { deck } = load;
+  const count = deck.slides.length;
+  const slide = deck.slides[current]!;
+  const go = (i: number) => setCurrent(Math.max(0, Math.min(count - 1, i)));
+  const html = previews.state === "ready" ? previews.html : null;
+  const smartArt = deck.slides.filter((s) => s.smartArt).length;
+  const media = deck.slides.filter((s) => s.media).length;
+
+  const onNavKey = (e: KeyboardEvent) => {
+    const next = ["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"];
+    const prev = ["ArrowLeft", "ArrowUp", "PageUp", "Backspace"];
+    if (next.includes(e.key)) go(current + 1);
+    else if (prev.includes(e.key)) go(current - 1);
+    else if (e.key === "Home") go(0);
+    else if (e.key === "End") go(count - 1);
+    else return;
+    e.preventDefault();
+  };
+
+  const present = async () => {
+    try {
+      await presentRef.current?.requestFullscreen();
+    } catch {
+      /* Fullscreen can be refused (e.g. inside an iframe); the slide view still works. */
+    }
+  };
+
+  const fit = (w: number, h: number) => Math.max(0, Math.min(w, (h * deck.width) / deck.height));
+
+  return (
+    <ViewerFrame
+      toolbar={
+        <>
+          <ViewSwitch value={view} onChange={setView} label="View" options={[["slides", "Slides"], ["outline", "Outline"]]} />
+          <Sep />
+          <IconButton label="Previous slide" size="sm" disabled={current === 0} onClick={() => go(current - 1)}>
+            <ChevronLeft size={14} aria-hidden />
+          </IconButton>
+          <IconButton label="Next slide" size="sm" disabled={current >= count - 1} onClick={() => go(current + 1)}>
+            <ChevronRight size={14} aria-hidden />
+          </IconButton>
+          <form
+            className="flex items-center gap-1"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const v = Number(new FormData(e.currentTarget).get("slide"));
+              if (Number.isFinite(v)) go(v - 1);
+            }}
+          >
+            <label className="sr-only" htmlFor="slide-number">
+              Slide number
+            </label>
+            <input id="slide-number" name="slide" key={current} defaultValue={current + 1} inputMode="numeric" className="h-6 w-10 rounded-xs border border-line bg-surface text-center font-mono text-xs text-ink outline-none focus-visible:shadow-focus" />
+            <Meta>of {count}</Meta>
+          </form>
+          <Sep />
+          <Button size="sm" variant="ghost" icon={<Play size={14} aria-hidden />} disabled={!html} onClick={() => void present()}>
+            Present
+          </Button>
+          <Button size="sm" variant="ghost" icon={<Download size={14} aria-hidden />} onClick={() => downloadBlob(file.name.replace(/\.pptx$/i, "") + " outline.md", new Blob([outlineMarkdown(deck, file.name)], { type: "text/markdown" }))}>
+            Save outline
+          </Button>
+        </>
+      }
+    >
+      <div className="flex h-full min-h-0 flex-col">
+        {previews.state === "ready" ? (
+          <ViewerNotice>
+            Approximate preview: fonts, animations, embedded audio and video, and some styling can differ from PowerPoint.
+            {smartArt ? ` SmartArt (on ${smartArt} ${smartArt === 1 ? "slide" : "slides"}) isn't drawn.` : ""}
+            {media ? ` Audio and video (on ${media} ${media === 1 ? "slide" : "slides"}) don't play.` : ""} The Outline shows the exact text.
+          </ViewerNotice>
+        ) : previews.state === "failed" ? (
+          <ViewerNotice tone="warn">The preview couldn&apos;t draw this deck ({previews.message}). The Outline shows its text.</ViewerNotice>
+        ) : previews.state === "off" ? (
+          <ViewerNotice>
+            This deck is {formatBytes(blob.size)}, so it opens as an outline to save memory.{" "}
+            <button type="button" className="font-medium text-accent underline" onClick={() => void draw(deck)}>
+              Draw slides anyway
+            </button>
+          </ViewerNotice>
+        ) : null}
+
+        {view === "outline" ? (
+          <div tabIndex={0} role="region" aria-label={`Outline of ${file.name}`} className="min-h-0 flex-1 overflow-auto bg-surface px-6 py-4 text-sm text-ink outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]">
+            <ol className="mx-auto max-w-[72ch] space-y-6">
+              {deck.slides.map((s, i) => (
+                <li key={s.n} aria-current={i === current ? "true" : undefined}>
+                  <h3 className="mb-1 flex items-center gap-2 text-md font-semibold">
+                    <span className="font-mono text-xs text-ink-3">{s.n}</span>
+                    <button type="button" className="text-left hover:underline" onClick={() => (go(i), setView("slides"))}>
+                      {slideName(s)}
+                    </button>
+                    {s.hidden ? <span className="rounded-xs bg-sunken px-1.5 py-0.5 text-[11px] font-medium text-ink-2">Hidden</span> : null}
+                  </h3>
+                  <SlideText slide={s} />
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : (
+          <div className="flex min-h-0 flex-1">
+            <nav ref={setRail} aria-label="Slides" className="hidden w-[184px] shrink-0 overflow-y-auto border-r border-line-subtle bg-app p-2 md:block">
+              <ol className="space-y-2">
+                {deck.slides.map((s, i) => (
+                  <li key={s.n}>
+                    <button
+                      type="button"
+                      data-slide={i}
+                      aria-current={i === current ? "true" : undefined}
+                      aria-label={`Slide ${s.n}: ${slideName(s)}${s.hidden ? " (hidden)" : ""}`}
+                      onClick={() => go(i)}
+                      className={cx("flex w-full gap-2 rounded-sm p-1 text-left outline-none focus-visible:shadow-focus", i === current ? "bg-selected" : "hover:bg-hover")}
+                    >
+                      <span className="w-5 shrink-0 pt-0.5 text-right font-mono text-[11px] text-ink-3">{s.n}</span>
+                      <span className={cx("relative", s.hidden && "opacity-50")}>
+                        {html ? <LazyThumb html={html[i]} deck={deck} root={rail} /> : <span className="block w-[128px] truncate text-xs text-ink-2">{slideName(s)}</span>}
+                        {s.hidden ? <EyeOff size={12} aria-hidden className="absolute right-1 top-1 text-ink-3" /> : null}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto bg-sunken">
+              <div
+                ref={stageRef}
+                tabIndex={0}
+                role="region"
+                aria-roledescription="slide"
+                aria-label={`Slide ${slide.n} of ${count}: ${slideName(slide)}`}
+                onKeyDown={onNavKey}
+                className="grid min-h-[240px] flex-1 place-items-center p-4 outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]"
+              >
+                {html?.[current] !== undefined ? (
+                  <SlideFrame html={html[current]!} deck={deck} width={fit(stage.w - 32, stage.h - 32)} className="shadow-2" />
+                ) : previews.state === "loading" ? (
+                  <p role="status" className="text-sm text-ink-3">Drawing slides…</p>
+                ) : (
+                  <div className="w-full max-w-[72ch] rounded-md bg-surface p-6 text-sm text-ink shadow-1">
+                    <h3 className="mb-2 text-lg font-semibold">{slideName(slide)}</h3>
+                    <SlideText slide={slide} />
+                  </div>
+                )}
+              </div>
+              <section aria-label="Slide text" className="shrink-0 border-t border-line-subtle bg-surface px-4 py-3 text-sm text-ink">
+                <p className="mb-1 flex items-center gap-2 text-xs text-ink-2">
+                  <span aria-live="polite">
+                    Slide {slide.n} of {count}
+                  </span>
+                  {slide.hidden ? <span className="rounded-xs bg-sunken px-1.5 py-0.5 font-medium">Hidden in slideshows</span> : null}
+                </p>
+                {html ? (
+                  <details>
+                    <summary className="cursor-pointer text-xs font-medium text-ink-2">Text and notes</summary>
+                    <div className="mt-2">
+                      <SlideText slide={slide} />
+                    </div>
+                  </details>
+                ) : null}
+              </section>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Fullscreen presentation. Kept mounted so requestFullscreen has an element to promote. */}
+      <div
+        ref={presentRef}
+        tabIndex={-1}
+        role="region"
+        aria-roledescription="slide"
+        aria-label={`Presenting slide ${slide.n} of ${count}: ${slideName(slide)}. Arrow keys move, Escape exits.`}
+        onKeyDown={onNavKey}
+        onClick={() => go(current + 1)}
+        className={cx("bg-black outline-none", presenting ? "grid place-items-center" : "hidden")}
+      >
+        {presenting && html?.[current] !== undefined ? <SlideFrame html={html[current]!} deck={deck} width={fit(window.innerWidth, window.innerHeight)} /> : null}
+      </div>
+    </ViewerFrame>
+  );
+}

@@ -18,7 +18,9 @@ test.describe("marketing site", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Everything in one workspace.");
     await page.getByRole("link", { name: "See the format plan" }).click();
     await expect(page).toHaveURL(/\/formats\/$/);
-    await expect(page.getByRole("table")).toContainText("Coming later · Phase");
+    const plan = page.getByRole("table");
+    await expect(plan.getByRole("row").filter({ hasText: "PowerPoint" })).toContainText("Available");
+    await expect(plan.getByRole("row").filter({ hasText: "OpenDocument text & slides" })).toContainText("Unsupported");
     await page.getByRole("banner").getByRole("link", { name: "Open Crate" }).click();
     await expect(page).toHaveURL(/\/app\/$/);
   });

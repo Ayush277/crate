@@ -2,10 +2,10 @@
 
 Everything in one workspace: a local-first file workspace for web and macOS.
 
-**Status:** Phase 4 (local editing) built: edit text, CSV and Crate documents with autosave, crash recovery and conflict protection; edit copies of workbooks; convert and export Word, Markdown and Excel files. Phase 3 (viewers) complete. Import files by picker, drop or paste; organise them in folders;
+**Status:** Phase 5 (more formats) built: approximate PowerPoint slide preview with thumbnails, present mode and an exact text outline; ZIP listing with safe extraction; audio and video in the browser's own player; a large-file performance pass. Phase 4 (local editing) complete: edit text, CSV and Crate documents with autosave, crash recovery and conflict protection; edit copies of workbooks; convert and export Word, Markdown and Excel files. Import files by picker, drop or paste; organise them in folders;
 search, sort, filter, star, rename, move, duplicate, download, trash and restore. Open PDFs, images, SVG,
-text and code, Markdown, JSON/YAML/XML (with a tree) and CSV/TSV (virtualised grid), all read-only and
-never executed. Everything stays in the browser (IndexedDB + OPFS). Editing arrives in Phase 4.
+text and code, Markdown, JSON/YAML/XML (with a tree), CSV/TSV, workbooks and Word files. Files are never
+executed, and everything stays in the browser (IndexedDB + OPFS).
 
 ## Run it
 
@@ -48,7 +48,7 @@ every text/background pair is checked for WCAG AA contrast in both themes.
 ## Docs
 
 - [Master brief](docs/product/master-brief.md) (source of truth)
-- [Phase 1 notes](docs/architecture/phase-1.md) · [Phase 2 notes](docs/architecture/phase-2.md) · [Phase 3 notes](docs/architecture/phase-3.md) · [Phase 4 notes](docs/architecture/phase-4.md)
+- [Phase 1 notes](docs/architecture/phase-1.md) · [Phase 2 notes](docs/architecture/phase-2.md) · [Phase 3 notes](docs/architecture/phase-3.md) · [Phase 4 notes](docs/architecture/phase-4.md) · [Phase 5 notes](docs/architecture/phase-5.md) · [PPTX spike](docs/architecture/spikes/pptx-viewing.md)
 - [Accretion analysis](docs/design/01-accretion-analysis.md) · [Directions](docs/design/02-visual-directions.md) · [Tokens](docs/design/03-design-tokens.md) · [Core screens](docs/design/04-core-screens.md)
 - [Sitemap and IA](docs/product/sitemap-and-ia.md) · [Roadmap](docs/product/roadmap.md)
 - [Risks and library evaluation](docs/architecture/risks-and-library-evaluation.md) · [Decision log](docs/decisions/README.md)

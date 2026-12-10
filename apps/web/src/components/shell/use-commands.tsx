@@ -122,13 +122,14 @@ export function usePaletteItems(): PaletteItem[] {
     const fm = folderMap(snapshot.folders);
     const fileItems: PaletteItem[] = snapshot.files
       .filter((f) => fileLive(fm, f))
+      // Every file is searchable; most recent first, and the palette caps how many it renders.
       .sort((a, b) => (b.openedAt ?? b.createdAt) - (a.openedAt ?? a.createdAt))
-      .slice(0, 500)
       .map((f) => {
         const where = folderPath(fm, f.folderId).map((x) => x.name).join(" / ") || "Library";
         return {
           id: `file-${f.id}`,
           group: "Files",
+          bulk: true,
           label: f.name,
           hint: where,
           keywords: [getFormat(f.formatId).kind, where],
@@ -141,6 +142,7 @@ export function usePaletteItems(): PaletteItem[] {
       .map((f) => ({
         id: `folder-${f.id}`,
         group: "Folders",
+        bulk: true,
         label: f.name,
         hint: folderPath(fm, f.parentId).map((x) => x.name).join(" / ") || "Library",
         icon: <Folder size={16} aria-hidden />,

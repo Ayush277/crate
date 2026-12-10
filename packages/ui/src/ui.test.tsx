@@ -82,6 +82,24 @@ describe("CommandPalette", () => {
     await userEvent.type(screen.getByRole("combobox"), "zzz");
     expect(screen.getByText(/No commands match/)).toBeInTheDocument();
   });
+
+  it("renders only a few of thousands of files, searches all of them and runs the best match", async () => {
+    const run = vi.fn();
+    const files = Array.from({ length: 3000 }, (_, i) => ({ id: `f${i}`, group: "Files", label: `note-${i}.txt`, bulk: true, run: i === 2750 ? run : vi.fn() }));
+    const commands = [
+      { id: "add", group: "Files", label: "Add files…", run: vi.fn() },
+      // A weak fuzzy match in an earlier group must not win over an exact file name.
+      { id: "theme", group: "Appearance", label: "Use note-taking theme 2 7 5 0", run: vi.fn() },
+    ];
+    render(<CommandPalette open onOpenChange={() => {}} items={[...commands, ...files]} />);
+    // Commands in a group are never hidden by the cap on bulk items.
+    expect(screen.getByText("Add files…")).toBeInTheDocument();
+    expect(screen.getAllByRole("option").length).toBeLessThanOrEqual(14);
+    await userEvent.type(screen.getByRole("combobox"), "note-2750");
+    expect(screen.getAllByRole("option")[0]).toHaveTextContent("note-2750.txt");
+    await userEvent.keyboard("{Enter}");
+    expect(run).toHaveBeenCalledOnce();
+  });
 });
 
 describe("Dialog", () => {

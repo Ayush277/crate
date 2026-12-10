@@ -36,5 +36,7 @@ export const licences: readonly LicenceEntry[] = [
   { name: "docx", licence: "MIT", url: "https://github.com/dolanmiu/docx", use: "Word document export" },
   { name: "turndown", licence: "MIT", url: "https://github.com/mixmark-io/turndown", use: "Markdown export" },
   { name: "turndown-plugin-gfm", licence: "MIT", url: "https://github.com/mixmark-io/turndown-plugin-gfm", use: "Tables in Markdown export" },
-  { name: "jszip", licence: "MIT (dual-licensed MIT or GPL-3.0; used under MIT)", url: "https://github.com/Stuk/jszip", use: "Inspecting Word files before conversion" },
+  { name: "jszip", licence: "MIT (dual-licensed MIT or GPL-3.0; used under MIT)", url: "https://github.com/Stuk/jszip", use: "Inspecting Word and PowerPoint files" },
+  { name: "@jvmr/pptx-to-html", licence: "MIT", url: "https://github.com/javier-mora/pptx-to-html", use: "Approximate PowerPoint slide preview" },
+  { name: "fflate", licence: "MIT", url: "https://github.com/101arrowz/fflate", use: "Decompressing ZIP entries" },
 ];

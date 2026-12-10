@@ -33,7 +33,8 @@ interface LibraryValue {
   job: ImportJob | null;
   dismissJob: () => void;
   cancelImport: () => void;
-  importFiles: (files: File[], folderId: string | null) => Promise<void>;
+  /** folderFor, when given, picks each file's folder (archive extraction keeps its folders). */
+  importFiles: (files: File[], folderId: string | null, folderFor?: (index: number) => string | null) => Promise<void>;
   createFolder: (name: string, parentId: string | null) => Promise<Folder | { error: string }>;
   rename: (item: Item, name: string) => Promise<string | null>;
   move: (items: Item[], target: string | null) => Promise<string | null>;
@@ -159,7 +160,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   );
 
   const doImport = useCallback(
-    async (files: File[], folderId: string | null) => {
+    async (files: File[], folderId: string | null, folderFor?: (index: number) => string | null) => {
       if (files.length === 0) return;
       if (abortRef.current) {
         toast.show({ message: "Wait for the current import to finish." });
@@ -173,19 +174,46 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       const ac = new AbortController();
       abortRef.current = ac;
       setJob({ progress: { done: 0, total: files.length, current: null }, results: null, folderId });
+      // New files reach the UI in batches: re-rendering the whole library for every file made
+      // imports into a large library quadratic (500 files into 2,000 took about 50 s).
+      let pending: FileRecord[] = [];
+      let latest: ImportProgress | null = null;
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      const flush = () => {
+        if (timer) clearTimeout(timer);
+        timer = null;
+        if (latest) {
+          const progress = latest;
+          setJob((j) => (j ? { ...j, progress } : j));
+          latest = null;
+        }
+        if (!pending.length) return;
+        commit({ ...snapRef.current, files: [...snapRef.current.files, ...pending] });
+        pending = [];
+      };
       try {
         const results = await importFiles(store, snapRef.current, files, {
           folderId,
+          ...(folderFor ? { folderFor } : {}),
           signal: ac.signal,
-          onProgress: (progress) => setJob((j) => (j ? { ...j, progress } : j)),
-          onAdded: (r) => commit({ ...snapRef.current, files: [...snapRef.current.files, r] }),
+          // Throttled too: every job update re-renders everything that reads the library.
+          onProgress: (progress) => {
+            latest = progress;
+            timer ??= setTimeout(flush, 250);
+          },
+          onAdded: (r) => {
+            pending.push(r);
+            timer ??= setTimeout(flush, 250);
+          },
         });
+        flush();
         setJob({ progress: { done: files.length, total: files.length, current: null }, results, folderId });
         const added = results.filter((r) => r.status === "added").length;
         if (added) announce();
         // Ask once for durable storage so the browser doesn't evict files under pressure.
         if (added && navigator.storage?.persist) void navigator.storage.persisted().then((p) => (p ? null : navigator.storage.persist()));
       } finally {
+        flush();
         abortRef.current = null;
       }
     },

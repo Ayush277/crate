@@ -22,3 +22,7 @@
 | 0018 | Imported workbooks open read-only; editing makes a copy, because SheetJS CE can't write styles, charts or macros | Accepted |
 | 0019 | Crate documents are `.cratedoc` JSON (`{format, version, content}`) holding the editor's document tree | Accepted |
 | 0020 | Autosave writes a draft per change and saves after a pause; saves refuse to overwrite a newer version (conflict → copy) | Accepted |
+| 0021 | PPTX preview with `@jvmr/pptx-to-html` (MIT, pinned), each slide in an `<iframe sandbox="">` with a CSP that allows only inline styles and `data:` images; the text outline comes from Crate's own parser, so it stays exact when the preview isn't. See the [spike](../architecture/spikes/pptx-viewing.md) | Accepted |
+| 0022 | ZIP: Crate reads the central directory itself (Blob slices, so nothing is unpacked to list) and inflates single entries with `fflate`, stopping at the declared size and checking CRC-32. Unsafe paths, links, encrypted entries and likely bombs are never extracted | Accepted |
+| 0023 | Audio and video use the browser's own `<audio>`/`<video>` with no transcoding, so support is exactly the browser's codecs | Accepted |
+| 0024 | Large libraries: import updates reach the UI in 250 ms batches, the palette ranks matches itself and renders a capped number of files, and library rows are memoised. Virtualising the library list is deferred until libraries well past 5,000 files need it | Accepted |

@@ -1,6 +1,6 @@
 # Phase 4: Local editing
 
-Built 10 Dec 2026 on branch `phase-4-editing` (not yet committed).
+Built 10 Dec 2026 on branch `phase-4-editing`, committed as `0214436`.
 
 ## What works
 
