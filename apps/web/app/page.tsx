@@ -5,12 +5,12 @@ import { SiteFooter, SiteHeader } from "@/components/marketing/site-chrome";
 import { CURRENT_PHASE } from "@/lib/format-plan";
 import { shortcutKeys, shortcuts } from "@/lib/shortcuts";
 
-const studios: { name: string; family: FileFamily; ext: string; body: string; phase: number }[] = [
-  { name: "Spreadsheet Studio", family: "sheet", ext: "xlsx", body: "Open workbooks and CSV, sort and filter, edit values, export. Tells you before export what a file would lose.", phase: 4 },
-  { name: "Document Studio", family: "doc", ext: "docx", body: "Write Crate documents with autosave. Preview Word files and convert them, with a list of what conversion drops.", phase: 4 },
-  { name: "PDF & Media", family: "pdf", ext: "pdf", body: "Fast PDF reading with search and thumbnails; images, SVG, audio and video; ZIP listing.", phase: 3 },
-  { name: "Developer Studio", family: "code", ext: "json", body: "JSON, YAML, XML, SQL and logs with tree views, validation and formatting. Nothing is ever executed.", phase: 3 },
-  { name: "Presentation Studio", family: "slide", ext: "pptx", body: "Slide preview and present mode, with an exact text outline alongside.", phase: 5 },
+const studios: { name: string; family: FileFamily; ext: string; body: string; status: string }[] = [
+  { name: "Spreadsheet Studio", family: "sheet", ext: "xlsx", body: "Open workbooks and CSV, sort and filter, edit values, export. Tells you what a file would lose before you edit or export it.", status: "Available" },
+  { name: "Document Studio", family: "doc", ext: "docx", body: "Write Crate documents with autosave. Preview Word files and convert them, with a list of what conversion drops.", status: "Available" },
+  { name: "PDF & Media", family: "pdf", ext: "pdf", body: "PDF reading with zoom and page jumps; PNG, JPEG, GIF, WebP and SVG images. Audio, video and ZIP listing come next.", status: "PDF and images available · media in Phase 5" },
+  { name: "Developer Studio", family: "code", ext: "json", body: "JSON, YAML, XML, SQL, logs and source code with tree views, syntax highlighting and errors shown where they are. Nothing is ever executed.", status: "Available" },
+  { name: "Presentation Studio", family: "slide", ext: "pptx", body: "Slide preview and present mode, with an exact text outline alongside.", status: "Coming later · Phase 5" },
 ];
 
 const sample: { name: string; family: FileFamily; ext: string; size: string; when: string }[] = [
@@ -115,7 +115,7 @@ export default function HomePage() {
                   {s.name}
                 </h3>
                 <p className="max-w-[62ch] text-md text-ink-2">{s.body}</p>
-                <p className="text-xs text-ink-3 md:text-right">Planned · Phase {s.phase}</p>
+                <p className="text-xs text-ink-3 md:text-right">{s.status}</p>
               </li>
             ))}
           </ul>

@@ -139,6 +139,8 @@ test.describe("library", () => {
     await addFiles(page);
     await row(page, "Q3 vendor invoices.csv").click({ button: "right" });
     await page.getByRole("menuitem", { name: "Star" }).click();
+    // The star is saved once the row shows it; a full page load before then could cut the write short.
+    await expect(row(page, "Q3 vendor invoices.csv").getByLabel("Starred")).toBeVisible();
     await page.goto("/app/starred/");
     await expect(grid(page, "Starred").locator("[data-item-id]")).toHaveCount(1);
 

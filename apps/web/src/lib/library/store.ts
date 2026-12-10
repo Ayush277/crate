@@ -8,13 +8,35 @@ import { fileRecordSchema, folderSchema, type FileRecord, type Folder } from "@c
  */
 
 export const DB_NAME = "crate";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const OPFS_DIR = "crate-files";
 
 interface CrateDB extends DBSchema {
   files: { key: string; value: FileRecord };
   folders: { key: string; value: Folder };
   blobs: { key: string; value: Blob };
+  drafts: { key: string; value: Draft };
+}
+
+/**
+ * Unsaved editor state, written as you type and removed once the file itself is saved.
+ * If the tab closes or crashes first, the editor offers it back on the next open.
+ */
+export interface Draft {
+  fileId: string;
+  kind: "text" | "sheet" | "doc";
+  data: unknown;
+  /** The file's modifiedAt when editing started; tells whether the file changed since. */
+  baseModifiedAt: number;
+  updatedAt: number;
+}
+
+/** The file was saved elsewhere (another tab) after this editor loaded it. */
+export class ConflictError extends Error {
+  constructor(readonly current: FileRecord) {
+    super("This file was changed in another tab or window.");
+    this.name = "ConflictError";
+  }
 }
 
 export interface Snapshot {
@@ -98,10 +120,13 @@ export class LibraryStore {
 
   static async open(options: { name?: string; preferOpfs?: boolean } = {}): Promise<LibraryStore> {
     const db = await openDB<CrateDB>(options.name ?? DB_NAME, DB_VERSION, {
-      upgrade(d) {
-        d.createObjectStore("files", { keyPath: "id" });
-        d.createObjectStore("folders", { keyPath: "id" });
-        d.createObjectStore("blobs");
+      upgrade(d, oldVersion) {
+        if (oldVersion < 1) {
+          d.createObjectStore("files", { keyPath: "id" });
+          d.createObjectStore("folders", { keyPath: "id" });
+          d.createObjectStore("blobs");
+        }
+        if (oldVersion < 2) d.createObjectStore("drafts", { keyPath: "fileId" });
       },
     });
     const idb = new IdbBytes(db);
@@ -145,6 +170,37 @@ export class LibraryStore {
     }
   }
 
+  /**
+   * Replaces a file's contents. Refuses (ConflictError) if the stored record changed since
+   * `baseModifiedAt`, so two tabs never silently overwrite each other. Bytes are written first;
+   * OPFS commits a write only when it completes, and IndexedDB puts are atomic.
+   */
+  async writeContent(record: FileRecord, data: Blob, baseModifiedAt: number, sha256: string | null): Promise<FileRecord> {
+    const current = await this.db.get("files", record.id);
+    if (!current) throw new Error("This file no longer exists.");
+    if (current.modifiedAt !== baseModifiedAt) throw new ConflictError(current);
+    const store = this.stores[current.storage];
+    if (!store) throw new Error("Storage for this file is unavailable.");
+    await store.put(current.id, data);
+    // The contents are now Crate's own output, so an old "name and contents disagree" warning no longer applies.
+    const { detectionWarning: _stale, ...rest } = current;
+    const next: FileRecord = { ...rest, size: data.size, sha256, modifiedAt: Math.max(Date.now(), baseModifiedAt + 1) };
+    await this.db.put("files", next);
+    return next;
+  }
+
+  async getDraft(fileId: string): Promise<Draft | null> {
+    return (await this.db.get("drafts", fileId)) ?? null;
+  }
+
+  async putDraft(draft: Draft): Promise<void> {
+    await this.db.put("drafts", draft);
+  }
+
+  async deleteDraft(fileId: string): Promise<void> {
+    await this.db.delete("drafts", fileId);
+  }
+
   async putFiles(records: FileRecord[]): Promise<void> {
     const tx = this.db.transaction("files", "readwrite");
     await Promise.all([...records.map((r) => tx.store.put(r)), tx.done]);
@@ -161,9 +217,10 @@ export class LibraryStore {
 
   /** Removes records first, then bytes: an interrupted delete leaves orphaned bytes, never a broken record. */
   async deleteForever(files: FileRecord[], folderIds: string[]): Promise<void> {
-    const tx = this.db.transaction(["files", "folders"], "readwrite");
+    const tx = this.db.transaction(["files", "folders", "drafts"], "readwrite");
     await Promise.all([
       ...files.map((f) => tx.objectStore("files").delete(f.id)),
+      ...files.map((f) => tx.objectStore("drafts").delete(f.id)),
       ...folderIds.map((id) => tx.objectStore("folders").delete(id)),
       tx.done,
     ]);
@@ -172,8 +229,8 @@ export class LibraryStore {
 
   /** Erases every file, folder and byte Crate has stored in this browser. */
   async eraseAll(): Promise<void> {
-    const tx = this.db.transaction(["files", "folders"], "readwrite");
-    await Promise.all([tx.objectStore("files").clear(), tx.objectStore("folders").clear(), tx.done]);
+    const tx = this.db.transaction(["files", "folders", "drafts"], "readwrite");
+    await Promise.all([tx.objectStore("files").clear(), tx.objectStore("folders").clear(), tx.objectStore("drafts").clear(), tx.done]);
     await this.stores.idb?.clear();
     await this.stores.opfs?.clear();
   }

@@ -204,3 +204,34 @@ describe("store and import (IndexedDB)", () => {
     expect(snap.invalid).toBe(1);
   });
 });
+
+describe("saving edits", () => {
+  let store: LibraryStore;
+  beforeEach(async () => {
+    store = await LibraryStore.open({ name: `crate-save-${++seq}`, preferOpfs: false });
+  });
+  afterEach(() => store.close());
+
+  async function one() {
+    await importFiles(store, { files: [], folders: [] }, [new File(["a,b\n1,2"], "t.csv")], { folderId: null, available: async () => null, now: () => T });
+    return (await store.snapshot()).files[0]!;
+  }
+
+  it("replaces contents and refuses stale writes", async () => {
+    const f = await one();
+    const next = await store.writeContent(f, new Blob(["a,b\n3,4"]), f.modifiedAt, null);
+    expect(next.size).toBe(7);
+    expect(next.modifiedAt).toBeGreaterThan(f.modifiedAt);
+    expect(await (await store.getBytes(next))!.text()).toBe("a,b\n3,4");
+    await expect(store.writeContent(f, new Blob(["x"]), f.modifiedAt, null)).rejects.toMatchObject({ name: "ConflictError" });
+    expect(await (await store.getBytes(next))!.text()).toBe("a,b\n3,4");
+  });
+
+  it("keeps drafts until removed, and deleting a file removes its draft", async () => {
+    const f = await one();
+    await store.putDraft({ fileId: f.id, kind: "sheet", data: [["a"]], baseModifiedAt: f.modifiedAt, updatedAt: 1 });
+    expect(await store.getDraft(f.id)).toMatchObject({ data: [["a"]] });
+    await store.deleteForever([f], []);
+    expect(await store.getDraft(f.id)).toBeNull();
+  });
+});

@@ -11,7 +11,8 @@ import { xml } from "@codemirror/lang-xml";
 import { yaml } from "@codemirror/lang-yaml";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { highlightSelectionMatches, search, searchKeymap } from "@codemirror/search";
-import { EditorState, StateEffect, type Extension } from "@codemirror/state";
+import { Compartment, EditorState, StateEffect, type Extension } from "@codemirror/state";
+import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { Decoration, drawSelection, EditorView, highlightActiveLine, keymap, lineNumbers } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
 import { useEffect, useRef } from "react";
@@ -135,4 +136,67 @@ export function CodeView({ text, language, label, wrap = false, errorLine }: Cod
   }, [text, language, label, wrap, errorLine]);
 
   return <div ref={host} className="h-full min-h-0" data-testid="code-view" />;
+}
+
+export interface CodeEditorProps {
+  initial: string;
+  language: CodeLanguage;
+  label: string;
+  wrap: boolean;
+  onChange: (text: string) => void;
+  /** Kept on save, so Windows (CRLF) files stay CRLF. */
+  lineSeparator?: "\n" | "\r\n";
+}
+
+/**
+ * Editable CodeMirror with undo history and search. Tab is left to the browser so keyboard users
+ * can always move on (CodeMirror's own accessibility guidance). The document is created once;
+ * the parent receives every change and never pushes text back in.
+ */
+export function CodeEditor({ initial, language, label, wrap, onChange, lineSeparator = "\n" }: CodeEditorProps) {
+  const host = useRef<HTMLDivElement>(null);
+  const view = useRef<EditorView | null>(null);
+  const wrapping = useRef(new Compartment());
+  const onChangeRef = useRef(onChange);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  });
+
+  useEffect(() => {
+    if (!host.current) return;
+    const v = new EditorView({
+      state: EditorState.create({
+        doc: initial,
+        extensions: [
+          lineNumbers(),
+          highlightActiveLine(),
+          drawSelection(),
+          history(),
+          EditorState.lineSeparator.of(lineSeparator),
+          search({ top: true }),
+          highlightSelectionMatches(),
+          keymap.of([...searchKeymap, ...historyKeymap, ...defaultKeymap]),
+          EditorView.contentAttributes.of({ "aria-label": label }),
+          languages[language](),
+          syntaxHighlighting(highlight),
+          theme,
+          wrapping.current.of([]),
+          EditorView.updateListener.of((u) => {
+            if (u.docChanged) onChangeRef.current(u.state.sliceDoc()); // sliceDoc joins with the configured line separator
+          }),
+        ],
+      }),
+      parent: host.current,
+    });
+    view.current = v;
+    return () => v.destroy();
+    // The editor owns its document after creation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [language, label, lineSeparator]);
+
+  useEffect(() => {
+    view.current?.dispatch({ effects: wrapping.current.reconfigure(wrap ? EditorView.lineWrapping : []) });
+  }, [wrap]);
+
+  return <div ref={host} className="h-full min-h-0" data-testid="code-editor" />;
 }

@@ -2,10 +2,10 @@
 
 import { getFormat, isAvailable, type FileRecord } from "@crate/file-core";
 import { Button, cx, EmptyState } from "@crate/ui";
-import { canView, FileViewer } from "@/components/viewers/viewer";
-import { ChevronRight, Download, Eye, FileQuestion, Loader2, RotateCcw, Star } from "lucide-react";
+import { canToggleEdit, canView, FileViewer } from "@/components/viewers/viewer";
+import { Check, ChevronRight, Download, Eye, FileQuestion, Loader2, Pencil, RotateCcw, Star } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { fileLive, folderMap, folderPath } from "@/lib/library/ops";
 import { folderHref, hrefParam } from "@/lib/places";
 import { useShell } from "@/components/shell/shell-context";
@@ -21,6 +21,8 @@ export function FileView() {
   const id = hrefParam(href, "id");
   const file = snapshot.files.find((f) => f.id === id);
   const fm = useMemo(() => folderMap(snapshot.folders), [snapshot.folders]);
+  // Edit mode belongs to one file; opening another file starts in view mode.
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   // Opening the page counts as opening the file (once per visit).
   const marked = useRef<string | null>(null);
@@ -87,6 +89,17 @@ export function FileView() {
             <div className="flex flex-wrap gap-2">
               {live ? (
                 <>
+                  {canToggleEdit(file) ? (
+                    editingId === file.id ? (
+                      <Button size="sm" variant="primary" icon={<Check size={14} aria-hidden />} onClick={() => setEditingId(null)}>
+                        Done
+                      </Button>
+                    ) : (
+                      <Button size="sm" icon={<Pencil size={14} aria-hidden />} onClick={() => setEditingId(file.id)}>
+                        Edit
+                      </Button>
+                    )
+                  ) : null}
                   <Button size="sm" variant="ghost" aria-pressed={file.starred} icon={<Star size={14} aria-hidden className={file.starred ? "fill-current text-warn" : undefined} />} onClick={() => void setStarred([file], !file.starred)}>
                     {file.starred ? "Starred" : "Star"}
                   </Button>
@@ -110,7 +123,7 @@ export function FileView() {
         </div>
         {viewable ? (
           <section aria-label="Preview" className="mx-4 mb-4 flex min-h-[420px] flex-1 flex-col overflow-hidden rounded-lg border border-line-subtle bg-surface md:mx-8">
-            <FileViewer key={`${file.id}:${file.storage}`} file={file} />
+            <FileViewer key={`${file.id}:${file.storage}`} file={file} editing={editingId === file.id} live={live} />
           </section>
         ) : null}
       </div>

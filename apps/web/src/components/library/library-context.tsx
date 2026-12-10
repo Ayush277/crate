@@ -1,6 +1,6 @@
 "use client";
 
-import { copyName, validateName, sanitizeName, type FileRecord, type Folder } from "@crate/file-core";
+import { copyName, detectFormat, HASH_LIMIT_BYTES, sha256Hex, SNIFF_BYTES, uniqueName, validateName, sanitizeName, type FileRecord, type Folder } from "@crate/file-core";
 import { useToast } from "@crate/ui";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { describeError, importFiles, type ImportOutcome, type ImportProgress } from "@/lib/library/import";
@@ -16,7 +16,7 @@ import {
   type Item,
   type Plan,
 } from "@/lib/library/ops";
-import { DB_NAME, LibraryStore, type Snapshot } from "@/lib/library/store";
+import { DB_NAME, LibraryStore, type Draft, type Snapshot } from "@/lib/library/store";
 
 type Status = { state: "loading" } | { state: "ready"; invalid: number } | { state: "error"; message: string };
 
@@ -47,6 +47,15 @@ interface LibraryValue {
   getBytes: (file: FileRecord) => Promise<Blob | null>;
   download: (file: FileRecord) => Promise<void>;
   eraseAll: () => Promise<void>;
+  /** Adds a file Crate made (new document, edited copy, conversion). Throws on failure. */
+  createFile: (name: string, folderId: string | null, data: Blob) => Promise<FileRecord>;
+  /** Replaces a file's contents. Throws ConflictError if it changed since `baseModifiedAt`. */
+  saveContent: (file: FileRecord, data: Blob, baseModifiedAt: number) => Promise<FileRecord>;
+  drafts: {
+    get: (fileId: string) => Promise<Draft | null>;
+    put: (draft: Draft) => Promise<void>;
+    remove: (fileId: string) => Promise<void>;
+  };
 }
 
 const LibraryContext = createContext<LibraryValue | null>(null);
@@ -355,6 +364,58 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     announce();
   }, [commit, announce]);
 
+  const hashOf = async (data: Blob) => (data.size <= HASH_LIMIT_BYTES ? sha256Hex(new Uint8Array(await data.arrayBuffer())) : null);
+
+  const createFile = useCallback(
+    async (requested: string, folderId: string | null, data: Blob): Promise<FileRecord> => {
+      const store = need();
+      const name = uniqueName(sanitizeName(requested), takenNames(snapRef.current, folderId));
+      const head = new Uint8Array(await data.slice(0, SNIFF_BYTES).arrayBuffer());
+      const t = Date.now();
+      const record: FileRecord = {
+        id: crypto.randomUUID(),
+        name,
+        formatId: detectFormat(name, head).format.id,
+        mime: data.type,
+        size: data.size,
+        sha256: await hashOf(data),
+        folderId,
+        createdAt: t,
+        modifiedAt: t,
+        originalModifiedAt: null,
+        openedAt: null,
+        starred: false,
+        trashedAt: null,
+        storage: store.bytes.kind,
+        origin: "crate",
+      };
+      await store.addFile(record, data);
+      commit({ ...snapRef.current, files: [...snapRef.current.files, record] });
+      announce();
+      return record;
+    },
+    [need, commit, announce],
+  );
+
+  const saveContent = useCallback(
+    async (file: FileRecord, data: Blob, baseModifiedAt: number): Promise<FileRecord> => {
+      const next = await need().writeContent(file, data, baseModifiedAt, await hashOf(data));
+      commit({ ...snapRef.current, files: snapRef.current.files.map((f) => (f.id === next.id ? next : f)) });
+      announce();
+      return next;
+    },
+    [need, commit, announce],
+  );
+
+  const drafts = useMemo(
+    () => ({
+      get: (id: string) => need().getDraft(id),
+      put: (d: Draft) => need().putDraft(d),
+      remove: (id: string) => need().deleteDraft(id),
+    }),
+    [need],
+  );
+
   const value = useMemo<LibraryValue>(
     () => ({
       status,
@@ -377,8 +438,11 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       getBytes,
       download,
       eraseAll,
+      createFile,
+      saveContent,
+      drafts,
     }),
-    [status, snapshot, storageKind, job, doImport, createFolder, rename, move, duplicate, setStarred, trash, restore, deleteForever, emptyTrash, markOpened, getBytes, download, eraseAll],
+    [status, snapshot, storageKind, job, doImport, createFolder, rename, move, duplicate, setStarred, trash, restore, deleteForever, emptyTrash, markOpened, getBytes, download, eraseAll, createFile, saveContent, drafts],
   );
 
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;

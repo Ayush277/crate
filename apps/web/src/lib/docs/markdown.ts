@@ -1,0 +1,51 @@
+import { getSchema, type JSONContent } from "@tiptap/core";
+import { DOMSerializer, Node } from "@tiptap/pm/model";
+import TurndownService from "turndown";
+import { strikethrough } from "turndown-plugin-gfm";
+import { docExtensions } from "./schema";
+
+/** Renders a document to HTML with the editor's own schema (no editor instance needed). */
+export function docHtml(content: JSONContent): string {
+  const schema = getSchema(docExtensions());
+  const node = Node.fromJSON(schema, content);
+  const frag = DOMSerializer.fromSchema(schema).serializeFragment(node.content);
+  const div = document.createElement("div");
+  div.append(frag);
+  return div.innerHTML;
+}
+
+/** GitHub-flavoured Markdown. Underline has no Markdown form and becomes plain text; it's reported. */
+export function exportMarkdown(content: JSONContent): { text: string; skipped: string[] } {
+  const td = new TurndownService({ headingStyle: "atx", codeBlockStyle: "fenced", bulletListMarker: "-", emDelimiter: "*" });
+  td.use([strikethrough]);
+  td.addRule("underline", { filter: ["u"], replacement: (c) => c });
+  // GFM tables: the first row is the header; line breaks inside a cell become <br>, pipes are escaped.
+  td.addRule("table", {
+    filter: "table",
+    replacement: (_c, node) => {
+      const rows = [...(node as HTMLTableElement).querySelectorAll("tr")].map((tr) =>
+        [...tr.querySelectorAll("th, td")].map((cell) =>
+          td
+            .turndown((cell as HTMLElement).innerHTML)
+            .trim()
+            .replace(/\n+/g, "<br>")
+            .replace(/\|/g, "\\|"),
+        ),
+      );
+      if (!rows.length) return "";
+      const width = Math.max(...rows.map((r) => r.length));
+      const line = (r: string[]) => `| ${Array.from({ length: width }, (_, i) => r[i] ?? "").join(" | ")} |`;
+      return `\n\n${[line(rows[0]!), `| ${Array(width).fill("---").join(" | ")} |`, ...rows.slice(1).map(line)].join("\n")}\n\n`;
+    },
+  });
+  const html = docHtml(content);
+  // List items hold paragraphs in the editor; unwrapping the first one gives tight "1. item" lists.
+  const box = document.createElement("div");
+  box.innerHTML = html;
+  for (const p of box.querySelectorAll("li > p:first-child")) p.replaceWith(...p.childNodes);
+  const skipped: string[] = [];
+  if (/<u>/.test(html)) skipped.push("Underlining (Markdown has no underline)");
+  // Tables with merged cells or several paragraphs per cell can't be expressed in Markdown.
+  if (/<(td|th)[^>]*(colspan|rowspan)="[2-9]/.test(html)) skipped.push("Merged table cells");
+  return { text: td.turndown(box.innerHTML).trim() + "\n", skipped };
+}

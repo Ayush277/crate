@@ -8,17 +8,21 @@ import { ViewerError, type ViewerProps } from "./frame";
 
 const loading = () => (
   <p className="p-6 text-sm text-ink-3" role="status">
-    Loading viewer…
+    Loading…
   </p>
 );
 
-// Each viewer is its own chunk, fetched only when a file of that kind is opened.
+// Each viewer and editor is its own chunk, fetched only when a file of that kind is opened.
 const Pdf = dynamic(() => import("./pdf-viewer"), { ssr: false, loading });
 const ImageView = dynamic(() => import("./image-viewer"), { ssr: false, loading });
 const Text = dynamic(() => import("./text-viewer"), { ssr: false, loading });
 const Markdown = dynamic(() => import("./text-viewer").then((m) => m.MarkdownViewer), { ssr: false, loading });
 const Data = dynamic(() => import("./data-viewer"), { ssr: false, loading });
 const Csv = dynamic(() => import("./csv-viewer"), { ssr: false, loading });
+const TextEditor = dynamic(() => import("@/components/editors/text-editor"), { ssr: false, loading });
+const SheetEditor = dynamic(() => import("@/components/editors/sheet-editor"), { ssr: false, loading });
+const DocEditor = dynamic(() => import("@/components/editors/doc-editor"), { ssr: false, loading });
+const Docx = dynamic(() => import("@/components/editors/docx-viewer"), { ssr: false, loading });
 
 const viewers: Record<string, ComponentType<ViewerProps>> = {
   pdf: Pdf,
@@ -37,16 +41,37 @@ const viewers: Record<string, ComponentType<ViewerProps>> = {
   xml: Data,
   csv: Csv,
   tsv: Csv,
+  docx: Docx,
 };
 
-/** True when this build has a tested viewer for the file's format. */
+const TEXT_EDIT = new Set(["txt", "log", "source", "sql", "md", "json", "yaml", "xml"]);
+const TABLE_EDIT = new Set(["csv", "tsv"]);
+const WORKBOOKS = new Set(["xlsx", "xls", "ods"]);
+
+const has = (file: FileRecord, c: "view" | "edit") => isAvailable(getFormat(file.formatId).support[c]);
+
+/** True when this build has a tested viewer or editor for the file's format. */
 export function canView(file: FileRecord): boolean {
-  return file.formatId in viewers && isAvailable(getFormat(file.formatId).support.view);
+  return has(file, "view") && (file.formatId in viewers || WORKBOOKS.has(file.formatId) || file.formatId === "cratedoc");
 }
 
-export function FileViewer({ file }: { file: FileRecord }) {
+/** Formats with a separate Edit mode (the page shows Edit / Done). */
+export function canToggleEdit(file: FileRecord): boolean {
+  return has(file, "edit") && (TEXT_EDIT.has(file.formatId) || TABLE_EDIT.has(file.formatId));
+}
+
+export function FileViewer({ file, editing, live }: { file: FileRecord; editing: boolean; live: boolean }) {
   const { getBytes } = useLibrary();
   const [blob, setBlob] = useState<Blob | null | "missing">(null);
+  const [generation, setGeneration] = useState(0);
+  const reload = () => {
+    setBlob(null);
+    setGeneration((g) => g + 1);
+  };
+
+  // Editors own their content once open; viewers re-read after a save so they show the latest.
+  const inEditor = file.formatId === "cratedoc" || WORKBOOKS.has(file.formatId) || (editing && live);
+  const version = inEditor ? -1 : file.modifiedAt;
 
   useEffect(() => {
     let cancelled = false;
@@ -56,10 +81,8 @@ export function FileViewer({ file }: { file: FileRecord }) {
     };
     // Re-read only when the stored bytes could differ, not on renames or stars.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [file.id, file.storage, getBytes]);
+  }, [file.id, file.storage, getBytes, generation, version]);
 
-  const View = viewers[file.formatId];
-  if (!View) return null;
   if (blob === null) return loading();
   if (blob === "missing") {
     return (
@@ -68,5 +91,12 @@ export function FileViewer({ file }: { file: FileRecord }) {
       </ViewerError>
     );
   }
-  return <View file={file} blob={blob} />;
+  const props = { file, blob };
+  const id = file.formatId;
+  if (id === "cratedoc") return <DocEditor key={generation} {...props} onReload={reload} readOnly={!live} />;
+  if (WORKBOOKS.has(id)) return <SheetEditor key={generation} {...props} onReload={reload} editable={live && file.origin === "crate"} />;
+  if (editing && live && TABLE_EDIT.has(id)) return <SheetEditor key={generation} {...props} onReload={reload} editable />;
+  if (editing && live && TEXT_EDIT.has(id)) return <TextEditor key={generation} {...props} onReload={reload} />;
+  const View = viewers[id];
+  return View ? <View key={generation} {...props} /> : null;
 }

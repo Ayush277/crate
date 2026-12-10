@@ -30,4 +30,11 @@ export const licences: readonly LicenceEntry[] = [
   { name: "yaml", licence: "ISC", url: "https://github.com/eemeli/yaml", use: "YAML parsing" },
   { name: "papaparse", licence: "MIT", url: "https://github.com/mholt/PapaParse", use: "CSV parsing" },
   { name: "@tanstack/react-virtual", licence: "MIT", url: "https://github.com/TanStack/virtual", use: "Large table scrolling" },
+  { name: "xlsx", licence: "Apache-2.0", url: "https://git.sheetjs.com/sheetjs/sheetjs", use: "Spreadsheet reading and writing (SheetJS Community Edition)" },
+  { name: "@tiptap/*", licence: "MIT", url: "https://github.com/ueberdosis/tiptap", use: "Document editor" },
+  { name: "mammoth", licence: "BSD-2-Clause", url: "https://github.com/mwilliamson/mammoth.js", use: "Word document import" },
+  { name: "docx", licence: "MIT", url: "https://github.com/dolanmiu/docx", use: "Word document export" },
+  { name: "turndown", licence: "MIT", url: "https://github.com/mixmark-io/turndown", use: "Markdown export" },
+  { name: "turndown-plugin-gfm", licence: "MIT", url: "https://github.com/mixmark-io/turndown-plugin-gfm", use: "Tables in Markdown export" },
+  { name: "jszip", licence: "MIT (dual-licensed MIT or GPL-3.0; used under MIT)", url: "https://github.com/Stuk/jszip", use: "Inspecting Word files before conversion" },
 ];

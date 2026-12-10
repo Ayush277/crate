@@ -10,6 +10,7 @@ import {
   inputClass,
   Menu,
   MenuCheckboxItem,
+  MenuItem,
   MenuContent,
   MenuLabel,
   MenuRadioGroup,
@@ -17,7 +18,7 @@ import {
   MenuTrigger,
   Tooltip,
 } from "@crate/ui";
-import { ArrowDownUp, ChevronRight, Filter, FolderPlus, LayoutGrid, List, Loader2, PanelRight, Search, Upload, X } from "lucide-react";
+import { ArrowDownUp, ChevronDown, ChevronRight, FilePlus2, FileText, Filter, FolderPlus, LayoutGrid, List, Loader2, PanelRight, Search, Sheet, Upload, X } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { filterByFamily, itemId, sortItems, type Item, type SortKey } from "@/lib/library/ops";
@@ -281,6 +282,21 @@ export function AddButtons({ folderId, showFolder = true }: { folderId: string |
           </Button>
         </Tooltip>
       ) : null}
+      <Menu>
+        <MenuTrigger asChild>
+          <Button size="sm" icon={<FilePlus2 size={14} aria-hidden />}>
+            New <ChevronDown size={12} aria-hidden />
+          </Button>
+        </MenuTrigger>
+        <MenuContent label="New">
+          <MenuItem icon={<FileText size={14} aria-hidden />} shortcut={shortcutKeys(getShortcut("newDocument"), mac)} onSelect={() => void ui.createNew("document", folderId)}>
+            Document
+          </MenuItem>
+          <MenuItem icon={<Sheet size={14} aria-hidden />} onSelect={() => void ui.createNew("spreadsheet", folderId)}>
+            Spreadsheet
+          </MenuItem>
+        </MenuContent>
+      </Menu>
       <Tooltip content="Add files" shortcut={shortcutKeys(getShortcut("addFiles"), mac)}>
         <Button size="sm" variant="primary" icon={<Upload size={14} aria-hidden />} onClick={() => ui.pickFiles(folderId)}>
           Add files

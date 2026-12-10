@@ -1,11 +1,12 @@
 "use client";
 
-import { formatBytes, MAX_FILES_PER_IMPORT } from "@crate/file-core";
-import { Button, cx, Dialog, IconButton, TextField } from "@crate/ui";
+import { formatBytes, MAX_FILES_PER_IMPORT, uniqueName } from "@crate/file-core";
+import { Button, cx, Dialog, IconButton, TextField, useToast } from "@crate/ui";
+import { useRouter } from "next/navigation";
 import { CheckCircle2, CircleAlert, CircleMinus, Folder as FolderIcon, Library, Upload, X } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { descendantFolderIds, folderHidden, folderMap, itemName, type Item } from "@/lib/library/ops";
-import { hrefParam, normalizePath } from "@/lib/places";
+import { descendantFolderIds, folderHidden, folderMap, itemName, takenNames, type Item } from "@/lib/library/ops";
+import { fileHref, hrefParam, normalizePath } from "@/lib/places";
 import { useShell } from "@/components/shell/shell-context";
 import { useLibrary } from "./library-context";
 
@@ -24,6 +25,8 @@ interface LibraryUIValue {
   openRename: (item: Item) => void;
   openMove: (items: Item[]) => void;
   openNewFolder: (parentId?: string | null) => void;
+  /** Creates an empty Crate document or spreadsheet in the folder and opens it. */
+  createNew: (kind: "document" | "spreadsheet", folderId?: string | null) => Promise<void>;
   confirmDeleteForever: (items: Item[]) => void;
   confirmEmptyTrash: () => void;
 }
@@ -133,17 +136,39 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("paste", paste);
   }, [lib, currentFolder, overlay]);
 
+  const router = useRouter();
+  const toast = useToast();
+  const createNew = useCallback(
+    async (kind: "document" | "spreadsheet", folderId?: string | null) => {
+      const target = folderId === undefined ? currentFolder : folderId;
+      try {
+        // Loaded on demand: the editors' libraries aren't part of the shell.
+        const data =
+          kind === "document"
+            ? await import("@/lib/docs/schema").then((m) => m.serializeDoc(m.emptyDoc().content))
+            : await import("@/lib/sheets/book").then((m) => new Blob([m.emptyBook()], { type: m.mimeFor.xlsx }));
+        const name = uniqueName(kind === "document" ? "Untitled document.cratedoc" : "Untitled spreadsheet.xlsx", takenNames(lib.snapshot, target));
+        const file = await lib.createFile(name, target, data);
+        router.push(fileHref(file.id));
+      } catch (e) {
+        toast.show({ message: `Couldn't create the ${kind}. ${e instanceof Error ? e.message : ""}`, tone: "danger" });
+      }
+    },
+    [currentFolder, lib, router, toast],
+  );
+
   const value = useMemo<LibraryUIValue>(
     () => ({
       currentFolder,
       pickFiles,
+      createNew,
       openRename: (item) => setDialog({ kind: "rename", item }),
       openMove: (items) => setDialog({ kind: "move", items }),
       openNewFolder: (parentId) => setDialog({ kind: "newFolder", parentId: parentId === undefined ? currentFolder : parentId }),
       confirmDeleteForever: (items) => setDialog({ kind: "deleteForever", items }),
       confirmEmptyTrash: () => setDialog({ kind: "emptyTrash" }),
     }),
-    [currentFolder, pickFiles, setDialog],
+    [currentFolder, pickFiles, setDialog, createNew],
   );
 
   const close = () => setDialog(null);

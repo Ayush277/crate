@@ -23,6 +23,7 @@ export type ShortcutId =
   | "goSettings"
   | "addFiles"
   | "newFolder"
+  | "newDocument"
   | "toggleInspector";
 
 /** A single chord: modifiers plus a KeyboardEvent.code. */
@@ -51,6 +52,7 @@ export const shortcuts: readonly Shortcut[] = [
   { id: "shortcuts", label: "Show keyboard shortcuts", group: "General", chords: [{ shift: true, code: "Slash" }] },
   { id: "addFiles", label: "Add files", group: "Files", chords: [{ alt: true, code: "KeyO" }] },
   { id: "newFolder", label: "New folder", group: "Files", chords: [{ alt: true, shift: true, code: "KeyN" }] },
+  { id: "newDocument", label: "New document", group: "Files", chords: [{ alt: true, code: "KeyN" }] },
   { id: "toggleInspector", label: "Show or hide details", group: "Files", chords: [{ alt: true, code: "KeyI" }] },
   { id: "newTab", label: "New tab", group: "Tabs", chords: [{ alt: true, code: "KeyT" }] },
   { id: "closeTab", label: "Close tab", group: "Tabs", chords: [{ alt: true, code: "KeyW" }] },

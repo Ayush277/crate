@@ -75,3 +75,14 @@
 .crate-md th { background: var(--bg-app); font-weight: 600; }
 .crate-md img { max-width: 100%; }
 .crate-md ul.contains-task-list { list-style: none; padding-left: 0.2em; }
+
+/* Document editor (Tiptap/ProseMirror). */
+.crate-doc.ProseMirror { outline: none; white-space: pre-wrap; }
+.crate-doc .tableWrapper { overflow-x: auto; margin: 1em 0; }
+.crate-doc table { display: table; width: 100%; table-layout: fixed; }
+.crate-doc td, .crate-doc th { position: relative; vertical-align: top; min-width: 4em; }
+.crate-doc td > p, .crate-doc th > p { margin: 0; }
+.crate-doc .selectedCell::after { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--accent) 14%, transparent); pointer-events: none; }
+.crate-doc img.ProseMirror-selectednode { outline: 2px solid var(--accent); outline-offset: 2px; }
+.crate-doc p.is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; height: 0; color: var(--text-3); pointer-events: none; }
+.crate-doc a { cursor: text; }

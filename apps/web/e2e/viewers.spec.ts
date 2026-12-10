@@ -253,10 +253,18 @@ test.describe("viewers", () => {
     await expect(e.getByRole("alert")).toContainText("This file has no rows");
   });
 
-  test("formats without a viewer keep the honest placeholder", async ({ page }) => {
+  test("formats without a viewer keep the honest placeholder; damaged Word files explain", async ({ page }) => {
     await open(page);
-    await add(page, [{ name: "notes.docx", mimeType: "application/zip", buffer: Buffer.from([0x50, 0x4b, 0x03, 0x04, 0, 0, 0, 0]) }]);
-    const p = await view(page, "notes.docx");
-    await expect(p).toContainText(/Coming later|isn.t supported/);
+    const zip = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0, 0, 0, 0]);
+    await add(page, [
+      { name: "deck.pptx", mimeType: "application/zip", buffer: zip },
+      { name: "notes.docx", mimeType: "application/zip", buffer: zip },
+    ]);
+    let p = await view(page, "deck.pptx");
+    await expect(p).toContainText("Coming later · Phase 5");
+    await page.goBack();
+    p = await view(page, "notes.docx");
+    await expect(p.getByRole("alert")).toContainText("This Word document couldn't be read");
   });
+
 });

@@ -37,11 +37,14 @@ describe("format registry", () => {
   });
 
   it("claims exactly the capabilities this build has tested", () => {
-    const viewable = ["pdf", "png", "jpeg", "gif", "webp", "svg", "txt", "log", "md", "json", "yaml", "xml", "sql", "source", "csv", "tsv"];
+    const viewable = ["pdf", "png", "jpeg", "gif", "webp", "svg", "txt", "log", "md", "json", "yaml", "xml", "sql", "source", "csv", "tsv", "xlsx", "xls", "ods", "docx", "cratedoc"];
+    const editable = ["txt", "log", "md", "json", "yaml", "xml", "sql", "source", "csv", "tsv", "xlsx", "xls", "ods", "cratedoc"];
+    const exportable = ["csv", "tsv", "xlsx", "xls", "ods", "docx", "cratedoc"];
     for (const f of [...formats, unknownFormat]) {
       expect(statusLabel(f.support.import)).toBe("Available");
-      expect(statusLabel(f.support.view) === "Available", f.id).toBe(viewable.includes(f.id));
-      for (const c of ["edit", "export"] as const) expect(statusLabel(f.support[c])).not.toBe("Available");
+      expect(statusLabel(f.support.view) === "Available", `${f.id} view`).toBe(viewable.includes(f.id));
+      expect(statusLabel(f.support.edit) === "Available", `${f.id} edit`).toBe(editable.includes(f.id));
+      expect(statusLabel(f.support.export) === "Available", `${f.id} export`).toBe(exportable.includes(f.id));
       expect(f.processing).toBe("local");
     }
   });

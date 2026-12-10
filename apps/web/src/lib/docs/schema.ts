@@ -1,0 +1,106 @@
+import type { Extensions, JSONContent } from "@tiptap/core";
+import Image from "@tiptap/extension-image";
+import { TableKit } from "@tiptap/extension-table";
+import StarterKit from "@tiptap/starter-kit";
+import { z } from "zod";
+
+/**
+ * Crate documents (.cratedoc) are UTF-8 JSON: a small envelope around the editor's own document
+ * tree. The same extension list is used to edit, to import Word files and to export, so a
+ * document never contains something the exporters don't know about.
+ */
+
+export const DOC_EXT = "cratedoc";
+export const DOC_MIME = "application/vnd.crate.doc+json";
+
+const SAFE_LINK = /^(https?:|mailto:|#)/i;
+
+/** Links are limited to web, mail and in-document anchors; javascript: and data: never become links. */
+export const isSafeHref = (href: string) => SAFE_LINK.test(href.trim());
+
+export function docExtensions(): Extensions {
+  return [
+    StarterKit.configure({
+      heading: { levels: [1, 2, 3, 4] },
+      link: {
+        openOnClick: false,
+        autolink: true,
+        defaultProtocol: "https",
+        protocols: ["http", "https", "mailto"],
+        isAllowedUri: (url) => isSafeHref(url),
+        HTMLAttributes: { rel: "noopener noreferrer nofollow", target: "_blank" },
+      },
+    }),
+    TableKit.configure({ table: { resizable: false } }),
+    // Images live inside the document as data URLs; nothing is fetched from the network.
+    Image.configure({ allowBase64: true, inline: false }),
+  ];
+}
+
+const docSchema = z.object({
+  format: z.literal("crate-doc"),
+  version: z.literal(1),
+  content: z.object({ type: z.literal("doc") }).passthrough(),
+});
+
+export type CrateDoc = { format: "crate-doc"; version: 1; content: JSONContent };
+
+export function emptyDoc(): CrateDoc {
+  return { format: "crate-doc", version: 1, content: { type: "doc", content: [{ type: "paragraph" }] } };
+}
+
+export function serializeDoc(content: JSONContent): Blob {
+  const doc: CrateDoc = { format: "crate-doc", version: 1, content };
+  return new Blob([JSON.stringify(doc)], { type: DOC_MIME });
+}
+
+export function parseDoc(text: string): { ok: true; doc: CrateDoc } | { ok: false; message: string } {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return { ok: false, message: "The file isn't valid JSON, so it isn't a Crate document Crate can open." };
+  }
+  const r = docSchema.safeParse(raw);
+  if (!r.success) {
+    const v = (raw as { version?: unknown } | null)?.version;
+    if (typeof v === "number" && v > 1) return { ok: false, message: `This document was saved by a newer version of Crate (format ${v}).` };
+    return { ok: false, message: "This JSON isn't a Crate document." };
+  }
+  return { ok: true, doc: r.data as CrateDoc };
+}
+
+/** Plain text of a document, paragraphs separated by blank lines. */
+export function docText(node: JSONContent): string {
+  const blocks: string[] = [];
+  const inline = (n: JSONContent): string => (n.type === "text" ? (n.text ?? "") : n.type === "hardBreak" ? "\n" : (n.content ?? []).map(inline).join(""));
+  const walk = (n: JSONContent, prefix = "") => {
+    switch (n.type) {
+      case "paragraph":
+      case "heading":
+      case "codeBlock":
+        blocks.push(prefix + inline(n));
+        return;
+      case "horizontalRule":
+        blocks.push("---");
+        return;
+      case "bulletList":
+      case "orderedList":
+        (n.content ?? []).forEach((li, i) => {
+          const marker = n.type === "bulletList" ? "- " : `${(n.attrs?.start ?? 1) + i}. `;
+          (li.content ?? []).forEach((c, j) => walk(c, j === 0 ? prefix + marker : prefix + "   "));
+        });
+        return;
+      case "tableRow":
+        blocks.push((n.content ?? []).map((cell) => (cell.content ?? []).map(inline).join(" ")).join("\t"));
+        return;
+      case "image":
+        blocks.push(`[Image${n.attrs?.alt ? `: ${n.attrs.alt}` : ""}]`);
+        return;
+      default:
+        (n.content ?? []).forEach((c) => walk(c, prefix));
+    }
+  };
+  walk(node);
+  return blocks.join("\n\n") + "\n";
+}

@@ -23,6 +23,8 @@ export const fileRecordSchema = z.object({
   starred: z.boolean(),
   trashedAt: z.number().nullable(),
   storage: storageKind,
+  /** "crate" when Crate created the file (new document, edited copy); such files are saved in place. */
+  origin: z.enum(["import", "crate"]).optional(),
 });
 
 export type FileRecord = z.infer<typeof fileRecordSchema>;

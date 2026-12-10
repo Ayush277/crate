@@ -4,6 +4,7 @@ import type { PaletteItem } from "@crate/ui";
 import { getFormat } from "@crate/file-core";
 import {
   Clock,
+  FilePlus2,
   FileText,
   Folder,
   FolderPlus,
@@ -18,6 +19,7 @@ import {
   Plus,
   RotateCcw,
   Settings,
+  Sheet,
   Star,
   Sun,
   Trash2,
@@ -77,6 +79,7 @@ export function useShortcutActions(): Record<ShortcutId, () => void> {
         if (window.location.pathname !== "/app/library/") navigate("/app/library/");
         ui.openNewFolder();
       },
+      newDocument: () => void ui.createNew("document"),
       toggleInspector: () => setPrefs({ inspector: !prefs.inspector }),
     };
   }, [prefs.sidebarCollapsed, prefs.inspector, setPrefs, dispatchTabs, setOverlay, navigate, tabs, ui]);
@@ -112,6 +115,7 @@ export function usePaletteItems(): PaletteItem[] {
   const { mac, prefs, setPrefs, navigate, tabs, dispatchTabs } = useShell();
   const actions = useShortcutActions();
   const { snapshot } = useLibrary();
+  const ui = useLibraryUI();
   const titleFor = useHrefTitle();
   return useMemo(() => {
     const keys = (id: ShortcutId) => shortcutKeys(getShortcut(id), mac);
@@ -145,6 +149,8 @@ export function usePaletteItems(): PaletteItem[] {
     const items: PaletteItem[] = [
       { id: "add-files", group: "Files", label: "Add files…", keywords: ["import", "upload", "open"], icon: <Upload size={16} aria-hidden />, shortcut: keys("addFiles"), run: actions.addFiles },
       { id: "new-folder", group: "Files", label: "New folder…", keywords: ["create", "directory"], icon: <FolderPlus size={16} aria-hidden />, shortcut: keys("newFolder"), run: actions.newFolder },
+      { id: "new-document", group: "Files", label: "New document", keywords: ["create", "write", "doc", "text", "word"], icon: <FilePlus2 size={16} aria-hidden />, shortcut: keys("newDocument"), run: actions.newDocument },
+      { id: "new-spreadsheet", group: "Files", label: "New spreadsheet", keywords: ["create", "sheet", "excel", "table", "xlsx"], icon: <Sheet size={16} aria-hidden />, run: () => void ui.createNew("spreadsheet") },
       ...places.map((p) => {
       const Icon = placeIcons[p.id];
       return {
@@ -216,5 +222,5 @@ export function usePaletteItems(): PaletteItem[] {
       { id: "shortcuts", group: "Help", label: "Keyboard shortcuts", icon: <Keyboard size={16} aria-hidden />, shortcut: keys("shortcuts"), run: actions.shortcuts },
     );
     return [...items, ...folderItems, ...fileItems];
-  }, [mac, prefs.theme, prefs.density, setPrefs, navigate, tabs, dispatchTabs, actions, snapshot, titleFor]);
+  }, [mac, prefs.theme, prefs.density, setPrefs, navigate, tabs, dispatchTabs, actions, snapshot, titleFor, ui]);
 }
