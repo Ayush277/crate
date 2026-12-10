@@ -31,6 +31,7 @@ import { fileLive, folderHidden, folderMap, folderPath } from "@/lib/library/ops
 import { useLibrary } from "@/components/library/library-context";
 import { useLibraryUI } from "@/components/library/library-ui";
 import { useHrefTitle } from "@/components/library/use-href-title";
+import { listenDesktop } from "@/lib/desktop/native";
 import { createMatcher, getShortcut, shortcutKeys, shortcuts, type ShortcutId } from "@/lib/shortcuts";
 import { activeTab } from "@/lib/tabs";
 import { useShell } from "./shell-context";
@@ -87,7 +88,7 @@ export function useShortcutActions(): Record<ShortcutId, () => void> {
 
 /** Global keyboard handling. Disabled while a modal overlay owns the keyboard. */
 export function useGlobalShortcuts(): void {
-  const { mac, overlay } = useShell();
+  const { mac, overlay, setOverlay } = useShell();
   const actions = useShortcutActions();
 
   // Reads the latest overlay and actions without re-subscribing the listener.
@@ -108,6 +109,14 @@ export function useGlobalShortcuts(): void {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [mac]);
+
+  // Mac app: menu items carry shortcut ids and run the same actions.
+  const onMenu = useEffectEvent((id: string) => {
+    if (!(id in actions)) return;
+    if (overlay && id !== "palette") setOverlay(null);
+    actions[id as ShortcutId]();
+  });
+  useEffect(() => listenDesktop({ menu: (id) => onMenu(id) }), []);
 }
 
 /** Everything the ⌘K palette can do. Each item runs a real action. */

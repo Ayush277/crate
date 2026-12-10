@@ -1,7 +1,8 @@
 import { z } from "zod";
 
-/** Where a file's bytes live. Web uses OPFS or IndexedDB; the desktop app will add native paths. */
-export const storageKind = z.enum(["opfs", "idb"]);
+/** Where a file's bytes live: OPFS or IndexedDB in a browser, the library folder on disk in the Mac app. */
+export const storageKind = z.enum(["opfs", "idb", "disk"]);
+export type StorageKind = z.infer<typeof storageKind>;
 
 export const fileRecordSchema = z.object({
   id: z.string().min(1),

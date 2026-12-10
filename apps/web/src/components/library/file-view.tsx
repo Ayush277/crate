@@ -12,6 +12,7 @@ import { useShell } from "@/components/shell/shell-context";
 import { ComingLater } from "@/components/shell/page";
 import { Inspector } from "./inspector";
 import { useLibrary } from "./library-context";
+import { placeWords, useOnDesktop } from "@/lib/desktop/native";
 import { ItemGlyph } from "./file-list";
 
 /** A file's own page: the viewer for formats that have one, otherwise an honest placeholder, plus details. */
@@ -139,6 +140,7 @@ function PreviewPlaceholder({ file }: { file: FileRecord }) {
   const format = getFormat(file.formatId);
   const view = format.support.view;
   const { download } = useLibrary();
+  const where = placeWords(useOnDesktop());
   return (
     <section aria-label="Preview" className="flex min-h-[320px] flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-line-strong bg-app p-8 text-center">
       <div className="grid size-10 place-items-center rounded-md bg-sunken text-ink-2">
@@ -147,7 +149,7 @@ function PreviewPlaceholder({ file }: { file: FileRecord }) {
       {view === "unsupported" ? (
         <>
           <h3 className="text-md font-semibold">Crate can't show this kind of file</h3>
-          <p className="max-w-[52ch] text-sm text-ink-2">It's stored safely in this browser. Download it to open it in another app.</p>
+          <p className="max-w-[52ch] text-sm text-ink-2">It&apos;s stored safely in {where.place}. Download it to open it in another app.</p>
         </>
       ) : isAvailable(view) ? null : (
         <>

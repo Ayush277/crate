@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lib-delete-draft"
+description = "Enables the lib_delete_draft command without any pre-configured scope."
+commands.allow = ["lib_delete_draft"]
+
+[[permission]]
+identifier = "deny-lib-delete-draft"
+description = "Denies the lib_delete_draft command without any pre-configured scope."
+commands.deny = ["lib_delete_draft"]

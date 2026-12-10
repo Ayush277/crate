@@ -9,7 +9,7 @@
 | 0005 | SheetJS CE from cdn.sheetjs.com (pinned, ≥0.20) for all spreadsheet I/O; no Univer Pro | **Accepted**, xlsx 0.20.3 from cdn.sheetjs.com |
 | 0006 | Tiptap MIT packages only; DOCX import Mammoth, export `docx` | **Accepted**, implemented in Phase 4 |
 | 0007 | Geist + Geist Mono (OFL) self-hosted via the `geist` package; Lucide icons | **Accepted**, implemented in Phase 1 |
-| 0008 | Drizzle (not Prisma) for desktop SQLite | Proposed |
+| 0008 | ~~Drizzle (not Prisma) for desktop SQLite~~ **No ORM:** `rusqlite` in Rust, with records stored as the same JSON the web app validates | **Accepted**, changed in Phase 6 |
 | 0009 | ~~pnpm~~ **npm workspaces** without Turborepo until build times justify it (no global install needed) | **Accepted**, changed in Phase 1 |
 | 0010 | Web tab shortcuts use ⌥/Alt because browsers reserve ⌘T/⌘W; native ⌘ mapping in Tauri | Accepted |
 | 0011 | Two-key "G then …" sequences for navigation (safe in every browser) | Accepted |
@@ -26,3 +26,6 @@
 | 0022 | ZIP: Crate reads the central directory itself (Blob slices, so nothing is unpacked to list) and inflates single entries with `fflate`, stopping at the declared size and checking CRC-32. Unsafe paths, links, encrypted entries and likely bombs are never extracted | Accepted |
 | 0023 | Audio and video use the browser's own `<audio>`/`<video>` with no transcoding, so support is exactly the browser's codecs | Accepted |
 | 0024 | Large libraries: import updates reach the UI in 250 ms batches, the palette ranks matches itself and renders a capped number of files, and library rows are memoised. Virtualising the library list is deferred until libraries well past 5,000 files need it | Accepted |
+| 0025 | The Mac app is a Tauri 2 shell around the static web build; platform differences sit behind `LibraryBackend` and `src/lib/desktop/` | Accepted |
+| 0026 | The Mac app's page never names a file path: Open, Save and Finder drops hand it one-time tokens; only Crate's own commands are granted, with no shell, file system or HTTP plugins | Accepted |
+| 0027 | Ad-hoc signing only; Developer ID signing and notarisation wait for the paid Apple Developer Program 💰 | Accepted |

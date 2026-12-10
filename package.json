@@ -17,7 +17,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "npm run e2e -w @crate/web",
-    "check": "npm run lint && npm run typecheck && npm run test && npm run build && npm run e2e"
+    "check": "npm run lint && npm run typecheck && npm run test && npm run build && npm run e2e",
+    "desktop:dev": "npm run dev -w @crate/desktop",
+    "desktop:build": "npm run build -w @crate/desktop",
+    "desktop:test": "npm run test -w @crate/desktop"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

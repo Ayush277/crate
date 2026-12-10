@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lib-erase-all"
+description = "Enables the lib_erase_all command without any pre-configured scope."
+commands.allow = ["lib_erase_all"]
+
+[[permission]]
+identifier = "deny-lib-erase-all"
+description = "Denies the lib_erase_all command without any pre-configured scope."
+commands.deny = ["lib_erase_all"]

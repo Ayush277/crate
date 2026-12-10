@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lib-get-bytes"
+description = "Enables the lib_get_bytes command without any pre-configured scope."
+commands.allow = ["lib_get_bytes"]
+
+[[permission]]
+identifier = "deny-lib-get-bytes"
+description = "Denies the lib_get_bytes command without any pre-configured scope."
+commands.deny = ["lib_get_bytes"]

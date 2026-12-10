@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Crate app icon: the wordmark's open box on the accent colour, on the macOS icon grid (824 px tile). -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#2747D9"/>
+  <g transform="translate(252 252) scale(26)" fill="none" stroke-linejoin="round" stroke-width="1.6">
+    <path d="M3 6.5 10 3l7 3.5v7L10 17l-7-3.5v-7Z" stroke="#FFFFFF"/>
+    <path d="M3 6.5 10 10l7-3.5M10 10v7" stroke="#FFFFFF"/>
+    <path d="M6.5 4.75 13.5 8.25" stroke="#9DB0FF" stroke-linecap="round"/>
+  </g>
+</svg>

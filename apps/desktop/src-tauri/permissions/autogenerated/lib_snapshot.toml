@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lib-snapshot"
+description = "Enables the lib_snapshot command without any pre-configured scope."
+commands.allow = ["lib_snapshot"]
+
+[[permission]]
+identifier = "deny-lib-snapshot"
+description = "Denies the lib_snapshot command without any pre-configured scope."
+commands.deny = ["lib_snapshot"]

@@ -30,6 +30,7 @@ import { Inspector } from "./inspector";
 import { useItemActions, type ListContext } from "./item-actions";
 import { useLibrary } from "./library-context";
 import { useLibraryUI } from "./library-ui";
+import { placeWords, useOnDesktop } from "@/lib/desktop/native";
 
 export interface Crumb {
   label: string;
@@ -308,6 +309,7 @@ export function AddButtons({ folderId, showFolder = true }: { folderId: string |
 
 /** Big drop target shown when the library (or a folder) is empty. */
 export function DropZone({ folderId, title, children }: { folderId: string | null; title: string; children?: ReactNode }) {
+  const where = placeWords(useOnDesktop());
   const ui = useLibraryUI();
   const { mac } = useShell();
   return (
@@ -318,7 +320,7 @@ export function DropZone({ folderId, title, children }: { folderId: string | nul
       <div>
         <h3 className="text-md font-semibold text-ink">{title}</h3>
         <p className="mx-auto mt-1 max-w-[52ch] text-sm text-ink-2">
-          {children ?? "Drop files anywhere in Crate, paste them, or choose them from your computer. They stay in this browser; nothing is uploaded."}
+          {children ?? `Drop files anywhere in Crate, paste them, or choose them from your computer. They stay in ${where.place}; nothing is uploaded.`}
         </p>
       </div>
       <Button variant="primary" icon={<Upload size={14} aria-hidden />} onClick={() => ui.pickFiles(folderId)}>

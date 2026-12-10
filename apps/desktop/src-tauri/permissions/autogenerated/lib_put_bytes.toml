@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lib-put-bytes"
+description = "Enables the lib_put_bytes command without any pre-configured scope."
+commands.allow = ["lib_put_bytes"]
+
+[[permission]]
+identifier = "deny-lib-put-bytes"
+description = "Denies the lib_put_bytes command without any pre-configured scope."
+commands.deny = ["lib_put_bytes"]

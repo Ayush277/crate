@@ -196,4 +196,13 @@ describe("licences", () => {
     const covered = (d: string) => listed.has(d) || (d.startsWith("@") && listed.has(`${d.split("/")[0]}/*`));
     expect([...deps].filter((d) => !covered(d))).toEqual([]);
   });
+
+  it("lists every crate the Mac app compiles in directly", () => {
+    const cargo = readFileSync(join(__dirname, "../../../desktop/src-tauri/Cargo.toml"), "utf8");
+    const section = cargo.split(/^\[dependencies\]$/m)[1]!.split(/^\[/m)[0]!;
+    const crates = section.split("\n").map((l) => l.match(/^([a-z0-9_-]+)\s*=/)?.[1]).filter((c): c is string => Boolean(c));
+    expect(crates.length).toBeGreaterThan(0);
+    const listed = new Set(licences.map((l) => l.name));
+    expect(crates.filter((c) => !listed.has(c))).toEqual([]);
+  });
 });

@@ -44,6 +44,45 @@ export interface Snapshot {
   folders: Folder[];
 }
 
+/**
+ * What the app needs from a library: implemented by LibraryStore in the browser and by
+ * DesktopStore (SQLite and files on disk) in the Mac app.
+ */
+export interface LibraryBackend {
+  /** Where new files are written. */
+  readonly bytes: { readonly kind: FileRecord["storage"] };
+  close(): void;
+  snapshot(): Promise<Snapshot & { invalid: number }>;
+  addFile(record: FileRecord, data: Blob): Promise<void>;
+  writeContent(record: FileRecord, data: Blob, baseModifiedAt: number, sha256: string | null): Promise<FileRecord>;
+  getDraft(fileId: string): Promise<Draft | null>;
+  putDraft(draft: Draft): Promise<void>;
+  deleteDraft(fileId: string): Promise<void>;
+  putFiles(records: FileRecord[]): Promise<void>;
+  putFolders(folders: Folder[]): Promise<void>;
+  getBytes(record: FileRecord): Promise<Blob | null>;
+  deleteForever(files: FileRecord[], folderIds: string[]): Promise<void>;
+  eraseAll(): Promise<void>;
+}
+
+/** Validates stored records, dropping (and counting) any that fail: reported, never silently "fixed". */
+export function validateRecords(rawFiles: unknown[], rawFolders: unknown[]): Snapshot & { invalid: number } {
+  let invalid = 0;
+  const files: FileRecord[] = [];
+  for (const r of rawFiles) {
+    const p = fileRecordSchema.safeParse(r);
+    if (p.success) files.push(p.data);
+    else invalid++;
+  }
+  const folders: Folder[] = [];
+  for (const r of rawFolders) {
+    const p = folderSchema.safeParse(r);
+    if (p.success) folders.push(p.data);
+    else invalid++;
+  }
+  return { files, folders, invalid };
+}
+
 export interface ByteStore {
   kind: FileRecord["storage"];
   put(id: string, data: Blob): Promise<void>;
@@ -110,7 +149,7 @@ async function opfs(): Promise<OpfsBytes | null> {
   }
 }
 
-export class LibraryStore {
+export class LibraryStore implements LibraryBackend {
   private constructor(
     private db: IDBPDatabase<CrateDB>,
     /** Where new files are written. */
@@ -131,7 +170,7 @@ export class LibraryStore {
     });
     const idb = new IdbBytes(db);
     const o = options.preferOpfs === false ? null : await opfs();
-    return new LibraryStore(db, o ?? idb, { idb, opfs: o });
+    return new LibraryStore(db, o ?? idb, { idb, opfs: o, disk: null });
   }
 
   close() {
@@ -141,20 +180,7 @@ export class LibraryStore {
   /** Reads everything, dropping records that fail validation (reported, never silently "fixed"). */
   async snapshot(): Promise<Snapshot & { invalid: number }> {
     const [rawFiles, rawFolders] = await Promise.all([this.db.getAll("files"), this.db.getAll("folders")]);
-    let invalid = 0;
-    const files: FileRecord[] = [];
-    for (const r of rawFiles) {
-      const p = fileRecordSchema.safeParse(r);
-      if (p.success) files.push(p.data);
-      else invalid++;
-    }
-    const folders: Folder[] = [];
-    for (const r of rawFolders) {
-      const p = folderSchema.safeParse(r);
-      if (p.success) folders.push(p.data);
-      else invalid++;
-    }
-    return { files, folders, invalid };
+    return validateRecords(rawFiles, rawFolders);
   }
 
   /** Writes bytes first, then the record, so a record never points at missing bytes. */

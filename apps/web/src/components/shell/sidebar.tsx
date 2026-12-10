@@ -6,6 +6,7 @@ import Link from "next/link";
 import { places, placeForPath } from "@/lib/places";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import { useShell } from "./shell-context";
+import { useOnDesktop } from "@/lib/desktop/native";
 import { placeIcons } from "./use-commands";
 import { Wordmark } from "../wordmark";
 
@@ -16,6 +17,7 @@ import { Wordmark } from "../wordmark";
 export function Sidebar({ variant }: { variant: "auto" | "drawer" }) {
   const { path, prefs, mac, navigate } = useShell();
   const current = placeForPath(path);
+  const desktop = useOnDesktop();
   const rail = variant === "auto" && prefs.sidebarCollapsed;
   const main = places.filter((p) => p.id !== "settings");
   const settings = places.find((p) => p.id === "settings")!;
@@ -84,7 +86,7 @@ export function Sidebar({ variant }: { variant: "auto" | "drawer" }) {
           )}
         >
           <HardDrive size={14} aria-hidden />
-          <span className={labelHidden}>Local · this browser</span>
+          <span className={labelHidden}>{desktop ? "Local · this Mac" : "Local · this browser"}</span>
         </Link>
         {variant === "auto" && !rail ? (
           <div className="hidden items-center gap-1.5 px-2 text-xs text-ink-3 lg:flex">

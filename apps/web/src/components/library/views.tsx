@@ -11,10 +11,12 @@ import { useShell } from "@/components/shell/shell-context";
 import { AddButtons, Browser, DropZone } from "./browser";
 import { useLibrary } from "./library-context";
 import { useLibraryUI } from "./library-ui";
+import { placeWords, useOnDesktop } from "@/lib/desktop/native";
 
 const asFiles = (files: ReturnType<typeof recentFiles>): Item[] => files.map((file) => ({ type: "file", file }));
 
 export function LibraryView() {
+  const where = placeWords(useOnDesktop());
   const { snapshot, status } = useLibrary();
   const { currentFolder } = useLibraryUI();
   const { href } = useShell();
@@ -51,7 +53,7 @@ export function LibraryView() {
       key={currentFolder ?? "root"}
       title={title}
       crumbs={crumbs}
-      description={currentFolder ? undefined : live.length ? `${live.length} ${live.length === 1 ? "file" : "files"} · ${formatBytes(live.reduce((n, f) => n + f.size, 0))}, stored in this browser.` : undefined}
+      description={currentFolder ? undefined : live.length ? `${live.length} ${live.length === 1 ? "file" : "files"} · ${formatBytes(live.reduce((n, f) => n + f.size, 0))}, stored in ${where.place}.` : undefined}
       items={items}
       context="library"
       sortable

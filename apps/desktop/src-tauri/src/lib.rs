@@ -1,0 +1,378 @@
+//! Crate for macOS. The window shows the same static web app as the browser build; this file adds
+//! what a browser can't do: a library on disk (SQLite + files), native Open and Save dialogs,
+//! Finder drops, and a real menu bar.
+
+pub mod grants;
+pub mod store;
+
+use grants::{Grants, Selection};
+use serde_json::Value;
+use std::path::PathBuf;
+use store::{Snapshot, Store, StoreError, Usage};
+use tauri::ipc::{InvokeBody, Request, Response};
+use tauri::menu::{AboutMetadata, Menu, MenuItem, PredefinedMenuItem, Submenu};
+use tauri::webview::NewWindowResponse;
+use tauri::{AppHandle, DragDropEvent, Emitter, Manager, Runtime, State, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri_plugin_dialog::DialogExt;
+
+type CmdResult<T> = Result<T, StoreError>;
+
+fn raw_body<'a>(request: &'a Request<'_>) -> CmdResult<&'a [u8]> {
+    match request.body() {
+        InvokeBody::Raw(data) => Ok(data),
+        _ => Err(StoreError::failed("Expected file contents.")),
+    }
+}
+
+fn header<'a>(request: &'a Request<'_>, name: &str) -> CmdResult<&'a str> {
+    request
+        .headers()
+        .get(name)
+        .and_then(|v| v.to_str().ok())
+        .ok_or_else(|| StoreError::failed(format!("Missing {name}.")))
+}
+
+fn failed(message: String) -> StoreError {
+    StoreError::failed(message)
+}
+
+// ---- Library ---------------------------------------------------------------------------------
+// Async so large reads and writes run off the main thread that draws the window.
+
+#[tauri::command]
+async fn lib_snapshot(store: State<'_, Store>) -> CmdResult<Snapshot> {
+    store.snapshot()
+}
+
+#[tauri::command]
+async fn lib_put_files(store: State<'_, Store>, records: Vec<Value>) -> CmdResult<()> {
+    store.put_files(&records)
+}
+
+#[tauri::command]
+async fn lib_put_folders(store: State<'_, Store>, records: Vec<Value>) -> CmdResult<()> {
+    store.put_folders(&records)
+}
+
+#[tauri::command]
+async fn lib_get_draft(store: State<'_, Store>, file_id: String) -> CmdResult<Option<Value>> {
+    store.get_draft(&file_id)
+}
+
+#[tauri::command]
+async fn lib_put_draft(store: State<'_, Store>, draft: Value) -> CmdResult<()> {
+    store.put_draft(&draft)
+}
+
+#[tauri::command]
+async fn lib_delete_draft(store: State<'_, Store>, file_id: String) -> CmdResult<()> {
+    store.delete_draft(&file_id)
+}
+
+#[tauri::command]
+async fn lib_put_bytes(store: State<'_, Store>, request: Request<'_>) -> CmdResult<()> {
+    store.put_bytes(header(&request, "x-crate-id")?, raw_body(&request)?)
+}
+
+#[tauri::command]
+async fn lib_stage_bytes(store: State<'_, Store>, request: Request<'_>) -> CmdResult<()> {
+    store.stage_bytes(header(&request, "x-crate-id")?, raw_body(&request)?)
+}
+
+#[tauri::command]
+async fn lib_commit_content(
+    store: State<'_, Store>,
+    id: String,
+    base_modified_at: f64,
+    size: u64,
+    sha256: Option<String>,
+    now: f64,
+) -> CmdResult<Value> {
+    store.commit_content(&id, base_modified_at, size, sha256, now)
+}
+
+#[tauri::command]
+async fn lib_get_bytes(store: State<'_, Store>, id: String) -> CmdResult<Response> {
+    store.get_bytes(&id)?.map(Response::new).ok_or(StoreError::NotFound)
+}
+
+#[tauri::command]
+async fn lib_delete_bytes(store: State<'_, Store>, id: String) -> CmdResult<()> {
+    store.delete_bytes(&id)
+}
+
+#[tauri::command]
+async fn lib_delete_forever(store: State<'_, Store>, file_ids: Vec<String>, folder_ids: Vec<String>) -> CmdResult<()> {
+    store.delete_forever(&file_ids, &folder_ids)
+}
+
+#[tauri::command]
+async fn lib_erase_all(store: State<'_, Store>) -> CmdResult<()> {
+    store.erase_all()
+}
+
+#[tauri::command]
+async fn lib_usage(store: State<'_, Store>) -> CmdResult<Usage> {
+    store.usage()
+}
+
+/// Shows the library folder in Finder. The path comes from Rust, never from the page.
+#[tauri::command]
+async fn reveal_library(store: State<'_, Store>) -> CmdResult<()> {
+    let path = store.usage()?.path;
+    std::process::Command::new("/usr/bin/open").arg(path).spawn().map_err(|e| failed(format!("Couldn't open Finder: {e}")))?;
+    Ok(())
+}
+
+// ---- Native Open and Save --------------------------------------------------------------------
+
+#[tauri::command]
+async fn pick_files<R: Runtime>(app: AppHandle<R>, grants: State<'_, Grants>) -> CmdResult<Selection> {
+    let dialog = app.dialog().file().set_title("Add files to Crate");
+    let picked = tauri::async_runtime::spawn_blocking(move || dialog.blocking_pick_files())
+        .await
+        .map_err(|e| failed(format!("The Open dialog failed: {e}")))?;
+    let paths: Vec<PathBuf> = picked.unwrap_or_default().into_iter().filter_map(|p| p.into_path().ok()).collect();
+    Ok(grants.grant_reads(paths))
+}
+
+#[tauri::command]
+async fn read_granted(grants: State<'_, Grants>, token: String) -> CmdResult<Response> {
+    grants.read(&token).map(Response::new).map_err(failed)
+}
+
+/// Asks where to save. Returns a token for `write_granted`, or nothing if the person cancelled.
+#[tauri::command]
+async fn save_dialog<R: Runtime>(app: AppHandle<R>, grants: State<'_, Grants>, name: String) -> CmdResult<Option<String>> {
+    let dialog = app.dialog().file().set_title("Save").set_file_name(name);
+    let chosen = tauri::async_runtime::spawn_blocking(move || dialog.blocking_save_file())
+        .await
+        .map_err(|e| failed(format!("The Save dialog failed: {e}")))?;
+    Ok(chosen.and_then(|p| p.into_path().ok()).map(|p| grants.grant_write(p)))
+}
+
+#[tauri::command]
+async fn write_granted(grants: State<'_, Grants>, request: Request<'_>) -> CmdResult<()> {
+    grants.write(header(&request, "x-crate-token")?, raw_body(&request)?).map_err(failed)
+}
+
+// ---- Menus -----------------------------------------------------------------------------------
+// Item ids are the web app's shortcut ids; choosing one sends it to the page, which runs the same
+// action as the keyboard shortcut or palette command.
+
+fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
+    let item = |id: &str, text: &str, accel: Option<&str>| MenuItem::with_id(app, id, text, true, accel);
+    let sep = || PredefinedMenuItem::separator(app);
+    let about = AboutMetadata {
+        name: Some("Crate".into()),
+        version: Some(app.package_info().version.to_string()),
+        comments: Some("Everything in one workspace. Your files stay on this Mac.".into()),
+        ..Default::default()
+    };
+    let crate_menu = Submenu::with_items(
+        app,
+        "Crate",
+        true,
+        &[
+            &PredefinedMenuItem::about(app, Some("About Crate"), Some(about))?,
+            &sep()?,
+            &item("goSettings", "Settings…", Some("CmdOrCtrl+Comma"))?,
+            &sep()?,
+            &PredefinedMenuItem::services(app, None)?,
+            &sep()?,
+            &PredefinedMenuItem::hide(app, Some("Hide Crate"))?,
+            &PredefinedMenuItem::hide_others(app, None)?,
+            &PredefinedMenuItem::show_all(app, None)?,
+            &sep()?,
+            &PredefinedMenuItem::quit(app, Some("Quit Crate"))?,
+        ],
+    )?;
+    let file = Submenu::with_items(
+        app,
+        "File",
+        true,
+        &[
+            &item("newDocument", "New Document", Some("CmdOrCtrl+N"))?,
+            &item("newFolder", "New Folder", Some("CmdOrCtrl+Shift+N"))?,
+            &item("newTab", "New Tab", Some("CmdOrCtrl+T"))?,
+            &sep()?,
+            &item("addFiles", "Add Files…", Some("CmdOrCtrl+O"))?,
+            &sep()?,
+            &item("reopenTab", "Reopen Closed Tab", Some("CmdOrCtrl+Shift+T"))?,
+            &item("closeTab", "Close Tab", Some("CmdOrCtrl+W"))?,
+            &PredefinedMenuItem::close_window(app, Some("Close Window"))?,
+        ],
+    )?;
+    let edit = Submenu::with_items(
+        app,
+        "Edit",
+        true,
+        &[
+            &PredefinedMenuItem::undo(app, None)?,
+            &PredefinedMenuItem::redo(app, None)?,
+            &sep()?,
+            &PredefinedMenuItem::cut(app, None)?,
+            &PredefinedMenuItem::copy(app, None)?,
+            &PredefinedMenuItem::paste(app, None)?,
+            &PredefinedMenuItem::select_all(app, None)?,
+        ],
+    )?;
+    let view = Submenu::with_items(
+        app,
+        "View",
+        true,
+        &[
+            &item("palette", "Command Palette…", Some("CmdOrCtrl+K"))?,
+            &item("toggleSidebar", "Toggle Sidebar", Some("CmdOrCtrl+Backslash"))?,
+            &item("toggleInspector", "Show or Hide Details", Some("CmdOrCtrl+Alt+I"))?,
+            &sep()?,
+            &PredefinedMenuItem::fullscreen(app, None)?,
+        ],
+    )?;
+    let go = Submenu::with_items(
+        app,
+        "Go",
+        true,
+        &[
+            &item("goHome", "Home", Some("CmdOrCtrl+Shift+H"))?,
+            &item("goRecent", "Recent", Some("CmdOrCtrl+Shift+R"))?,
+            &item("goStarred", "Starred", Some("CmdOrCtrl+Shift+S"))?,
+            &item("goLibrary", "Library", Some("CmdOrCtrl+Shift+L"))?,
+            &item("goTrash", "Trash", None)?,
+            &sep()?,
+            &item("nextTab", "Next Tab", Some("CmdOrCtrl+Shift+BracketRight"))?,
+            &item("prevTab", "Previous Tab", Some("CmdOrCtrl+Shift+BracketLeft"))?,
+        ],
+    )?;
+    let window = Submenu::with_items(
+        app,
+        "Window",
+        true,
+        &[&PredefinedMenuItem::minimize(app, None)?, &PredefinedMenuItem::maximize(app, Some("Zoom"))?],
+    )?;
+    let help = Submenu::with_items(app, "Help", true, &[&item("shortcuts", "Keyboard Shortcuts", Some("CmdOrCtrl+Slash"))?])?;
+    Menu::with_items(app, &[&crate_menu, &file, &edit, &view, &go, &window, &help])
+}
+
+// ---- Links -----------------------------------------------------------------------------------
+
+/// Pages that belong to the app: the bundled build, the dev server, and frames Crate draws itself.
+fn is_internal(url: &Url) -> bool {
+    match url.scheme() {
+        "tauri" | "about" | "blob" | "data" => true,
+        "http" => cfg!(debug_assertions) && url.host_str() == Some("localhost") && url.port() == Some(3100),
+        _ => false,
+    }
+}
+
+/// Web and mail links open in the default browser or mail app instead of replacing Crate.
+fn open_externally(url: &Url) {
+    if matches!(url.scheme(), "http" | "https" | "mailto") {
+        let _ = std::process::Command::new("/usr/bin/open").arg(url.as_str()).spawn();
+    }
+}
+
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .manage(Grants::default())
+        .menu(menu)
+        .on_menu_event(|app, event| {
+            let _ = app.emit("crate:menu", event.id().as_ref());
+        })
+        .on_window_event(|window, event| {
+            if let WindowEvent::DragDrop(drop) = event {
+                match drop {
+                    DragDropEvent::Enter { .. } => {
+                        let _ = window.emit("crate:drag", true);
+                    }
+                    DragDropEvent::Leave => {
+                        let _ = window.emit("crate:drag", false);
+                    }
+                    DragDropEvent::Drop { paths, .. } => {
+                        let _ = window.emit("crate:drag", false);
+                        let selection = window.state::<Grants>().grant_reads(paths.clone());
+                        let _ = window.emit("crate:drop", selection);
+                    }
+                    _ => {}
+                }
+            }
+        })
+        .setup(|app| {
+            let root = app.path().app_data_dir()?.join("library");
+            let store = Store::open(&root).map_err(|e| format!("{e:?}"))?;
+            app.manage(store);
+
+            WebviewWindowBuilder::new(app, "main", WebviewUrl::App("app/".into()))
+                .title("Crate")
+                .inner_size(1280.0, 820.0)
+                .min_inner_size(720.0, 520.0)
+                .on_navigation(|url| {
+                    if is_internal(url) {
+                        return true;
+                    }
+                    open_externally(url);
+                    false
+                })
+                .on_new_window(|url, _| {
+                    open_externally(&url);
+                    NewWindowResponse::Deny
+                })
+                .build()?;
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            lib_snapshot,
+            lib_put_files,
+            lib_put_folders,
+            lib_get_draft,
+            lib_put_draft,
+            lib_delete_draft,
+            lib_put_bytes,
+            lib_stage_bytes,
+            lib_commit_content,
+            lib_get_bytes,
+            lib_delete_bytes,
+            lib_delete_forever,
+            lib_erase_all,
+            lib_usage,
+            reveal_library,
+            pick_files,
+            read_granted,
+            save_dialog,
+            write_granted
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running Crate");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every command must be granted to the window, or calls fail with "not allowed" at run time.
+    #[test]
+    fn every_command_is_granted_to_the_main_window() {
+        let build = include_str!("../build.rs");
+        let caps = include_str!("../capabilities/default.json");
+        let list = &build[build.find("COMMANDS").unwrap()..build.find("];").unwrap()];
+        let commands: Vec<&str> = list.split('"').skip(1).step_by(2).collect();
+        assert_eq!(commands.len(), 19);
+        for c in commands {
+            let permission = format!("\"allow-{}\"", c.replace('_', "-"));
+            assert!(caps.contains(&permission), "{c} isn't granted in capabilities/default.json");
+        }
+    }
+
+    #[test]
+    fn only_app_pages_load_inside_the_window() {
+        let ok = |s: &str| is_internal(&Url::parse(s).unwrap());
+        assert!(ok("tauri://localhost/app/"));
+        assert!(ok("about:srcdoc"));
+        assert!(ok("blob:tauri://localhost/123"));
+        assert!(!ok("https://example.com/"));
+        assert!(!ok("http://localhost:8080/"));
+        assert!(!ok("file:///etc/passwd"));
+        assert!(!ok("javascript:alert(1)"));
+    }
+}

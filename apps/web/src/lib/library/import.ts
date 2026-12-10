@@ -9,7 +9,7 @@ import {
   uniqueName,
   type FileRecord,
 } from "@crate/file-core";
-import type { LibraryStore, Snapshot } from "./store.ts";
+import type { LibraryBackend, Snapshot } from "./store.ts";
 import { takenNames } from "./ops.ts";
 
 export type ImportOutcome =
@@ -51,7 +51,7 @@ export async function availableBytes(): Promise<number | null> {
  * Imports files one at a time: detect from bytes, check limits and space, hash, store.
  * Each file succeeds or fails on its own; nothing is half-written.
  */
-export async function importFiles(store: LibraryStore, snapshot: Snapshot, input: File[], opts: ImportOptions): Promise<ImportOutcome[]> {
+export async function importFiles(store: LibraryBackend, snapshot: Snapshot, input: File[], opts: ImportOptions): Promise<ImportOutcome[]> {
   const now = opts.now ?? Date.now;
   const newId = opts.newId ?? (() => crypto.randomUUID());
   const available = opts.available ?? availableBytes;

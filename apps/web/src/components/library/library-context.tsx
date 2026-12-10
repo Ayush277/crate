@@ -16,7 +16,9 @@ import {
   type Item,
   type Plan,
 } from "@/lib/library/ops";
-import { DB_NAME, LibraryStore, type Draft, type Snapshot } from "@/lib/library/store";
+import { DB_NAME, LibraryStore, type Draft, type LibraryBackend, type Snapshot } from "@/lib/library/store";
+import { DesktopStore } from "@/lib/desktop/desktop-store";
+import { onDesktop, placeWords, saveFile } from "@/lib/desktop/native";
 
 type Status = { state: "loading" } | { state: "ready"; invalid: number } | { state: "error"; message: string };
 
@@ -29,7 +31,7 @@ export interface ImportJob {
 interface LibraryValue {
   status: Status;
   snapshot: Snapshot;
-  storageKind: "opfs" | "idb" | null;
+  storageKind: FileRecord["storage"] | null;
   job: ImportJob | null;
   dismissJob: () => void;
   cancelImport: () => void;
@@ -87,8 +89,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>({ state: "loading" });
   const [snapshot, setSnapshot] = useState<Snapshot>(emptySnapshot);
   const [job, setJob] = useState<ImportJob | null>(null);
-  const [storageKind, setStorageKind] = useState<"opfs" | "idb" | null>(null);
-  const storeRef = useRef<LibraryStore | null>(null);
+  const [storageKind, setStorageKind] = useState<FileRecord["storage"] | null>(null);
+  const storeRef = useRef<LibraryBackend | null>(null);
   const channelRef = useRef<BroadcastChannel | null>(null);
   const snapRef = useRef(snapshot);
   const abortRef = useRef<AbortController | null>(null);
@@ -108,7 +110,9 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
-    LibraryStore.open()
+    // The Mac app keeps the library on disk; a browser keeps it in its own storage.
+    const opening: Promise<LibraryBackend> = onDesktop() ? DesktopStore.open() : LibraryStore.open();
+    opening
       .then(async (store) => {
         if (cancelled) return store.close();
         storeRef.current = store;
@@ -134,7 +138,17 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
 
   const announce = useCallback(() => channelRef.current?.postMessage("changed"), []);
 
-  const need = useCallback((): LibraryStore => {
+  // Messages from code without a toast of its own, such as native saves in the Mac app.
+  useEffect(() => {
+    const onNotice = (e: Event) => {
+      const d = (e as CustomEvent<{ message: string; tone: "neutral" | "danger" }>).detail;
+      toast.show({ message: d.message, tone: d.tone });
+    };
+    window.addEventListener("crate:notice", onNotice);
+    return () => window.removeEventListener("crate:notice", onNotice);
+  }, [toast]);
+
+  const need = useCallback((): LibraryBackend => {
     const s = storeRef.current;
     if (!s) throw new Error("Crate's storage isn't ready yet.");
     return s;
@@ -211,7 +225,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         const added = results.filter((r) => r.status === "added").length;
         if (added) announce();
         // Ask once for durable storage so the browser doesn't evict files under pressure.
-        if (added && navigator.storage?.persist) void navigator.storage.persisted().then((p) => (p ? null : navigator.storage.persist()));
+        if (added && !onDesktop() && navigator.storage?.persist) void navigator.storage.persisted().then((p) => (p ? null : navigator.storage.persist()));
       } finally {
         flush();
         abortRef.current = null;
@@ -364,7 +378,15 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     async (file: FileRecord) => {
       const blob = await getBytes(file);
       if (!blob) {
-        toast.show({ message: `The contents of “${file.name}” are missing from this browser's storage.`, tone: "danger" });
+        toast.show({ message: `The contents of “${file.name}” are missing from ${placeWords(onDesktop()).storage}.`, tone: "danger" });
+        return;
+      }
+      if (onDesktop()) {
+        try {
+          if (await saveFile(file.name, blob)) toast.show({ message: `Saved “${file.name}”.` });
+        } catch (e) {
+          toast.show({ message: describeError(e), tone: "danger" });
+        }
         return;
       }
       // Served as an opaque download, never rendered: imported files are untrusted.

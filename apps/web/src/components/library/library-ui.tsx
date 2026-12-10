@@ -9,6 +9,8 @@ import { descendantFolderIds, folderHidden, folderMap, itemName, takenNames, typ
 import { fileHref, hrefParam, normalizePath } from "@/lib/places";
 import { useShell } from "@/components/shell/shell-context";
 import { useLibrary } from "./library-context";
+import { listenDesktop, onDesktop, pickFiles as pickNative, placeWords, readSelection, useOnDesktop, type NativeSelection } from "@/lib/desktop/native";
+import { describeError } from "@/lib/library/import";
 
 type DialogState =
   | { kind: "rename"; item: Item }
@@ -45,6 +47,7 @@ function isTyping(el: Element | null): boolean {
 }
 
 export function LibraryUIProvider({ children }: { children: ReactNode }) {
+  const where = placeWords(useOnDesktop());
   const lib = useLibrary();
   const { href, overlay } = useShell();
   const [dialog, setDialogState] = useState<DialogState>(null);
@@ -74,12 +77,35 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
     return id && fm.has(id) && !folderHidden(fm, id) ? id : null;
   }, [href, lib.snapshot.folders]);
 
+  const notice = useToast();
+  /** Mac app: imports files chosen in the Open dialog or dropped from Finder. */
+  const importNative = useCallback(
+    async (sel: Promise<NativeSelection> | NativeSelection, folderId: string | null) => {
+      try {
+        const chosen = await sel;
+        if (chosen.skipped.length) {
+          const n = chosen.skipped.length;
+          notice.show({ message: `${n} ${n === 1 ? "item wasn't" : "items weren't"} added: folders and links can't be imported yet (${chosen.skipped.slice(0, 3).join(", ")}${n > 3 ? "…" : ""}).` });
+        }
+        if (chosen.files.length) await lib.importFiles(await readSelection(chosen), folderId);
+      } catch (e) {
+        notice.show({ message: describeError(e), tone: "danger" });
+      }
+    },
+    [lib, notice],
+  );
+
   const pickFiles = useCallback(
     (folderId?: string | null) => {
-      pickTarget.current = folderId === undefined ? currentFolder : folderId;
+      const target = folderId === undefined ? currentFolder : folderId;
+      if (onDesktop()) {
+        void importNative(pickNative(), target);
+        return;
+      }
+      pickTarget.current = target;
       inputRef.current?.click();
     },
-    [currentFolder],
+    [currentFolder, importNative],
   );
 
   // Drop files anywhere in the workspace.
@@ -122,6 +148,19 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("drop", drop);
     };
   }, [lib, currentFolder]);
+
+  // Mac app: Finder drops arrive as native events with the dropped files already granted.
+  useEffect(
+    () =>
+      listenDesktop({
+        drag: (over) => setDragging(over),
+        drop: (sel) => {
+          setDragging(false);
+          void importNative(sel, currentFolder);
+        },
+      }),
+    [importNative, currentFolder],
+  );
 
   // Paste files (e.g. a screenshot or files copied in Finder) when not typing.
   useEffect(() => {
@@ -194,7 +233,7 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
           <div className="flex flex-col items-center gap-2 text-accent">
             <Upload size={28} aria-hidden />
             <p className="text-md font-semibold">Drop to add to {targetName}</p>
-            <p className="text-sm text-ink-2">Files stay in this browser. Nothing is uploaded.</p>
+            <p className="text-sm text-ink-2">Files stay in {where.place}. Nothing is uploaded.</p>
           </div>
         </div>
       ) : null}
@@ -205,7 +244,7 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       {dialog?.kind === "deleteForever" ? (
         <ConfirmDialog
           title={dialog.items.length === 1 ? `Delete “${itemName(dialog.items[0]!)}” forever?` : `Delete ${dialog.items.length} items forever?`}
-          body={`This removes ${dialog.items.length === 1 ? "it" : "them"} from this browser's storage${dialog.items.some((i) => i.type === "folder") ? ", including everything inside the folders" : ""}. It can't be undone.`}
+          body={`This removes ${dialog.items.length === 1 ? "it" : "them"} from ${where.storage}${dialog.items.some((i) => i.type === "folder") ? ", including everything inside the folders" : ""}. It can't be undone.`}
           confirm="Delete forever"
           onConfirm={() => lib.deleteForever(dialog.items)}
           onClose={close}
@@ -214,7 +253,7 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       {dialog?.kind === "emptyTrash" ? (
         <ConfirmDialog
           title="Empty Trash?"
-          body="Everything in Trash is removed from this browser's storage. It can't be undone."
+          body={`Everything in Trash is removed from ${where.storage}. It can't be undone.`}
           confirm="Empty Trash"
           onConfirm={() => lib.emptyTrash()}
           onClose={close}

@@ -39,4 +39,11 @@ export const licences: readonly LicenceEntry[] = [
   { name: "jszip", licence: "MIT (dual-licensed MIT or GPL-3.0; used under MIT)", url: "https://github.com/Stuk/jszip", use: "Inspecting Word and PowerPoint files" },
   { name: "@jvmr/pptx-to-html", licence: "MIT", url: "https://github.com/javier-mora/pptx-to-html", use: "Approximate PowerPoint slide preview" },
   { name: "fflate", licence: "MIT", url: "https://github.com/101arrowz/fflate", use: "Decompressing ZIP entries" },
+  { name: "@tauri-apps/api", licence: "MIT or Apache-2.0", url: "https://github.com/tauri-apps/tauri", use: "Mac app: talking to the native side" },
+  // Rust crates compiled into the Mac app (apps/desktop/src-tauri/Cargo.toml).
+  { name: "tauri", licence: "MIT or Apache-2.0", url: "https://github.com/tauri-apps/tauri", use: "Mac app: window, menus and web view" },
+  { name: "tauri-plugin-dialog", licence: "MIT or Apache-2.0", url: "https://github.com/tauri-apps/plugins-workspace", use: "Mac app: Open and Save dialogs" },
+  { name: "rusqlite", licence: "MIT (bundles SQLite, public domain)", url: "https://github.com/rusqlite/rusqlite", use: "Mac app: library database" },
+  { name: "serde", licence: "MIT or Apache-2.0", url: "https://github.com/serde-rs/serde", use: "Mac app: reading and writing records" },
+  { name: "serde_json", licence: "MIT or Apache-2.0", url: "https://github.com/serde-rs/json", use: "Mac app: reading and writing records" },
 ];

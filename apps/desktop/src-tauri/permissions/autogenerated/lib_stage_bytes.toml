@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lib-stage-bytes"
+description = "Enables the lib_stage_bytes command without any pre-configured scope."
+commands.allow = ["lib_stage_bytes"]
+
+[[permission]]
+identifier = "deny-lib-stage-bytes"
+description = "Denies the lib_stage_bytes command without any pre-configured scope."
+commands.deny = ["lib_stage_bytes"]

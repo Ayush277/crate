@@ -1,0 +1,35 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Crate",
+  "version": "0.1.0",
+  "identifier": "io.github.ayush277.crate",
+  "build": {
+    "frontendDist": "../../web/out",
+    "devUrl": "http://localhost:3100",
+    "beforeDevCommand": { "script": "npm run dev", "cwd": "../../web" },
+    "beforeBuildCommand": { "script": "npm run build", "cwd": "../../web" }
+  },
+  "app": {
+    "windows": [],
+    "withGlobalTauri": false,
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost blob: data:; worker-src 'self' blob:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'",
+      "dangerousDisableAssetCspModification": ["style-src"],
+      "freezePrototype": false
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app", "dmg"],
+    "category": "Productivity",
+    "shortDescription": "Everything in one workspace",
+    "longDescription": "A local-first file workspace: view, organise and edit documents, spreadsheets, PDFs, slides, code and media on your Mac.",
+    "copyright": "© 2026 Crate",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.png"],
+    "macOS": {
+      "minimumSystemVersion": "13.0",
+      "signingIdentity": "-",
+      "hardenedRuntime": true
+    }
+  }
+}

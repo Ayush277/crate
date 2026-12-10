@@ -4,7 +4,7 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["**/node_modules/**", "**/.next/**", "**/out/**", "**/playwright-report/**", "**/test-results/**", "**/public/vendor/**", "docs/**", "**/next-env.d.ts"] },
+  { ignores: ["**/node_modules/**", "**/.next/**", "**/out/**", "**/playwright-report/**", "**/test-results/**", "**/public/vendor/**", "docs/**", "**/next-env.d.ts", "apps/desktop/src-tauri/target/**", "apps/desktop/src-tauri/gen/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

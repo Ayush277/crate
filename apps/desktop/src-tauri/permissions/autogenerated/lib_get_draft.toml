@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lib-get-draft"
+description = "Enables the lib_get_draft command without any pre-configured scope."
+commands.allow = ["lib_get_draft"]
+
+[[permission]]
+identifier = "deny-lib-get-draft"
+description = "Denies the lib_get_draft command without any pre-configured scope."
+commands.deny = ["lib_get_draft"]

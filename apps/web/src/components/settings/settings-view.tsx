@@ -15,6 +15,7 @@ import { defaultPrefs, PREFS_KEY, type DensityPref, type ThemePref } from "@/lib
 import { shortcuts } from "@/lib/shortcuts";
 import { TABS_KEY } from "@/lib/tabs";
 import { useLibrary } from "@/components/library/library-context";
+import { libraryUsage, revealLibrary, useOnDesktop } from "@/lib/desktop/native";
 
 export function SettingsView({ section }: { section: SettingsSectionId }) {
   const { navigate } = useShell();
@@ -142,7 +143,10 @@ async function readStorage(): Promise<[{ usage: number; quota: number } | "unsup
 function Storage() {
   const toast = useToast();
   const { setPrefs } = useShell();
+  const desktop = useOnDesktop();
+  const where = desktop ? "this Mac" : "this browser";
   const [est, setEst] = useState<{ usage: number; quota: number } | null | "unsupported">(null);
+  const [disk, setDisk] = useState<{ bytes: number; path: string } | null>(null);
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmErase, setConfirmErase] = useState(false);
@@ -151,17 +155,22 @@ function Storage() {
   const trashedFiles = lib.snapshot.files.filter((f) => f.trashedAt !== null);
   const sum = (fs: typeof liveFiles) => fs.reduce((n, f) => n + f.size, 0);
 
+  const refreshDisk = () => libraryUsage().then(setDisk, () => setDisk(null));
   useEffect(() => {
     let cancelled = false;
-    readStorage().then(([e, p]) => {
-      if (cancelled) return;
-      setEst(e);
-      setPersisted(p);
-    });
+    if (desktop) {
+      libraryUsage().then((d) => !cancelled && setDisk(d), () => {});
+    } else {
+      readStorage().then(([e, p]) => {
+        if (cancelled) return;
+        setEst(e);
+        setPersisted(p);
+      });
+    }
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [desktop]);
 
   const requestPersist = async () => {
     if (!navigator.storage?.persist) return;
@@ -190,8 +199,9 @@ function Storage() {
   return (
     <Section title="Storage">
       <p className="mb-4 max-w-[62ch] text-sm text-ink-2">
-        Crate keeps everything in this browser. Nothing is uploaded and there is no account. Clearing this site&apos;s data in your
-        browser deletes what Crate has stored.
+        {desktop
+          ? "Crate keeps your library in a folder on this Mac. Nothing is uploaded and there is no account."
+          : "Crate keeps everything in this browser. Nothing is uploaded and there is no account. Clearing this site's data in your browser deletes what Crate has stored."}
       </p>
       <Row label="Your files" hint="Counted from Crate's own records.">
         <span className="font-mono text-xs text-ink-2" data-testid="library-usage">
@@ -199,6 +209,24 @@ function Storage() {
           {trashedFiles.length ? ` (+ ${bytes(sum(trashedFiles))} in Trash)` : ""}
         </span>
       </Row>
+      {desktop ? (
+        <>
+          <Row label="Where files are kept" hint="Records in a SQLite database; each file's contents as a file beside it.">
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="truncate font-mono text-xs text-ink-2" title={disk?.path}>
+                {disk ? disk.path : "Checking…"}
+              </span>
+              <Button size="sm" variant="secondary" onClick={() => void revealLibrary().catch((e: unknown) => toast.show({ message: e instanceof Error ? e.message : "Couldn't open Finder.", tone: "danger" }))}>
+                Show in Finder
+              </Button>
+            </span>
+          </Row>
+          <Row label="Used by the library" hint="The database and file contents, including Trash.">
+            <span className="font-mono text-xs text-ink-2">{disk ? bytes(disk.bytes) : "Checking…"}</span>
+          </Row>
+        </>
+      ) : (
+        <>
       <Row label="Where bytes are kept" hint="Origin Private File System when the browser allows page writes; otherwise IndexedDB.">
         <span className="text-sm text-ink-2">
           {lib.storageKind === "opfs" ? "Browser file storage (OPFS)" : lib.storageKind === "idb" ? "Browser database (IndexedDB)" : lib.status.state === "error" ? "Unavailable" : "Checking…"}
@@ -235,7 +263,9 @@ function Storage() {
           </Button>
         )}
       </Row>
-      <Row label="Erase all files" hint="Permanently removes every file and folder Crate has stored in this browser, including Trash.">
+        </>
+      )}
+      <Row label="Erase all files" hint={`Permanently removes every file and folder Crate has stored on ${where}, including Trash.`}>
         <Button size="sm" variant="secondary" className="text-danger" disabled={lib.snapshot.files.length + lib.snapshot.folders.length === 0} onClick={() => setConfirmErase(true)}>
           Erase…
         </Button>
@@ -244,7 +274,7 @@ function Storage() {
         open={confirmErase}
         onOpenChange={setConfirmErase}
         title="Erase all files?"
-        description={`${lib.snapshot.files.length} ${lib.snapshot.files.length === 1 ? "file" : "files"} and ${lib.snapshot.folders.length} ${lib.snapshot.folders.length === 1 ? "folder" : "folders"} will be removed from this browser for good. Download anything you want to keep first. This can't be undone.`}
+        description={`${lib.snapshot.files.length} ${lib.snapshot.files.length === 1 ? "file" : "files"} and ${lib.snapshot.folders.length} ${lib.snapshot.folders.length === 1 ? "folder" : "folders"} will be removed from ${where} for good. Download anything you want to keep first. This can't be undone.`}
         footer={
           <>
             <Button variant="ghost" onClick={() => setConfirmErase(false)} autoFocus>
@@ -255,8 +285,9 @@ function Storage() {
               onClick={async () => {
                 await lib.eraseAll();
                 setConfirmErase(false);
-                toast.show({ message: "All files were erased from this browser." });
-                setEst(await readStorage().then(([e]) => e));
+                toast.show({ message: `All files were erased from ${where}.` });
+                if (desktop) void refreshDisk();
+                else setEst(await readStorage().then(([e]) => e));
               }}
             >
               Erase everything

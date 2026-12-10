@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lib-usage"
+description = "Enables the lib_usage command without any pre-configured scope."
+commands.allow = ["lib_usage"]
+
+[[permission]]
+identifier = "deny-lib-usage"
+description = "Denies the lib_usage command without any pre-configured scope."
+commands.deny = ["lib_usage"]
