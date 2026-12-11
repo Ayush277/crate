@@ -5,7 +5,7 @@ import { Button, cx, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSepara
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArrowDownAZ, ArrowDownToLine, ArrowRightToLine, ArrowUpZA, ChartColumn, Check, ChevronDown, Copy, Database, DecimalsArrowLeft, DecimalsArrowRight, Download, Filter, Plus, Redo2, Rows3, Search, Sigma, SquareFunction, StickyNote, Undo2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { columnName } from "@/components/viewers/csv-viewer";
 import { Meta, Sep, ToolbarToggle, ViewerError, ViewerFrame, ViewerNotice, type ViewerProps } from "@/components/viewers/frame";
@@ -75,6 +75,9 @@ type Props = ViewerProps & { editable: boolean; onReload: () => void; live?: boo
  * Crate can keep are edited in place. Other workbooks open read-only with an explicit "Edit a
  * copy", and the banner lists what saving would lose.
  */
+/** A selected row number or column letter: the selection tint over a solid header, so cells scrolling underneath don't show through. */
+const SELECTED_HEAD = "bg-[linear-gradient(var(--bg-selected),var(--bg-selected))] text-ink";
+
 export default function SheetEditor({ file, blob, editable: asked, live = false, onReload }: Props) {
   const source = SHEET_FORMATS[file.formatId] ?? "csv";
   const [loaded, setLoaded] = useState<LoadedBook | { error: string } | null>(null);
@@ -136,6 +139,9 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
   /** The other corner of a selected block; null when one cell is selected. */
   const [anchor, setAnchor] = useState<Active | null>(null);
   const dragging = useRef(false);
+  /** Dragging across row numbers or column letters selects whole rows or columns. */
+  const lineDrag = useRef<{ axis: "row" | "col"; from: number } | null>(null);
+  const [lineMenu, setLineMenu] = useState<{ x: number; y: number; axis: "row" | "col" } | null>(null);
   const [charting, setCharting] = useState(false);
   const [splitting, setSplitting] = useState(false);
   const [editing, setEditingState] = useState<string | null>(null);
@@ -233,6 +239,29 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
   const delRow = (at: number) => commitRows(deleteRow(rows, at), shiftRules("row", at, -1));
   const insCol = (at: number) => commitRows(insertColumn(rows, at), shiftRules("col", at, 1));
   const delCol = (at: number) => commitRows(deleteColumn(rows, at), shiftRules("col", at, -1));
+  /** Inserts n rows or columns at one place, as one undo step. */
+  const insertLines = (axis: "row" | "col", at: number, n: number) => {
+    let next = rows;
+    for (let i = 0; i < n; i++) next = axis === "row" ? insertRow(next, at) : insertColumn(next, at);
+    commitRows(next, shiftRules(axis, at, n));
+  };
+  /** Deletes several rows or columns (sheet indexes) as one undo step, from the far end so indexes stay put. */
+  const deleteLines = (axis: "row" | "col", list: number[]) => {
+    const limit = axis === "row" ? rows.length : columnCount(rows);
+    const desc = [...new Set(list)].filter((i) => i < limit).sort((a, b) => b - a);
+    if (!desc.length) return;
+    let next = rows;
+    let cf = sheet.cf;
+    let dv = sheet.dv;
+    for (const at of desc) {
+      next = axis === "row" ? deleteRow(next, at) : deleteColumn(next, at);
+      cf = cf?.map((r) => ({ ...r, ranges: shiftRects(r.ranges, axis, at, -1) })).filter((r) => r.ranges.length);
+      dv = dv?.map((r) => ({ ...r, ranges: shiftRects(r.ranges, axis, at, -1) })).filter((r) => r.ranges.length);
+    }
+    commitRows(next, { ...(cf ? { cf } : {}), ...(dv ? { dv } : {}) });
+    setAnchor(null);
+    setActive((a) => ({ vr: Math.min(a.vr, Math.max(0, rowCount - 1)), c: Math.min(a.c, Math.max(0, cols - 1)) }));
+  };
 
   const addSheet = () => {
     const names = book.sheets.map((s) => s.name);
@@ -499,6 +528,115 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
   const block = (): Block => ({ rows: Array.from({ length: sel.vr2 - sel.vr1 + 1 }, (_, i) => rowAt(sel.vr1 + i)), c1: sel.c1, c2: sel.c2 });
   const stats = multi ? blockStats(rows, block()) : null;
   const selLabel = multi ? `${columnName(sel.c1)}${rowAt(sel.vr1) + 1}:${columnName(sel.c2)}${rowAt(sel.vr2) + 1}` : null;
+  const lastRow = Math.max(0, visible.length - 1);
+  const lastCol = Math.max(0, columnCount(rows) - 1);
+  /** Whole columns or rows are selected (from a column letter or row number, or select all). */
+  const colsPicked = sel.vr1 === 0 && sel.vr2 >= lastRow && (multi || lastRow === 0);
+  const rowsPicked = sel.c1 === 0 && sel.c2 >= lastCol && (multi || lastCol === 0);
+  const leaveEdit = () => {
+    if (editingRef.current !== null) commitEdit(editingRef.current);
+  };
+  /** Columns from..to, top to bottom of the data; the active cell is the top of the first one. */
+  const selectCols = (from: number, to: number) => {
+    leaveEdit();
+    setActive({ vr: 0, c: from });
+    setAnchor({ vr: lastRow, c: to });
+  };
+  const selectRows = (from: number, to: number) => {
+    leaveEdit();
+    setActive({ vr: from, c: 0 });
+    setAnchor({ vr: to, c: lastCol });
+  };
+  const selectAll = () => {
+    leaveEdit();
+    setActive({ vr: 0, c: 0 });
+    setAnchor({ vr: lastRow, c: lastCol });
+    scroller.current?.focus();
+  };
+  const startLineDrag = (axis: "row" | "col", at: number, e: MouseEvent) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    scroller.current?.focus();
+    const from = e.shiftKey ? (axis === "col" ? active.c : active.vr) : at;
+    if (axis === "col") selectCols(from, at);
+    else selectRows(from, at);
+    lineDrag.current = { axis, from };
+    const stop = () => {
+      lineDrag.current = null;
+      window.removeEventListener("mouseup", stop);
+    };
+    window.addEventListener("mouseup", stop);
+  };
+  const dragLine = (axis: "row" | "col", at: number) => {
+    const d = lineDrag.current;
+    if (!d || d.axis !== axis) return;
+    if (axis === "col") selectCols(d.from, at);
+    else selectRows(d.from, at);
+  };
+  const openLineMenu = (axis: "row" | "col", at: number, e: MouseEvent) => {
+    e.preventDefault();
+    const inside = axis === "col" ? colsPicked && at >= sel.c1 && at <= sel.c2 : rowsPicked && at >= sel.vr1 && at <= sel.vr2;
+    if (!inside) {
+      if (axis === "col") selectCols(at, at);
+      else selectRows(at, at);
+    }
+    setLineMenu({ x: e.clientX, y: e.clientY, axis });
+  };
+  /** Sets column widths to fit their longest value (Excel's double-click on the column edge). */
+  const fitWidth = (cs: number[]) => {
+    const ctx = document.createElement("canvas").getContext("2d");
+    if (!ctx) return;
+    const family = scroller.current ? getComputedStyle(scroller.current).fontFamily : "sans-serif";
+    const next: Record<string, number> = {};
+    for (const c of cs) {
+      let max = 0;
+      const n = Math.min(rows.length, 5000);
+      for (let r = 0; r < n; r++) {
+        const cell = rows[r]?.[c];
+        if (!cell) continue;
+        ctx.font = `${cell.st?.b || (header && r === 0) ? 600 : 400} ${cell.st?.sz ? Math.round(cell.st.sz * 1.1) : 12}px ${family}`;
+        max = Math.max(max, ctx.measureText(display(cell)).width + (validationAt(sheet.dv, r, c)?.kind === "list" ? 22 : 0));
+      }
+      next[`${sheetIndex}:${c}`] = Math.max(40, Math.min(600, Math.ceil(max) + 18));
+    }
+    setWidths((w) => ({ ...w, ...next }));
+  };
+  const lineMenuContent = (() => {
+    if (!lineMenu) return null;
+    const axis = lineMenu.axis;
+    const isCol = axis === "col";
+    const list = isCol ? Array.from({ length: sel.c2 - sel.c1 + 1 }, (_, i) => sel.c1 + i) : block().rows;
+    const n = list.length;
+    const lo = Math.min(...list);
+    const hi = Math.max(...list);
+    const name = isCol ? (n === 1 ? `column ${columnName(lo)}` : `columns ${columnName(lo)}–${columnName(hi)}`) : n === 1 ? `row ${lo + 1}` : `rows ${lo + 1}–${hi + 1}`;
+    const unit = isCol ? (n === 1 ? "column" : `${n} columns`) : n === 1 ? "row" : `${n} rows`;
+    return (
+      <MenuContent label={isCol ? "Columns" : "Rows"}>
+        <MenuItem icon={<Copy size={14} aria-hidden />} onSelect={() => void navigator.clipboard.writeText(blockText(rows, block())).catch(() => toast.show({ message: "Couldn't copy. Use Ctrl+C (⌘C on a Mac) instead.", tone: "danger" }))}>
+          Copy {name}
+        </MenuItem>
+        {editable ? (
+          <>
+            <MenuSeparator />
+            <MenuItem disabled={!structural} onSelect={() => insertLines(axis, lo, n)}>
+              Insert {unit} {isCol ? "left" : "above"}
+            </MenuItem>
+            <MenuItem disabled={!structural} onSelect={() => insertLines(axis, hi + 1, n)}>
+              Insert {unit} {isCol ? "right" : "below"}
+            </MenuItem>
+            <MenuItem danger disabled={!structural} onSelect={() => deleteLines(axis, list)}>
+              Delete {name}
+            </MenuItem>
+            <MenuSeparator />
+            <MenuItem onSelect={() => commitRows(clearBlock(rows, block()))}>Clear contents</MenuItem>
+          </>
+        ) : null}
+        {isCol ? <MenuItem onSelect={() => fitWidth(list)}>Fit width to contents</MenuItem> : null}
+        {editable && lockReason ? <p className="px-2 py-1 text-2xs text-ink-3">Insert and delete are {lockReason.toLowerCase()}.</p> : null}
+      </MenuContent>
+    );
+  })();
   const fill = (dir: "down" | "right") => {
     if (!multi) return toast.show({ message: dir === "down" ? "Select the cell to copy and the cells below it, then fill down." : "Select the cell to copy and the cells to its right, then fill right." });
     commitRows(dir === "down" ? fillDown(rows, block()) : fillRight(rows, block()));
@@ -889,21 +1027,49 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
         >
           <div style={{ width: NUM_W + cv.getTotalSize(), height: HEAD_H + rv.getTotalSize(), position: "relative" }}>
             <div role="row" aria-rowindex={1} className="sticky top-0 z-20 flex" style={{ height: HEAD_H, width: NUM_W + cv.getTotalSize() }}>
-              <div className="sticky left-0 z-30 border-b border-r border-line bg-app" style={{ width: NUM_W }} />
+              <div role="columnheader" aria-colindex={1} className="sticky left-0 z-30 border-b border-r border-line bg-app" style={{ width: NUM_W }}>
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  aria-label="Select all cells"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    selectAll();
+                  }}
+                  className="group grid size-full place-items-end p-1 outline-none hover:bg-hover"
+                >
+                  <span aria-hidden className={cx("size-0 border-b-[8px] border-l-[8px] border-l-transparent", colsPicked && rowsPicked && multi ? "border-b-accent" : "border-b-ink-3 group-hover:border-b-ink-2")} />
+                </button>
+              </div>
               {cv.getVirtualItems().map((c) => (
                 <div
                   key={c.key}
                   role="columnheader"
                   aria-colindex={c.index + 2}
-                  className={cx("absolute top-0 flex items-center justify-center border-b border-r border-line bg-app font-medium text-ink-2", (c.index === active.c || (multi && c.index >= sel.c1 && c.index <= sel.c2)) && "bg-selected text-ink")}
+                  aria-selected={colsPicked && c.index >= sel.c1 && c.index <= sel.c2}
+                  onMouseDown={(e) => startLineDrag("col", c.index, e)}
+                  onMouseEnter={() => dragLine("col", c.index)}
+                  onContextMenu={(e) => openLineMenu("col", c.index, e)}
+                  className={cx(
+                    "absolute top-0 flex cursor-default select-none items-center justify-center border-b border-r border-line bg-app font-medium text-ink-2 hover:text-ink",
+                    (c.index === active.c || (multi && c.index >= sel.c1 && c.index <= sel.c2)) && SELECTED_HEAD,
+                    colsPicked && c.index >= sel.c1 && c.index <= sel.c2 && "border-b-2 border-b-accent text-accent",
+                  )}
                   style={{ left: NUM_W + c.start, width: c.size, height: HEAD_H }}
                 >
                   {columnName(c.index)}
                   <span
                     aria-hidden
+                    title="Drag to resize; double-click to fit"
                     className="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-accent/40"
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onDoubleClick={(e) => {
+                      e.stopPropagation();
+                      fitWidth(colsPicked && c.index >= sel.c1 && c.index <= sel.c2 ? Array.from({ length: sel.c2 - sel.c1 + 1 }, (_, i) => sel.c1 + i) : [c.index]);
+                    }}
                     onPointerDown={(e) => {
                       e.preventDefault();
+                      e.stopPropagation();
                       const startX = e.clientX;
                       const start = c.size;
                       const key = `${sheetIndex}:${c.index}`;
@@ -921,7 +1087,7 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
             </div>
             {header && rows.length > 1 && (rv.scrollOffset ?? 0) > ROW_H / 2 ? (
               <div aria-hidden className="sticky z-[15] flex shadow-[0_2px_4px_-2px_rgba(0,0,0,.25)]" style={{ top: HEAD_H, height: ROW_H, width: NUM_W + cv.getTotalSize() }}>
-                <div className="sticky left-0 z-10 flex items-center justify-end border-b border-r border-line bg-app pr-2 text-ink-3" style={{ width: NUM_W }}>
+                <div onMouseDown={(e) => startLineDrag("row", 0, e)} className="sticky left-0 z-10 flex select-none items-center justify-end border-b border-r border-line bg-app pr-2 text-ink-3" style={{ width: NUM_W }}>
                   1
                 </div>
                 {cv.getVirtualItems().map((c) => (
@@ -945,7 +1111,19 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
               const isHead = header && r === 0;
               return (
                 <div key={v.key} role="row" aria-rowindex={v.index + 2} className="absolute left-0 flex" style={{ top: HEAD_H + v.start, height: v.size, width: NUM_W + cv.getTotalSize() }}>
-                  <div role="rowheader" className={cx("sticky left-0 z-10 flex items-center justify-end border-b border-r border-line bg-app pr-2 text-ink-3", (v.index === active.vr || (multi && v.index >= sel.vr1 && v.index <= sel.vr2)) && "bg-selected text-ink")} style={{ width: NUM_W }}>
+                  <div
+                    role="rowheader"
+                    aria-selected={rowsPicked && v.index >= sel.vr1 && v.index <= sel.vr2}
+                    onMouseDown={(e) => startLineDrag("row", v.index, e)}
+                    onMouseEnter={() => dragLine("row", v.index)}
+                    onContextMenu={(e) => openLineMenu("row", v.index, e)}
+                    className={cx(
+                      "sticky left-0 z-10 flex cursor-default select-none items-center justify-end border-b border-r border-line bg-app pr-2 text-ink-3 hover:text-ink",
+                      (v.index === active.vr || (multi && v.index >= sel.vr1 && v.index <= sel.vr2)) && SELECTED_HEAD,
+                      rowsPicked && v.index >= sel.vr1 && v.index <= sel.vr2 && "border-r-2 border-r-accent text-accent",
+                    )}
+                    style={{ width: NUM_W }}
+                  >
                     {r + 1}
                   </div>
                   {cv.getVirtualItems().map((c) => {
@@ -1176,6 +1354,13 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
               </>
             ) : null}
           </MenuContent>
+        </Menu>
+
+        <Menu open={lineMenu !== null} onOpenChange={(o) => !o && setLineMenu(null)}>
+          <MenuTrigger asChild>
+            <span aria-hidden className="pointer-events-none fixed size-0" style={{ left: lineMenu?.x ?? 0, top: lineMenu?.y ?? 0 }} />
+          </MenuTrigger>
+          {lineMenuContent}
         </Menu>
 
         <Menu open={pick !== null} onOpenChange={(o) => !o && setPick(null)}>

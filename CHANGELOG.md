@@ -2,6 +2,7 @@
 
 ## Unreleased (upgrades)
 
+- Spreadsheets: click a column letter or row number to select it (drag or Shift-click for several), the corner to select everything; right-click them to insert, delete or clear several rows or columns at once. Double-click a column edge (or use "Fit width to contents") to fit the width. Fixed cells showing through the highlighted column letter or row number while scrolling.
 - Website: Vercel Web Analytics counts page visits (no cookies; only the page path is sent, never query strings, file ids or anything about files). Off in the Mac app. The FAQ and Settings → Storage say so.
 - More room while working: Focus and a hidden file bar now leave one slim line and run the file edge to edge. Information notes above files are one line (click to read, × to hide them on every file); warnings always show in full. Settings → Appearance → "Files open with" brings either back.
 - Library, folders and Home: four views (List, Compact, Grid and Gallery), one saved choice. Home has "Start something new" for a spreadsheet, document, Markdown note or JSON file.
