@@ -41,6 +41,7 @@ export const licences: readonly LicenceEntry[] = [
   { name: "@jvmr/pptx-to-html", licence: "MIT", url: "https://github.com/javier-mora/pptx-to-html", use: "Approximate PowerPoint slide preview" },
   { name: "fflate", licence: "MIT", url: "https://github.com/101arrowz/fflate", use: "Decompressing ZIP entries" },
   { name: "lenis", licence: "MIT", url: "https://github.com/darkroomengineering/lenis", use: "Smooth scrolling on the website" },
+  { name: "@vercel/analytics", licence: "MIT", url: "https://github.com/vercel/analytics", use: "Counting page visits on the website (no cookies; paths only)" },
   { name: "@tauri-apps/api", licence: "MIT or Apache-2.0", url: "https://github.com/tauri-apps/tauri", use: "Mac app: talking to the native side" },
   // Rust crates compiled into the Mac app (apps/desktop/src-tauri/Cargo.toml).
   { name: "tauri", licence: "MIT or Apache-2.0", url: "https://github.com/tauri-apps/tauri", use: "Mac app: window, menus and web view" },

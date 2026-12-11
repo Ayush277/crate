@@ -2,6 +2,7 @@ import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { SiteAnalytics } from "@/components/site-analytics";
 import { themeBootScript } from "@/lib/prefs";
 import "./globals.css";
 
@@ -47,7 +48,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {/* Sets data-theme and data-density before first paint. */}
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <SiteAnalytics />
+      </body>
     </html>
   );
 }

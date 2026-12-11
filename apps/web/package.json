@@ -45,6 +45,7 @@
     "@tiptap/pm": "^3.35.2",
     "@tiptap/react": "^3.35.2",
     "@tiptap/starter-kit": "^3.35.2",
+    "@vercel/analytics": "^2.0.1",
     "docx": "^9.16.2",
     "fflate": "0.8.4",
     "geist": "^1.9.2",

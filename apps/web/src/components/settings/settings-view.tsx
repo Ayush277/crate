@@ -535,7 +535,8 @@ function StoredWhere() {
   const place = placeWords(desktop);
   return (
     <>
-      Files, folders, annotations and unsaved changes are kept in {place.storage}. Settings and assistant sessions are kept in this {desktop ? "app" : "browser"}&apos;s local storage. Nothing is sent to Crate or anyone else.
+      Files, folders, annotations and unsaved changes are kept in {place.storage}. Settings and assistant sessions are kept in this {desktop ? "app" : "browser"}&apos;s local storage. Your files, their names and their contents are never sent to Crate or anyone else.
+      {desktop ? null : " The website counts page visits with Vercel Web Analytics: no cookies, and only the page's path (such as /app/library/), never a file's details."}
     </>
   );
 }
