@@ -81,6 +81,24 @@ describe("annotated PDF export", () => {
 });
 
 describe("bookmarks in the PDF outline", () => {
+  it("places a signature as an image in its box, embedding a repeated one once", async () => {
+    // A 1x1 opaque black PNG.
+    const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+    const list: Annotation[] = [
+      { ...at, id: "s1", page: 1, kind: "sign", at: [100, 600], w: 150, h: 50, image: png },
+      { ...at, id: "s2", page: 2, kind: "sign", at: [100, 100], w: 150, h: 50, image: png },
+    ];
+    const { bytes, notes } = await exportAnnotated(await twoPages(), list, new Map([[1, upright], [2, turned]]));
+    expect(notes).toEqual([]);
+    const page1 = await contentOf(bytes, 0);
+    // Bottom-left of the box: x 100, y = 792 - (600 + 50) = 142, scaled to 150 x 50.
+    expect(page1).toMatch(/1 0 0 1 100 142 cm[\s\S]*150 0 0 50 0 0 cm/);
+    expect(page1).toMatch(/\/Image-?\w* Do/);
+    const doc = await PDFDocument.load(bytes);
+    const xobjects = doc.context.enumerateIndirectObjects().filter(([, o]) => o instanceof PDFRawStream && o.dict.get(PDFName.of("Subtype"))?.toString() === "/Image" && !!o.dict.get(PDFName.of("SMask")));
+    expect(xobjects).toHaveLength(1);
+  });
+
   it("adds one outline entry per bookmark, each pointing at its page", async () => {
     const { bytes, notes } = await exportAnnotated(await twoPages(), [], new Map(), [
       { page: 1, label: "Intro" },

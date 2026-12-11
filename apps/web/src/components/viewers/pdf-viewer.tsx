@@ -7,7 +7,7 @@ import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { downloadBlob } from "@/lib/download";
-import { AnnotationNotices, AnnotationToolbar, annotationKeys, fresh, PageAnnotations, useAnnotations, type Annotations, type ToolSettings } from "./pdf-annotations";
+import { AnnotationNotices, AnnotationToolbar, annotationKeys, fresh, PageAnnotations, useAnnotations, type Annotations, type Tool, type ToolSettings } from "./pdf-annotations";
 import { Meta, Sep, ToolbarToggle, ViewerError, ViewerFrame, type ViewerProps } from "./frame";
 import { PdfSidebar, useBookmarks } from "./pdf-sidebar";
 import "./pdf-text-layer.css";
@@ -293,7 +293,7 @@ export default function PdfViewer({ file, blob, editing = false }: ViewerProps) 
                 bookmarked={bookmarks.has(i + 1)}
                 reveal={reveal}
                 onRevealed={() => setReveal(null)}
-                layer={{ notes, active: editing && notes.state !== "unreadable" && notes.state !== "loading", settings, selected, onSelect: setSelected }}
+                layer={{ notes, active: editing && notes.state !== "unreadable" && notes.state !== "loading", settings, selected, onSelect: setSelected, onTool: (tool) => setSettings((s) => ({ ...s, tool })) }}
               />
             ))}
           </div>
@@ -322,7 +322,7 @@ function PdfPage({
   guess: { w: number; h: number };
   root: React.RefObject<HTMLDivElement | null>;
   onVisible: (n: number) => void;
-  layer: { notes: Annotations; active: boolean; settings: ToolSettings; selected: string | null; onSelect: (id: string | null) => void };
+  layer: { notes: Annotations; active: boolean; settings: ToolSettings; selected: string | null; onSelect: (id: string | null) => void; onTool: (t: Tool) => void };
   bookmarked?: boolean;
   reveal?: string | null;
   onRevealed?: () => void;

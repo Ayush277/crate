@@ -1,5 +1,6 @@
 "use client";
 
+import { HoverNames } from "./hover-names";
 import { PointerFx } from "@/components/motion/pointer-fx";
 import { SmoothScroll } from "@/components/motion/smooth-scroll";
 import { CommandPalette, cx, Dialog, Kbd, ToastProvider, TooltipProvider } from "@crate/ui";
@@ -82,6 +83,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-dvh overflow-hidden bg-app text-ink">
       <PointerFx />
+      <HoverNames />
       <SmoothScroll nested />
       <a
         href="#main"

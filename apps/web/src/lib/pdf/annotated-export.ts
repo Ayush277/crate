@@ -1,5 +1,5 @@
 import { isShape, multiplies, opacityOf, outline, NOTE_SIZE, type Annotation, type Point } from "@crate/file-core";
-import { BlendMode, degrees, LineCapStyle, PDFContentStream, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, popGraphicsState, pushGraphicsState, rgb, StandardFonts, type PDFFont, type PDFPage, type PDFRef } from "@cantoo/pdf-lib";
+import { BlendMode, degrees, LineCapStyle, PDFContentStream, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, popGraphicsState, pushGraphicsState, rgb, StandardFonts, type PDFFont, type PDFImage, type PDFPage, type PDFRef } from "@cantoo/pdf-lib";
 
 /**
  * PDF.js's page transform at 100 % (`viewport.transform`): maps the page's own PDF coordinates to
@@ -106,6 +106,13 @@ function addOutline(doc: PDFDocument, bookmarks: readonly { page: number; label:
   outlines.set(PDFName.of("Count"), PDFNumber.of(Math.abs(count) + items.length));
 }
 
+function dataUrlBytes(url: string): Uint8Array {
+  const bin = atob(url.slice(url.indexOf(",") + 1));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
 function boxAround(points: [number, number][]): [number, number, number, number] {
   const xs = points.map((p) => p[0]);
   const ys = points.map((p) => p[1]);
@@ -140,6 +147,8 @@ export async function exportAnnotated(
   const isolated = new Set<number>();
   let font: PDFFont | null = null;
   let charset: Set<number> | null = null;
+  // The same signature placed on several pages is embedded once.
+  const images = new Map<string, PDFImage | null>();
 
   for (const a of annotations) {
     const page = pages[a.page - 1];
@@ -159,6 +168,21 @@ export async function exportAnnotated(
       const [x, y] = toPdf(a.at);
       const [x2, y2] = toPdf([a.at[0] + NOTE_SIZE, a.at[1] + NOTE_SIZE]);
       addComment(doc, page, boxAround([[x, y], [x2, y2]]), a.text, a.colour);
+      continue;
+    }
+
+    if (a.kind === "sign") {
+      if (!images.has(a.image)) images.set(a.image, await doc.embedPng(dataUrlBytes(a.image)).catch(() => null));
+      const image = images.get(a.image);
+      if (!image) {
+        notes.add("A signature image couldn't be read, so it was left out.");
+        continue;
+      }
+      // Drawn from its bottom-left corner, turned with the page so it sits upright as shown.
+      const [x, y] = toPdf([a.at[0], a.at[1] + a.h]);
+      const [ox, oy] = toPdf([0, 0]);
+      const [ux, uy] = toPdf([1, 0]);
+      page.drawImage(image, { x, y, width: a.w, height: a.h, rotate: degrees((Math.atan2(uy - oy, ux - ox) * 180) / Math.PI) });
       continue;
     }
 

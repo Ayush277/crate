@@ -16,7 +16,10 @@ export interface TooltipProps {
 export function Tooltip({ content, shortcut, side = "bottom", children }: TooltipProps) {
   return (
     <RT.Root>
-      <RT.Trigger asChild>{children}</RT.Trigger>
+      {/* data-tip tells the app-wide hover names (apps/web hover-names.tsx) this control already has a tooltip. */}
+      <RT.Trigger asChild data-tip="">
+        {children}
+      </RT.Trigger>
       <RT.Portal>
         <RT.Content
           side={side}

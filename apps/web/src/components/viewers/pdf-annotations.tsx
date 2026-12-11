@@ -18,11 +18,12 @@ import {
   type ShapeKind,
 } from "@crate/file-core";
 import { Button, cx, IconButton, Menu, MenuContent, MenuItem, MenuTrigger, Tooltip } from "@crate/ui";
-import { AlertTriangle, ArrowUpRight, Brush, Check, ChevronDown, Circle, Download, Eraser, FilePlus2, Highlighter, Loader2, Minus, MousePointer2, Pen, Redo2, Save, Shapes, Square, SquareDashed, StickyNote, Strikethrough, Trash2, Type, Underline, Undo2 } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, Brush, Check, ChevronDown, Circle, Download, Eraser, FilePlus2, Highlighter, Loader2, Minus, MousePointer2, Pen, Redo2, Save, Shapes, Signature, Square, SquareDashed, StickyNote, Strikethrough, Trash2, Type, Underline, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useLibrary } from "@/components/library/library-context";
+import { SignatureDialog, useSavedSignatures, type Stamp } from "./pdf-signature";
 
-export type Tool = "select" | "pen" | "marker" | "highlighter" | "eraser" | "text" | "note" | ShapeKind;
+export type Tool = "select" | "pen" | "marker" | "highlighter" | "eraser" | "text" | "note" | "sign" | ShapeKind;
 
 export const COLOURS = [
   { value: "#e5484d", name: "Red" },
@@ -45,7 +46,7 @@ const WIDTHS: Record<"pen" | "marker" | "highlighter" | "shape" | "text", readon
 
 function widthGroup(tool: Tool): keyof typeof WIDTHS | null {
   if (tool === "pen" || tool === "marker" || tool === "highlighter" || tool === "text") return tool;
-  if (tool === "select" || tool === "eraser" || tool === "note" || tool === "highlight") return null;
+  if (tool === "select" || tool === "eraser" || tool === "note" || tool === "sign" || tool === "highlight") return null;
   return "shape";
 }
 
@@ -266,6 +267,8 @@ export interface ToolSettings {
   size: number;
   /** The eraser rubs out only what it passes over ("part"), or removes each mark it touches ("whole"). */
   eraser?: "part" | "whole";
+  /** The signature the Sign tool places on the next click. */
+  stamp?: Stamp;
 }
 
 /** Eraser radius in page points, small to large. */
@@ -352,6 +355,7 @@ export function AnnotationToolbar({
       <ToolButton tool="eraser" current={settings.tool} onPick={pick} label="Eraser" icon={<Eraser size={14} aria-hidden />} shortcut="E" />
       <ToolButton tool="text" current={settings.tool} onPick={pick} label="Text" icon={<Type size={14} aria-hidden />} shortcut="T" />
       <ToolButton tool="note" current={settings.tool} onPick={pick} label="Sticky note" icon={<StickyNote size={14} aria-hidden />} shortcut="N" />
+      <SignButton settings={settings} onChange={onChange} />
       <Menu>
         <MenuTrigger asChild>
           <button
@@ -560,6 +564,9 @@ function Shape({ a, selected }: { a: Annotation; selected?: boolean }) {
         </text>
       );
       break;
+    case "sign":
+      body = <image href={a.image} x={a.at[0]} y={a.at[1]} width={a.w} height={a.h} preserveAspectRatio="none" />;
+      break;
     case "note":
       body = (
         <g>
@@ -580,7 +587,98 @@ function Shape({ a, selected }: { a: Annotation; selected?: boolean }) {
 function SelectionBox({ a }: { a: Annotation }) {
   const b = boundsOf(a);
   const pad = 3;
-  return <rect x={b.x - pad} y={b.y - pad} width={b.w + pad * 2} height={b.h + pad * 2} fill="none" stroke="var(--accent)" strokeWidth={1.5} strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />;
+  const box = <rect x={b.x - pad} y={b.y - pad} width={b.w + pad * 2} height={b.h + pad * 2} fill="none" stroke="var(--accent)" strokeWidth={1.5} strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />;
+  if (a.kind !== "sign") return box;
+  const r = handleSize(b);
+  return (
+    <>
+      {box}
+      <rect data-resize-handle x={b.x + b.w + pad - r / 2} y={b.y + b.h + pad - r / 2} width={r} height={r} rx={r / 5} fill="var(--surface, #fff)" stroke="var(--accent)" strokeWidth={1.5} vectorEffect="non-scaling-stroke" style={{ cursor: "nwse-resize" }} />
+    </>
+  );
+}
+
+/** The resize corner's size in page points: big enough to grab, small next to a small signature. */
+function handleSize(b: { w: number; h: number }) {
+  return Math.max(6, Math.min(10, Math.min(b.w, b.h) / 3));
+}
+
+/** A new signature's box: about the width of a signature line, centred where the page was clicked. */
+export function placeStamp(stamp: Stamp, at: Point, page: { w: number; h: number }) {
+  let w = Math.min(170, page.w * 0.4);
+  let h = w / stamp.ratio;
+  if (h > 70) {
+    h = 70;
+    w = h * stamp.ratio;
+  }
+  const x = Math.max(0, Math.min(page.w - w, at[0] - w / 2));
+  const y = Math.max(0, Math.min(page.h - h, at[1] - h / 2));
+  return { at: [x, y] as Point, w, h };
+}
+
+/**
+ * The Sign tool: places a saved signature, or opens the dialog to make one. Signatures are kept in
+ * this browser only, and can be removed from the menu.
+ */
+function SignButton({ settings, onChange }: { settings: ToolSettings; onChange: (s: ToolSettings) => void }) {
+  const { saved, add, remove } = useSavedSignatures();
+  const [making, setMaking] = useState(false);
+  const on = settings.tool === "sign";
+  const use = (stamp: Stamp) => onChange({ ...settings, tool: "sign", stamp: { image: stamp.image, ratio: stamp.ratio } });
+  const button = (
+    <button
+      type="button"
+      aria-label="Sign: add your signature"
+      aria-pressed={on}
+      onClick={saved.length ? undefined : () => setMaking(true)}
+      className={cx("inline-flex h-7 items-center gap-1 rounded-sm px-1.5 outline-none focus-visible:shadow-focus", on ? "bg-accent text-accent-ink" : "text-ink-2 hover:bg-hover hover:text-ink")}
+    >
+      <Signature size={14} aria-hidden />
+      <span>Sign</span>
+      {saved.length ? <ChevronDown size={12} aria-hidden /> : null}
+    </button>
+  );
+  return (
+    <>
+      {saved.length ? (
+        <Menu>
+          <MenuTrigger asChild>{button}</MenuTrigger>
+          <MenuContent label="Signatures">
+            {saved.map((s, i) => (
+              <div key={s.id} className="flex items-center gap-1">
+                <MenuItem onSelect={() => use(s)}>
+                  <span className="flex h-9 w-40 items-center rounded-xs bg-white px-1.5">
+                    <img src={s.image} alt={`Saved signature ${i + 1}`} className="max-h-8 max-w-full object-contain" />
+                  </span>
+                </MenuItem>
+                <button
+                  type="button"
+                  aria-label={`Remove saved signature ${i + 1} from this browser`}
+                  onClick={() => remove(s.id)}
+                  className="grid size-7 shrink-0 place-items-center rounded-sm text-ink-3 outline-none hover:bg-hover hover:text-danger focus-visible:shadow-focus"
+                >
+                  <X size={13} aria-hidden />
+                </button>
+              </div>
+            ))}
+            <MenuItem icon={<Signature size={14} aria-hidden />} onSelect={() => setMaking(true)}>
+              New signature…
+            </MenuItem>
+          </MenuContent>
+        </Menu>
+      ) : (
+        button
+      )}
+      <SignatureDialog
+        open={making}
+        onOpenChange={setMaking}
+        onCreate={(stamp, remember) => {
+          if (remember) add(stamp);
+          use(stamp);
+        }}
+      />
+    </>
+  );
 }
 
 const list0 = (n: Annotations) => n.list;
@@ -606,6 +704,7 @@ export function PageAnnotations({
   onPendingDone,
   reveal = null,
   onRevealed,
+  onTool,
 }: {
   page: number;
   size: { w: number; h: number };
@@ -621,6 +720,8 @@ export function PageAnnotations({
   /** A note to open, chosen in the notes panel. */
   reveal?: string | null;
   onRevealed?: () => void;
+  /** Switches tool: after placing a signature, back to select so it can be moved and resized. */
+  onTool?: (t: Tool) => void;
 }) {
   const svg = useRef<SVGSVGElement>(null);
   const [draft, setDraft] = useState<Annotation | null>(null);
@@ -630,6 +731,8 @@ export function PageAnnotations({
   const lastRub = useRef<Point | null>(null);
   const [hover, setHover] = useState<Point | null>(null);
   const [drag, setDrag] = useState<{ id: string; start: Point; d: Point } | null>(null);
+  // Resizing a signature from its corner, keeping its proportions.
+  const [resize, setResize] = useState<{ id: string; start: Point; w: number; d: number } | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   // Sticky notes can be dragged around the page in either mode; a short press still opens them.
@@ -661,6 +764,28 @@ export function PageAnnotations({
       else setEditing({ kind: "text", at: p, id: null, text: "" });
       return;
     }
+    if (t === "sign") {
+      e.preventDefault();
+      if (!settings.stamp) return;
+      const box = placeStamp(settings.stamp, p, size);
+      const sig: Annotation = { ...base(), kind: "sign", ...box, image: settings.stamp.image };
+      commit([...list, sig]);
+      onSelect(sig.id);
+      onTool?.("select");
+      return;
+    }
+    if (t === "select" && selected) {
+      const sel = mine.find((a) => a.id === selected);
+      if (sel?.kind === "sign") {
+        const r = handleSize(sel) + tolerance;
+        if (Math.abs(p[0] - (sel.at[0] + sel.w + 3)) <= r && Math.abs(p[1] - (sel.at[1] + sel.h + 3)) <= r) {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          e.preventDefault();
+          setResize({ id: sel.id, start: p, w: sel.w, d: 0 });
+          return;
+        }
+      }
+    }
     if (t === "note") {
       e.preventDefault();
       const note: Annotation = { ...base(), kind: "note", at: [p[0] - NOTE_SIZE / 2, p[1] - NOTE_SIZE / 2], text: "" };
@@ -685,7 +810,12 @@ export function PageAnnotations({
 
   const move = (e: ReactPointerEvent<SVGSVGElement>) => {
     if (!active) return;
-    if (settings.tool === "eraser") setHover(toPage(e));
+    if (settings.tool === "eraser" || settings.tool === "sign") setHover(toPage(e));
+    if (resize) {
+      const p = toPage(e);
+      setResize({ ...resize, d: p[0] - resize.start[0] });
+      return;
+    }
     if (rub) {
       const p = toPage(e);
       setRub(rubAlong(rub, lastRub.current, p, eraserRadius(settings)));
@@ -702,7 +832,18 @@ export function PageAnnotations({
     } else if (drag) setDrag({ ...drag, d: [p[0] - drag.start[0], p[1] - drag.start[1]] });
   };
 
+  const resized = (a: Annotation): Annotation => {
+    if (!resize || a.id !== resize.id || a.kind !== "sign") return a;
+    const w = Math.max(24, Math.min(size.w - a.at[0], resize.w + resize.d));
+    return { ...a, w, h: (w * a.h) / a.w };
+  };
+
   const up = () => {
+    if (resize) {
+      if (resize.d !== 0) commit(list.map(resized));
+      setResize(null);
+      return;
+    }
     if (rub) {
       const changed = rub.length !== mine.length || rub.some((a, i) => a !== mine[i]);
       if (changed) {
@@ -790,8 +931,9 @@ export function PageAnnotations({
   const shown = (rub ?? mine)
     .filter((a) => !erasing?.has(a.id))
     .map((a) => (a.kind === "note" && noteDrag?.id === a.id ? { ...a, at: noteAt(a) } : a))
-    .map((a) => (drag?.id === a.id ? moved(a, drag.d[0], drag.d[1]) : a));
-  const cursor = !active ? undefined : settings.tool === "select" ? "default" : settings.tool === "text" ? "text" : settings.tool === "eraser" ? "none" : "crosshair";
+    .map((a) => (drag?.id === a.id ? moved(a, drag.d[0], drag.d[1]) : a))
+    .map(resized);
+  const cursor = !active ? undefined : settings.tool === "select" ? "default" : settings.tool === "text" ? "text" : settings.tool === "eraser" ? "none" : settings.tool === "sign" ? "copy" : "crosshair";
   const pct = (p: Point) => ({ left: `${(p[0] / size.w) * 100}%`, top: `${(p[1] / size.h) * 100}%` });
 
   return (
@@ -815,6 +957,12 @@ export function PageAnnotations({
           <Shape key={a.id} a={a} selected={active && a.id === selected} />
         ))}
         {draft ? <Shape a={draft} /> : null}
+        {active && settings.tool === "sign" && settings.stamp && hover ? (
+          (() => {
+            const g = placeStamp(settings.stamp, hover, size);
+            return <image href={settings.stamp.image} x={g.at[0]} y={g.at[1]} width={g.w} height={g.h} opacity={0.55} preserveAspectRatio="none" pointerEvents="none" />;
+          })()
+        ) : null}
         {active && settings.tool === "eraser" && hover ? (
           <circle
             cx={hover[0]}

@@ -52,6 +52,21 @@ const note = z.object({
   text: z.string().max(5_000),
 });
 
+/**
+ * A handwritten, typed or uploaded signature, kept as a transparent PNG and placed in a box on the
+ * page. It's a picture of a signature, not a certificate-based digital signature.
+ */
+export const SIGNATURE_MAX_CHARS = 3_000_000;
+const sign = z.object({
+  ...base,
+  kind: z.literal("sign"),
+  /** Top-left corner of the box. */
+  at: point,
+  w: num.min(4).max(2_000),
+  h: num.min(2).max(2_000),
+  image: z.string().max(SIGNATURE_MAX_CHARS).regex(/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/),
+});
+
 export const annotationSchema = z.discriminatedUnion("kind", [
   ink,
   shape("rect"),
@@ -63,6 +78,7 @@ export const annotationSchema = z.discriminatedUnion("kind", [
   shape("highlight"),
   text,
   note,
+  sign,
 ]);
 export type Annotation = z.infer<typeof annotationSchema>;
 export type ShapeAnnotation = Extract<Annotation, { from: Point }>;
@@ -139,6 +155,8 @@ export function boundsOf(a: Annotation): Box {
       return textBox(a);
     case "note":
       return { x: a.at[0], y: a.at[1], w: NOTE_SIZE, h: NOTE_SIZE };
+    case "sign":
+      return { x: a.at[0], y: a.at[1], w: a.w, h: a.h };
     case "underline":
     case "strike":
       return norm([a.from[0], a.from[1] - a.width], [a.to[0], a.from[1] + a.width]);
@@ -217,6 +235,7 @@ export function moved<T extends Annotation>(a: T, dx: number, dy: number): T {
       return { ...a, points: a.points.map(m) };
     case "text":
     case "note":
+    case "sign":
       return { ...a, at: m(a.at) };
     default:
       return { ...a, from: m((a as ShapeAnnotation).from), to: m((a as ShapeAnnotation).to) };
