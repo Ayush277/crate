@@ -116,7 +116,8 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   return (
-    <footer className="overflow-hidden bg-[#0B0B0C] text-white/60">
+    <footer className="px-2 pb-2 pt-8 md:px-3 md:pb-3">
+      <div className="crate-panel relative overflow-hidden rounded-[28px] bg-[#0B0B0C] text-white/60 shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] md:rounded-[44px]">
       <div className="mx-auto flex max-w-[1180px] flex-wrap items-start justify-between gap-10 px-5 pt-16 text-sm md:px-8">
         <div>
           <Wordmark className="!text-white" animate />
@@ -143,20 +144,22 @@ export function SiteFooter() {
       <p aria-hidden className="mx-auto max-w-[1180px] select-none px-3 pt-10 text-center text-[clamp(96px,24vw,340px)] font-semibold leading-[0.78] tracking-[-0.06em] text-white/[0.06] md:px-8">
         crate
       </p>
+      </div>
     </footer>
   );
 }
 
+/** A plain website page; the header and footer come from the site layout around it. */
 export function SitePage({ title, lead, children }: { title: string; lead: ReactNode; children: ReactNode }) {
   return (
-    <div className="min-h-dvh bg-app">
-      <SiteHeader />
-      <main className="mx-auto max-w-[1180px] px-5 py-14 md:px-8 md:py-20">
-        <h1 className="text-[clamp(32px,4.4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-ink">{title}</h1>
-        <p className="mt-3 max-w-[62ch] text-lg text-ink-2">{lead}</p>
-        <div className="mt-10">{children}</div>
-      </main>
-      <SiteFooter />
-    </div>
+    <main className="mx-auto max-w-[1180px] px-5 py-14 md:px-8 md:py-20">
+      <h1 className="crate-enter text-[clamp(32px,4.4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-ink">{title}</h1>
+      <p className="crate-enter mt-3 max-w-[62ch] text-lg text-ink-2" style={{ animationDelay: "70ms" }}>
+        {lead}
+      </p>
+      <div className="crate-enter mt-10" style={{ animationDelay: "140ms" }}>
+        {children}
+      </div>
+    </main>
   );
 }

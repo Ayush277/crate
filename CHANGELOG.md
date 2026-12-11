@@ -36,6 +36,7 @@
 - Pricing and sign-in are marked "Coming soon": a Pricing page (free during the beta, prices not set) and a disabled Sign in in the site header and Settings → Account & sync.
 - Website: a calmer hero (no floating logos); the changing headline word and "New" pill slide inside a fixed-height window, so nothing jumps. The product preview is live: it plays a demo by itself (cells, a PDF being marked up, slides) and hands over to the mouse on hover. A smooth fade between the light and dark halves.
 - Smooth, eased scrolling on the website and in the app's panels (Lenis); text fields, editors and Ctrl+wheel zoom keep native scrolling. Off for reduced motion and touch screens.
+- Website: the grey light-to-dark fade is gone. The dark sections and the footer are rounded panels that rise into place as you scroll to them, with a soft blue light along the top edge. The website pages share one header and footer, so moving between pages keeps them still and only the page fades in.
 
 ## 0.1.0 (unreleased; release checklist pending sign-off)
 

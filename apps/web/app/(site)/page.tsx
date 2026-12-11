@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { SiteFooter, SiteHeader } from "@/components/marketing/site-chrome";
 import { RevealOnScroll } from "@/components/marketing/reveal";
 import { FormatMarquee, NewsPill, Ticker } from "@/components/marketing/hero-fx";
 import { LivePreview } from "@/components/marketing/live-preview";
@@ -224,13 +223,12 @@ const story: { icon: ReactNode; title: string; body: string; shot: ReactNode }[]
 
 export default function HomePage() {
   return (
-    <div className="min-h-dvh bg-[#F7F6F2]">
-      <div className="absolute inset-x-0 top-0 -z-0 h-[980px] overflow-hidden" aria-hidden>
+    <>
+      <div className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-[980px] overflow-hidden" aria-hidden>
         {/* Crate's own backdrop: a faint grid of file "cells" fading out, with a soft blue light below. */}
         <div className="absolute inset-0 [background-image:linear-gradient(#0000000d_1px,transparent_1px),linear-gradient(90deg,#0000000d_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_70%_55%_at_50%_38%,#000_20%,transparent_75%)]" />
         <div className="absolute left-1/2 top-[430px] h-[520px] w-[1100px] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,#2747D933,transparent)]" />
       </div>
-      <SiteHeader />
       <RevealOnScroll />
       <main className="relative">
         <section id="home" className="relative mx-auto max-w-[1180px] px-5 pb-14 pt-16 text-center md:px-8 md:pt-24">
@@ -267,15 +265,13 @@ export default function HomePage() {
           <FormatMarquee formats={formats} />
         </section>
 
-        {/* Horizon: the light half of the page turns into the dark half. */}
-        <div aria-hidden className="relative h-72 bg-[linear-gradient(180deg,#F7F6F2_0%,#F1F0EC_18%,#DCDCE0_38%,#9A9CB0_58%,#3E4158_78%,#15161D_93%,#0B0B0C_100%)]">
-          {/* A soft blue light sitting across the seam, so the two halves meet without an edge. */}
-          <div className="absolute inset-x-0 bottom-0 h-[260px] translate-y-1/2 bg-[radial-gradient(60%_50%_at_50%_50%,#4D6BFF40,transparent_70%)]" />
-        </div>
-
-        <section id="features" className="bg-[#0B0B0C] pb-24 text-white">
-          <div className="mx-auto max-w-[1180px] px-5 md:px-8">
-            <div className="mx-auto max-w-[860px] pt-10 text-center">
+        {/* The dark half of the page is a rounded panel that rises out of the light page as it scrolls in. */}
+        <section id="features" className="px-2 md:px-3">
+          <div className="crate-panel relative overflow-hidden rounded-[28px] bg-[#0B0B0C] pb-24 pt-20 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] md:rounded-[44px] md:pt-24">
+          <div aria-hidden className="pointer-events-none absolute left-1/2 top-0 h-[420px] w-[min(1100px,120%)] -translate-x-1/2 -translate-y-1/2 rounded-[50%] bg-[radial-gradient(closest-side,#3B5BFF59,transparent)]" />
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgb(140_160_255/0.55),transparent)]" />
+          <div className="relative mx-auto max-w-[1180px] px-5 md:px-8">
+            <div className="mx-auto max-w-[860px] text-center">
               <h2 className="text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance">Everything a file needs, nothing it doesn&apos;t</h2>
               <p className="mx-auto mt-4 max-w-[56ch] text-[17px] leading-[1.5] text-white/55">Read, edit, annotate, convert and organise, all without uploading a byte.</p>
             </div>
@@ -320,9 +316,10 @@ export default function HomePage() {
               ))}
             </ul>
           </div>
+          </div>
         </section>
 
-        <section data-reveal id="how" className="bg-[#F7F6F2]">
+        <section data-reveal id="how">
           <div className="mx-auto grid max-w-[1180px] gap-12 px-5 py-24 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:px-8">
             <div className="md:sticky md:top-28 md:self-start">
               <h2 className={`text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance ${INK}`}>From a messy folder to finished work</h2>
@@ -352,8 +349,8 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section data-reveal id="studios" className="border-t border-black/[0.06] bg-white">
-          <div className="mx-auto max-w-[1180px] px-5 py-24 md:px-8">
+        <section data-reveal id="studios" className="px-2 md:px-3">
+          <div className="mx-auto max-w-[1180px] rounded-[28px] bg-white px-5 py-20 shadow-[0_1px_0_rgb(0_0_0/0.04),0_20px_60px_rgb(0_0_0/0.04)] md:rounded-[44px] md:px-12 md:py-24">
             <h2 className={`max-w-[18ch] text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance ${INK}`}>A studio for each kind of file</h2>
             <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {[
@@ -377,7 +374,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section data-reveal id="pricing" aria-labelledby="pricing-title" className="border-t border-black/[0.06] bg-white">
+        <section data-reveal id="pricing" aria-labelledby="pricing-title">
           <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-6 px-5 py-14 md:px-8">
             <div>
               <p className="inline-flex items-center gap-2 text-[13px] font-medium text-[#2747D9]">
@@ -392,7 +389,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section data-reveal id="faq" className="bg-[#F7F6F2]">
+        <section data-reveal id="faq">
           <div className="mx-auto grid max-w-[1180px] gap-10 px-5 py-24 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:px-8">
             <div>
               <h2 className={`text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance ${INK}`}>Questions</h2>
@@ -416,7 +413,8 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="relative overflow-hidden bg-[#0B0B0C] text-center text-white">
+        <section className="px-2 pt-8 md:px-3">
+          <div className="crate-panel relative overflow-hidden rounded-[28px] bg-[#0B0B0C] text-center text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] md:rounded-[44px]">
           <div aria-hidden className="absolute left-1/2 top-[-120px] h-[300px] w-[900px] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,#2747D966,transparent)]" />
           <div className="relative mx-auto max-w-[1180px] px-5 py-28 md:px-8">
             <span className="mx-auto grid size-14 place-items-center rounded-[18px] border border-white/10 bg-white/[0.04] text-white" data-depth style={{ ["--depth" as string]: 10 }}>
@@ -428,9 +426,9 @@ export default function HomePage() {
               Open Crate <ArrowRight size={15} aria-hidden />
             </Link>
           </div>
+          </div>
         </section>
       </main>
-      <SiteFooter />
-    </div>
+    </>
   );
 }

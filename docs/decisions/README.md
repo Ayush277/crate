@@ -59,3 +59,4 @@
 | 0055 | Pointer motion runs from one listener (`PointerFx`) driving `data-spot`, `data-tilt`, `data-magnet` and `data-depth`, only for a fine pointer and never with reduced motion | Accepted |
 | 0056 | Sign-in and pricing are shown as "Coming soon": a disabled Sign in and a Pricing page with no prices. No sign-in form exists until a backend does. Amends 0041 | Accepted |
 | 0057 | Smooth scrolling uses Lenis (MIT): on the window for the website, and per scrolling panel in the app (`allowNestedScroll: "smooth"`), never for text fields, editors or iframes. The landing page preview is a small interactive replica with a scripted demo, not a recording | Accepted |
+| 0058 | Website pages live in an `app/(site)` route group whose layout holds the header and footer (URLs unchanged); dark sections are rounded panels with a scroll-driven rise where `animation-timeline: view()` is supported, a still panel elsewhere | Accepted |

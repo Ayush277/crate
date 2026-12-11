@@ -267,3 +267,27 @@
   .crate-tick-out { display: none; }
   .crate-ticker { transition: none; }
 }
+
+/* ---- Website: dark panels rise out of the light page as they scroll in ---- */
+@supports (animation-timeline: view()) {
+  @keyframes crate-panel-rise {
+    from { scale: 0.93; border-radius: 80px; }
+  }
+  .crate-panel {
+    animation: crate-panel-rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 85%;
+    transform-origin: 50% 0%;
+  }
+}
+
+/* ---- Website: each new page eases in under the header ---- */
+@keyframes crate-site-page {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.crate-site-page { animation: crate-site-page 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .crate-panel, .crate-site-page { animation: none; }
+}
