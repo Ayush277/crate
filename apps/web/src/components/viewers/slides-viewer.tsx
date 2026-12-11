@@ -1,10 +1,10 @@
 "use client";
 
 import { formatBytes } from "@crate/file-core";
-import { Button, cx, IconButton, useToast } from "@crate/ui";
-import { ChevronLeft, ChevronRight, Download, EyeOff, Pencil, Play, Save } from "lucide-react";
+import { Button, cx, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, useToast } from "@crate/ui";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, EyeOff, GalleryVertical, Pencil, Play, Save, Trash2 } from "lucide-react";
 import { useLibrary } from "@/components/library/library-context";
-import { applyTextEdits, readEditable, type EditSlide } from "@/lib/slides/edit";
+import { applyTextEdits, changeSlides, readEditable, type EditSlide, type SlideOp } from "@/lib/slides/edit";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { downloadBlob } from "@/lib/download";
 import { DeckError, outlineMarkdown, readDeck, type Deck, type SlideOutline } from "@/lib/slides/outline";
@@ -169,6 +169,8 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
   const [stageRef, stage] = useSize<HTMLDivElement>();
   const presentRef = useRef<HTMLDivElement>(null);
   const bytesRef = useRef<ArrayBuffer | null>(null);
+  const [slideMenu, setSlideMenu] = useState<{ x: number; y: number; index: number } | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{ op: SlideOp; then: number } | null>(null);
 
   const draw = useCallback(async (deck: Deck) => {
     setPreviews({ state: "loading" });
@@ -292,6 +294,22 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
     });
   const editSlide = editables?.[current] ?? null;
 
+  const reorder = async (op: SlideOp, then: number, confirmed = false) => {
+    if (changed) return toast.show({ message: "Save or discard your text changes first." });
+    if (op.kind === "delete" && !confirmed) return setPendingDelete({ op, then });
+    setSaving(true);
+    try {
+      const out = await changeSlides(await blob.arrayBuffer(), op);
+      await saveContent(file, new Blob([out], { type: PPTX_MIME }), file.modifiedAt);
+      setCurrent(Math.max(0, then));
+      toast.show({ message: op.kind === "duplicate" ? "Slide duplicated." : op.kind === "delete" ? "Slide deleted." : "Slide moved." });
+    } catch (e) {
+      toast.show({ message: `Couldn't change the slides. ${e instanceof Error ? e.message : ""}`, tone: "danger" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const fit = (w: number, h: number) => Math.max(0, Math.min(w, (h * deck.width) / deck.height));
 
   return (
@@ -330,6 +348,14 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
           {editable ? (
             <>
               <Sep />
+              <Menu>
+                <MenuTrigger asChild>
+                  <Button size="sm" variant="ghost" icon={<GalleryVertical size={14} aria-hidden />} disabled={saving}>
+                    Slide <ChevronDown size={12} aria-hidden />
+                  </Button>
+                </MenuTrigger>
+                <SlideMenuItems index={current} count={count} onOp={reorder} />
+              </Menu>
               <Button size="sm" variant="ghost" icon={<Pencil size={14} aria-hidden />} aria-pressed={editMode} onClick={() => (setEditMode((m) => !m), setView("slides"))} disabled={changed > 0 && editMode}>
                 {editMode ? "Done editing" : "Edit text"}
               </Button>
@@ -400,7 +426,19 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
                       aria-current={i === current ? "true" : undefined}
                       aria-label={`Slide ${s.n}: ${slideName(s)}${s.hidden ? " (hidden)" : ""}`}
                       onClick={() => go(i)}
-                      className={cx("flex w-full gap-2 rounded-sm p-1 text-left outline-none focus-visible:shadow-focus", i === current ? "bg-selected" : "hover:bg-hover")}
+                      onContextMenu={(e) => {
+                        if (!editable) return;
+                        e.preventDefault();
+                        go(i);
+                        setSlideMenu({ x: e.clientX, y: e.clientY, index: i });
+                      }}
+                      onKeyDown={(e) => {
+                        if (!editable || !e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+                        e.preventDefault();
+                        const to = i + (e.key === "ArrowUp" ? -1 : 1);
+                        if (to >= 0 && to < count) void reorder({ kind: "move", from: i, to }, to);
+                      }}
+                      className={cx("flex w-full gap-2 rounded-sm p-1 text-left outline-none transition-[background-color,transform] duration-150 hover:translate-x-0.5 focus-visible:shadow-focus", i === current ? "bg-selected" : "hover:bg-hover")}
                     >
                       <span className="w-5 shrink-0 pt-0.5 text-right font-mono text-[11px] text-ink-3">{s.n}</span>
                       <span className={cx("relative", s.hidden && "opacity-50")}>
@@ -423,7 +461,9 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
                 className="grid min-h-[240px] flex-1 place-items-center p-4 outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]"
               >
                 {html?.[current] !== undefined ? (
-                  <SlideFrame html={html[current]!} deck={deck} width={fit(stage.w - 32, stage.h - 32)} className="shadow-2" />
+                  <div key={current} className="crate-enter">
+                    <SlideFrame html={html[current]!} deck={deck} width={fit(stage.w - 32, stage.h - 32)} className="shadow-2" />
+                  </div>
                 ) : previews.state === "loading" ? (
                   <p role="status" className="text-sm text-ink-3">Drawing slides…</p>
                 ) : (
@@ -433,6 +473,35 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
                   </div>
                 )}
               </div>
+              <Dialog
+                open={pendingDelete !== null}
+                onOpenChange={(o) => !o && setPendingDelete(null)}
+                title={pendingDelete?.op.kind === "delete" ? `Delete slide ${pendingDelete.op.index + 1}?` : ""}
+                description="It's removed from this file, with its speaker notes. Crate doesn't keep old versions, so download a copy first if you might want it back."
+                footer={
+                  <>
+                    <Button variant="ghost" onClick={() => setPendingDelete(null)}>
+                      Cancel
+                    </Button>
+                    <Button
+                      variant="danger"
+                      onClick={() => {
+                        const p = pendingDelete!;
+                        setPendingDelete(null);
+                        void reorder(p.op, p.then, true);
+                      }}
+                    >
+                      Delete slide
+                    </Button>
+                  </>
+                }
+              />
+              <Menu open={slideMenu !== null} onOpenChange={(o) => !o && setSlideMenu(null)}>
+                <MenuTrigger asChild>
+                  <span aria-hidden className="pointer-events-none fixed size-0" style={{ left: slideMenu?.x ?? 0, top: slideMenu?.y ?? 0 }} />
+                </MenuTrigger>
+                {slideMenu ? <SlideMenuItems index={slideMenu.index} count={count} onOp={reorder} /> : <MenuContent>{null}</MenuContent>}
+              </Menu>
               {editMode ? (
                 <section aria-label={`Edit text of slide ${slide.n}`} className="max-h-[50%] shrink-0 overflow-auto border-t border-line-subtle bg-surface px-4 py-3 text-sm text-ink">
                   {editSlide ? <SlideEditor slide={editSlide} edits={edits} onEdit={onEdit} /> : <p role="status" className="text-xs text-ink-3">Reading the slide text…</p>}
@@ -473,5 +542,26 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
         {presenting && html?.[current] !== undefined ? <SlideFrame html={html[current]!} deck={deck} width={fit(window.innerWidth, window.innerHeight)} /> : null}
       </div>
     </ViewerFrame>
+  );
+}
+
+/** Duplicate, move and delete, shared by the toolbar's Slide menu and the filmstrip's right-click menu. */
+function SlideMenuItems({ index, count, onOp }: { index: number; count: number; onOp: (op: SlideOp, then: number) => Promise<void> | void }) {
+  return (
+    <MenuContent label={`Slide ${index + 1}`}>
+      <MenuItem icon={<Copy size={14} aria-hidden />} onSelect={() => void onOp({ kind: "duplicate", index }, index + 1)}>
+        Duplicate slide
+      </MenuItem>
+      <MenuItem icon={<ArrowUp size={14} aria-hidden />} disabled={index === 0} onSelect={() => void onOp({ kind: "move", from: index, to: index - 1 }, index - 1)}>
+        Move up <span className="ml-auto pl-6 text-xs text-ink-3">Alt ↑</span>
+      </MenuItem>
+      <MenuItem icon={<ArrowDown size={14} aria-hidden />} disabled={index >= count - 1} onSelect={() => void onOp({ kind: "move", from: index, to: index + 1 }, index + 1)}>
+        Move down <span className="ml-auto pl-6 text-xs text-ink-3">Alt ↓</span>
+      </MenuItem>
+      <MenuSeparator />
+      <MenuItem icon={<Trash2 size={14} aria-hidden />} danger disabled={count < 2} onSelect={() => void onOp({ kind: "delete", index }, Math.min(index, count - 2))}>
+        Delete slide
+      </MenuItem>
+    </MenuContent>
   );
 }

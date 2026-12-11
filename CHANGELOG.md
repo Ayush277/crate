@@ -20,6 +20,15 @@
 - Library: a labelled Details toggle and a close button on the details panel (hidden by default); New folder can take chosen files, and "New folder with these N…" appears for a selection.
 - Tabs: the + button sits beside the tabs on the left; "Close other tabs" button, and a right-click menu with Close, Close other tabs and Close tabs to the right.
 - Website: new landing page and site header in the reference layout, with Crate's own content.
+- PDF: sticky notes can be dragged anywhere on the page, recoloured and deleted from a note card; a side panel lists bookmarks and searchable notes. Bookmarked pages show a ribbon and become PDF bookmarks (outline) in exported copies.
+- Side by side: open up to four files in one tab, in columns or rows ("Side by side", or "Open N side by side" for a selection); any pane can become the main file.
+- Spreadsheets: range selection (Shift, drag, Ctrl+A), fill down and right, number formats and decimals, a Data menu (remove duplicates, trim, split column), Sum/Average/Min/Max/Count of the selection, a frozen header row, about 75 functions including VLOOKUP, XLOOKUP, INDEX/MATCH, SUMIFS and dates, and charts (column, bar, line, pie) saved as images.
+- Documents: checklists, indent, clear formatting, change case, insert date, time and symbols, an outline of headings, zoom, a page-style canvas and Print or save as PDF.
+- PowerPoint: duplicate, move and delete slides (deleting asks first).
+- Library: pin files and folders to the sidebar, and give folders a colour.
+- Assistant: a Browser tab for ChatGPT, Gemini or Claude. In the Mac app the site opens inside the pane; in a browser it opens in a window beside Crate, because these sites refuse to be shown inside other pages.
+- Motion: the Crate logo unpacks from a box, pages fade in on change, website sections reveal on scroll. All motion stops when the system asks for reduced motion.
+- Credits: the creator's GitHub avatar, id and links in the website footer and Settings → About.
 
 ## 0.1.0 (unreleased; release checklist pending sign-off)
 

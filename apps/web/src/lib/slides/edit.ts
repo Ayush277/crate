@@ -181,3 +181,107 @@ export async function applyTextEdits(bytes: ArrayBuffer | Uint8Array, edits: Rec
   }
   return zip.generateAsync({ type: "uint8array", compression: "DEFLATE", mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation" }) as Promise<Uint8Array<ArrayBuffer>>;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Slide order: duplicate, delete and move slides, as in Google Slides' filmstrip.
+
+const CT = "http://schemas.openxmlformats.org/package/2006/content-types";
+const PR = "http://schemas.openxmlformats.org/package/2006/relationships";
+const SLIDE_CT = "application/vnd.openxmlformats-officedocument.presentationml.slide+xml";
+
+export type SlideOp = { kind: "move"; from: number; to: number } | { kind: "duplicate"; index: number } | { kind: "delete"; index: number };
+
+const write = (zip: JSZip, part: string, doc: Document) =>
+  zip.file(part, DECL + new XMLSerializer().serializeToString(doc).replace(/^<\?xml[^>]*\?>\s*/, ""), { createFolders: false });
+const relsPath = (part: string) => `${part.split("/").slice(0, -1).join("/")}/_rels/${part.split("/").at(-1)}.rels`;
+
+/**
+ * Applies one change to the order of slides. Slides are reordered in presentation.xml; a copy gets
+ * its own slide part (sharing the original's layout, pictures and media); a deleted slide's part
+ * and its speaker notes are removed. Everything else in the package is left as it was.
+ */
+export async function changeSlides(bytes: ArrayBuffer | Uint8Array, op: SlideOp): Promise<Uint8Array<ArrayBuffer>> {
+  const zip = await JSZip.loadAsync(bytes);
+  const presText = await zip.file("ppt/presentation.xml")?.async("string");
+  const relsText = await zip.file("ppt/_rels/presentation.xml.rels")?.async("string");
+  const ctText = await zip.file("[Content_Types].xml")?.async("string");
+  if (!presText || !relsText || !ctText) throw new DeckError("This presentation couldn't be changed", "Parts every PowerPoint file has are missing.");
+  const pres = parse(presText);
+  const rels = parse(relsText);
+  const ct = parse(ctText);
+  const list = pres.getElementsByTagNameNS(P, "sldIdLst")[0];
+  const ids = list ? Array.from(list.children).filter((c) => c.localName === "sldId") : [];
+  const rid = (el: Element) => el.getAttributeNS(R, "id") ?? el.getAttribute("r:id") ?? "";
+  const relFor = (id: string) => Array.from(rels.getElementsByTagNameNS(PR, "Relationship")).find((r) => r.getAttribute("Id") === id) ?? null;
+  const partOf = (el: Element) => resolvePart("ppt/presentation.xml", relFor(rid(el))?.getAttribute("Target") ?? "");
+
+  if (op.kind === "move") {
+    const el = ids[op.from];
+    if (!el || op.to < 0 || op.to >= ids.length || op.to === op.from) return zip.generateAsync({ type: "uint8array" }) as Promise<Uint8Array<ArrayBuffer>>;
+    el.remove();
+    const rest = Array.from(list!.children).filter((c) => c.localName === "sldId");
+    list!.insertBefore(el, rest[op.to] ?? null);
+  } else if (op.kind === "delete") {
+    if (ids.length < 2) throw new DeckError("This slide can't be deleted", "A presentation needs at least one slide.");
+    const el = ids[op.index];
+    if (!el) throw new DeckError("This slide can't be deleted", "It isn't in the presentation.");
+    const part = partOf(el);
+    const notes = (await relsOf(zip, part)).filter((r) => r.type.endsWith("/notesSlide")).map((r) => r.target);
+    el.remove();
+    relFor(rid(el))?.remove();
+    for (const p of [part, ...notes]) {
+      zip.remove(p);
+      zip.remove(relsPath(p));
+      Array.from(ct.getElementsByTagNameNS(CT, "Override"))
+        .filter((o) => o.getAttribute("PartName") === `/${p}`)
+        .forEach((o) => o.remove());
+    }
+  } else {
+    const el = ids[op.index];
+    if (!el) throw new DeckError("This slide can't be copied", "It isn't in the presentation.");
+    const part = partOf(el);
+    const src = zip.file(part);
+    if (!src) throw new DeckError("This slide can't be copied", `${part} is missing.`);
+    let n = 1;
+    while (zip.file(`ppt/slides/slide${n}.xml`)) n++;
+    const copy = `ppt/slides/slide${n}.xml`;
+    zip.file(copy, await src.async("uint8array"), { createFolders: false });
+    // The copy shares the original's layout and media but not its notes page, which belongs to one slide.
+    const srcRels = await zip.file(relsPath(part))?.async("string");
+    if (srcRels) {
+      const rd = parse(srcRels);
+      Array.from(rd.getElementsByTagNameNS(PR, "Relationship"))
+        .filter((r) => (r.getAttribute("Type") ?? "").endsWith("/notesSlide"))
+        .forEach((r) => r.remove());
+      write(zip, relsPath(copy), rd);
+    }
+    const override = ct.createElementNS(CT, "Override");
+    override.setAttribute("PartName", `/${copy}`);
+    override.setAttribute("ContentType", SLIDE_CT);
+    ct.documentElement.appendChild(override);
+    const used = new Set(Array.from(rels.getElementsByTagNameNS(PR, "Relationship")).map((r) => r.getAttribute("Id")));
+    let k = 1;
+    while (used.has(`rId${k}`)) k++;
+    const rel = rels.createElementNS(PR, "Relationship");
+    rel.setAttribute("Id", `rId${k}`);
+    rel.setAttribute("Type", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide");
+    rel.setAttribute("Target", `slides/slide${n}.xml`);
+    rels.documentElement.appendChild(rel);
+    const nextId = Math.max(255, ...ids.map((i) => Number(i.getAttribute("id")) || 0)) + 1;
+    const sld = pres.createElementNS(P, "p:sldId");
+    sld.setAttribute("id", String(nextId));
+    sld.setAttributeNS(R, "r:id", `rId${k}`);
+    list!.insertBefore(sld, el.nextSibling);
+  }
+
+  write(zip, "ppt/presentation.xml", pres);
+  write(zip, "ppt/_rels/presentation.xml.rels", rels);
+  write(zip, "[Content_Types].xml", ct);
+  // The slide count shown in file properties.
+  const app = await zip.file("docProps/app.xml")?.async("string");
+  if (app) {
+    const count = Array.from(pres.getElementsByTagNameNS(P, "sldId")).length;
+    zip.file("docProps/app.xml", app.replace(/<Slides>\d+<\/Slides>/, `<Slides>${count}</Slides>`), { createFolders: false });
+  }
+  return zip.generateAsync({ type: "uint8array", compression: "DEFLATE", mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation" }) as Promise<Uint8Array<ArrayBuffer>>;
+}

@@ -6,6 +6,8 @@ import { ClipboardCopy, ExternalLink, FilePlus2, FileText, Plus, TextSelect, Tra
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { useShell } from "@/components/shell/shell-context";
+import { AssistantBrowser } from "./assistant-browser";
+import { Globe, NotebookPen } from "lucide-react";
 
 /**
  * A manual assistant beside the open file. Crate has no AI built in and connects to none: the user
@@ -71,6 +73,20 @@ export function AssistantPane({ file, onClose }: { file: FileRecord; onClose: ()
   const { getBytes, createFile } = useLibrary();
   const toast = useToast();
   const [state, setState] = useState(load);
+  const [mode, setMode] = useState<"browser" | "prompt">(() => {
+    try {
+      return window.localStorage.getItem("crate.assistant.mode") === "prompt" ? "prompt" : "browser";
+    } catch {
+      return "browser";
+    }
+  });
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("crate.assistant.mode", mode);
+    } catch {
+      /* not remembered */
+    }
+  }, [mode]);
   const [width, setWidth] = useState(prefs.assistantWidth);
   const [hasSelection, setHasSelection] = useState(false);
   const [canUseFile, setCanUseFile] = useState(TEXT_FORMATS.has(file.formatId) || file.formatId === "cratedoc");
@@ -179,6 +195,33 @@ export function AssistantPane({ file, onClose }: { file: FileRecord; onClose: ()
         className="absolute inset-y-0 -left-1 z-10 w-2 cursor-col-resize outline-none hover:bg-accent/30 focus-visible:bg-accent/40 max-lg:hidden"
       />
       <div className="flex items-center gap-1 border-b border-line-subtle px-2 py-1.5">
+        <div role="tablist" aria-label="Assistant view" className="flex gap-0.5">
+          {(
+            [
+              ["browser", "Browser", <Globe key="g" size={13} aria-hidden />],
+              ["prompt", "Prompt", <NotebookPen key="n" size={13} aria-hidden />],
+            ] as const
+          ).map(([id, label, icon]) => (
+            <button
+              key={id}
+              role="tab"
+              type="button"
+              aria-selected={mode === id}
+              onClick={() => setMode(id)}
+              className={cx("flex h-7 items-center gap-1.5 rounded-sm px-2 text-xs font-medium outline-none transition-colors focus-visible:shadow-focus", mode === id ? "bg-selected text-ink" : "text-ink-2 hover:bg-hover hover:text-ink")}
+            >
+              {icon}
+              {label}
+            </button>
+          ))}
+        </div>
+        <span className="flex-1" />
+        <IconButton label="Close assistant" size="sm" onClick={onClose}>
+          <X size={14} aria-hidden />
+        </IconButton>
+      </div>
+      {mode === "browser" ? <AssistantBrowser /> : null}
+      <div className={cx("flex items-center gap-1 border-b border-line-subtle px-2 py-1.5", mode !== "prompt" && "hidden")}>
         <div role="tablist" aria-label="Assistant sessions" className="flex min-w-0 flex-1 gap-0.5 overflow-x-auto">
           {state.sessions.map((s) => (
             <div key={s.id} className={cx("group flex shrink-0 items-center rounded-sm", s.id === session.id ? "bg-raised shadow-1" : "hover:bg-hover")}>
@@ -202,14 +245,11 @@ export function AssistantPane({ file, onClose }: { file: FileRecord; onClose: ()
         <IconButton label="New session" size="sm" disabled={state.sessions.length >= 12} onClick={newSession}>
           <Plus size={14} aria-hidden />
         </IconButton>
-        <IconButton label="Close assistant" size="sm" onClick={onClose}>
-          <X size={14} aria-hidden />
-        </IconButton>
       </div>
 
-      <div role="tabpanel" aria-label={session.title} className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-3 text-sm">
+      <div role="tabpanel" aria-label={session.title} hidden={mode !== "prompt"} className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-3 text-sm">
         <p role="note" className="rounded-sm border border-line-subtle bg-sunken px-2.5 py-2 text-xs text-ink-2">
-          <strong className="font-medium text-ink">No assistant is connected.</strong> Crate has no AI built in and sends nothing. Copy your prompt, paste it into the assistant in your browser, then paste the answer back here.
+          <strong className="font-medium text-ink">Crate sends nothing to an AI.</strong> Gather text from the file here, copy it, and paste it into ChatGPT, Gemini or Claude in the Browser tab. Paste the answer back to keep it beside the file.
         </p>
 
         <label className="flex flex-col gap-1">

@@ -46,6 +46,11 @@ export function exportMarkdown(content: JSONContent): { text: string; skipped: s
       return `\n\n${[line(rows[0]!), `| ${Array(width).fill("---").join(" | ")} |`, ...rows.slice(1).map(line)].join("\n")}\n\n`;
     },
   });
+  // GitHub-style task items: "- [ ] todo" / "- [x] done".
+  td.addRule("taskItem", {
+    filter: (node) => node.nodeName === "LI" && (node as HTMLElement).getAttribute("data-type") === "taskItem",
+    replacement: (c, node) => `- [${(node as HTMLElement).getAttribute("data-checked") === "true" ? "x" : " "}] ${c.trim().replace(/\n+/g, "\n  ")}\n`,
+  });
   const html = docHtml(content);
   // List items hold paragraphs in the editor; unwrapping the first one gives tight "1. item" lists.
   const box = inertBox();

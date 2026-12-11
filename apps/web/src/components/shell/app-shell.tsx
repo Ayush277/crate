@@ -3,7 +3,8 @@
 import { CommandPalette, cx, Dialog, Kbd, ToastProvider, TooltipProvider } from "@crate/ui";
 import * as RD from "@radix-ui/react-dialog";
 import { Minimize2 } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { hrefParam } from "@/lib/places";
 import { getShortcut, shortcuts, shortcutKeys } from "@/lib/shortcuts";
 import { LibraryProvider } from "@/components/library/library-context";
 import { LibraryUIProvider } from "@/components/library/library-ui";
@@ -33,7 +34,27 @@ export function AppShell({ children }: { children: ReactNode }) {
 }
 
 function ShellFrame({ children }: { children: ReactNode }) {
-  const { prefs, overlay, setOverlay, tabs, focus, setFocus, path } = useShell();
+  const { prefs, overlay, setOverlay, tabs, focus, setFocus, path, href } = useShell();
+  const mainRef = useRef<HTMLElement>(null);
+  // A different page (or another file or folder): start at the top and let it rise in, instead of
+  // keeping the last page's scroll position and snapping.
+  const pageKey = `${path}|${hrefParam(href, "id") ?? ""}|${hrefParam(href, "folder") ?? ""}|${hrefParam(href, "c") ?? ""}`;
+  const lastKey = useRef(pageKey);
+  useEffect(() => {
+    if (lastKey.current === pageKey) return;
+    lastKey.current = pageKey;
+    const el = mainRef.current;
+    if (!el) return;
+    el.scrollTop = 0;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    el.firstElementChild?.animate(
+      [
+        { opacity: 0, transform: "translateY(6px)" },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 220, easing: "cubic-bezier(.2,.8,.2,1)" },
+    );
+  }, [pageKey]);
   useGlobalShortcuts();
   const items = usePaletteItems();
 
@@ -93,6 +114,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
           </>
         )}
         <main
+          ref={mainRef}
           id="main"
           tabIndex={-1}
           aria-labelledby={`tab-${tabs.activeId}`}

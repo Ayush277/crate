@@ -3,7 +3,7 @@
 import { splitName, uniqueName, type FileRecord } from "@crate/file-core";
 import { Button, cx, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, TextField, useToast } from "@crate/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowDownAZ, ArrowUpZA, ChevronDown, Copy, Download, Filter, Plus, Redo2, Rows3, Search, Sigma, SquareFunction, StickyNote, Undo2 } from "lucide-react";
+import { ArrowDownAZ, ArrowDownToLine, ArrowRightToLine, ArrowUpZA, ChartColumn, ChevronDown, Copy, Database, DecimalsArrowLeft, DecimalsArrowRight, Download, Filter, Plus, Redo2, Rows3, Search, Sigma, SquareFunction, StickyNote, Undo2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { useLibrary } from "@/components/library/library-context";
@@ -37,6 +37,19 @@ import {
   type Row,
 } from "@/lib/sheets/book";
 import { ConflictNotice, RecoveryPrompt, SaveStatus, useEditorSession, type Session } from "./session";
+import { blockStats, blockText, bumpDecimals, clearBlock, fillDown, fillRight, formatBlock, NUMBER_FORMATS, removeDuplicates, splitToColumns, trimBlock, type Block } from "@/lib/sheets/range";
+import { chartData } from "@/lib/sheets/chart";
+import { ChartDialog } from "./sheet-chart";
+
+/** Functions offered in the Functions menu, grouped as in Sheets' function list. */
+const FUNCTION_GROUPS: { label: string; fns: string[] }[] = [
+  { label: "Common", fns: ["SUM", "AVERAGE", "COUNT", "MIN", "MAX", "IF", "ROUND"] },
+  { label: "Lookup", fns: ["VLOOKUP", "XLOOKUP", "INDEX", "MATCH", "HLOOKUP"] },
+  { label: "Conditional", fns: ["SUMIF", "SUMIFS", "COUNTIF", "COUNTIFS", "AVERAGEIF", "IFS", "IFERROR", "SWITCH"] },
+  { label: "Statistics", fns: ["MEDIAN", "STDEV", "LARGE", "SMALL", "SUMPRODUCT"] },
+  { label: "Text", fns: ["CONCAT", "TEXTJOIN", "LEFT", "RIGHT", "MID", "LEN", "TRIM", "PROPER", "UPPER", "LOWER", "SUBSTITUTE", "SEARCH"] },
+  { label: "Date", fns: ["TODAY", "NOW", "DATE", "YEAR", "MONTH", "DAY", "WEEKDAY", "DAYS"] },
+];
 
 const ROW_H = 28;
 const HEAD_H = 28;
@@ -110,6 +123,11 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
   const [future, setFuture] = useState<BookModel[]>([]);
   const [sheetIndex, setSheetIndex] = useState(0);
   const [active, setActive] = useState<Active>({ vr: 0, c: 0 });
+  /** The other corner of a selected block; null when one cell is selected. */
+  const [anchor, setAnchor] = useState<Active | null>(null);
+  const dragging = useRef(false);
+  const [charting, setCharting] = useState(false);
+  const [splitting, setSplitting] = useState(false);
   const [editing, setEditingState] = useState<string | null>(null);
   // Mirrors `editing` synchronously so a blur right after a commit can't commit twice.
   const editingRef = useRef<string | null>(null);
@@ -265,8 +283,10 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
     session.change(target);
   };
 
-  const move = (vr: number, c: number) => {
+  const move = (vr: number, c: number, extend = false) => {
     const next = { vr: Math.max(0, Math.min(rowCount - 1, vr)), c: Math.max(0, Math.min(cols - 1, c)) };
+    if (extend) setAnchor((a) => a ?? active);
+    else setAnchor(null);
     setActive(next);
     rv.scrollToIndex(next.vr, { align: "auto" });
     cv.scrollToIndex(next.c, { align: "auto" });
@@ -305,11 +325,12 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
     if (editing !== null) return;
     const mod = e.metaKey || e.ctrlKey;
     const page = Math.max(1, Math.floor((scroller.current?.clientHeight ?? 300) / ROW_H) - 2);
+    const ext = e.shiftKey;
     const keys: Record<string, () => void> = {
-      ArrowDown: () => move(active.vr + 1, active.c),
-      ArrowUp: () => move(active.vr - 1, active.c),
-      ArrowRight: () => move(active.vr, active.c + 1),
-      ArrowLeft: () => move(active.vr, active.c - 1),
+      ArrowDown: () => move(active.vr + 1, active.c, ext),
+      ArrowUp: () => move(active.vr - 1, active.c, ext),
+      ArrowRight: () => move(active.vr, active.c + 1, ext),
+      ArrowLeft: () => move(active.vr, active.c - 1, ext),
       Tab: () => move(active.vr, active.c + (e.shiftKey ? -1 : 1)),
       PageDown: () => move(active.vr + page, active.c),
       PageUp: () => move(active.vr - page, active.c),
@@ -322,8 +343,18 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
       keys[e.key]!();
       return;
     }
+    if (mod && e.key.toLowerCase() === "a") {
+      e.preventDefault();
+      setAnchor({ vr: 0, c: 0 });
+      setActive({ vr: Math.max(0, visible.length - 1), c: Math.max(0, columnCount(rows) - 1) });
+      return;
+    }
+    if (e.key === "Escape" && anchor) return setAnchor(null);
     if (!editable) return;
-    if (mod && e.key.toLowerCase() === "z") {
+    if (mod && (e.key.toLowerCase() === "d" || e.key.toLowerCase() === "r")) {
+      e.preventDefault();
+      fill(e.key.toLowerCase() === "d" ? "down" : "right");
+    } else if (mod && e.key.toLowerCase() === "z") {
       e.preventDefault();
       travel(e.shiftKey ? "redo" : "undo");
     } else if (mod && e.key.toLowerCase() === "y") {
@@ -335,7 +366,8 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
     } else if (e.key === "Delete" || e.key === "Backspace") {
       e.preventDefault();
       const r = rowAt(active.vr);
-      if (rows[r]?.[active.c]) commitRows(setCell(rows, r, active.c, parseInput("", rows[r]![active.c]!, book.source)));
+      if (multi) commitRows(clearBlock(rows, block()));
+      else if (rows[r]?.[active.c]) commitRows(setCell(rows, r, active.c, parseInput("", rows[r]![active.c]!, book.source)));
     } else if (e.key.length === 1 && !mod && !e.altKey) {
       e.preventDefault();
       startEdit(e.key);
@@ -345,7 +377,7 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
   const onCopy = (e: ClipboardEvent) => {
     if (editing !== null) return;
     e.preventDefault();
-    e.clipboardData.setData("text/plain", display(rows[rowAt(active.vr)]?.[active.c] ?? null));
+    e.clipboardData.setData("text/plain", multi ? blockText(rows, block()) : display(rows[rowAt(active.vr)]?.[active.c] ?? null));
   };
 
   const onPaste = (e: ClipboardEvent) => {
@@ -396,6 +428,41 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
       toast.show({ message: `Couldn't make a copy. ${e instanceof Error ? e.message : ""}`, tone: "danger" });
     }
   };
+  const sel = anchor
+    ? { vr1: Math.min(anchor.vr, active.vr), vr2: Math.max(anchor.vr, active.vr), c1: Math.min(anchor.c, active.c), c2: Math.max(anchor.c, active.c) }
+    : { vr1: active.vr, vr2: active.vr, c1: active.c, c2: active.c };
+  const multi = sel.vr1 !== sel.vr2 || sel.c1 !== sel.c2;
+  const inSel = (vr: number, c: number) => multi && vr >= sel.vr1 && vr <= sel.vr2 && c >= sel.c1 && c <= sel.c2;
+  /** The selection in sheet rows, clipped to rows that exist (a filter can hide some). */
+  const block = (): Block => ({ rows: Array.from({ length: sel.vr2 - sel.vr1 + 1 }, (_, i) => rowAt(sel.vr1 + i)), c1: sel.c1, c2: sel.c2 });
+  const stats = multi ? blockStats(rows, block()) : null;
+  const selLabel = multi ? `${columnName(sel.c1)}${rowAt(sel.vr1) + 1}:${columnName(sel.c2)}${rowAt(sel.vr2) + 1}` : null;
+  const fill = (dir: "down" | "right") => {
+    if (!multi) return toast.show({ message: dir === "down" ? "Select the cell to copy and the cells below it, then fill down." : "Select the cell to copy and the cells to its right, then fill right." });
+    commitRows(dir === "down" ? fillDown(rows, block()) : fillRight(rows, block()));
+  };
+  const setFormat = (z: string | null) => commitRows(formatBlock(rows, block(), z));
+  const decimals = (by: 1 | -1) => commitRows(formatBlock(rows, block(), bumpDecimals(rows[rowAt(sel.vr1)]?.[sel.c1]?.z, by)));
+  const dedupe = () => {
+    const { rows: next, removed } = removeDuplicates(rows, multi ? sel.c1 : 0, multi ? sel.c2 : Math.max(0, columnCount(rows) - 1), header);
+    if (!removed) return toast.show({ message: "No duplicate rows found." });
+    commitRows(next);
+    toast.show({ message: `Removed ${removed} duplicate row${removed === 1 ? "" : "s"}.`, action: { label: "Undo", onClick: () => travel("undo") } });
+  };
+  const trim = () => {
+    const b = multi ? block() : { rows: rows.map((_, i) => i), c1: 0, c2: Math.max(0, columnCount(rows) - 1) };
+    const { rows: next, changed } = trimBlock(rows, b);
+    if (!changed) return toast.show({ message: "No extra spaces found." });
+    commitRows(next);
+    toast.show({ message: `Trimmed ${changed} cell${changed === 1 ? "" : "s"}.` });
+  };
+  const splitCol = (sep: string) => {
+    const { rows: next, width } = splitToColumns(rows, active.c, sep, header);
+    if (width === 1) return toast.show({ message: `Nothing in column ${columnName(active.c)} has that separator.` });
+    commitRows(next);
+    toast.show({ message: `Split column ${columnName(active.c)} into ${width} columns.`, action: { label: "Undo", onClick: () => travel("undo") } });
+  };
+  const chart = charting ? chartData(rows, block()) : null;
   const activeRow = rowAt(active.vr);
   const activeCell = rows[activeRow]?.[active.c] ?? null;
   const address = `${columnName(active.c)}${activeRow + 1}`;
@@ -457,19 +524,73 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
                         Functions <ChevronDown size={12} aria-hidden />
                       </Button>
                     </MenuTrigger>
-                    <MenuContent label="Insert a function">
-                      {["SUM", "AVERAGE", "COUNT", "MIN", "MAX", "IF", "ROUND", "SUMIF", "COUNTIF", "CONCAT", "IFERROR", "TODAY"].map((fn) => (
-                        <MenuItem key={fn} onSelect={() => insertFunction(fn)}>
-                          {fn}
-                        </MenuItem>
+                    <MenuContent label="Insert a function" className="max-h-[70vh] overflow-auto">
+                      {FUNCTION_GROUPS.map((g, gi) => (
+                        <div key={g.label} role="group" aria-label={g.label}>
+                          {gi ? <MenuSeparator /> : null}
+                          <div className="px-2 pb-0.5 pt-1.5 text-2xs font-medium uppercase tracking-wider text-ink-3">{g.label}</div>
+                          {g.fns.map((fn) => (
+                            <MenuItem key={fn} onSelect={() => insertFunction(fn)}>
+                              <span className="font-mono text-xs">{fn}</span>
+                            </MenuItem>
+                          ))}
+                        </div>
                       ))}
                     </MenuContent>
                   </Menu>
                   <IconButton label={activeNote ? `Edit note on ${address}` : `Add a note to ${address}`} size="sm" onClick={() => setNoteFor({ r: activeRow, c: active.c, text: activeNote })}>
                     <StickyNote size={14} aria-hidden />
                   </IconButton>
+                  <Sep />
+                  <Menu>
+                    <MenuTrigger asChild>
+                      <Button size="sm" variant="ghost" aria-label="Number format">
+                        <span className="font-mono text-xs">123</span> <ChevronDown size={12} aria-hidden />
+                      </Button>
+                    </MenuTrigger>
+                    <MenuContent label="Number format">
+                      {NUMBER_FORMATS.map((f) => (
+                        <MenuItem key={f.label} onSelect={() => setFormat(f.z)}>
+                          <span className="flex w-52 items-center justify-between gap-4">
+                            <span>{f.label}</span>
+                            <span className="font-mono text-xs text-ink-3">{f.sample}</span>
+                          </span>
+                        </MenuItem>
+                      ))}
+                    </MenuContent>
+                  </Menu>
+                  <IconButton label="Fewer decimal places" size="sm" onClick={() => decimals(-1)}>
+                    <DecimalsArrowLeft size={14} aria-hidden />
+                  </IconButton>
+                  <IconButton label="More decimal places" size="sm" onClick={() => decimals(1)}>
+                    <DecimalsArrowRight size={14} aria-hidden />
+                  </IconButton>
                 </>
               ) : null}
+              <Sep />
+              <Menu>
+                <MenuTrigger asChild>
+                  <Button size="sm" variant="ghost" icon={<Database size={14} aria-hidden />}>
+                    Data <ChevronDown size={12} aria-hidden />
+                  </Button>
+                </MenuTrigger>
+                <MenuContent label="Data">
+                  <MenuItem icon={<ArrowDownToLine size={14} aria-hidden />} onSelect={() => fill("down")}>
+                    Fill down <span className="ml-auto pl-6 text-xs text-ink-3">Ctrl D</span>
+                  </MenuItem>
+                  <MenuItem icon={<ArrowRightToLine size={14} aria-hidden />} onSelect={() => fill("right")}>
+                    Fill right <span className="ml-auto pl-6 text-xs text-ink-3">Ctrl R</span>
+                  </MenuItem>
+                  <MenuSeparator />
+                  <MenuItem disabled={!structural} onSelect={dedupe}>
+                    {multi ? "Remove duplicates in the selected columns" : "Remove duplicate rows"}
+                  </MenuItem>
+                  <MenuItem onSelect={trim}>Trim whitespace</MenuItem>
+                  <MenuItem disabled={!structural} onSelect={() => setSplitting(true)}>
+                    Split column {columnName(active.c)} to columns…
+                  </MenuItem>
+                </MenuContent>
+              </Menu>
               <Sep />
             </>
           ) : null}
@@ -498,8 +619,11 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
             <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter rows" className="w-24 bg-transparent text-xs text-ink outline-none placeholder:text-ink-3" />
           </label>
           <ToolbarToggle pressed={header} onClick={() => setHeader(!header)}>
-            Header row
+            Freeze header row
           </ToolbarToggle>
+          <IconButton label={multi ? `Chart from ${selLabel}` : "Chart: select the cells to chart first"} size="sm" onClick={() => (multi ? setCharting(true) : toast.show({ message: "Select the cells to chart first: drag across them, or hold Shift and use the arrow keys." }))}>
+            <ChartColumn size={14} aria-hidden />
+          </IconButton>
           <span className="flex-1" />
           <Menu>
             <MenuTrigger asChild>
@@ -613,7 +737,7 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
                   key={c.key}
                   role="columnheader"
                   aria-colindex={c.index + 2}
-                  className={cx("absolute top-0 flex items-center justify-center border-b border-r border-line bg-app font-medium text-ink-2", c.index === active.c && "bg-selected text-ink")}
+                  className={cx("absolute top-0 flex items-center justify-center border-b border-r border-line bg-app font-medium text-ink-2", (c.index === active.c || (multi && c.index >= sel.c1 && c.index <= sel.c2)) && "bg-selected text-ink")}
                   style={{ left: NUM_W + c.start, width: c.size, height: HEAD_H }}
                 >
                   {columnName(c.index)}
@@ -637,13 +761,33 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
                 </div>
               ))}
             </div>
+            {header && rows.length > 1 && (rv.scrollOffset ?? 0) > ROW_H / 2 ? (
+              <div aria-hidden className="sticky z-[15] flex shadow-[0_2px_4px_-2px_rgba(0,0,0,.25)]" style={{ top: HEAD_H, height: ROW_H, width: NUM_W + cv.getTotalSize() }}>
+                <div className="sticky left-0 z-10 flex items-center justify-end border-b border-r border-line bg-app pr-2 text-ink-3" style={{ width: NUM_W }}>
+                  1
+                </div>
+                {cv.getVirtualItems().map((c) => (
+                  <div
+                    key={c.key}
+                    onMouseDown={() => {
+                      setAnchor(null);
+                      move(0, c.index);
+                    }}
+                    className="absolute top-0 truncate border-b border-r border-line-subtle bg-raised px-1.5 font-semibold leading-[27px] text-ink"
+                    style={{ left: NUM_W + c.start, width: c.size, height: ROW_H }}
+                  >
+                    {display(rows[0]?.[c.index] ?? null)}
+                  </div>
+                ))}
+              </div>
+            ) : null}
             {rv.getVirtualItems().map((v) => {
               const r = rowAt(v.index);
               const row = rows[r];
               const isHead = header && r === 0;
               return (
                 <div key={v.key} role="row" aria-rowindex={v.index + 2} className="absolute left-0 flex" style={{ top: HEAD_H + v.start, height: ROW_H, width: NUM_W + cv.getTotalSize() }}>
-                  <div role="rowheader" className={cx("sticky left-0 z-10 flex items-center justify-end border-b border-r border-line bg-app pr-2 text-ink-3", v.index === active.vr && "bg-selected text-ink")} style={{ width: NUM_W }}>
+                  <div role="rowheader" className={cx("sticky left-0 z-10 flex items-center justify-end border-b border-r border-line bg-app pr-2 text-ink-3", (v.index === active.vr || (multi && v.index >= sel.vr1 && v.index <= sel.vr2)) && "bg-selected text-ink")} style={{ width: NUM_W }}>
                     {r + 1}
                   </div>
                   {cv.getVirtualItems().map((c) => {
@@ -658,16 +802,36 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
                         role="gridcell"
                         aria-colindex={c.index + 2}
                         aria-selected={on}
-                        onMouseDown={() => {
-                          if (on) return;
+                        onMouseDown={(e) => {
+                          if (e.button !== 0) return;
+                          if (e.shiftKey) {
+                            e.preventDefault();
+                            setAnchor((a) => a ?? active);
+                            setActive({ vr: v.index, c: c.index });
+                            return;
+                          }
+                          dragging.current = true;
+                          const stop = () => {
+                            dragging.current = false;
+                            window.removeEventListener("mouseup", stop);
+                          };
+                          window.addEventListener("mouseup", stop);
+                          if (on && !anchor) return;
                           if (editingRef.current !== null) commitEdit(editingRef.current);
+                          setAnchor(null);
+                          setActive({ vr: v.index, c: c.index });
+                        }}
+                        onMouseEnter={() => {
+                          if (!dragging.current || editingRef.current !== null || on) return;
+                          setAnchor((a) => a ?? active);
                           setActive({ vr: v.index, c: c.index });
                         }}
                         onDoubleClick={() => editable && startEdit(editText(cell))}
                         onContextMenu={(e) => {
                           e.preventDefault();
-                          if (!on) {
+                          if (!on && !inSel(v.index, c.index)) {
                             if (editingRef.current !== null) commitEdit(editingRef.current);
+                            setAnchor(null);
                             setActive({ vr: v.index, c: c.index });
                           }
                           setCellMenu({ x: e.clientX, y: e.clientY });
@@ -678,6 +842,7 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
                           typeof cell?.v === "number" && "text-right tabular-nums",
                           isHead && "font-semibold",
                           cell?.f && "text-[color:var(--syntax-property)]",
+                          inSel(v.index, c.index) && "bg-accent/10",
                           on && "z-10 shadow-[inset_0_0_0_2px_var(--accent)]",
                         )}
                         style={{ left: NUM_W + c.start, width: c.size, height: ROW_H }}
@@ -719,6 +884,20 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
           </div>
         </div>
 
+        {stats ? (
+          <div role="status" aria-label={`Summary of ${selLabel}`} className="crate-enter flex shrink-0 flex-wrap items-center justify-end gap-x-4 gap-y-0.5 border-t border-line-subtle bg-app px-3 py-1 font-mono text-2xs text-ink-2">
+            <span className="mr-auto font-sans text-ink-3">{selLabel}</span>
+            {stats.numbers ? (
+              <>
+                <span>Sum <b className="font-medium text-ink">{+stats.sum.toFixed(10)}</b></span>
+                <span>Average <b className="font-medium text-ink">{+stats.average!.toFixed(6)}</b></span>
+                <span>Min <b className="font-medium text-ink">{stats.min}</b></span>
+                <span>Max <b className="font-medium text-ink">{stats.max}</b></span>
+              </>
+            ) : null}
+            <span>Count <b className="font-medium text-ink">{stats.count}</b></span>
+          </div>
+        ) : null}
         {book.sheets.length > 1 || (editable && isBook) ? (
           <div role="group" aria-label="Sheets" className="flex shrink-0 items-center gap-0.5 overflow-x-auto border-t border-line-subtle bg-app px-2 py-1">
             {book.sheets.map((s, i) => (
@@ -811,6 +990,30 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
           </MenuContent>
         </Menu>
 
+        {charting && chart ? (
+          <ChartDialog
+            data={chart}
+            open
+            onOpenChange={(o) => !o && setCharting(false)}
+            sheetName={sheet.name}
+            onSaveImage={async (name, png) => {
+              const made = await createFile(uniqueName(name, takenNames(snapshot, file.folderId)), file.folderId, png);
+              setCharting(false);
+              toast.show({ message: `Saved “${made.name}” beside this spreadsheet.` });
+            }}
+          />
+        ) : null}
+        {charting && !chart ? <NoChart onClose={() => setCharting(false)} /> : null}
+        {splitting ? (
+          <SplitDialog
+            column={columnName(active.c)}
+            onClose={() => setSplitting(false)}
+            onSplit={(sep) => {
+              setSplitting(false);
+              splitCol(sep);
+            }}
+          />
+        ) : null}
         {noteFor ? (
           <NoteDialog
             cell={`${columnName(noteFor.c)}${noteFor.r + 1}`}
@@ -918,6 +1121,59 @@ function RenameSheetDialog({ initial, others, onSave, onClose }: { initial: stri
           }}
         />
       </form>
+    </Dialog>
+  );
+}
+
+function NoChart({ onClose }: { onClose: () => void }) {
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title="Nothing to chart"
+      description="Select cells that include numbers. A first row of names becomes the legend and a first column of text becomes the labels."
+      footer={<Button onClick={onClose}>OK</Button>}
+    />
+  );
+}
+
+function SplitDialog({ column, onSplit, onClose }: { column: string; onSplit: (sep: string) => void; onClose: () => void }) {
+  const [sep, setSep] = useState(",");
+  const [custom, setCustom] = useState("");
+  const value = sep === "custom" ? custom : sep;
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={`Split column ${column} to columns`}
+      description="Each piece goes into its own column; the columns to the right move over to make room."
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" disabled={!value} onClick={() => onSplit(value)}>
+            Split
+          </Button>
+        </>
+      }
+    >
+      <fieldset className="flex flex-wrap gap-3 text-sm">
+        <legend className="mb-2 text-ink-2">Separator</legend>
+        {[
+          [",", "Comma"],
+          [";", "Semicolon"],
+          [" ", "Space"],
+          ["|", "Pipe"],
+          ["custom", "Custom"],
+        ].map(([v, label]) => (
+          <label key={v} className="flex items-center gap-1.5">
+            <input type="radio" name="sep" checked={sep === v} onChange={() => setSep(v!)} className="accent-[var(--accent)]" />
+            {label}
+          </label>
+        ))}
+        {sep === "custom" ? <input autoFocus aria-label="Custom separator" value={custom} onChange={(e) => setCustom(e.target.value)} maxLength={5} className="h-7 w-20 rounded-sm border border-line bg-surface px-2 outline-none focus:shadow-focus" /> : null}
+      </fieldset>
     </Dialog>
   );
 }

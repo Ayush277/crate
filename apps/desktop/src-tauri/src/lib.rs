@@ -2,6 +2,7 @@
 //! what a browser can't do: a library on disk (SQLite + files), native Open and Save dialogs,
 //! Finder drops, and a real menu bar.
 
+pub mod ai;
 pub mod connections;
 pub mod grants;
 pub mod store;
@@ -325,7 +326,7 @@ fn is_internal(url: &Url) -> bool {
 }
 
 /// Web and mail links open in the default browser or mail app instead of replacing Crate.
-fn open_externally(url: &Url) {
+pub(crate) fn open_externally(url: &Url) {
     if matches!(url.scheme(), "http" | "https" | "mailto") {
         let _ = std::process::Command::new("/usr/bin/open").arg(url.as_str()).spawn();
     }
@@ -381,6 +382,12 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            ai::ai_open,
+            ai::ai_bounds,
+            ai::ai_hide,
+            ai::ai_show,
+            ai::ai_reload,
+            ai::ai_close,
             lib_snapshot,
             lib_put_files,
             lib_put_folders,

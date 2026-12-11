@@ -1,5 +1,6 @@
 "use client";
 
+import { CreatorCard } from "@/components/creator-card";
 import { Button, cx, Dialog, FormatGlyph, Segmented, useToast } from "@crate/ui";
 import { Monitor, Moon, Sun } from "lucide-react";
 import Link from "next/link";
@@ -433,6 +434,9 @@ function About() {
         <dt className="text-ink-3">Data</dt>
         <dd>Stored only in {where.place}</dd>
       </dl>
+      <div className="mb-6">
+        <CreatorCard />
+      </div>
       <h4 className="mb-2 text-2xs font-medium text-ink-3">Open-source software in this app</h4>
       <LicenceTable />
     </Section>

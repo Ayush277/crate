@@ -22,15 +22,17 @@ export function MenuContent({
   align = "start",
   label,
   onCloseAutoFocus,
+  className,
 }: {
   children: ReactNode;
   align?: "start" | "center" | "end";
   label?: string;
   onCloseAutoFocus?: (e: Event) => void;
+  className?: string;
 }) {
   return (
     <DM.Portal>
-      <DM.Content align={align} sideOffset={4} className={panel} aria-label={label} {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}>
+      <DM.Content align={align} sideOffset={4} className={cx(panel, className)} aria-label={label} {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}>
         {children}
       </DM.Content>
     </DM.Portal>

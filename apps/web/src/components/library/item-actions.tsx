@@ -1,8 +1,9 @@
 "use client";
 
-import { MenuItem, MenuSeparator } from "@crate/ui";
+import { cx, MenuItem, MenuSeparator } from "@crate/ui";
 import {
   ArrowRightLeft,
+  Columns2,
   Combine,
   Copy,
   Download,
@@ -18,6 +19,9 @@ import {
   Trash2,
   XCircle,
   FileText,
+  Palette,
+  Pin,
+  PinOff,
 } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { fileHref, folderHref } from "@/lib/places";
@@ -26,6 +30,9 @@ import { useShell } from "@/components/shell/shell-context";
 import { useLibrary } from "./library-context";
 import { useLibraryUI } from "./library-ui";
 import { targetsFor } from "@/lib/convert/convert";
+import { canView } from "@/components/viewers/viewer";
+import { splitHref } from "./split-view";
+import { FOLDER_COLOURS, togglePin } from "@/lib/pins";
 
 /** Whether the files share at least one conversion (checked by format, so it's cheap). */
 function convertible(files: { formatId: string }[]): boolean {
@@ -52,13 +59,15 @@ export interface Action {
   run: () => void;
   danger?: boolean;
   separatorBefore?: boolean;
+  /** Shown as a row of colour dots instead of a plain item (folder colour). */
+  swatches?: { value: string | null; pick: (id: string | null) => void };
 }
 
 /** The actions available for a selection, in menu order. One list drives menus, toolbars and keys. */
 export function useItemActions(context: ListContext) {
   const lib = useLibrary();
   const ui = useLibraryUI();
-  const { dispatchTabs, navigate } = useShell();
+  const { dispatchTabs, navigate, prefs, setPrefs } = useShell();
   const open = useOpenItem();
 
   return (items: Item[]): Action[] => {
@@ -82,8 +91,31 @@ export function useItemActions(context: ListContext) {
       if (context !== "library" && single.type === "file") {
         a.push({ id: "reveal", label: "Show in folder", icon: <FolderOpen size={14} aria-hidden />, run: () => navigate(folderHref(single.file.folderId)) });
       }
+      const id = single.type === "folder" ? single.folder.id : single.file.id;
+      const pinned = prefs.pinned.includes(id);
+      a.push({ id: "pin", label: pinned ? "Unpin from sidebar" : "Pin to sidebar", icon: pinned ? <PinOff size={14} aria-hidden /> : <Pin size={14} aria-hidden />, separatorBefore: true, run: () => setPrefs({ pinned: togglePin(prefs.pinned, id) }) });
+      if (single.type === "folder") {
+        const fid = single.folder.id;
+        a.push({
+          id: "folderColour",
+          label: "Folder colour",
+          icon: <Palette size={14} aria-hidden />,
+          run: () => undefined,
+          swatches: {
+            value: prefs.folderColours[fid] ?? null,
+            pick: (c) => {
+              const next = { ...prefs.folderColours };
+              if (c) next[fid] = c;
+              else delete next[fid];
+              setPrefs({ folderColours: next });
+            },
+          },
+        });
+      }
       a.push({ id: "rename", label: "Rename…", icon: <Pencil size={14} aria-hidden />, separatorBefore: true, run: () => ui.openRename(single) });
     }
+    const shown = files.filter((f) => canView(f));
+    if (!single && shown.length >= 2) a.push({ id: "sideBySide", label: `Open ${Math.min(shown.length, 4)} side by side`, icon: <Columns2 size={14} aria-hidden />, run: () => navigate(splitHref(shown[0]!.id, shown.slice(1).map((f) => f.id))) });
     if (context === "library" && files.length >= 1 && files.length === items.length && !single) {
       a.push({ id: "newFolderWith", label: `New folder with these ${files.length}…`, icon: <FolderPlus size={14} aria-hidden />, separatorBefore: true, run: () => ui.openNewFolder(undefined, files.map((f) => f.id)) });
     }
@@ -123,9 +155,29 @@ export function ActionMenuItems({ actions }: { actions: Action[] }) {
       {actions.map((a, i) => (
         <Fragment key={a.id}>
           {a.separatorBefore && i > 0 ? <MenuSeparator /> : null}
-          <MenuItem onSelect={a.run} icon={a.icon} {...(a.danger ? { danger: true } : {})}>
-            {a.label}
-          </MenuItem>
+          {a.swatches ? (
+            <div role="group" aria-label={a.label} className="flex items-center gap-1 px-2 py-1.5">
+              <span className="mr-1 text-ink-3">{a.icon}</span>
+              {FOLDER_COLOURS.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-label={`${c.name} folder`}
+                  aria-pressed={a.swatches!.value === c.id}
+                  onClick={() => a.swatches!.pick(c.id)}
+                  className={cx("size-4 rounded-full outline-none transition-transform hover:scale-125 focus-visible:shadow-focus", a.swatches!.value === c.id && "ring-2 ring-ink ring-offset-1 ring-offset-raised")}
+                  style={{ background: c.hex }}
+                />
+              ))}
+              <button type="button" onClick={() => a.swatches!.pick(null)} className="ml-1 rounded-xs px-1 text-xs text-ink-3 hover:text-ink focus-visible:shadow-focus focus-visible:outline-none">
+                None
+              </button>
+            </div>
+          ) : (
+            <MenuItem onSelect={a.run} icon={a.icon} {...(a.danger ? { danger: true } : {})}>
+              {a.label}
+            </MenuItem>
+          )}
         </Fragment>
       ))}
     </>

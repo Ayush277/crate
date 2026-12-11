@@ -48,7 +48,7 @@ describe("formula engine", () => {
 
   it("refuses what it can't calculate", () => {
     expect(supported("SUM(A1:A3)")).toBe(true);
-    expect(supported("VLOOKUP(1,A1:B3,2,FALSE)")).toBe(false);
+    expect(supported("OFFSET(A1,1,1)")).toBe(false);
     expect(supported("Sheet2!A1+1")).toBe(false);
     expect(supported("'My sheet'!A1")).toBe(false);
   });
@@ -68,7 +68,7 @@ describe("recalc", () => {
     const rows: Row[] = [
       [{ v: 2 }, { v: 3 }, parseInput("=C2*2", null, "xlsx")],
       [null, null, parseInput("=A1+B1", null, "xlsx")],
-      [{ v: 99, f: "VLOOKUP(1,A1:B1,2)" }, { v: null, f: "A3+1" }, { v: null, f: "C3" }],
+      [{ v: 99, f: "OFFSET(A1,1,1)" }, { v: null, f: "A3+1" }, { v: null, f: "C3" }],
     ];
     const out = recalc(rows);
     expect(out[0]![2]!.v).toBe(10);

@@ -12,7 +12,9 @@ export function useHrefTitle(): (href: string) => string {
       const p = normalizePath(href);
       if (p === "/app/file/") {
         const id = hrefParam(href, "id");
-        return snapshot.files.find((f) => f.id === id)?.name ?? "File";
+        const name = snapshot.files.find((f) => f.id === id)?.name ?? "File";
+        const extra = (hrefParam(href, "with") ?? "").split(",").filter(Boolean).length;
+        return extra ? `${name} +${extra}` : name;
       }
       if (p === "/app/library/") {
         const id = hrefParam(href, "folder");

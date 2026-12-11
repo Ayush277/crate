@@ -4,6 +4,7 @@ import Image from "@tiptap/extension-image";
 import TextAlign from "@tiptap/extension-text-align";
 import { TextStyleKit } from "@tiptap/extension-text-style";
 import { TableKit } from "@tiptap/extension-table";
+import { TaskItem, TaskList } from "@tiptap/extension-list";
 import StarterKit from "@tiptap/starter-kit";
 import { z } from "zod";
 
@@ -66,6 +67,9 @@ export function docExtensions(): Extensions {
     TextStyleKit.configure({ backgroundColor: false, lineHeight: false }),
     Highlight.configure({ multicolor: true }),
     TextAlign.configure({ types: ["heading", "paragraph"] }),
+    // Checklists, as in Google Docs. Word export writes ☐ / ☒ in front of each item.
+    TaskList,
+    TaskItem.configure({ nested: true }),
     NoteMark,
   ];
 }
@@ -119,8 +123,9 @@ export function docText(node: JSONContent): string {
         return;
       case "bulletList":
       case "orderedList":
+      case "taskList":
         (n.content ?? []).forEach((li, i) => {
-          const marker = n.type === "bulletList" ? "- " : `${(n.attrs?.start ?? 1) + i}. `;
+          const marker = n.type === "taskList" ? (li.attrs?.checked ? "[x] " : "[ ] ") : n.type === "bulletList" ? "- " : `${(n.attrs?.start ?? 1) + i}. `;
           (li.content ?? []).forEach((c, j) => walk(c, j === 0 ? prefix + marker : prefix + "   "));
         });
         return;

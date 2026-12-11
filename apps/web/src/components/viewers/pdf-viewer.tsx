@@ -2,13 +2,14 @@
 
 import { NOTE_SIZE, type Annotation } from "@crate/file-core";
 import { Button, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, TextField, useToast } from "@crate/ui";
-import { ChevronDown, ChevronUp, Copy, Highlighter, Lock, Minus, Plus, StickyNote, Strikethrough, Underline as UnderlineIcon } from "lucide-react";
+import { Bookmark, BookmarkCheck, ChevronDown, ChevronUp, Copy, Highlighter, Lock, Minus, PanelLeft, Plus, StickyNote, Strikethrough, Underline as UnderlineIcon } from "lucide-react";
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { downloadBlob } from "@/lib/download";
 import { AnnotationNotices, AnnotationToolbar, annotationKeys, fresh, PageAnnotations, useAnnotations, type Annotations, type ToolSettings } from "./pdf-annotations";
 import { Meta, Sep, ToolbarToggle, ViewerError, ViewerFrame, type ViewerProps } from "./frame";
+import { PdfSidebar, useBookmarks } from "./pdf-sidebar";
 import "./pdf-text-layer.css";
 
 const ASSETS = "/vendor/pdfjs";
@@ -53,6 +54,9 @@ export default function PdfViewer({ file, blob, editing = false }: ViewerProps) 
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(1);
   const scroller = useRef<HTMLDivElement>(null);
+  const bookmarks = useBookmarks(file.id);
+  const [panel, setPanel] = useState(false);
+  const [reveal, setReveal] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -131,7 +135,7 @@ export default function PdfViewer({ file, blob, editing = false }: ViewerProps) 
       const { exportAnnotated } = await import("@/lib/pdf/annotated-export");
       const pagesUsed = [...new Set(notes.list.map((a: Annotation) => a.page))].filter((n) => n <= load.doc.numPages);
       const transforms = new Map(await Promise.all(pagesUsed.map(async (n) => [n, (await load.doc.getPage(n)).getViewport({ scale: 1 }).transform as unknown as [number, number, number, number, number, number]] as const)));
-      const { bytes, notes: caveats } = await exportAnnotated(new Uint8Array(await blob.arrayBuffer()), notes.list, transforms);
+      const { bytes, notes: caveats } = await exportAnnotated(new Uint8Array(await blob.arrayBuffer()), notes.list, transforms, bookmarks.list);
       const name = `${file.name.replace(/\.pdf$/i, "")} (annotated).pdf`;
       const out = new Blob([bytes as Uint8Array<ArrayBuffer>], { type: "application/pdf" });
       if (to === "into") {
@@ -203,6 +207,13 @@ export default function PdfViewer({ file, blob, editing = false }: ViewerProps) 
           <ToolbarToggle pressed={zoom === "fit"} onClick={() => setZoom("fit")}>
             Fit width
           </ToolbarToggle>
+          <Sep />
+          <IconButton label={panel ? "Hide notes and bookmarks" : "Show notes and bookmarks"} size="sm" aria-pressed={panel} onClick={() => setPanel((p) => !p)}>
+            <PanelLeft size={14} aria-hidden />
+          </IconButton>
+          <IconButton label={bookmarks.has(page) ? `Remove bookmark on page ${page}` : `Bookmark page ${page}`} size="sm" aria-pressed={bookmarks.has(page)} onClick={() => bookmarks.toggle(page)}>
+            {bookmarks.has(page) ? <BookmarkCheck size={14} aria-hidden className="text-accent" /> : <Bookmark size={14} aria-hidden />}
+          </IconButton>
         </>
       }
     >
@@ -238,6 +249,20 @@ export default function PdfViewer({ file, blob, editing = false }: ViewerProps) 
           />
         ) : null}
         <AnnotationNotices notes={notes} />
+        <div className="relative flex min-h-0 flex-1">
+        {panel ? (
+          <PdfSidebar
+            bookmarks={bookmarks}
+            notes={notes.list}
+            page={page}
+            onGo={goTo}
+            onClose={() => setPanel(false)}
+            onOpenNote={(id, n) => {
+              goTo(n);
+              setReveal(id);
+            }}
+          />
+        ) : null}
         <div
           ref={scroller}
           tabIndex={0}
@@ -250,9 +275,22 @@ export default function PdfViewer({ file, blob, editing = false }: ViewerProps) 
         >
           <div className="flex flex-col items-center" style={{ gap: GAP, padding: GAP }}>
             {Array.from({ length: pages }, (_, i) => (
-              <PdfPage key={`${load.doc.fingerprints[0]}:${load.serial}:${i}`} doc={load.doc} n={i + 1} scale={scale} guess={load.base} root={scroller} onVisible={setPage} layer={{ notes, active: editing && notes.state !== "unreadable" && notes.state !== "loading", settings, selected, onSelect: setSelected }} />
+              <PdfPage
+                key={`${load.doc.fingerprints[0]}:${load.serial}:${i}`}
+                doc={load.doc}
+                n={i + 1}
+                scale={scale}
+                guess={load.base}
+                root={scroller}
+                onVisible={setPage}
+                bookmarked={bookmarks.has(i + 1)}
+                reveal={reveal}
+                onRevealed={() => setReveal(null)}
+                layer={{ notes, active: editing && notes.state !== "unreadable" && notes.state !== "loading", settings, selected, onSelect: setSelected }}
+              />
             ))}
           </div>
+        </div>
         </div>
       </div>
     </ViewerFrame>
@@ -267,6 +305,9 @@ function PdfPage({
   root,
   onVisible,
   layer,
+  bookmarked = false,
+  reveal = null,
+  onRevealed,
 }: {
   doc: PDFDocumentProxy;
   n: number;
@@ -275,6 +316,9 @@ function PdfPage({
   root: React.RefObject<HTMLDivElement | null>;
   onVisible: (n: number) => void;
   layer: { notes: Annotations; active: boolean; settings: ToolSettings; selected: string | null; onSelect: (id: string | null) => void };
+  bookmarked?: boolean;
+  reveal?: string | null;
+  onRevealed?: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -401,7 +445,8 @@ function PdfPage({
           <div ref={textBox} className="textLayer" data-text-layer={n} />
         </>
       )}
-      {near ? <PageAnnotations page={n} size={size} scale={scale} {...layer} pending={pending} onPendingDone={() => setPending(null)} /> : null}
+      {near ? <PageAnnotations page={n} size={size} scale={scale} {...layer} pending={pending} onPendingDone={() => setPending(null)} reveal={reveal} onRevealed={onRevealed} /> : null}
+      {bookmarked ? <Bookmark aria-label={`Page ${n} is bookmarked`} size={22} className="crate-pop absolute -top-1 right-6 fill-accent text-accent drop-shadow" /> : null}
       <Menu open={menu !== null} onOpenChange={(o) => !o && setMenu(null)}>
         <MenuTrigger asChild>
           <span aria-hidden className="pointer-events-none fixed size-0" style={{ left: menu?.x ?? 0, top: menu?.y ?? 0 }} />

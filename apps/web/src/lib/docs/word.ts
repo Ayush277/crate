@@ -181,6 +181,18 @@ export async function exportDocx(doc: JSONContent, title: string): Promise<Expor
           }
           break;
         }
+        case "taskList": {
+          // Word has no portable checkbox list, so each item starts with a box character.
+          for (const li of n.content ?? []) {
+            const [first, ...rest] = li.content ?? [];
+            if (first) {
+              const box = { type: "text", text: li.attrs?.checked ? "☒ " : "☐ " };
+              out.push(...blocks([{ ...first, content: [box, ...(first.content ?? [])] }], { ...ctx, list: undefined, quote: ctx.quote }));
+            }
+            out.push(...blocks(rest, ctx));
+          }
+          break;
+        }
         case "table": {
           const rows = (n.content ?? []).map(
             (row) =>

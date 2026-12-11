@@ -520,6 +520,9 @@ function SelectionBox({ a }: { a: Annotation }) {
   return <rect x={b.x - pad} y={b.y - pad} width={b.w + pad * 2} height={b.h + pad * 2} fill="none" stroke="var(--accent)" strokeWidth={1.5} strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />;
 }
 
+const list0 = (n: Annotations) => n.list;
+const NOTE_COLOURS = ["#f5a524", "#f5d90a", "#30a46c", "#0091ff", "#e5484d", "#8e4ec6"];
+
 type Editing = { kind: "text"; at: Point; id: string | null; text: string } | { kind: "note"; id: string };
 
 /**
@@ -538,6 +541,8 @@ export function PageAnnotations({
   onSelect,
   pending = null,
   onPendingDone,
+  reveal = null,
+  onRevealed,
 }: {
   page: number;
   size: { w: number; h: number };
@@ -550,6 +555,9 @@ export function PageAnnotations({
   /** A note just added from the right-click menu, open for typing. */
   pending?: string | null;
   onPendingDone?: () => void;
+  /** A note to open, chosen in the notes panel. */
+  reveal?: string | null;
+  onRevealed?: () => void;
 }) {
   const svg = useRef<SVGSVGElement>(null);
   const [draft, setDraft] = useState<Annotation | null>(null);
@@ -557,6 +565,13 @@ export function PageAnnotations({
   const [drag, setDrag] = useState<{ id: string; start: Point; d: Point } | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  // Sticky notes can be dragged around the page in either mode; a short press still opens them.
+  const [noteDrag, setNoteDrag] = useState<{ id: string; x: number; y: number; dx: number; dy: number; moved: boolean } | null>(null);
+  const [revealed, setRevealed] = useState<string | null>(null);
+  if (reveal && reveal !== revealed) {
+    setRevealed(reveal);
+    if (list0(notes).some((a) => a.id === reveal && a.page === page)) setOpen(reveal);
+  }
   const { list, commit } = notes;
   const mine = list.filter((a) => a.page === page);
   const tolerance = 6 / scale;
@@ -651,11 +666,45 @@ export function PageAnnotations({
     setEditing(null);
   };
 
+  const noteShown = (id: string) => (editing?.kind === "note" && editing.id === id) || pending === id;
+  const editable = notes.state !== "unreadable" && notes.state !== "loading";
+  const notePointerDown = (e: ReactPointerEvent<HTMLButtonElement>, a: Extract<Annotation, { kind: "note" }>) => {
+    if (e.button !== 0 || !editable || (active && settings.tool !== "select")) return;
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setNoteDrag({ id: a.id, x: e.clientX, y: e.clientY, dx: 0, dy: 0, moved: false });
+  };
+  const notePointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!noteDrag) return;
+    const r = svg.current!.getBoundingClientRect();
+    const dx = ((e.clientX - noteDrag.x) / r.width) * size.w;
+    const dy = ((e.clientY - noteDrag.y) / r.height) * size.h;
+    setNoteDrag({ ...noteDrag, dx, dy, moved: noteDrag.moved || Math.hypot(e.clientX - noteDrag.x, e.clientY - noteDrag.y) > 3 });
+  };
+  const notePointerUp = (a: Extract<Annotation, { kind: "note" }>) => {
+    const d = noteDrag;
+    setNoteDrag(null);
+    if (!d) return false;
+    if (!d.moved) return false;
+    const x = Math.max(0, Math.min(size.w - NOTE_SIZE, a.at[0] + d.dx));
+    const y = Math.max(0, Math.min(size.h - NOTE_SIZE, a.at[1] + d.dy));
+    commit(list.map((n) => (n.id === a.id ? { ...a, at: [x, y] as Point } : n)));
+    return true;
+  };
+  const noteAt = (a: Extract<Annotation, { kind: "note" }>): Point =>
+    noteDrag?.id === a.id && noteDrag.moved ? [Math.max(0, Math.min(size.w - NOTE_SIZE, a.at[0] + noteDrag.dx)), Math.max(0, Math.min(size.h - NOTE_SIZE, a.at[1] + noteDrag.dy))] : a.at;
+  const recolour = (id: string, colour: string) => commit(list.map((n) => (n.id === id ? { ...n, colour } : n)));
+  const removeNote = (id: string) => {
+    commit(list.filter((n) => n.id !== id));
+    setOpen(null);
+    setEditing(null);
+    onRevealed?.();
+  };
   const shown = mine
     .filter((a) => !erasing?.has(a.id))
+    .map((a) => (a.kind === "note" && noteDrag?.id === a.id ? { ...a, at: noteAt(a) } : a))
     .map((a) => (drag?.id === a.id ? moved(a, drag.d[0], drag.d[1]) : a));
   const cursor = !active ? undefined : settings.tool === "select" ? "default" : settings.tool === "text" ? "text" : settings.tool === "eraser" ? "cell" : "crosshair";
-  const noteShown = (id: string) => (editing?.kind === "note" && editing.id === id) || pending === id;
   const pct = (p: Point) => ({ left: `${(p[0] / size.w) * 100}%`, top: `${(p[1] / size.h) * 100}%` });
 
   return (
@@ -686,23 +735,57 @@ export function PageAnnotations({
           <button
             key={a.id}
             type="button"
-            aria-label={a.text ? `Note: ${a.text}` : "Empty note"}
+            aria-label={a.text ? `Note: ${a.text}. Drag to move.` : "Empty note. Drag to move."}
             aria-expanded={open === a.id || noteShown(a.id)}
-            onClick={() => (active ? onSelect(a.id) : setOpen(open === a.id ? null : a.id))}
-            onDoubleClick={() => active && setEditing({ kind: "note", id: a.id })}
-            className={cx("absolute rounded-xs outline-none focus-visible:shadow-focus", active && settings.tool !== "select" && "pointer-events-none")}
-            style={{ ...pct(a.at), width: `${(NOTE_SIZE / size.w) * 100}%`, height: `${(NOTE_SIZE / size.h) * 100}%` }}
+            onPointerDown={(e) => notePointerDown(e, a)}
+            onPointerMove={notePointerMove}
+            onPointerUp={(e) => {
+              e.stopPropagation();
+              if (notePointerUp(a)) return;
+              if (active) onSelect(a.id);
+              setOpen(open === a.id ? null : a.id);
+            }}
+            onPointerCancel={() => setNoteDrag(null)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setOpen(open === a.id ? null : a.id);
+              }
+            }}
+            onDoubleClick={() => editable && setEditing({ kind: "note", id: a.id })}
+            className={cx(
+              "absolute touch-none rounded-xs outline-none transition-[filter,transform] duration-150 hover:scale-110 hover:drop-shadow-md focus-visible:shadow-focus",
+              noteDrag?.id === a.id && noteDrag.moved ? "scale-110 cursor-grabbing drop-shadow-lg" : editable && "cursor-grab",
+              active && settings.tool !== "select" && "pointer-events-none",
+            )}
+            style={{ ...pct(noteAt(a)), width: `${(NOTE_SIZE / size.w) * 100}%`, height: `${(NOTE_SIZE / size.h) * 100}%` }}
           />
         ) : null,
       )}
 
       {mine.map((a) =>
-        a.kind === "note" && (open === a.id || noteShown(a.id)) ? (
-          <NotePopover key={`pop-${a.id}`} text={a.text} editable={noteShown(a.id)} style={pct([a.at[0] + NOTE_SIZE + 4, a.at[1]])} onDone={(t) => {
-              if (!noteShown(a.id)) return setOpen(null);
+        a.kind === "note" && (open === a.id || noteShown(a.id)) && !(noteDrag?.id === a.id && noteDrag.moved) ? (
+          <NotePopover
+            key={`pop-${a.id}-${noteShown(a.id)}`}
+            note={a}
+            editable={noteShown(a.id)}
+            canChange={editable}
+            flip={a.at[0] + NOTE_SIZE + 4 + 260 / scale > size.w}
+            style={a.at[0] + NOTE_SIZE + 4 + 260 / scale > size.w ? { right: `${((size.w - a.at[0] + 4) / size.w) * 100}%`, top: pct(a.at).top } : pct([a.at[0] + NOTE_SIZE + 4, a.at[1]])}
+            onEdit={() => setEditing({ kind: "note", id: a.id })}
+            onColour={(c) => recolour(a.id, c)}
+            onDelete={() => removeNote(a.id)}
+            onDone={(t) => {
+              if (!noteShown(a.id)) {
+                setOpen(null);
+                onRevealed?.();
+                return;
+              }
               finishNote(a.id, t);
+              setOpen(t.trim() ? a.id : null);
               if (pending === a.id) onPendingDone?.();
-            }} />
+            }}
+          />
         ) : null,
       )}
 
@@ -752,30 +835,91 @@ function TextInput({ initial, colour, fontSize, style, onDone, onCancel }: { ini
   );
 }
 
-function NotePopover({ text: initial, editable, style, onDone }: { text: string; editable: boolean; style: React.CSSProperties; onDone: (t: string) => void }) {
-  const [text, setText] = useState(initial);
+function NotePopover({
+  note,
+  editable,
+  canChange,
+  flip,
+  style,
+  onDone,
+  onEdit,
+  onColour,
+  onDelete,
+}: {
+  note: Extract<Annotation, { kind: "note" }>;
+  editable: boolean;
+  canChange: boolean;
+  flip: boolean;
+  style: React.CSSProperties;
+  onDone: (t: string) => void;
+  onEdit: () => void;
+  onColour: (c: string) => void;
+  onDelete: () => void;
+}) {
+  const [text, setText] = useState(note.text);
+  const when = new Date(note.createdAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   return (
-    <div role="dialog" aria-label="Sticky note" className="absolute z-10 w-56 rounded-md border border-line bg-raised p-2 text-sm text-ink shadow-3" style={style} onPointerDown={(e) => e.stopPropagation()}>
-      {editable ? (
-        <textarea
-          autoFocus
-          aria-label="Note text"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e: ReactKeyboardEvent) => {
-            e.stopPropagation();
-            if (e.key === "Escape" || (e.key === "Enter" && (e.metaKey || e.ctrlKey))) onDone(text);
-          }}
-          rows={4}
-          className="w-full resize-none rounded-xs border border-line bg-surface p-1.5 text-sm outline-none focus-visible:shadow-focus"
-        />
-      ) : (
-        <p className="whitespace-pre-wrap break-words">{initial || <span className="text-ink-3">Empty note</span>}</p>
-      )}
-      <div className="mt-1.5 flex justify-end">
-        <Button size="sm" onClick={() => onDone(text)}>
-          {editable ? "Done" : "Close"}
-        </Button>
+    <div
+      role="dialog"
+      aria-label="Sticky note"
+      className={cx("crate-pop absolute z-10 w-64 overflow-hidden rounded-md border border-line bg-raised text-sm text-ink shadow-3", flip ? "origin-top-right" : "origin-top-left")}
+      style={style}
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <div className="flex items-center gap-2 px-2.5 py-1.5 text-[11px] font-medium text-black/70" style={{ background: note.colour }}>
+        <StickyNote size={12} aria-hidden />
+        <span>Page {note.page}</span>
+        <span className="ml-auto font-normal">{when}</span>
+      </div>
+      <div className="p-2.5">
+        {editable ? (
+          <textarea
+            autoFocus
+            aria-label="Note text"
+            value={text}
+            placeholder="Write a note…"
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e: ReactKeyboardEvent) => {
+              e.stopPropagation();
+              if (e.key === "Escape" || (e.key === "Enter" && (e.metaKey || e.ctrlKey))) onDone(text);
+            }}
+            rows={4}
+            className="w-full resize-y rounded-xs border border-line bg-surface p-1.5 text-sm outline-none focus-visible:shadow-focus"
+          />
+        ) : (
+          <p className="max-h-48 overflow-auto whitespace-pre-wrap break-words">{note.text || <span className="text-ink-3">Empty note</span>}</p>
+        )}
+        <div className="mt-2 flex items-center gap-1">
+          {canChange ? (
+            <>
+              <span role="group" aria-label="Note colour" className="flex gap-1">
+                {NOTE_COLOURS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-label={`Colour ${c}`}
+                    aria-pressed={c === note.colour}
+                    onClick={() => onColour(c)}
+                    className={cx("size-4 rounded-full border border-black/15 outline-none transition-transform hover:scale-110 focus-visible:shadow-focus", c === note.colour && "ring-2 ring-accent ring-offset-1 ring-offset-raised")}
+                    style={{ background: c }}
+                  />
+                ))}
+              </span>
+              <IconButton label="Delete note" size="xs" className="ml-1" onClick={onDelete}>
+                <Trash2 size={13} aria-hidden />
+              </IconButton>
+            </>
+          ) : null}
+          <span className="flex-1" />
+          {!editable && canChange ? (
+            <Button size="sm" variant="ghost" onClick={onEdit}>
+              Edit
+            </Button>
+          ) : null}
+          <Button size="sm" variant={editable ? "primary" : "secondary"} onClick={() => onDone(text)}>
+            {editable ? "Done" : "Close"}
+          </Button>
+        </div>
       </div>
     </div>
   );

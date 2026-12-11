@@ -4,6 +4,7 @@ import { cx } from "@crate/ui";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { Wordmark } from "../wordmark";
+import { CreatorCard } from "../creator-card";
 
 const nav = [
   { href: "/#features", label: "Features" },
@@ -32,7 +33,7 @@ export function SiteHeader() {
         )}
       >
         <Link href="/" aria-label="Crate home" className="rounded-xs outline-none focus-visible:shadow-focus">
-          <Wordmark className="!text-white" />
+          <Wordmark className="!text-white" animate />
         </Link>
         <nav aria-label="Site" className="mx-auto flex gap-0.5 max-md:hidden">
           {nav.map((n) => (
@@ -92,6 +93,9 @@ export function SiteFooter() {
             <li><Link className="hover:text-white" href="/open-source/">Open-source licences</Link></li>
           </ul>
         </nav>
+      </div>
+      <div className="mx-auto mt-12 max-w-[1180px] border-t border-white/[0.08] px-5 pt-8 md:px-8">
+        <CreatorCard tone="dark" />
       </div>
       <p aria-hidden className="mx-auto max-w-[1180px] select-none px-3 pt-10 text-center text-[clamp(96px,24vw,340px)] font-semibold leading-[0.78] tracking-[-0.06em] text-white/[0.06] md:px-8">
         crate

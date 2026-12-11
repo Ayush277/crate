@@ -77,7 +77,7 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
 
   const onSort = (key: SortKey) => setPrefs(prefs.sortKey === key ? { sortDir: prefs.sortDir === "asc" ? "desc" : "asc" } : { sortKey: key, sortDir: key === "name" || key === "kind" ? "asc" : "desc" });
 
-  const bulk = actionsFor(selectedItems).filter((a) => !["open", "openTab", "rename", "duplicate", "download", "reveal"].includes(a.id));
+  const bulk = actionsFor(selectedItems).filter((a) => !["open", "openTab", "rename", "duplicate", "download", "reveal", "pin", "folderColour"].includes(a.id));
   const inspectorKeys = shortcutKeys(getShortcut("toggleInspector"), mac);
 
   return (

@@ -1,7 +1,7 @@
 "use client";
 
 import { cx, Kbd, Tooltip } from "@crate/ui";
-import { FolderSync, HardDrive } from "lucide-react";
+import { FolderSync, HardDrive, Pin, X } from "lucide-react";
 import Link from "next/link";
 import type { MouseEvent } from "react";
 import { hrefParam, normalizePath, places, placeForPath } from "@/lib/places";
@@ -12,6 +12,10 @@ import { useShell } from "./shell-context";
 import { useOnDesktop } from "@/lib/desktop/native";
 import { placeIcons } from "./use-commands";
 import { Wordmark } from "../wordmark";
+import { useLibrary } from "@/components/library/library-context";
+import { FolderGlyph } from "@/components/library/file-list";
+import { getFormat } from "@crate/file-core";
+import { fileHref, folderHref } from "@/lib/places";
 
 /**
  * Places navigation. Three layouts from one component:
@@ -69,10 +73,11 @@ export function Sidebar({ variant }: { variant: "auto" | "drawer" }) {
     <nav aria-label="Workspace" className="flex h-full flex-col gap-1 px-2 pb-3">
       <div className={cx("flex h-[var(--titlebar-h)] items-center px-2", rail ? "justify-center" : "max-lg:justify-center", variant === "drawer" && "!justify-start")}>
         <Link href="/" className="rounded-xs outline-none focus-visible:shadow-focus" aria-label="Crate website">
-          <Wordmark compact={rail || undefined} />
+          <Wordmark compact={rail || undefined} animate />
         </Link>
       </div>
       <ul className="flex flex-col gap-0.5">{main.map(item)}</ul>
+      <PinnedLinks rail={rail} variant={variant} />
       <ConnectedLinks rail={rail} variant={variant} />
       <div className="mt-auto flex flex-col gap-2">
         <ul>{item(settings)}</ul>
@@ -145,5 +150,71 @@ function ConnectedLinks({ rail, variant }: { rail: boolean; variant: "auto" | "d
             );
           })}
     </ul>
+  );
+}
+
+/** Files and folders pinned from the Library (right-click → Pin to sidebar). */
+function PinnedLinks({ rail, variant }: { rail: boolean; variant: "auto" | "drawer" }) {
+  const { href, navigate, prefs, setPrefs } = useShell();
+  const { snapshot } = useLibrary();
+  const items = prefs.pinned
+    .map((id) => {
+      const file = snapshot.files.find((f) => f.id === id && f.trashedAt === null);
+      if (file) return { id, name: file.name, to: fileHref(file.id), file };
+      const folder = snapshot.folders.find((f) => f.id === id && f.trashedAt === null);
+      return folder ? { id, name: folder.name, to: folderHref(folder.id), file: null } : null;
+    })
+    .filter((x): x is NonNullable<typeof x> => x !== null);
+  if (!items.length) return null;
+  const compact = rail || variant === "auto";
+  return (
+    <section aria-label="Pinned" className="mt-3 border-t border-line-subtle pt-3">
+      <h2 className={cx("mb-1 flex items-center gap-1.5 px-2 text-2xs font-medium uppercase tracking-wider text-ink-3", rail && "sr-only", variant === "auto" && !rail && "max-lg:sr-only")}>
+        <Pin size={11} aria-hidden /> Pinned
+      </h2>
+      <ul className="flex flex-col gap-0.5">
+        {items.map((p, i) => {
+          const on = href === p.to || href.startsWith(`${p.to}&`);
+          const glyph = p.file ? <span aria-hidden className={cx("inline-block size-3.5 shrink-0 rounded-xs", `bg-ff-${getFormat(p.file.formatId).family}`)} /> : <FolderGlyph id={p.id} size={16} />;
+          const link = (
+            <Link
+              href={p.to}
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                e.preventDefault();
+                navigate(p.to);
+              }}
+              aria-current={on ? "page" : undefined}
+              title={p.name}
+              className={cx(
+                "group/pin crate-slide-in flex h-8 items-center gap-2.5 rounded-sm px-2 text-sm outline-none transition-colors focus-visible:shadow-focus",
+                on ? "bg-selected font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink",
+                rail ? "justify-center px-0" : "max-lg:justify-center max-lg:px-0",
+                variant === "drawer" && "!justify-start !px-2",
+              )}
+              style={{ animationDelay: `${i * 30}ms` }}
+            >
+              {glyph}
+              <span className={cx("min-w-0 flex-1 truncate", rail && "sr-only", variant === "auto" && !rail && "max-lg:sr-only")}>{p.name}</span>
+              {rail ? null : (
+                <button
+                  type="button"
+                  aria-label={`Unpin ${p.name}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setPrefs({ pinned: prefs.pinned.filter((x) => x !== p.id) });
+                  }}
+                  className={cx("rounded-xs p-0.5 text-ink-3 opacity-0 outline-none hover:text-ink focus-visible:opacity-100 focus-visible:shadow-focus group-hover/pin:opacity-100", variant === "auto" && "max-lg:hidden")}
+                >
+                  <X size={12} aria-hidden />
+                </button>
+              )}
+            </Link>
+          );
+          return <li key={p.id}>{compact ? <Tooltip content={p.name} side="right">{link}</Tooltip> : link}</li>;
+        })}
+      </ul>
+    </section>
   );
 }

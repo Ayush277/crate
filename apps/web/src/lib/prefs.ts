@@ -12,6 +12,10 @@ export const prefsSchema = z.object({
   inspector: z.boolean().catch(false),
   assistant: z.boolean().catch(false),
   assistantWidth: z.number().int().min(300).max(900).catch(400),
+  /** Files and folders pinned to the sidebar, by id, in order. */
+  pinned: z.array(z.string().min(1).max(64)).max(20).catch([]),
+  /** Folder id → colour id (see lib/pins.ts). */
+  folderColours: z.record(z.string(), z.string().max(16)).catch({}),
 });
 
 export type Prefs = z.infer<typeof prefsSchema>;
@@ -28,6 +32,8 @@ export const defaultPrefs: Prefs = {
   inspector: false,
   assistant: false,
   assistantWidth: 400,
+  pinned: [],
+  folderColours: {},
 };
 
 /** Parses stored JSON. Unknown or corrupt values fall back field by field, never throw. */

@@ -18,6 +18,7 @@ import {
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SiteFooter, SiteHeader } from "@/components/marketing/site-chrome";
+import { RevealOnScroll } from "@/components/marketing/reveal";
 
 /* Fixed colours: the page is designed as light and dark bands regardless of the app's theme. */
 const INK = "text-[#0A0A0A]";
@@ -211,10 +212,12 @@ function TabsFragment() {
   );
 }
 
-function Bento({ className, title, body, children, tone = "dark" }: { className?: string; title: string; body: string; children?: ReactNode; tone?: "dark" | "accent" }) {
+function Bento({ className, title, body, children, tone = "dark", delay = 0 }: { className?: string; title: string; body: string; children?: ReactNode; tone?: "dark" | "accent"; delay?: number }) {
   return (
     <div
-      className={`relative overflow-hidden rounded-[18px] p-6 ${tone === "accent" ? "bg-[#2747D9] text-white" : "border border-white/[0.08] bg-[#141416] text-white"} ${className ?? ""}`}
+      data-reveal
+      data-reveal-delay={delay}
+      className={`crate-lift relative overflow-hidden rounded-[18px] p-6 ${tone === "accent" ? "bg-[#2747D9] text-white" : "border border-white/[0.08] bg-[#141416] text-white"} ${className ?? ""}`}
     >
       <h3 className="text-[17px] font-semibold tracking-[-0.01em]">{title}</h3>
       <p className={`mt-1.5 max-w-[42ch] text-[14px] leading-[1.45] ${tone === "accent" ? "text-white/80" : "text-white/55"}`}>{body}</p>
@@ -318,17 +321,18 @@ export default function HomePage() {
         <div className="absolute left-1/2 top-[430px] h-[520px] w-[1100px] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,#2747D933,transparent)]" />
       </div>
       <SiteHeader />
+      <RevealOnScroll />
       <main className="relative">
         <section id="home" className="mx-auto max-w-[1180px] px-5 pb-14 pt-20 text-center md:px-8 md:pt-28">
-          <Link href="/app/" className="inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white py-1 pl-1 pr-3 text-[13px] text-[#404040] shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:border-black/15">
+          <Link href="/app/" className="crate-enter inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white py-1 pl-1 pr-3 text-[13px] text-[#404040] shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:border-black/15">
             <span className="rounded-full bg-[#2747D9] px-2 py-0.5 text-[11px] font-semibold text-white">NEW</span>
             Edit Word, Excel and PowerPoint files in place
           </Link>
-          <h1 className={`mx-auto mt-6 max-w-[15ch] text-[clamp(42px,6.2vw,72px)] font-semibold leading-[1] tracking-[-0.045em] text-balance ${INK}`}>All your files, opened and edited in one place</h1>
-          <p className={`mx-auto mt-5 max-w-[52ch] text-[clamp(17px,1.6vw,20px)] leading-[1.45] ${INK2}`}>
+          <h1 style={{ animationDelay: "80ms" }} className={`crate-enter mx-auto mt-6 max-w-[15ch] text-[clamp(42px,6.2vw,72px)] font-semibold leading-[1] tracking-[-0.045em] text-balance ${INK}`}>All your files, opened and edited in one place</h1>
+          <p style={{ animationDelay: "160ms" }} className={`crate-enter mx-auto mt-5 max-w-[52ch] text-[clamp(17px,1.6vw,20px)] leading-[1.45] ${INK2}`}>
             Spreadsheets, documents, slides, PDFs and data files in one calm workspace. Local-first: your files never leave your device.
           </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <div style={{ animationDelay: "240ms" }} className="crate-enter mt-8 flex flex-wrap justify-center gap-3">
             <Link href="/app/" className="inline-flex h-11 items-center gap-2 rounded-[12px] bg-[#0A0A0A] px-5 text-[15px] font-medium text-white shadow-[0_6px_16px_rgb(0_0_0/0.18)] outline-none hover:bg-[#262626] focus-visible:shadow-focus">
               Open Crate <ArrowRight size={15} aria-hidden />
             </Link>
@@ -339,11 +343,11 @@ export default function HomePage() {
           <p className={`mt-4 text-[13px] ${INK2}`}>Free · No account · Works offline</p>
         </section>
 
-        <section aria-label="Crate, showing a spreadsheet with a formula" className="mx-auto max-w-[1180px] px-3 md:px-8">
+        <section aria-label="Crate, showing a spreadsheet with a formula" style={{ animationDelay: "320ms" }} className="crate-enter mx-auto max-w-[1180px] px-3 md:px-8">
           <AppFrame />
         </section>
 
-        <section aria-labelledby="formats-strip" className="mx-auto max-w-[1180px] px-5 pb-16 pt-20 text-center md:px-8">
+        <section data-reveal aria-labelledby="formats-strip" className="mx-auto max-w-[1180px] px-5 pb-16 pt-20 text-center md:px-8">
           <h2 id="formats-strip" className={`text-[14px] font-medium ${INK2}`}>
             Opens the files you already have
           </h2>
@@ -369,13 +373,13 @@ export default function HomePage() {
             </div>
 
             <div className="mt-14 grid gap-4 md:grid-cols-3 md:grid-rows-[auto_auto]">
-              <Bento className="md:col-span-2 md:row-span-2" title="Mark up PDFs, then save into the file" body="Pen, highlighter, shapes, text and sticky notes. Select text to highlight it. Save the marks into the same PDF, or keep a copy.">
+              <Bento className="md:col-span-2 md:row-span-2" title="Mark up PDFs, then save into the file" body="Pen, highlighter, shapes, text and sticky notes you can drag anywhere. Bookmark pages, then save the marks into the same PDF, or keep a copy.">
                 <PdfFragment />
               </Bento>
-              <Bento title="Spreadsheets that calculate" body="A formula bar, SUM, AVERAGE, IF, COUNTIF and more, recalculated as you type. Cell notes saved as Excel comments.">
+              <Bento delay={80} title="Spreadsheets that calculate" body="A formula bar with 70+ functions including VLOOKUP, XLOOKUP and SUMIFS, recalculated as you type. Charts, fill down and cell notes.">
                 <FormulaFragment />
               </Bento>
-              <Bento tone="accent" title="Local-first by default" body="Crate is a workspace on your device, not a cloud drive.">
+              <Bento delay={160} tone="accent" title="Local-first by default" body="Crate is a workspace on your device, not a cloud drive.">
                 <ul className="mt-5 grid gap-2 text-[13px]">
                   {[
                     [<ShieldCheck key="a" size={14} />, "No account, ever"],
@@ -388,7 +392,7 @@ export default function HomePage() {
                   ))}
                 </ul>
               </Bento>
-              <Bento className="md:col-span-3" title="Tabs, folders and a tidy library" body="Open files side by side in tabs, close all but one, and gather scattered files into a new folder in one step.">
+              <Bento delay={120} className="md:col-span-3" title="Tabs, split view and a tidy library" body="Open files in tabs or side by side, pin what you use to the sidebar, colour your folders, and gather scattered files into a new folder in one step.">
                 <TabsFragment />
               </Bento>
             </div>
@@ -410,7 +414,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section id="how" className="bg-[#F7F6F2]">
+        <section data-reveal id="how" className="bg-[#F7F6F2]">
           <div className="mx-auto grid max-w-[1180px] gap-12 px-5 py-24 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:px-8">
             <div className="md:sticky md:top-28 md:self-start">
               <h2 className={`text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance ${INK}`}>From a messy folder to finished work</h2>
@@ -440,7 +444,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section id="studios" className="border-t border-black/[0.06] bg-white">
+        <section data-reveal id="studios" className="border-t border-black/[0.06] bg-white">
           <div className="mx-auto max-w-[1180px] px-5 py-24 md:px-8">
             <h2 className={`max-w-[18ch] text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance ${INK}`}>A studio for each kind of file</h2>
             <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -465,7 +469,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section id="faq" className="bg-[#F7F6F2]">
+        <section data-reveal id="faq" className="bg-[#F7F6F2]">
           <div className="mx-auto grid max-w-[1180px] gap-10 px-5 py-24 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:px-8">
             <div>
               <h2 className={`text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance ${INK}`}>Questions</h2>

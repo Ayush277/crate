@@ -27,6 +27,14 @@ import {
   Link2,
   List,
   ListOrdered,
+  ListChecks,
+  ListTree,
+  IndentDecrease,
+  IndentIncrease,
+  Plus,
+  Printer,
+  RemoveFormatting,
+  CaseSensitive,
   Minus,
   Quote,
   Redo2,
@@ -99,6 +107,8 @@ function DocWorkspace({ file, initial, session, onReload, readOnly }: { file: Fi
   const [finding, setFinding] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [noteOpen, setNoteOpen] = useState(false);
+  const [outline, setOutline] = useState(false);
+  const [zoom, setZoom] = useState(100);
   if (!editor) return <p className="p-6 text-sm text-ink-3" role="status">Starting editor…</p>;
 
   const onContextMenu = (e: React.MouseEvent) => {
@@ -112,14 +122,20 @@ function DocWorkspace({ file, initial, session, onReload, readOnly }: { file: Fi
   };
 
   return (
-    <ViewerFrame toolbar={<DocToolbar editor={editor} file={file} session={session} readOnly={readOnly} onFind={() => setFinding((f) => !f)} onNote={() => setNoteOpen(true)} />}>
+    <ViewerFrame toolbar={<DocToolbar editor={editor} file={file} session={session} readOnly={readOnly} onFind={() => setFinding((f) => !f)} onNote={() => setNoteOpen(true)} outline={outline} onOutline={() => setOutline((o) => !o)} zoom={zoom} onZoom={setZoom} />}>
       <div className="flex h-full min-h-0 flex-col">
         <ConflictNotice session={session} onReload={onReload} />
         {finding ? <FindBar editor={editor} readOnly={readOnly} onClose={() => setFinding(false)} /> : null}
         <DocContextMenu editor={editor} at={menu} onClose={() => setMenu(null)} onNote={() => setNoteOpen(true)} />
         {noteOpen ? <DocNoteDialog editor={editor} onClose={() => setNoteOpen(false)} /> : null}
-        <div className="min-h-0 flex-1 overflow-auto" onContextMenu={onContextMenu} onClick={(e) => e.target === e.currentTarget && editor.commands.focus("end")}>
-          <EditorContent editor={editor} className="min-h-full" />
+        <div className="flex min-h-0 flex-1">
+          {outline ? <DocOutline editor={editor} onClose={() => setOutline(false)} /> : null}
+          <div className="min-h-0 flex-1 overflow-auto bg-sunken/60 px-3 py-4 md:px-6" onContextMenu={onContextMenu} onClick={(e) => e.target === e.currentTarget && editor.commands.focus("end")}>
+            {/* A page, as in Google Docs: the document sits on paper with a little shadow. */}
+            <div className="crate-enter mx-auto min-h-full max-w-[860px] rounded-sm bg-surface shadow-2 ring-1 ring-line-subtle" style={{ zoom: zoom / 100 }}>
+              <EditorContent editor={editor} className="min-h-full" />
+            </div>
+          </div>
         </div>
       </div>
     </ViewerFrame>
@@ -191,7 +207,83 @@ function Swatches({ label, colours, onPick, onClear, clearLabel, icon }: { label
   );
 }
 
-function DocToolbar({ editor, file, session, readOnly, onFind, onNote }: { editor: Editor; file: FileRecord; session: Session<JSONContent>; readOnly: boolean; onFind: () => void; onNote: () => void }) {
+const SYMBOLS = ["—", "–", "…", "•", "→", "←", "↑", "↓", "✓", "✗", "★", "©", "®", "™", "°", "±", "×", "÷", "≈", "≠", "≤", "≥", "€", "£", "₹", "$", "¥", "§", "¶", "½", "¼", "∞"];
+
+/** Format → Text → Capitalisation, applied to the selected text without touching its formatting. */
+function changeCase(editor: Editor, mode: "upper" | "lower" | "title" | "sentence") {
+  const { from, to } = editor.state.selection;
+  if (from === to) return;
+  const tr = editor.state.tr;
+  let first = true;
+  editor.state.doc.nodesBetween(from, to, (node, pos) => {
+    if (!node.isText || !node.text) return;
+    const start = Math.max(from, pos);
+    const end = Math.min(to, pos + node.text.length);
+    const part = node.text.slice(start - pos, end - pos);
+    let next: string;
+    if (mode === "upper") next = part.toUpperCase();
+    else if (mode === "lower") next = part.toLowerCase();
+    else if (mode === "title") next = part.toLowerCase().replace(/(^|[\s(“"'-])(\p{L})/gu, (_m, p: string, c: string) => p + c.toUpperCase());
+    else {
+      next = part.toLowerCase().replace(/(^|[.!?]\s+)(\p{L})/gu, (_m, p: string, c: string) => p + c.toUpperCase());
+      if (first) next = next.replace(/\p{L}/u, (c) => c.toUpperCase());
+    }
+    first = false;
+    if (next !== part) tr.insertText(next, start, end);
+  });
+  if (tr.docChanged) editor.view.dispatch(tr);
+}
+
+/** Opens the browser's print dialog for just the document; "Save as PDF" is one of its printers. */
+function printDoc(editor: Editor, title: string) {
+  const frame = document.createElement("iframe");
+  frame.setAttribute("aria-hidden", "true");
+  frame.style.cssText = "position:fixed;width:0;height:0;border:0;right:0;bottom:0";
+  document.body.appendChild(frame);
+  const doc = frame.contentDocument!;
+  doc.open();
+  doc.write("<!doctype html><html><head><meta charset=utf-8><title></title></head><body></body></html>");
+  doc.close();
+  doc.title = title.replace(/\.[^.]+$/, "");
+  const style = doc.createElement("style");
+  style.textContent =
+    "body{font:12pt/1.5 Georgia,'Times New Roman',serif;color:#111;margin:0}main{max-width:none}h1{font-size:22pt}h2{font-size:17pt}h3{font-size:14pt}img{max-width:100%}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px;vertical-align:top}blockquote{border-left:3px solid #bbb;margin-left:0;padding-left:12px;color:#444}pre{background:#f3f1ec;padding:8px;white-space:pre-wrap}ul[data-type=taskList]{list-style:none;padding-left:4px}ul[data-type=taskList] li{display:flex;gap:6px}ul[data-type=taskList] p{margin:0}.crate-note{background:#fff3c4}@page{margin:2cm}";
+  doc.head.appendChild(style);
+  const main = doc.createElement("main");
+  // The editor's own HTML, already limited to safe links and inline images.
+  main.innerHTML = editor.getHTML();
+  doc.body.appendChild(main);
+  const done = () => setTimeout(() => frame.remove(), 1000);
+  frame.contentWindow!.addEventListener("afterprint", done);
+  setTimeout(() => {
+    frame.contentWindow!.focus();
+    frame.contentWindow!.print();
+  }, 50);
+}
+
+function DocToolbar({
+  editor,
+  file,
+  session,
+  readOnly,
+  onFind,
+  onNote,
+  outline,
+  onOutline,
+  zoom,
+  onZoom,
+}: {
+  editor: Editor;
+  file: FileRecord;
+  session: Session<JSONContent>;
+  readOnly: boolean;
+  onFind: () => void;
+  onNote: () => void;
+  outline: boolean;
+  onOutline: () => void;
+  zoom: number;
+  onZoom: (z: number) => void;
+}) {
   const toast = useToast();
   const [linkOpen, setLinkOpen] = useState(false);
   const imageInput = useRef<HTMLInputElement>(null);
@@ -207,6 +299,8 @@ function DocToolbar({ editor, file, session, readOnly, onFind, onNote }: { edito
       link: e.isActive("link"),
       bullet: e.isActive("bulletList"),
       ordered: e.isActive("orderedList"),
+      task: e.isActive("taskList"),
+      listItem: e.isActive("listItem") || e.isActive("taskItem"),
       quote: e.isActive("blockquote"),
       table: e.isActive("table"),
       align: (["center", "right", "justify"] as const).find((a) => e.isActive({ textAlign: a })) ?? "left",
@@ -360,6 +454,15 @@ function DocToolbar({ editor, file, session, readOnly, onFind, onNote }: { edito
       <Tool label="Numbered list" on={s.ordered} onClick={() => chain().toggleOrderedList().run()}>
         <ListOrdered size={14} aria-hidden />
       </Tool>
+      <Tool label="Checklist" on={s.task} onClick={() => chain().toggleTaskList().run()}>
+        <ListChecks size={14} aria-hidden />
+      </Tool>
+      <Tool label="Decrease indent" disabled={!s.listItem} onClick={() => chain().liftListItem(s.task ? "taskItem" : "listItem").run()}>
+        <IndentDecrease size={14} aria-hidden />
+      </Tool>
+      <Tool label="Increase indent" disabled={!s.listItem} onClick={() => chain().sinkListItem(s.task ? "taskItem" : "listItem").run()}>
+        <IndentIncrease size={14} aria-hidden />
+      </Tool>
       <Tool label="Quote" on={s.quote} onClick={() => chain().toggleBlockquote().run()}>
         <Quote size={14} aria-hidden />
       </Tool>
@@ -403,12 +506,60 @@ function DocToolbar({ editor, file, session, readOnly, onFind, onNote }: { edito
       <Tool label={s.note ? "Edit note" : "Add a note to the selected text"} on={s.note} onClick={onNote}>
         <StickyNote size={14} aria-hidden />
       </Tool>
+      <Tool label="Clear formatting" onClick={() => chain().unsetAllMarks().unsetTextAlign().run()}>
+        <RemoveFormatting size={14} aria-hidden />
+      </Tool>
+      <Menu>
+        <MenuTrigger asChild>
+          <Button size="sm" variant="ghost" aria-label="Change case" title="Change case" icon={<CaseSensitive size={14} aria-hidden />} onMouseDown={(e) => e.preventDefault()}>
+            <ChevronDown size={12} aria-hidden />
+          </Button>
+        </MenuTrigger>
+        <MenuContent label="Change case">
+          <MenuItem onSelect={() => changeCase(editor, "upper")}>UPPERCASE</MenuItem>
+          <MenuItem onSelect={() => changeCase(editor, "lower")}>lowercase</MenuItem>
+          <MenuItem onSelect={() => changeCase(editor, "title")}>Title Case</MenuItem>
+          <MenuItem onSelect={() => changeCase(editor, "sentence")}>Sentence case</MenuItem>
+        </MenuContent>
+      </Menu>
+      <Menu>
+        <MenuTrigger asChild>
+          <Button size="sm" variant="ghost" icon={<Plus size={14} aria-hidden />} onMouseDown={(e) => e.preventDefault()}>
+            Insert <ChevronDown size={12} aria-hidden />
+          </Button>
+        </MenuTrigger>
+        <MenuContent label="Insert">
+          <MenuItem onSelect={() => chain().insertContent(new Date().toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })).run()}>Today&apos;s date</MenuItem>
+          <MenuItem onSelect={() => chain().insertContent(new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })).run()}>Current time</MenuItem>
+          <MenuSeparator />
+          <div role="group" aria-label="Special characters" className="grid grid-cols-8 gap-0.5 p-1">
+            {SYMBOLS.map((ch) => (
+              <button key={ch} type="button" aria-label={`Insert ${ch}`} onMouseDown={(e) => e.preventDefault()} onClick={() => chain().insertContent(ch).run()} className="grid size-7 place-items-center rounded-xs text-sm hover:bg-hover focus-visible:shadow-focus focus-visible:outline-none">
+                {ch}
+              </button>
+            ))}
+          </div>
+        </MenuContent>
+      </Menu>
         </>
       )}
       <Tool label={readOnly ? "Find" : "Find and replace"} onClick={onFind}>
         <Replace size={14} aria-hidden />
       </Tool>
+      <Tool label={outline ? "Hide document outline" : "Show document outline"} on={outline} onClick={onOutline}>
+        <ListTree size={14} aria-hidden />
+      </Tool>
       <span className="flex-1" />
+      <label className="sr-only" htmlFor="doc-zoom">
+        Zoom
+      </label>
+      <select id="doc-zoom" value={zoom} onChange={(e) => onZoom(Number(e.target.value))} className="h-7 rounded-sm border border-line bg-surface px-1 text-xs text-ink outline-none focus-visible:shadow-focus">
+        {[75, 90, 100, 110, 125, 150, 200].map((z) => (
+          <option key={z} value={z}>
+            {z}%
+          </option>
+        ))}
+      </select>
       <Meta>{`${s.words.toLocaleString()} ${s.words === 1 ? "word" : "words"}`}</Meta>
       <Menu>
         <MenuTrigger asChild>
@@ -420,6 +571,10 @@ function DocToolbar({ editor, file, session, readOnly, onFind, onNote }: { edito
           <MenuItem onSelect={() => void exportAs("docx")}>Word document (.docx)</MenuItem>
           <MenuItem onSelect={() => void exportAs("md")}>Markdown (.md)</MenuItem>
           <MenuItem onSelect={() => void exportAs("txt")}>Plain text (.txt)</MenuItem>
+          <MenuSeparator />
+          <MenuItem icon={<Printer size={14} aria-hidden />} onSelect={() => printDoc(editor, file.name)}>
+            Print or save as PDF…
+          </MenuItem>
         </MenuContent>
       </Menu>
       <LinkDialog open={linkOpen} onOpenChange={setLinkOpen} editor={editor} />
@@ -689,5 +844,51 @@ function DocNoteDialog({ editor, onClose }: { editor: Editor; onClose: () => voi
         className="w-full resize-y rounded-sm border border-line bg-surface px-2.5 py-2 text-sm text-ink outline-none focus:shadow-focus"
       />
     </Dialog>
+  );
+}
+
+/** Google Docs' document outline: the headings, each a jump to its place. */
+function DocOutline({ editor, onClose }: { editor: Editor; onClose: () => void }) {
+  const heads = useEditorState({
+    editor,
+    selector: ({ editor: e }) => {
+      const out: { pos: number; level: number; text: string }[] = [];
+      e.state.doc.descendants((n, pos) => {
+        if (n.type.name === "heading") out.push({ pos, level: Number(n.attrs.level) || 1, text: n.textContent });
+        return n.type.name !== "heading";
+      });
+      return { out, at: e.state.selection.from };
+    },
+    equalityFn: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+  });
+  const current = [...heads.out].reverse().find((h) => h.pos <= heads.at)?.pos;
+  return (
+    <nav aria-label="Document outline" className="crate-slide-in w-56 shrink-0 overflow-auto border-r border-line-subtle bg-app px-2 py-3 text-sm max-md:hidden">
+      <div className="mb-2 flex items-center px-1">
+        <span className="text-2xs font-medium uppercase tracking-wider text-ink-3">Outline</span>
+        <button type="button" onClick={onClose} className="ml-auto rounded-xs px-1 text-xs text-ink-3 hover:text-ink focus-visible:shadow-focus focus-visible:outline-none">
+          Hide
+        </button>
+      </div>
+      {heads.out.length === 0 ? <p className="px-1 text-xs text-ink-3">Headings you add appear here.</p> : null}
+      <ul className="space-y-0.5">
+        {heads.out.map((h) => (
+          <li key={h.pos}>
+            <button
+              type="button"
+              onClick={() => {
+                editor.chain().focus().setTextSelection(h.pos + 1).run();
+                const dom = editor.view.nodeDOM(h.pos);
+                if (dom instanceof HTMLElement) dom.scrollIntoView({ block: "start", behavior: "smooth" });
+              }}
+              className={cx("block w-full truncate rounded-xs py-1 pr-1 text-left outline-none transition-colors hover:bg-hover focus-visible:shadow-focus", h.pos === current ? "font-medium text-accent" : "text-ink-2")}
+              style={{ paddingLeft: 4 + (h.level - 1) * 12 }}
+            >
+              {h.text || "Untitled heading"}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }

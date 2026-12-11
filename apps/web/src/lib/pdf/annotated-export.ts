@@ -1,5 +1,5 @@
 import { isShape, multiplies, opacityOf, outline, NOTE_SIZE, type Annotation, type Point } from "@crate/file-core";
-import { BlendMode, degrees, LineCapStyle, PDFContentStream, PDFDocument, PDFHexString, popGraphicsState, pushGraphicsState, rgb, StandardFonts, type PDFFont, type PDFPage } from "@cantoo/pdf-lib";
+import { BlendMode, degrees, LineCapStyle, PDFContentStream, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, popGraphicsState, pushGraphicsState, rgb, StandardFonts, type PDFFont, type PDFPage, type PDFRef } from "@cantoo/pdf-lib";
 
 /**
  * PDF.js's page transform at 100 % (`viewport.transform`): maps the page's own PDF coordinates to
@@ -66,6 +66,46 @@ function addComment(doc: PDFDocument, page: PDFPage, rect: [number, number, numb
   page.node.addAnnot(doc.context.register(annot));
 }
 
+/**
+ * Adds bookmarks to the PDF's outline (the bookmarks list other readers show), after any outline
+ * it already has. Each entry jumps to the top of its page.
+ */
+function addOutline(doc: PDFDocument, bookmarks: readonly { page: number; label: string }[], notes: Set<string>) {
+  const pages = doc.getPages();
+  const items = bookmarks.filter((b) => b.page >= 1 && b.page <= pages.length);
+  if (items.length < bookmarks.length) notes.add("Bookmarks on pages the PDF doesn't have were left out.");
+  if (!items.length) return;
+  const ctx = doc.context;
+  const catalog = doc.catalog;
+  let outlines = catalog.lookupMaybe(PDFName.of("Outlines"), PDFDict);
+  if (!outlines) {
+    outlines = ctx.obj({ Type: "Outlines", Count: 0 });
+    catalog.set(PDFName.of("Outlines"), ctx.register(outlines));
+  }
+  const outlinesRef = catalog.get(PDFName.of("Outlines")) as PDFRef;
+  let prev = outlines.get(PDFName.of("Last")) as PDFRef | undefined;
+  const refs = items.map(() => ctx.nextRef());
+  items.forEach((b, i) => {
+    const page = pages[b.page - 1]!;
+    const item = ctx.obj({
+      Title: PDFHexString.fromText(b.label),
+      Parent: outlinesRef,
+      Dest: [page.ref, "XYZ", null, page.getHeight(), null],
+    });
+    if (prev) {
+      item.set(PDFName.of("Prev"), prev);
+      const prevDict = ctx.lookup(prev, PDFDict);
+      prevDict.set(PDFName.of("Next"), refs[i]!);
+    }
+    ctx.assign(refs[i]!, item);
+    prev = refs[i]!;
+  });
+  if (!outlines.get(PDFName.of("First"))) outlines.set(PDFName.of("First"), refs[0]!);
+  outlines.set(PDFName.of("Last"), refs.at(-1)!);
+  const count = outlines.lookupMaybe(PDFName.of("Count"), PDFNumber)?.asNumber() ?? 0;
+  outlines.set(PDFName.of("Count"), PDFNumber.of(Math.abs(count) + items.length));
+}
+
 function boxAround(points: [number, number][]): [number, number, number, number] {
   const xs = points.map((p) => p[0]);
   const ys = points.map((p) => p[1]);
@@ -78,7 +118,12 @@ function boxAround(points: [number, number][]): [number, number, number, number]
  * drawn in Helvetica, or added as comments when they use characters Helvetica can't encode. The
  * original bytes are never modified.
  */
-export async function exportAnnotated(original: Uint8Array, annotations: readonly Annotation[], transforms: ReadonlyMap<number, PageTransform>): Promise<ExportResult> {
+export async function exportAnnotated(
+  original: Uint8Array,
+  annotations: readonly Annotation[],
+  transforms: ReadonlyMap<number, PageTransform>,
+  bookmarks: readonly { page: number; label: string }[] = [],
+): Promise<ExportResult> {
   let doc: PDFDocument;
   try {
     doc = await PDFDocument.load(original, { updateMetadata: false });
@@ -149,5 +194,6 @@ export async function exportAnnotated(original: Uint8Array, annotations: readonl
     }
   }
 
+  if (bookmarks.length) addOutline(doc, bookmarks, notes);
   return { bytes: await doc.save(), notes: [...notes] };
 }

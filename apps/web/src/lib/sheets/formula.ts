@@ -465,6 +465,292 @@ const FUNCTIONS: Record<string, Fn> = {
 };
 FUNCTIONS.CONCATENATE = FUNCTIONS.CONCAT!;
 
+// ---------------------------------------------------------------------------------------------
+// Lookups, conditional maths, text and dates (the ones people reach for most in Google Sheets)
+
+const gridOf = (r: Result | undefined): Value[][] | null => (r === undefined ? null : isGrid(r) ? r.grid : [[r]]);
+const DAY_MS = 86_400_000;
+/** Spreadsheet date serials count days from 30 Dec 1899. */
+const toSerial = (d: Date) => (d.getTime() - Date.UTC(1899, 11, 30)) / DAY_MS;
+const fromSerial = (n: number) => new Date(Date.UTC(1899, 11, 30) + Math.floor(n) * DAY_MS);
+const num1Fn = (f: (x: number) => number | Err): Fn => (a) => {
+  const x = num1(a, 0);
+  if (isErr(x)) return x;
+  const r = f(x);
+  return isErr(r) ? r : Number.isFinite(r) ? r : err("#NUM!");
+};
+const text1Fn = (f: (t: string) => Value): Fn => (a) => {
+  const t = text1(a, 0);
+  return isErr(t) ? t : f(t);
+};
+/** Finds `key` in a list: exact (0), largest not above (1, sorted ascending), or smallest not below (-1). */
+function matchIn(list: Value[], key: Value, mode: number): number {
+  if (isErr(key)) return -1;
+  if (mode === 0) {
+    const test = typeof key === "string" && /[*?]/.test(key) ? criterion(key) : (v: Value) => !isErr(v) && v !== null && compare(v, key) === 0;
+    return list.findIndex(test);
+  }
+  let best = -1;
+  list.forEach((v, i) => {
+    if (isErr(v) || v === null) return;
+    const d = compare(v, key);
+    if (mode > 0 ? d <= 0 : d >= 0) {
+      if (best < 0 || (mode > 0 ? compare(v, list[best] as Scalar) >= 0 : compare(v, list[best] as Scalar) <= 0)) best = i;
+    }
+  });
+  return best;
+}
+/** SUMIFS-style pairs: (range, criterion), (range, criterion)… All ranges must be the same size. */
+function multiTest(a: Result[], from: number): ((r: number, c: number) => boolean) | Err {
+  const tests: { grid: Value[][]; test: (v: Value) => boolean }[] = [];
+  for (let i = from; i < a.length; i += 2) {
+    const g = gridOf(a[i]);
+    if (!g || a[i + 1] === undefined) return err("#VALUE!");
+    tests.push({ grid: g, test: criterion(scalar(a[i + 1]!)) });
+  }
+  return (r, c) => tests.every(({ grid, test }) => test(grid[r]?.[c] ?? null));
+}
+const ifs = (pick: (hits: number[]) => Value): Fn => (a) => {
+  const target = gridOf(a[0]);
+  if (!target) return err("#VALUE!");
+  const test = multiTest(a, 1);
+  if (isErr(test)) return test;
+  const hits: number[] = [];
+  target.forEach((row, r) => row.forEach((v, c) => typeof v === "number" && test(r, c) && hits.push(v)));
+  return pick(hits);
+};
+
+Object.assign(FUNCTIONS, {
+  VLOOKUP: ((a) => {
+    const key = scalar(a[0] ?? null);
+    const table = gridOf(a[1]);
+    const col = num1(a, 2);
+    const approx = a[3] === undefined ? true : toBool(scalar(a[3]));
+    if (!table || isErr(col) || isErr(approx)) return err("#VALUE!");
+    if (col < 1 || col > (table[0]?.length ?? 0)) return err("#REF!");
+    const i = matchIn(table.map((row) => row[0] ?? null), key, approx ? 1 : 0);
+    return i < 0 ? err("#N/A") : (table[i]![col - 1] ?? null);
+  }) as Fn,
+  HLOOKUP: ((a) => {
+    const key = scalar(a[0] ?? null);
+    const table = gridOf(a[1]);
+    const row = num1(a, 2);
+    const approx = a[3] === undefined ? true : toBool(scalar(a[3]));
+    if (!table || isErr(row) || isErr(approx)) return err("#VALUE!");
+    if (row < 1 || row > table.length) return err("#REF!");
+    const i = matchIn(table[0] ?? [], key, approx ? 1 : 0);
+    return i < 0 ? err("#N/A") : (table[row - 1]![i] ?? null);
+  }) as Fn,
+  XLOOKUP: ((a, raw, ev) => {
+    const key = scalar(a[0] ?? null);
+    const look = gridOf(a[1])?.flat();
+    const back = gridOf(a[2])?.flat();
+    if (!look || !back) return err("#VALUE!");
+    const i = matchIn(look, key, 0);
+    if (i >= 0) return back[i] ?? null;
+    return raw[3] ? scalar(ev(raw[3])) : err("#N/A");
+  }) as Fn,
+  MATCH: ((a) => {
+    const list = gridOf(a[1])?.flat();
+    const mode = num1(a, 2, 1);
+    if (!list || isErr(mode)) return err("#VALUE!");
+    const i = matchIn(list, scalar(a[0] ?? null), Math.sign(mode));
+    return i < 0 ? err("#N/A") : i + 1;
+  }) as Fn,
+  INDEX: ((a) => {
+    const g = gridOf(a[0]);
+    const r = num1(a, 1, 1);
+    const c = num1(a, 2, 1);
+    if (!g || isErr(r) || isErr(c)) return err("#VALUE!");
+    // A single row or column takes one index, as in INDEX(A1:A9, 3).
+    const [rr, cc] = g.length === 1 && a[2] === undefined ? [1, r] : [r, c];
+    const v = g[rr - 1]?.[cc - 1];
+    return v === undefined ? err("#REF!") : v;
+  }) as Fn,
+  MEDIAN: ((a) => withNums(a, (n) => {
+    if (!n.length) return err("#NUM!");
+    const s = [...n].sort((x, y) => x - y);
+    const m = s.length >> 1;
+    return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
+  })) as Fn,
+  STDEV: ((a) => withNums(a, (n) => {
+    if (n.length < 2) return err("#DIV/0!");
+    const mean = n.reduce((s, x) => s + x, 0) / n.length;
+    return Math.sqrt(n.reduce((s, x) => s + (x - mean) ** 2, 0) / (n.length - 1));
+  })) as Fn,
+  LARGE: ((a) => {
+    const n = numbers([a[0] ?? null]);
+    const k = num1(a, 1);
+    if (isErr(n)) return n;
+    if (isErr(k)) return k;
+    const s = [...n].sort((x, y) => y - x);
+    return k < 1 || k > s.length ? err("#NUM!") : s[k - 1]!;
+  }) as Fn,
+  SMALL: ((a) => {
+    const n = numbers([a[0] ?? null]);
+    const k = num1(a, 1);
+    if (isErr(n)) return n;
+    if (isErr(k)) return k;
+    const s = [...n].sort((x, y) => x - y);
+    return k < 1 || k > s.length ? err("#NUM!") : s[k - 1]!;
+  }) as Fn,
+  SUMIFS: ifs((h) => h.reduce((s, x) => s + x, 0)),
+  AVERAGEIFS: ifs((h) => (h.length ? h.reduce((s, x) => s + x, 0) / h.length : err("#DIV/0!"))),
+  MAXIFS: ifs((h) => (h.length ? Math.max(...h) : 0)),
+  MINIFS: ifs((h) => (h.length ? Math.min(...h) : 0)),
+  COUNTIFS: ((a) => {
+    const first = gridOf(a[0]);
+    if (!first) return err("#VALUE!");
+    const test = multiTest(a, 0);
+    if (isErr(test)) return test;
+    let n = 0;
+    first.forEach((row, r) => row.forEach((_v, c) => test(r, c) && n++));
+    return n;
+  }) as Fn,
+  SUMPRODUCT: ((a) => {
+    const gs = a.map(gridOf);
+    if (gs.some((g) => !g)) return err("#VALUE!");
+    const first = gs[0]!;
+    let s = 0;
+    first.forEach((row, r) =>
+      row.forEach((_v, c) => {
+        let p = 1;
+        for (const g of gs) {
+          const v = g![r]?.[c];
+          p *= typeof v === "number" ? v : 0;
+        }
+        s += p;
+      }),
+    );
+    return s;
+  }) as Fn,
+  CEILING: ((a) => {
+    const x = num1(a, 0);
+    const m = num1(a, 1, 1);
+    if (isErr(x)) return x;
+    if (isErr(m)) return m;
+    return m === 0 ? 0 : Math.ceil(x / m) * m;
+  }) as Fn,
+  FLOOR: ((a) => {
+    const x = num1(a, 0);
+    const m = num1(a, 1, 1);
+    if (isErr(x)) return x;
+    if (isErr(m)) return m;
+    return m === 0 ? err("#DIV/0!") : Math.floor(x / m) * m;
+  }) as Fn,
+  SIGN: num1Fn(Math.sign),
+  EXP: num1Fn(Math.exp),
+  LN: num1Fn((x) => (x <= 0 ? err("#NUM!") : Math.log(x))),
+  LOG10: num1Fn((x) => (x <= 0 ? err("#NUM!") : Math.log10(x))),
+  PI: (() => Math.PI) as Fn,
+  PROPER: text1Fn((t) => t.toLowerCase().replace(/(^|[^\p{L}'])(\p{L})/gu, (_m, p: string, ch: string) => p + ch.toUpperCase())),
+  REPT: ((a) => {
+    const t = text1(a, 0);
+    const n = num1(a, 1);
+    if (isErr(t)) return t;
+    if (isErr(n)) return n;
+    return n < 0 || t.length * n > 32_767 ? err("#VALUE!") : t.repeat(Math.floor(n));
+  }) as Fn,
+  SUBSTITUTE: ((a) => {
+    const t = text1(a, 0);
+    const from = text1(a, 1);
+    const to = text1(a, 2);
+    const nth = a[3] === undefined ? null : num1(a, 3);
+    if (isErr(t)) return t;
+    if (isErr(from)) return from;
+    if (isErr(to)) return to;
+    if (isErr(nth)) return nth;
+    if (!from) return t;
+    if (nth === null) return t.split(from).join(to);
+    let i = -1;
+    for (let k = 0; k < nth; k++) {
+      i = t.indexOf(from, i + 1);
+      if (i < 0) return t;
+    }
+    return t.slice(0, i) + to + t.slice(i + from.length);
+  }) as Fn,
+  FIND: ((a) => {
+    const what = text1(a, 0);
+    const t = text1(a, 1);
+    const from = num1(a, 2, 1);
+    if (isErr(what)) return what;
+    if (isErr(t)) return t;
+    if (isErr(from)) return from;
+    const i = t.indexOf(what, from - 1);
+    return i < 0 ? err("#VALUE!") : i + 1;
+  }) as Fn,
+  SEARCH: ((a) => {
+    const what = text1(a, 0);
+    const t = text1(a, 1);
+    const from = num1(a, 2, 1);
+    if (isErr(what)) return what;
+    if (isErr(t)) return t;
+    if (isErr(from)) return from;
+    const i = t.toLowerCase().indexOf(what.toLowerCase(), from - 1);
+    return i < 0 ? err("#VALUE!") : i + 1;
+  }) as Fn,
+  TEXTJOIN: ((a) => {
+    const sep = text1(a, 0);
+    const skip = toBool(scalar(a[1] ?? true));
+    if (isErr(sep)) return sep;
+    if (isErr(skip)) return skip;
+    const parts: string[] = [];
+    for (const { v } of values(a.slice(2))) {
+      if (isErr(v)) return v;
+      const t = toText(v);
+      if (!(skip && t === "")) parts.push(t);
+    }
+    return parts.join(sep);
+  }) as Fn,
+  VALUE: ((a) => toNum(scalar(a[0] ?? null))) as Fn,
+  ISBLANK: ((a) => {
+    const v = scalar(a[0] ?? null);
+    return v === null;
+  }) as Fn,
+  ISNUMBER: ((a) => typeof scalar(a[0] ?? null) === "number") as Fn,
+  ISTEXT: ((a) => typeof scalar(a[0] ?? null) === "string") as Fn,
+  ISERROR: ((a) => isErr(scalar(a[0] ?? null))) as Fn,
+  IFS: ((_a, raw, ev) => {
+    for (let i = 0; i + 1 < raw.length; i += 2) {
+      const c = toBool(scalar(ev(raw[i]!)));
+      if (isErr(c)) return c;
+      if (c) return scalar(ev(raw[i + 1]!));
+    }
+    return err("#N/A");
+  }) as Fn,
+  SWITCH: ((_a, raw, ev) => {
+    const v = scalar(ev(raw[0] ?? { k: "lit", v: null }));
+    if (isErr(v)) return v;
+    let i = 1;
+    for (; i + 1 < raw.length; i += 2) {
+      const c = scalar(ev(raw[i]!));
+      if (!isErr(c) && compare(v, c) === 0) return scalar(ev(raw[i + 1]!));
+    }
+    return i < raw.length ? scalar(ev(raw[i]!)) : err("#N/A");
+  }) as Fn,
+  DATE: ((a) => {
+    const y = num1(a, 0);
+    const m = num1(a, 1);
+    const d = num1(a, 2);
+    if (isErr(y)) return y;
+    if (isErr(m)) return m;
+    if (isErr(d)) return d;
+    return toSerial(new Date(Date.UTC(y < 1900 ? y + 1900 : y, m - 1, d)));
+  }) as Fn,
+  YEAR: num1Fn((x) => fromSerial(x).getUTCFullYear()),
+  MONTH: num1Fn((x) => fromSerial(x).getUTCMonth() + 1),
+  DAY: num1Fn((x) => fromSerial(x).getUTCDate()),
+  WEEKDAY: num1Fn((x) => fromSerial(x).getUTCDay() + 1),
+  NOW: (() => (Date.now() - new Date().getTimezoneOffset() * 60_000) / DAY_MS + 25_569) as Fn,
+  DAYS: ((a) => {
+    const end = num1(a, 0);
+    const start = num1(a, 1);
+    if (isErr(end)) return end;
+    if (isErr(start)) return start;
+    return Math.floor(end) - Math.floor(start);
+  }) as Fn,
+} satisfies Record<string, Fn>);
+
 /** Function names the engine calculates, for help text. */
 export const SUPPORTED_FUNCTIONS = Object.keys(FUNCTIONS).sort();
 
@@ -595,5 +881,21 @@ export function shiftFormula(formula: string, axis: "row" | "col", at: number, c
     const start = axis === "row" ? `${ca}${cl}${ra}${a + 1}` : `${ca}${colLetters(a)}${ra}${rw}`;
     const finish = axis === "row" ? `${ca2}${cl2}${ra2}${b + 1}` : `${ca2}${colLetters(b)}${ra2}${rw2}`;
     return `${start}:${finish}`;
+  });
+}
+
+/**
+ * The formula as it reads after being copied `dr` rows down and `dc` columns right (fill down,
+ * fill right, paste): relative references move, $-anchored parts stay. Off-sheet ends become #REF!.
+ */
+export function moveFormula(formula: string, dr: number, dc: number): string {
+  const R = String.raw`(\$?)([A-Z]{1,3})(\$?)(\d{1,7})`;
+  const pattern = new RegExp(String.raw`"(?:[^"]|"")*"|('[^']*'|[A-Z_][\w.]*)!${R}|(?<![\w$.])${R}(?![\w(])`, "gi");
+  return formula.replace(pattern, (m: string, ...g: (string | undefined)[]) => {
+    if (m.startsWith('"') || g[0] !== undefined) return m;
+    const [ca, cl, ra, rw] = g.slice(5, 9) as string[];
+    const c = colIndex(cl!) + (ca ? 0 : dc);
+    const r = Number(rw) - 1 + (ra ? 0 : dr);
+    return c < 0 || r < 0 ? "#REF!" : `${ca}${colLetters(c)}${ra}${r + 1}`;
   });
 }

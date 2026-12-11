@@ -79,3 +79,25 @@ describe("annotated PDF export", () => {
     await expect(exportAnnotated(new TextEncoder().encode("not a pdf"), [], new Map())).rejects.toBeInstanceOf(ExportError);
   });
 });
+
+describe("bookmarks in the PDF outline", () => {
+  it("adds one outline entry per bookmark, each pointing at its page", async () => {
+    const { bytes, notes } = await exportAnnotated(await twoPages(), [], new Map(), [
+      { page: 1, label: "Intro" },
+      { page: 2, label: "Säule ★" },
+      { page: 9, label: "Gone" },
+    ]);
+    expect(notes.join(" ")).toContain("Bookmarks on pages");
+    const doc = await PDFDocument.load(bytes);
+    const outlines = doc.catalog.lookup(PDFName.of("Outlines")) as PDFDict;
+    const first = outlines.lookup(PDFName.of("First")) as PDFDict;
+    const second = first.lookup(PDFName.of("Next")) as PDFDict;
+    const title = (d: PDFDict) => (d.lookup(PDFName.of("Title")) as unknown as { decodeText: () => string }).decodeText();
+    expect(title(first)).toBe("Intro");
+    expect(title(second)).toBe("Säule ★");
+    expect(second.get(PDFName.of("Next"))).toBeUndefined();
+    const dest = second.lookup(PDFName.of("Dest")) as PDFArray;
+    expect(dest.get(0)).toBe(doc.getPage(1).ref);
+    expect((outlines.lookup(PDFName.of("Count")) as unknown as { asNumber: () => number }).asNumber()).toBe(2);
+  });
+});

@@ -144,3 +144,28 @@ describe("Word-style formatting and notes", () => {
     expect(comments).toContain("Is this right?");
   });
 });
+
+describe("checklists", () => {
+  const list = {
+    type: "doc",
+    content: [
+      {
+        type: "taskList",
+        content: [
+          { type: "taskItem", attrs: { checked: true }, content: [{ type: "paragraph", content: [{ type: "text", text: "Buy milk" }] }] },
+          { type: "taskItem", attrs: { checked: false }, content: [{ type: "paragraph", content: [{ type: "text", text: "Call Sam" }] }] },
+        ],
+      },
+    ],
+  };
+  it("exports as GitHub task items, plain text and Word boxes", async () => {
+    const md = exportMarkdown(list).text;
+    expect(md).toContain("- [x] Buy milk");
+    expect(md).toContain("- [ ] Call Sam");
+    expect(docText(list)).toMatch(/^\[x\] Buy milk\n+\[ \] Call Sam/);
+    const { blob } = await exportDocx(list, "Todo");
+    const xml = await (await JSZip.loadAsync(new Uint8Array(await blob.arrayBuffer()))).file("word/document.xml")!.async("string");
+    expect(xml).toContain("☒ ");
+    expect(xml).toContain("Call Sam");
+  });
+});

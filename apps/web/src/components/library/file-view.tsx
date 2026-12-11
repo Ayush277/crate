@@ -3,7 +3,7 @@
 import { getFormat, isAvailable, type FileRecord } from "@crate/file-core";
 import { Button, cx, EmptyState, IconButton, Segmented, Tooltip } from "@crate/ui";
 import { canAnnotate, canToggleEdit, canView, FileViewer, viewOnly } from "@/components/viewers/viewer";
-import { ArrowRightLeft, ChevronRight, Download, Expand, Eye, FileQuestion, Highlighter, Layers, Loader2, Maximize2, MessagesSquare, Minimize2, PanelRight, Pencil, RotateCcw, Star } from "lucide-react";
+import { ArrowRightLeft, ChevronRight, Columns2, Download, Expand, Eye, FileQuestion, Highlighter, Layers, Loader2, Maximize2, MessagesSquare, Minimize2, PanelRight, Pencil, RotateCcw, Star } from "lucide-react";
 import { canFullscreen, isFullscreen, toggleFullscreen } from "@/lib/fullscreen";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import Link from "next/link";
@@ -19,10 +19,13 @@ import { AssistantPane } from "@/components/assistant/assistant-pane";
 import { canConvert } from "@/lib/convert/convert";
 import { placeWords, useOnDesktop } from "@/lib/desktop/native";
 import { ItemGlyph } from "./file-list";
+import { LayoutToggle, parseWith, SplitPane, SplitPicker, splitHref } from "./split-view";
 
 /** A file's own page: the viewer for formats that have one, otherwise an honest placeholder, plus details. */
 export function FileView() {
-  const { href, prefs, setPrefs, mac, focus, setFocus } = useShell();
+  const { href, prefs, setPrefs, mac, focus, setFocus, navigate } = useShell();
+  const [picking, setPicking] = useState(false);
+  const [layout, setLayout] = useState<"columns" | "rows">("columns");
   const [full, setFull] = useState(false);
   useEffect(() => {
     const sync = () => setFull(isFullscreen());
@@ -77,6 +80,9 @@ export function FileView() {
   const path = folderPath(fm, file.folderId);
   const item = { type: "file" as const, file };
   const viewable = canView(file);
+  const withIds = parseWith(hrefParam(href, "with"));
+  const beside = withIds.map((wid) => snapshot.files.find((f) => f.id === wid)).filter((f): f is NonNullable<typeof f> => !!f && canView(f));
+  const setBeside = (ids: string[]) => navigate(splitHref(file.id, ids));
 
   return (
     <div className="flex h-full min-h-0">
@@ -150,6 +156,14 @@ export function FileView() {
                   </Button>
                 </Tooltip>
               ) : null}
+              {viewable && live ? (
+                <Tooltip content="Open other files beside this one">
+                  <Button size="sm" variant="ghost" aria-pressed={beside.length > 0} icon={<Columns2 size={14} aria-hidden />} onClick={() => setPicking(true)}>
+                    {beside.length ? `Side by side (${beside.length + 1})` : "Side by side"}
+                  </Button>
+                </Tooltip>
+              ) : null}
+              {beside.length ? <LayoutToggle value={layout} onChange={setLayout} /> : null}
               {viewable ? (
                 <Tooltip content={prefs.assistant ? "Close the assistant" : "Work with an AI assistant beside this file (copy and paste; nothing is sent)"}>
                   <Button size="sm" variant="ghost" aria-pressed={prefs.assistant} icon={<MessagesSquare size={14} aria-hidden />} onClick={() => setPrefs({ assistant: !prefs.assistant, ...(prefs.assistant ? {} : { inspector: false }) })}>
@@ -181,10 +195,23 @@ export function FileView() {
           {viewable ? null : <PreviewPlaceholder file={file} />}
         </div>
         {viewable ? (
-          <section aria-label="Preview" className="mx-4 mb-4 flex min-h-[420px] flex-1 flex-col overflow-hidden rounded-lg border border-line-subtle bg-surface md:mx-8">
-            <FileViewer key={`${file.id}:${file.storage}`} file={file} editing={editingId === file.id} live={live} />
-          </section>
+          <div className={cx("mx-4 mb-4 flex min-h-0 flex-1 gap-3 md:mx-8", layout === "rows" || beside.length === 0 ? "flex-col" : "max-md:flex-col")}>
+            <section aria-label="Preview" className="flex min-h-[420px] min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-line-subtle bg-surface">
+              <FileViewer key={`${file.id}:${file.storage}`} file={file} editing={editingId === file.id} live={live} />
+            </section>
+            {beside.map((f, i) => (
+              <SplitPane
+                key={f.id}
+                index={i}
+                file={f}
+                live={live}
+                onClose={() => setBeside(withIds.filter((x) => x !== f.id))}
+                onMakeMain={() => navigate(splitHref(f.id, [file.id, ...withIds.filter((x) => x !== f.id)]))}
+              />
+            ))}
+          </div>
         ) : null}
+        <SplitPicker open={picking} onOpenChange={setPicking} main={file} files={snapshot.files} chosen={withIds} onApply={setBeside} />
       </div>
       {prefs.assistant && viewable ? <AssistantPane file={file} onClose={() => setPrefs({ assistant: false })} /> : null}
       {prefs.inspector && !focus && !(prefs.assistant && viewable) ? (

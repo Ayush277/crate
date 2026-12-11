@@ -6,6 +6,8 @@ import { AlertTriangle, ArrowDown, ArrowUp, Folder as FolderIcon, MoreHorizontal
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
 import { folderMap, folderPath, itemId, itemName, type Item, type SortKey, type SortSpec } from "@/lib/library/ops";
 import { useLibrary } from "./library-context";
+import { useShell } from "@/components/shell/shell-context";
+import { colourHex } from "@/lib/pins";
 import { ActionMenuItems, useItemActions, useOpenItem, type Action, type ListContext } from "./item-actions";
 
 const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -28,15 +30,7 @@ export function glyphExt(name: string, formatId: string): string {
 }
 
 export function ItemGlyph({ item, large }: { item: Item; large?: boolean }) {
-  if (item.type === "folder") {
-    return large ? (
-      <FolderIcon size={28} aria-hidden className="shrink-0 text-ink-3" />
-    ) : (
-      <span className="inline-flex w-[64px] shrink-0">
-        <FolderIcon size={15} aria-hidden className="text-ink-3" />
-      </span>
-    );
-  }
+  if (item.type === "folder") return <FolderGlyph id={item.folder.id} large={large} />;
   const f = getFormat(item.file.formatId);
   return <FormatGlyph family={f.family} ext={glyphExt(item.file.name, f.id)} size={large ? "lg" : "sm"} className={cx("shrink-0", !large && "w-[64px]")} />;
 }
@@ -466,3 +460,11 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
         </div>
       );
 });
+
+/** A folder icon in the folder's chosen colour (Library → right-click → Folder colour). */
+export function FolderGlyph({ id, large, size }: { id: string; large?: boolean | undefined; size?: number }) {
+  const { prefs } = useShell();
+  const hex = colourHex(prefs.folderColours[id]);
+  const icon = <FolderIcon size={size ?? (large ? 28 : 15)} aria-hidden className={cx("shrink-0 transition-colors", !hex && "text-ink-3")} style={hex ? { color: hex, fill: hex, fillOpacity: 0.28 } : undefined} />;
+  return large || size ? icon : <span className="inline-flex w-[64px] shrink-0">{icon}</span>;
+}

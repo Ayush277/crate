@@ -1,4 +1,10 @@
 const COMMANDS: &[&str] = &[
+    "ai_open",
+    "ai_bounds",
+    "ai_hide",
+    "ai_show",
+    "ai_reload",
+    "ai_close",
     "lib_snapshot",
     "lib_put_files",
     "lib_put_folders",
