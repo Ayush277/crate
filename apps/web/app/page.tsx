@@ -18,7 +18,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { SiteFooter, SiteHeader } from "@/components/marketing/site-chrome";
 import { RevealOnScroll } from "@/components/marketing/reveal";
-import { FloatingFormats, FormatMarquee, NewsPill, RotatingWords } from "@/components/marketing/hero-fx";
+import { FormatMarquee, NewsPill, Ticker } from "@/components/marketing/hero-fx";
+import { LivePreview } from "@/components/marketing/live-preview";
 import { Wordmark } from "@/components/wordmark";
 
 /* Fixed colours: the page is designed as light and dark bands regardless of the app's theme. */
@@ -51,101 +52,6 @@ const faq = [
 /* ---------------------------------------------------------------------------------------------
  * Product fragments: small, static slices of the real interface used as illustrations.
  */
-
-function AppFrame() {
-  const rows: (string | number)[][] = [
-    ["Vendor", "Invoice", "Due", "Amount"],
-    ["Northwind Paper", "INV-2041", "12 Oct", 1840],
-    ["Atlas Freight", "INV-2042", "15 Oct", 3275.5],
-    ["Kiln & Co.", "INV-2047", "18 Oct", 960],
-    ["Harbor Print", "INV-2050", "21 Oct", 2410],
-    ["Larch Studio", "INV-2053", "28 Oct", 4120],
-    ["Total", "", "", 12605.5],
-  ];
-  return (
-    <div aria-hidden className="overflow-hidden rounded-[18px] border border-white/10 bg-[#0F0F11] text-[12px] text-white/80 shadow-[0_0_0_4px_#F7F6F2,0_30px_80px_rgb(0_0_0/0.25)]">
-      <div className="grid grid-cols-[200px_minmax(0,1fr)] max-md:grid-cols-1">
-        <aside className="border-r border-white/[0.07] bg-[#0B0B0C] p-3 max-md:hidden">
-          <div className="flex items-center gap-2 px-1.5 pb-3 font-semibold text-white">
-            <span className="grid size-5 place-items-center rounded-[6px] bg-white/10">▢</span> Crate
-          </div>
-          <div className="mb-3 flex h-7 items-center justify-between rounded-[7px] border border-white/10 px-2 text-white/40">
-            Search <span className="text-[10px]">⌘K</span>
-          </div>
-          {["Home", "Recent", "Starred", "Library", "Trash"].map((p) => (
-            <div key={p} className={`rounded-[7px] px-2 py-1.5 ${p === "Library" ? "bg-white/[0.08] text-white" : "text-white/55"}`}>
-              {p}
-            </div>
-          ))}
-          <p className="mt-4 px-2 pb-1 text-[10px] font-medium uppercase tracking-wider text-white/30">Folders</p>
-          {[
-            ["Finance", 14],
-            ["Thesis", 9],
-            ["Client work", 23],
-          ].map(([n, c]) => (
-            <div key={n} className="flex justify-between rounded-[7px] px-2 py-1.5 text-white/55">
-              {n} <span className="text-white/30">{c}</span>
-            </div>
-          ))}
-        </aside>
-        <div className="min-w-0">
-          <div className="flex h-10 items-end gap-1 border-b border-white/[0.07] px-2">
-            <span className="mb-1.5 grid size-6 place-items-center rounded-[6px] text-white/50">+</span>
-            {["Q3 vendor invoices.xlsx", "Lease agreement.pdf", "Board update.pptx"].map((t, i) => (
-              <span key={t} className={`flex h-8 min-w-0 items-center gap-2 truncate rounded-t-[8px] px-3 ${i === 0 ? "bg-[#17171A] text-white" : "text-white/45"}`}>
-                {t}
-              </span>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.07] bg-[#17171A] px-4 py-2.5">
-            <span className="text-[15px] font-semibold text-white">Q3 vendor invoices.xlsx</span>
-            <span className="rounded-[5px] bg-[#1E8449]/25 px-1.5 py-0.5 text-[10px] font-medium text-[#6FDC9A]">Saved</span>
-            <span className="ml-auto flex gap-1.5 text-white/50">
-              {["Σ", "Functions", "Note", "Export"].map((b) => (
-                <span key={b} className="rounded-[6px] border border-white/10 px-2 py-1">
-                  {b}
-                </span>
-              ))}
-            </span>
-          </div>
-          <div className="flex items-center gap-3 border-b border-white/[0.07] bg-[#131315] px-4 py-1.5 font-mono text-[11px]">
-            <span className="w-8 text-white">D7</span>
-            <span className="text-[#9DB0FF]">=SUM(D2:D6)</span>
-          </div>
-          <div className="overflow-hidden bg-[#131315]">
-            <div className="grid grid-cols-[36px_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1fr)] font-mono text-[11px]">
-              {["", "A", "B", "C", "D"].map((h) => (
-                <div key={h} className="border-b border-r border-white/[0.06] bg-[#0F0F11] py-1 text-center text-white/35">
-                  {h}
-                </div>
-              ))}
-              {rows.map((r, i) => (
-                <Row key={i} n={i + 1} cells={r} head={i === 0} total={i === rows.length - 1} />
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Row({ n, cells, head, total }: { n: number; cells: (string | number)[]; head: boolean; total: boolean }) {
-  return (
-    <>
-      <div className="border-b border-r border-white/[0.06] bg-[#0F0F11] py-1.5 pr-2 text-right text-white/30">{n}</div>
-      {cells.map((c, j) => (
-        <div
-          key={j}
-          className={`relative truncate border-b border-r border-white/[0.06] px-2 py-1.5 ${typeof c === "number" ? "text-right tabular-nums" : ""} ${head || total ? "font-semibold text-white" : "text-white/75"} ${total && j === 3 ? "shadow-[inset_0_0_0_2px_#7088FF] text-[#9DB0FF]" : ""}`}
-        >
-          {typeof c === "number" ? c.toLocaleString("en-GB", { minimumFractionDigits: 2 }) : c}
-          {n === 3 && j === 3 ? <i className="absolute right-0 top-0 size-0 border-l-[7px] border-t-[7px] border-l-transparent border-t-amber-400" /> : null}
-        </div>
-      ))}
-    </>
-  );
-}
 
 function PdfFragment() {
   return (
@@ -321,36 +227,26 @@ export default function HomePage() {
     <div className="min-h-dvh bg-[#F7F6F2]">
       <div className="absolute inset-x-0 top-0 -z-0 h-[980px] overflow-hidden" aria-hidden>
         {/* Crate's own backdrop: a faint grid of file "cells" fading out, with a soft blue light below. */}
-        <div data-depth style={{ ["--depth" as string]: -10 }} className="absolute inset-0 [background-image:linear-gradient(#0000000d_1px,transparent_1px),linear-gradient(90deg,#0000000d_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_70%_55%_at_50%_38%,#000_20%,transparent_75%)]" />
-        <div className="crate-aurora absolute left-1/2 top-[430px] h-[520px] w-[1100px] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,#2747D933,transparent)]" />
-        <div className="crate-aurora absolute left-[15%] top-[120px] h-[320px] w-[420px] rounded-[50%] bg-[radial-gradient(closest-side,#8B5CF61f,transparent)]" style={{ animationDelay: "-5s" }} />
+        <div className="absolute inset-0 [background-image:linear-gradient(#0000000d_1px,transparent_1px),linear-gradient(90deg,#0000000d_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_70%_55%_at_50%_38%,#000_20%,transparent_75%)]" />
+        <div className="absolute left-1/2 top-[430px] h-[520px] w-[1100px] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,#2747D933,transparent)]" />
       </div>
       <SiteHeader />
       <RevealOnScroll />
       <main className="relative">
-        <FloatingFormats />
-        <section id="home" data-spot style={{ ["--spot-size" as string]: "560px", ["--spot" as string]: "#2747D91a" }} className="relative mx-auto max-w-[1180px] rounded-[40px] px-5 pb-14 pt-16 text-center md:px-8 md:pt-24">
-          <div className="crate-enter mb-6 flex justify-center">
-            <span data-depth style={{ ["--depth" as string]: 8 }} className="grid size-16 place-items-center rounded-[20px] border border-black/[0.06] bg-white shadow-[0_12px_30px_rgb(39_71_217/0.18)]">
-              <Wordmark compact animate size={34} />
-            </span>
-          </div>
+        <section id="home" className="relative mx-auto max-w-[1180px] px-5 pb-14 pt-16 text-center md:px-8 md:pt-24">
           <NewsPill />
-          <h1 style={{ animationDelay: "80ms" }} className={`crate-enter mx-auto mt-6 max-w-[16ch] text-[clamp(42px,6.2vw,72px)] font-semibold leading-[1] tracking-[-0.045em] text-balance ${INK}`}>
+          <h1 style={{ animationDelay: "80ms" }} className={`crate-enter mx-auto mt-6 text-[clamp(40px,6vw,72px)] font-semibold leading-[1.02] tracking-[-0.045em] ${INK}`}>
             <span className="sr-only">All your files, opened and edited in one place</span>
-            <span aria-hidden>
-              All your{" "}
-              <span className="whitespace-nowrap">
-                <RotatingWords words={["files", "PDFs", "spreadsheets", "documents", "slides", "notes"]} />,
-              </span>{" "}
-              opened and edited in one place
+            <span aria-hidden className="block whitespace-nowrap">
+              All your <Ticker words={["files", "PDFs", "spreadsheets", "documents", "slides"]} className="text-[#2747D9]" />
             </span>
+            <span aria-hidden className="block text-balance">opened and edited in one place</span>
           </h1>
           <p style={{ animationDelay: "160ms" }} className={`crate-enter mx-auto mt-5 max-w-[52ch] text-[clamp(17px,1.6vw,20px)] leading-[1.45] ${INK2}`}>
             Spreadsheets, documents, slides, PDFs and data files in one calm workspace. Local-first: your files never leave your device.
           </p>
           <div style={{ animationDelay: "240ms" }} className="crate-enter mt-8 flex flex-wrap justify-center gap-3">
-            <Link href="/app/" data-magnet="0.25" className="crate-shine inline-flex h-11 items-center gap-2 rounded-[12px] bg-[#0A0A0A] px-5 text-[15px] font-medium text-white shadow-[0_6px_16px_rgb(0_0_0/0.18)] outline-none hover:bg-[#262626] focus-visible:shadow-focus">
+            <Link href="/app/" data-magnet="0.25" className="inline-flex h-11 items-center gap-2 rounded-[12px] bg-[#0A0A0A] px-5 text-[15px] font-medium text-white shadow-[0_6px_16px_rgb(0_0_0/0.18)] outline-none hover:bg-[#262626] focus-visible:shadow-focus">
               Open Crate <ArrowRight size={15} aria-hidden />
             </Link>
             <Link href="/formats/" data-magnet="0.25" className="inline-flex h-11 items-center rounded-[12px] border border-black/10 bg-white px-5 text-[15px] font-medium text-[#0A0A0A] outline-none hover:bg-[#FAFAFA] focus-visible:shadow-focus">
@@ -360,10 +256,8 @@ export default function HomePage() {
           <p className={`mt-4 text-[13px] ${INK2}`}>Free · No account · Works offline</p>
         </section>
 
-        <section aria-label="Crate, showing a spreadsheet with a formula" style={{ animationDelay: "320ms" }} className="crate-enter mx-auto max-w-[1180px] px-3 md:px-8">
-          <div data-tilt="3">
-            <AppFrame />
-          </div>
+        <section aria-label="A working preview of Crate" style={{ animationDelay: "320ms" }} className="crate-enter mx-auto max-w-[1180px] px-3 md:px-8">
+          <LivePreview />
         </section>
 
         <section data-reveal aria-labelledby="formats-strip" className="mx-auto max-w-[1180px] px-5 pb-16 pt-20 text-center md:px-8">
@@ -374,8 +268,9 @@ export default function HomePage() {
         </section>
 
         {/* Horizon: the light half of the page turns into the dark half. */}
-        <div aria-hidden className="relative h-40 overflow-hidden bg-[linear-gradient(#F7F6F2,#0B0B0C)]">
-          <div className="absolute inset-x-[-10%] bottom-[-60px] h-[140px] rounded-[50%] bg-[radial-gradient(closest-side,#4D6BFF99,transparent)] blur-md" />
+        <div aria-hidden className="relative h-72 bg-[linear-gradient(180deg,#F7F6F2_0%,#F1F0EC_18%,#DCDCE0_38%,#9A9CB0_58%,#3E4158_78%,#15161D_93%,#0B0B0C_100%)]">
+          {/* A soft blue light sitting across the seam, so the two halves meet without an edge. */}
+          <div className="absolute inset-x-0 bottom-0 h-[260px] translate-y-1/2 bg-[radial-gradient(60%_50%_at_50%_50%,#4D6BFF40,transparent_70%)]" />
         </div>
 
         <section id="features" className="bg-[#0B0B0C] pb-24 text-white">

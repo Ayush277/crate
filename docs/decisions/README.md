@@ -58,3 +58,4 @@
 | 0054 | The PDF eraser cuts freehand strokes where it passes (`eraseAt` in file-core) and removes other marks whole; pieces get new ids so undo restores the original | Accepted |
 | 0055 | Pointer motion runs from one listener (`PointerFx`) driving `data-spot`, `data-tilt`, `data-magnet` and `data-depth`, only for a fine pointer and never with reduced motion | Accepted |
 | 0056 | Sign-in and pricing are shown as "Coming soon": a disabled Sign in and a Pricing page with no prices. No sign-in form exists until a backend does. Amends 0041 | Accepted |
+| 0057 | Smooth scrolling uses Lenis (MIT): on the window for the website, and per scrolling panel in the app (`allowNestedScroll: "smooth"`), never for text fields, editors or iframes. The landing page preview is a small interactive replica with a scripted demo, not a recording | Accepted |

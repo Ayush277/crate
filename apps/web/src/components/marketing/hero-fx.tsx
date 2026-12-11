@@ -3,7 +3,7 @@
 import { FormatGlyph } from "@crate/ui";
 import type { FileFamily } from "@crate/design-system";
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /** Cycles through items every `every` ms, unless the person asks for reduced motion. */
 function useCycle(length: number, every: number) {
@@ -16,29 +16,43 @@ function useCycle(length: number, every: number) {
   return i;
 }
 
-/** A word in a headline that changes in place; screen readers get the plain sentence instead. */
-export function RotatingWords({ words, className }: { words: string[]; className?: string }) {
-  const i = useCycle(words.length, 2400);
+/**
+ * Words that take turns in a fixed-height window: the old one slides up and out as the new one
+ * slides in, and the window glides to the new word's width. Nothing around it moves up or down.
+ * Decorative: give screen readers the full text separately.
+ */
+export function Ticker({ words, every = 2600, className }: { words: string[]; every?: number; className?: string }) {
+  const i = useCycle(words.length, every);
+  const [prev, setPrev] = useState<number | null>(null);
+  const [shown, setShown] = useState(i);
+  if (i !== shown) {
+    setPrev(shown);
+    setShown(i);
+  }
   const measure = useRef<HTMLSpanElement>(null);
   const [widths, setWidths] = useState<number[]>([]);
-  // Measure every word once (and again when fonts load), so the slot can glide to each word's width.
   useEffect(() => {
-    const read = () => setWidths(Array.from(measure.current?.children ?? []).map((c) => (c as HTMLElement).getBoundingClientRect().width));
+    const read = () => setWidths(Array.from(measure.current?.children ?? []).map((c) => Math.ceil((c as HTMLElement).getBoundingClientRect().width)));
     read();
     void document.fonts?.ready.then(read);
     window.addEventListener("resize", read);
     return () => window.removeEventListener("resize", read);
   }, [words]);
   return (
-    <span aria-hidden className={`relative inline-block whitespace-nowrap align-bottom transition-[width] duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${className ?? ""}`} style={widths[i] ? { width: widths[i] } : undefined}>
-      <span ref={measure} className="pointer-events-none invisible absolute left-0 top-0 flex">
+    <span aria-hidden className={`crate-ticker ${className ?? ""}`} style={{ width: widths[i] ? `${widths[i]}px` : "auto" }}>
+      <span ref={measure} className="invisible flex gap-0" style={{ position: "absolute" }}>
         {words.map((w) => (
           <span key={w} className="whitespace-nowrap">
             {w}
           </span>
         ))}
       </span>
-      <span key={i} className="crate-word bg-[linear-gradient(100deg,#2747D9,#6A5CFF_45%,#2747D9)] bg-[length:200%_100%] bg-clip-text text-transparent">
+      {prev !== null ? (
+        <span key={`out-${prev}-${i}`} className="crate-tick-out">
+          {words[prev]}
+        </span>
+      ) : null}
+      <span key={`in-${i}`} className={prev !== null ? "crate-tick-in" : undefined} style={widths[i] ? undefined : { position: "static" }}>
         {words[i]}
       </span>
     </span>
@@ -46,65 +60,37 @@ export function RotatingWords({ words, className }: { words: string[]; className
 }
 
 const NEWS = [
-  "Rub out PDF marks anywhere, in any mode",
-  "ChatGPT, Gemini and more docked beside your files",
+  "Rub out PDF marks anywhere",
+  "ChatGPT and Gemini beside your files",
   "Open several PDFs side by side",
-  "XLOOKUP, SUMIFS and charts in spreadsheets",
-  "Pin files and colour your folders",
-  "Edit Word, Excel and PowerPoint files in place",
+  "XLOOKUP, SUMIFS and charts",
+  "Pin files, colour folders",
 ];
 
-/** The "New" pill above the headline, cycling through recent features. */
+/** The "New" pill above the headline, cycling through recent features in place. */
 export function NewsPill() {
-  const i = useCycle(NEWS.length, 3200);
   return (
-    <Link href="/app/" data-magnet="0.15" className="crate-enter inline-flex items-center gap-2 overflow-hidden rounded-full border border-black/[0.08] bg-white py-1 pl-1 pr-3 text-[13px] text-[#404040] shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:border-black/15">
-      <span className="crate-shine rounded-full bg-[#2747D9] px-2 py-0.5 text-[11px] font-semibold text-white">NEW</span>
+    <Link href="/app/" className="crate-enter inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white py-1 pl-1 pr-3 text-[13px] text-[#404040] shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-colors hover:border-black/15">
+      <span className="rounded-full bg-[#2747D9] px-2 py-0.5 text-[11px] font-semibold text-white">NEW</span>
       <span className="sr-only">{NEWS.join(". ")}</span>
-      <span aria-hidden key={i} className="crate-word">
-        {NEWS[i]}
-      </span>
+      <Ticker words={NEWS} every={3400} />
     </Link>
-  );
-}
-
-const FLOATERS: { family: FileFamily; ext: string; style: CSSProperties; depth: number }[] = [
-  { family: "pdf", ext: "pdf", style: { left: "6%", top: "120px", rotate: "-10deg" }, depth: 26 },
-  { family: "sheet", ext: "xlsx", style: { left: "12%", top: "330px", rotate: "8deg" }, depth: 14 },
-  { family: "doc", ext: "docx", style: { left: "2%", top: "520px", rotate: "-4deg" }, depth: 20 },
-  { family: "slide", ext: "pptx", style: { right: "6%", top: "110px", rotate: "9deg" }, depth: 24 },
-  { family: "code", ext: "json", style: { right: "13%", top: "340px", rotate: "-7deg" }, depth: 12 },
-  { family: "media", ext: "png", style: { right: "3%", top: "530px", rotate: "5deg" }, depth: 18 },
-];
-
-/** File-type logos floating around the hero, drifting with the pointer. Decorative only. */
-export function FloatingFormats() {
-  return (
-    <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 hidden h-[720px] xl:block">
-      {FLOATERS.map((f, i) => (
-        <div key={f.ext} data-depth className="absolute" style={{ ...f.style, ["--depth" as string]: f.depth }}>
-          <div className="crate-float rounded-[14px] border border-black/[0.06] bg-white/80 p-2.5 shadow-[0_10px_30px_rgb(0_0_0/0.08)] backdrop-blur" style={{ animationDelay: `${i * -1.1}s` }}>
-            <FormatGlyph family={f.family} ext={f.ext} className="w-12" />
-          </div>
-        </div>
-      ))}
-    </div>
   );
 }
 
 /** An endless, slowly moving row of file-type logos; it pauses under the pointer. */
 export function FormatMarquee({ formats }: { formats: { family: FileFamily; ext: string }[] }) {
   const row = (copy: number) => (
-    <ul aria-hidden={copy > 0 || undefined} className="flex shrink-0 items-center gap-10 pr-10">
+    <ul aria-hidden={copy > 0 || undefined} className="flex shrink-0 items-center gap-12 pr-12">
       {formats.map((f) => (
         <li key={`${copy}-${f.ext}`} className="transition-transform duration-300 hover:-translate-y-1 hover:scale-110">
-          <FormatGlyph family={f.family} ext={f.ext} className="w-14" />
+          <FormatGlyph family={f.family} ext={f.ext} className="w-16" />
         </li>
       ))}
     </ul>
   );
   return (
-    <div className="crate-marquee group relative mt-6 flex overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_12%,#000_88%,transparent)]">
+    <div className="crate-marquee group relative mt-7 flex overflow-hidden py-2 [mask-image:linear-gradient(90deg,transparent,#000_18%,#000_82%,transparent)]">
       <div className="crate-marquee-track flex group-hover:[animation-play-state:paused]">
         {row(0)}
         {row(1)}

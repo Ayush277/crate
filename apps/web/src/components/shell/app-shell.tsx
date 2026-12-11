@@ -1,6 +1,7 @@
 "use client";
 
 import { PointerFx } from "@/components/motion/pointer-fx";
+import { SmoothScroll } from "@/components/motion/smooth-scroll";
 import { CommandPalette, cx, Dialog, Kbd, ToastProvider, TooltipProvider } from "@crate/ui";
 import * as RD from "@radix-ui/react-dialog";
 import { Minimize2 } from "lucide-react";
@@ -81,6 +82,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-dvh overflow-hidden bg-app text-ink">
       <PointerFx />
+      <SmoothScroll nested />
       <a
         href="#main"
         className="sr-only z-[var(--z-toast)] rounded-sm bg-accent px-3 py-2 text-sm text-accent-ink focus:not-sr-only focus:fixed focus:left-3 focus:top-3"

@@ -3,6 +3,7 @@
 import { cx } from "@crate/ui";
 import { creator } from "@/lib/creator";
 import { PointerFx } from "../motion/pointer-fx";
+import { SmoothScroll } from "../motion/smooth-scroll";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { Wordmark } from "../wordmark";
@@ -49,6 +50,7 @@ export function SiteHeader() {
   return (
     <>
     <PointerFx />
+    <SmoothScroll />
     <CreatorBar />
     <header className="sticky top-3 z-[var(--z-sticky)] mt-2 px-3">
       <div

@@ -34,6 +34,8 @@
 - Motion that follows the mouse: a soft light under the pointer on file tiles, rows, sidebar links and feature cards; cards lean toward the pointer; buttons are drawn to it; hero logos drift with it.
 - Website: a "Built by" bar with every social link above the header; a rotating headline word, a cycling "New" pill, floating file-type logos, an endless format strip and the animated logo in the hero and footer.
 - Pricing and sign-in are marked "Coming soon": a Pricing page (free during the beta, prices not set) and a disabled Sign in in the site header and Settings → Account & sync.
+- Website: a calmer hero (no floating logos); the changing headline word and "New" pill slide inside a fixed-height window, so nothing jumps. The product preview is live: it plays a demo by itself (cells, a PDF being marked up, slides) and hands over to the mouse on hover. A smooth fade between the light and dark halves.
+- Smooth, eased scrolling on the website and in the app's panels (Lenis); text fields, editors and Ctrl+wheel zoom keep native scrolling. Off for reduced motion and touch screens.
 
 ## 0.1.0 (unreleased; release checklist pending sign-off)
 
