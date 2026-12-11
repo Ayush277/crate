@@ -291,3 +291,8 @@
 @media (prefers-reduced-motion: reduce) {
   .crate-panel, .crate-site-page { animation: none; }
 }
+
+/* Page break in documents: a labelled dashed line on screen, a real break in print and Word. */
+.crate-doc .crate-page-break { position: relative; margin: 1.5em 0; border-top: 1px dashed var(--border-strong); height: 0; text-align: center; user-select: none; }
+.crate-doc .crate-page-break > span { position: relative; top: -0.75em; padding: 0 0.6em; background: var(--bg-surface); color: var(--text-3); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+.crate-doc .crate-page-break.ProseMirror-selectednode { border-top-color: var(--accent); }

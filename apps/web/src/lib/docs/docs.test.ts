@@ -168,4 +168,24 @@ describe("checklists", () => {
     expect(xml).toContain("☒ ");
     expect(xml).toContain("Call Sam");
   });
+
+  it("exports superscript, subscript, line spacing and page breaks to Word, and notes them for Markdown", async () => {
+    const doc = {
+      type: "doc",
+      content: [
+        { type: "paragraph", attrs: { lineHeight: "2" }, content: [{ type: "text", text: "E = mc" }, { type: "text", marks: [{ type: "superscript" }], text: "2" }] },
+        { type: "pageBreak" },
+        { type: "paragraph", content: [{ type: "text", text: "H" }, { type: "text", marks: [{ type: "subscript" }], text: "2" }, { type: "text", text: "O" }] },
+      ],
+    };
+    const { blob } = await exportDocx(doc, "Science");
+    const xml = await (await JSZip.loadAsync(new Uint8Array(await blob.arrayBuffer()))).file("word/document.xml")!.async("string");
+    expect(xml).toMatch(/<w:vertAlign w:val="superscript"\/>/);
+    expect(xml).toMatch(/<w:vertAlign w:val="subscript"\/>/);
+    expect(xml).toMatch(/<w:spacing w:line="480"\/>/);
+    expect(xml).toContain('<w:br w:type="page"/>');
+    const md = exportMarkdown(doc);
+    expect(md.text).toContain("E = mc2");
+    expect(md.skipped).toEqual(expect.arrayContaining(["Superscript and subscript", "Line spacing", "Page breaks"]));
+  });
 });

@@ -76,3 +76,14 @@ export function placeForPath(path: string): PlaceId | null {
   if (p.startsWith("/app/settings/")) return "settings";
   return places.find((x) => x.href === p)?.id ?? null;
 }
+
+/** A file just made with New: it opens straight in Edit, since there is nothing to view yet. */
+let fresh: string | null = null;
+export const markFresh = (id: string) => {
+  fresh = id;
+};
+export function takeFresh(id: string): boolean {
+  if (fresh !== id) return false;
+  fresh = null;
+  return true;
+}

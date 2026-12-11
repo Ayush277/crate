@@ -2,6 +2,12 @@
 
 ## Unreleased (upgrades)
 
+- Home: tick several files (hover a file, or tick one to show all the boxes) and act on them together: move to Trash, move, convert, star, or open side by side.
+- Markdown notes: a writing studio with a toolbar (headings, bold, italic, strikethrough, code, links, lists, checklists, quotes, tables, code blocks, dividers), Write / Split / Preview, an outline, word count and reading time, ⌘B / ⌘I / ⌘K shortcuts, and checklist boxes you can tick in the preview. Viewing a note also shows its outline and word count.
+- JSON: "Query & output" beside the tree. Filter with JSONPath (`$..id`, `$.items[?(@.price > 10)]`, slices, wildcards) and see the result as JSON, minified, sorted keys, YAML, CSV or TypeScript types; copy it or save it as a new file. The toolbar shows how many objects, lists and levels the file has. In Edit, a live "Valid JSON" check and a Format menu (2 spaces, tabs, sort keys, minify).
+- Documents: superscript and subscript, line spacing (1, 1.15, 1.5, 2), page breaks and an inserted table of contents built from the headings. All four go into Word files; Markdown export lists them as not kept.
+- Spreadsheets: a fill handle on the selection. Drag it down or right to continue numbers, dates, weekday and month names and "Item 1"-style text, or to copy formulas with their references moved. Find and replace (one at a time or all; formulas are left alone and counted). Ctrl+; inserts today's date and Ctrl+Shift+; the time (also in the Data menu).
+- Tidier: new files open straight in Edit; the "Build: Phase…" line is gone from Home, and the "Pricing: soon" block from the landing page (the Pricing page stays).
 - Spreadsheets: click a column letter or row number to select it (drag or Shift-click for several), the corner to select everything; right-click them to insert, delete or clear several rows or columns at once. Double-click a column edge (or use "Fit width to contents") to fit the width. Fixed cells showing through the highlighted column letter or row number while scrolling.
 - Website: Vercel Web Analytics counts page visits (no cookies; only the page path is sent, never query strings, file ids or anything about files). Off in the Mac app. The FAQ and Settings → Storage say so.
 - More room while working: Focus and a hidden file bar now leave one slim line and run the file edge to edge. Information notes above files are one line (click to read, × to hide them on every file); warnings always show in full. Settings → Appearance → "Files open with" brings either back.

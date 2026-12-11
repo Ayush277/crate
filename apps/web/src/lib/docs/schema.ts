@@ -1,4 +1,4 @@
-import { Mark, mergeAttributes, type Extensions, type JSONContent } from "@tiptap/core";
+import { Extension, Mark, mergeAttributes, Node, type Extensions, type JSONContent } from "@tiptap/core";
 import Highlight from "@tiptap/extension-highlight";
 import Image from "@tiptap/extension-image";
 import TextAlign from "@tiptap/extension-text-align";
@@ -47,6 +47,53 @@ export const NoteMark = Mark.create({
   },
 });
 
+/** Raised and lowered text (x², H₂O). Each turns the other off. Word keeps both. */
+export const Superscript = Mark.create({
+  name: "superscript",
+  excludes: "subscript",
+  parseHTML: () => [{ tag: "sup" }, { style: "vertical-align", getAttrs: (v) => (v === "super" ? null : false) }],
+  renderHTML: ({ HTMLAttributes }) => ["sup", HTMLAttributes, 0],
+});
+export const Subscript = Mark.create({
+  name: "subscript",
+  excludes: "superscript",
+  parseHTML: () => [{ tag: "sub" }, { style: "vertical-align", getAttrs: (v) => (v === "sub" ? null : false) }],
+  renderHTML: ({ HTMLAttributes }) => ["sub", HTMLAttributes, 0],
+});
+
+/** Line spacing per paragraph or heading (1, 1.15, 1.5, 2), as in Word's Line spacing menu. */
+export const LINE_SPACINGS = ["1", "1.15", "1.5", "2"] as const;
+export const LineSpacing = Extension.create({
+  name: "lineSpacing",
+  addGlobalAttributes() {
+    return [
+      {
+        types: ["paragraph", "heading"],
+        attributes: {
+          lineHeight: {
+            default: null,
+            parseHTML: (el) => {
+              const v = el.style.lineHeight;
+              return v && /^\d+(\.\d+)?$/.test(v) ? v : null;
+            },
+            renderHTML: (a) => (a.lineHeight ? { style: `line-height: ${String(a.lineHeight)}` } : {}),
+          },
+        },
+      },
+    ];
+  },
+});
+
+/** A page break: the next content starts on a new page when printed or opened in Word. */
+export const PageBreak = Node.create({
+  name: "pageBreak",
+  group: "block",
+  atom: true,
+  selectable: true,
+  parseHTML: () => [{ tag: "div[data-page-break]" }],
+  renderHTML: ({ HTMLAttributes }) => ["div", mergeAttributes(HTMLAttributes, { "data-page-break": "", class: "crate-page-break", contenteditable: "false" }), ["span", {}, "Page break"]],
+});
+
 export function docExtensions(): Extensions {
   return [
     StarterKit.configure({
@@ -71,6 +118,10 @@ export function docExtensions(): Extensions {
     TaskList,
     TaskItem.configure({ nested: true }),
     NoteMark,
+    Superscript,
+    Subscript,
+    LineSpacing,
+    PageBreak,
   ];
 }
 

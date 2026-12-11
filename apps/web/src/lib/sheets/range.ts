@@ -172,3 +172,98 @@ export function splitToColumns(sheet: Row[], col: number, sep: string, header: b
   });
   return { rows, width };
 }
+
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const LISTS = [DAYS, DAYS.map((d) => d.slice(0, 3)), MONTHS, MONTHS.map((m) => m.slice(0, 3))];
+
+/** Same case as the example: "MON", "mon" or "Mon". */
+const caseLike = (word: string, like: string) => (like === like.toUpperCase() ? word.toUpperCase() : like === like.toLowerCase() ? word.toLowerCase() : word);
+const isDateFormat = (z: string | undefined) => !!z && /[dy]/i.test(z.replace(/"[^"]*"|\[[^\]]*\]/g, "")) && !/^general$/i.test(z);
+
+/**
+ * The next n cells of a series, the way dragging Excel's fill handle continues one: numbers by
+ * their step (a single date by a day), text ending in a number counts up, weekday and month names
+ * cycle, formulas move their relative references, and anything else repeats.
+ */
+export function continueSeries(src: Array<Cell | null>, n: number): Array<Cell | null> {
+  const len = src.length;
+  const out: Array<Cell | null> = [];
+  if (!len) return out;
+  const like = (k: number) => src[k % len] ?? null;
+  const keep = (cell: Cell | null, v: Cell["v"]): Cell => ({ v, ...(cell?.z ? { z: cell.z } : {}), ...(cell?.st ? { st: cell.st } : {}) });
+  const plain = src.every((c) => c && !c.f);
+
+  if (plain && src.every((c) => typeof c!.v === "number") && (len > 1 || isDateFormat(src[0]!.z))) {
+    const nums = src.map((c) => c!.v as number);
+    const step = len > 1 ? (nums[len - 1]! - nums[0]!) / (len - 1) : 1;
+    for (let k = 0; k < n; k++) out.push(keep(like(len - 1), +(nums[len - 1]! + step * (k + 1)).toPrecision(15)));
+    return out;
+  }
+  if (plain && src.every((c) => typeof c!.v === "string")) {
+    const texts = src.map((c) => c!.v as string);
+    const list = LISTS.find((l) => texts.every((t) => l.some((w) => w.toLowerCase() === t.toLowerCase())));
+    if (list) {
+      const idx = texts.map((t) => list.findIndex((w) => w.toLowerCase() === t.toLowerCase()));
+      const step = len > 1 ? idx[len - 1]! - idx[len - 2]! : 1;
+      for (let k = 0; k < n; k++) {
+        const i = (((idx[len - 1]! + step * (k + 1)) % list.length) + list.length) % list.length;
+        out.push(keep(like(len - 1), caseLike(list[i]!, texts[len - 1]!)));
+      }
+      return out;
+    }
+    const parts = texts.map((t) => t.match(/^(.*?)(\d+)$/));
+    if (parts.every((p) => p && p[1] === parts[0]![1])) {
+      const nums = parts.map((p) => Number(p![2]));
+      const width = parts[len - 1]![2]!.length;
+      const step = len > 1 ? nums[len - 1]! - nums[len - 2]! : 1;
+      for (let k = 0; k < n; k++) {
+        const v = nums[len - 1]! + step * (k + 1);
+        out.push(keep(like(len - 1), parts[0]![1]! + (v >= 0 ? String(v).padStart(width, "0") : String(v))));
+      }
+      return out;
+    }
+  }
+  for (let k = 0; k < n; k++) {
+    const from = k % len;
+    const cell = src[from] ?? null;
+    if (!cell) {
+      out.push(null);
+      continue;
+    }
+    const copy: Cell = { ...cell };
+    delete copy.c;
+    if (cell.f) {
+      copy.f = moveFormula(cell.f, len + k - from, 0);
+      copy.v = null;
+    }
+    out.push(copy);
+  }
+  return out;
+}
+
+/** Fills n rows below the block (or n columns to its right) by continuing each column's (or row's) series. */
+export function fillSeries(sheet: Row[], b: Block, dir: "down" | "right", n: number): Row[] {
+  let next = sheet;
+  if (dir === "down") {
+    const last = b.rows[b.rows.length - 1]!;
+    for (const c of cols(b)) {
+      const made = continueSeries(b.rows.map((r) => sheet[r]?.[c] ?? null), n);
+      made.forEach((cell, k) => {
+        const keepNote = next[last + 1 + k]?.[c];
+        next = setCell(next, last + 1 + k, c, cell ? (keepNote?.c ? { ...cell, c: keepNote.c } : cell) : keepNote?.c ? { v: null, c: keepNote.c } : null);
+      });
+    }
+  } else {
+    for (const r of b.rows) {
+      const made = continueSeries(cols(b).map((c) => sheet[r]?.[c] ?? null), n);
+      made.forEach((cell, k) => {
+        // Formulas copied sideways move by columns, not rows.
+        const moved = cell?.f ? { ...cell, f: moveFormula(sheet[r]?.[b.c1 + (k % (b.c2 - b.c1 + 1))]?.f ?? cell.f, 0, b.c2 - b.c1 + 1 + k - (k % (b.c2 - b.c1 + 1))) } : cell;
+        const keepNote = next[r]?.[b.c2 + 1 + k];
+        next = setCell(next, r, b.c2 + 1 + k, moved ? (keepNote?.c ? { ...moved, c: keepNote.c } : moved) : keepNote?.c ? { v: null, c: keepNote.c } : null);
+      });
+    }
+  }
+  return next;
+}

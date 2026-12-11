@@ -1,8 +1,9 @@
 "use client";
 
 import { countLines, decodeText, encodingLabels, splitName, type DecodedText } from "@crate/file-core";
-import { WrapText } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { ListTree, WrapText } from "lucide-react";
+import { Children, isValidElement, useEffect, useMemo, useState, type ReactNode } from "react";
+import { outline, slug, stats, type Heading as Head } from "@/lib/markdown/edit";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { CodeView, languageFor } from "./code-view";
@@ -72,10 +73,10 @@ export default function TextViewer({ file, blob }: ViewerProps) {
   );
 }
 
-const isRemote = (src: string) => /^(https?:)?\/\//i.test(src);
+export const isRemote = (src: string) => /^(https?:)?\/\//i.test(src);
 
 /** Links open in a new tab without a referrer; remote images are not loaded (they'd reveal that you opened the file). */
-const mdComponents: Components = {
+export const mdComponents: Components = {
   a: ({ href, children }) => (
     <a href={href} target="_blank" rel="noopener noreferrer nofollow">
       {children}
@@ -97,6 +98,10 @@ const mdComponents: Components = {
 export function MarkdownViewer({ file, blob }: ViewerProps) {
   const d = useDecoded(blob);
   const [mode, setMode] = useState<"preview" | "source">("preview");
+  const [showOutline, setShowOutline] = useState(false);
+  const text = d && !("error" in d) ? d.text : "";
+  const heads = useMemo(() => outline(text), [text]);
+  const count = useMemo(() => stats(text), [text]);
   const remote = useMemo(() => (d && !("error" in d) ? /!\[[^\]]*\]\(\s*(https?:)?\/\//i.test(d.text) : false), [d]);
   if (d === null) return <p className="p-6 text-sm text-ink-3" role="status">Reading…</p>;
   if ("error" in d) return <ViewerError file={file} title="Couldn't read this file">{d.error}</ViewerError>;
@@ -107,6 +112,16 @@ export function MarkdownViewer({ file, blob }: ViewerProps) {
           <ViewSwitch label="Markdown view" value={mode} onChange={setMode} options={[["preview", "Preview"], ["source", "Source"]]} />
           <Sep />
           <TextMeta d={d} />
+          <Sep />
+          <Meta>
+            {count.words.toLocaleString()} {count.words === 1 ? "word" : "words"} · {count.minutes} min read
+          </Meta>
+          <span className="flex-1" />
+          {mode === "preview" ? (
+            <ToolbarToggle pressed={showOutline} onClick={() => setShowOutline(!showOutline)} label="Outline">
+              <ListTree size={14} aria-hidden />
+            </ToolbarToggle>
+          ) : null}
         </>
       }
     >
@@ -114,12 +129,15 @@ export function MarkdownViewer({ file, blob }: ViewerProps) {
         <TextNotices d={d} size={file.size} />
         {mode === "preview" && remote ? <ViewerNotice>Remote images aren&apos;t loaded, so opening this file never contacts other websites.</ViewerNotice> : null}
         {mode === "preview" ? (
-          <div className="min-h-0 flex-1 overflow-auto" tabIndex={0} aria-label={`Preview of ${file.name}`} role="document">
-            <article className="crate-md mx-auto max-w-[72ch] px-6 py-8">
-              <ReactMarkdown remarkPlugins={[remarkGfm]} components={mdComponents} skipHtml>
-                {d.text}
-              </ReactMarkdown>
-            </article>
+          <div className="flex min-h-0 flex-1">
+            {showOutline ? <MarkdownOutline items={heads} onPick={(h) => document.getElementById(`md-${h.id}`)?.scrollIntoView({ block: "start", behavior: "smooth" })} /> : null}
+            <div className="min-h-0 flex-1 overflow-auto" tabIndex={0} aria-label={`Preview of ${file.name}`} role="document">
+              <article className="crate-md mx-auto max-w-[72ch] px-6 py-8">
+                <ReactMarkdown remarkPlugins={[remarkGfm]} components={previewBase} skipHtml>
+                  {d.text}
+                </ReactMarkdown>
+              </article>
+            </div>
           </div>
         ) : (
           <div className="min-h-0 flex-1">
@@ -128,5 +146,47 @@ export function MarkdownViewer({ file, blob }: ViewerProps) {
         )}
       </div>
     </ViewerFrame>
+  );
+}
+
+/** Plain text of a heading's children, for its id. */
+function textOf(children: ReactNode): string {
+  return Children.toArray(children)
+    .map((c) => (typeof c === "string" || typeof c === "number" ? String(c) : isValidElement<{ children?: ReactNode }>(c) ? textOf(c.props.children) : ""))
+    .join("");
+}
+
+const heading = (Tag: "h1" | "h2" | "h3" | "h4" | "h5" | "h6"): Components[typeof Tag] =>
+  function H({ children }) {
+    return <Tag id={`md-${slug(textOf(children))}`}>{children}</Tag>;
+  };
+
+/** Headings get ids for the outline; the rest is the viewer's safe rendering (no raw HTML, no remote images). */
+export const previewBase: Components = { ...mdComponents, h1: heading("h1"), h2: heading("h2"), h3: heading("h3"), h4: heading("h4"), h5: heading("h5"), h6: heading("h6") };
+
+/** The heading outline beside a Markdown file; picking one jumps to it. */
+export function MarkdownOutline({ items, onPick }: { items: Head[]; onPick: (h: Head) => void }) {
+  return (
+    <nav aria-label="Outline" className="crate-slide-in w-56 shrink-0 overflow-auto border-r border-line-subtle bg-app px-2 py-3 text-sm max-md:hidden">
+      <p className="px-2 pb-2 text-2xs font-medium uppercase tracking-wider text-ink-3">Outline</p>
+      {items.length ? (
+        <ul>
+          {items.map((h) => (
+            <li key={`${h.line}`}>
+              <button
+                type="button"
+                onClick={() => onPick(h)}
+                className="block w-full truncate rounded-sm px-2 py-1 text-left text-ink-2 hover:bg-hover hover:text-ink"
+                style={{ paddingLeft: 8 + (h.level - 1) * 12 }}
+              >
+                {h.text}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="px-2 text-xs text-ink-3">Headings (lines starting with #) appear here.</p>
+      )}
+    </nav>
   );
 }

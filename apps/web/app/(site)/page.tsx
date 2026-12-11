@@ -355,11 +355,11 @@ export default function HomePage() {
             <h2 className={`max-w-[18ch] text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance ${INK}`}>A studio for each kind of file</h2>
             <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {[
-                ["sheet", "xlsx", "Spreadsheets", "Excel, ODS, CSV and TSV. Formulas, notes, sheets, sorting, filters."],
-                ["doc", "docx", "Documents", "Word files and Crate documents. Fonts, colours, alignment, tables, notes, find and replace."],
+                ["sheet", "xlsx", "Spreadsheets", "Excel, ODS, CSV and TSV. Formulas, fill handle, find and replace, sorting, filters."],
+                ["doc", "docx", "Documents", "Word files and Crate documents. Fonts, line spacing, tables, page breaks, contents, notes."],
                 ["slide", "pptx", "Presentations", "PowerPoint preview, present mode, and editing of slide text and speaker notes."],
                 ["pdf", "pdf", "PDFs", "Read, search, select text, annotate, rotate, split, merge and extract pages."],
-                ["code", "json", "Data and code", "JSON, YAML, XML, SQL, logs and source with tree views and highlighting. Never executed."],
+                ["code", "json", "Data and code", "JSON, YAML, XML, Markdown and code. Query JSON and save it as CSV, YAML or TypeScript. Never executed."],
                 ["media", "mp4", "Images and media", "Images, audio and video your browser can play; ZIP archives listed and extracted safely."],
               ].map(([fam, ext, title, body]) => (
                 <div key={title} className="rounded-[16px] border border-black/[0.07] bg-[#FAFAF8] p-5">
@@ -372,21 +372,6 @@ export default function HomePage() {
             <p className={`mt-6 text-[13px] ${INK2}`}>
               Every studio says what it can&apos;t keep before you save or export. <Link href="/formats/" className="font-medium text-[#2747D9] underline underline-offset-2">Read the format plan</Link>.
             </p>
-          </div>
-        </section>
-
-        <section data-reveal id="pricing" aria-labelledby="pricing-title">
-          <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-6 px-5 py-14 md:px-8">
-            <div>
-              <p className="inline-flex items-center gap-2 text-[13px] font-medium text-[#2747D9]">
-                Pricing <span className="rounded-full bg-[#2747D9]/10 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wider">Soon</span>
-              </p>
-              <h2 id="pricing-title" className={`mt-1 text-[clamp(24px,3vw,34px)] font-semibold tracking-[-0.03em] ${INK}`}>Free while in beta. Plans with sign-in are coming soon.</h2>
-              <p className={`mt-2 max-w-[60ch] text-[15px] ${INK2}`}>Prices haven&apos;t been set. Today everything works without an account or payment.</p>
-            </div>
-            <Link href="/pricing/" data-magnet="0.25" className="inline-flex h-11 items-center gap-2 rounded-[12px] border border-black/10 bg-white px-5 text-[15px] font-medium text-[#0A0A0A] hover:bg-[#FAFAFA]">
-              See pricing <ArrowRight size={15} aria-hidden />
-            </Link>
           </div>
         </section>
 

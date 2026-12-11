@@ -146,6 +146,8 @@ export interface CodeEditorProps {
   onChange: (text: string) => void;
   /** Kept on save, so Windows (CRLF) files stay CRLF. */
   lineSeparator?: "\n" | "\r\n";
+  /** Receives the CodeMirror view once it exists (and null when it goes), for toolbars that edit the text. */
+  onReady?: (view: EditorView | null) => void;
 }
 
 /**
@@ -153,13 +155,15 @@ export interface CodeEditorProps {
  * can always move on (CodeMirror's own accessibility guidance). The document is created once;
  * the parent receives every change and never pushes text back in.
  */
-export function CodeEditor({ initial, language, label, wrap, onChange, lineSeparator = "\n" }: CodeEditorProps) {
+export function CodeEditor({ initial, language, label, wrap, onChange, lineSeparator = "\n", onReady }: CodeEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const wrapping = useRef(new Compartment());
   const onChangeRef = useRef(onChange);
+  const onReadyRef = useRef(onReady);
   useEffect(() => {
     onChangeRef.current = onChange;
+    onReadyRef.current = onReady;
   });
 
   useEffect(() => {
@@ -189,7 +193,11 @@ export function CodeEditor({ initial, language, label, wrap, onChange, lineSepar
       parent: host.current,
     });
     view.current = v;
-    return () => v.destroy();
+    onReadyRef.current?.(v);
+    return () => {
+      onReadyRef.current?.(null);
+      v.destroy();
+    };
     // The editor owns its document after creation.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [language, label, lineSeparator]);

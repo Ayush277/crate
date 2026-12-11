@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, CircleAlert, CircleMinus, Folder as FolderIcon, Library, Upload, X } from "lucide-react";
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { descendantFolderIds, folderHidden, folderMap, folderPath, itemId, itemName, takenNames, type Item } from "@/lib/library/ops";
-import { fileHref, hrefParam, normalizePath } from "@/lib/places";
+import { fileHref, hrefParam, markFresh, normalizePath } from "@/lib/places";
 import { useShell } from "@/components/shell/shell-context";
 import { useLibrary } from "./library-context";
 import { listenDesktop, onDesktop, pickFiles as pickNative, placeWords, readSelection, useOnDesktop, type NativeSelection } from "@/lib/desktop/native";
@@ -678,6 +678,7 @@ function NewFileDialog({ kind, folderId, onClose }: { kind: NewFileKind; folderI
     try {
       const file = await lib.createFile(full, target, await starter(kind, base));
       onClose();
+      markFresh(file.id);
       router.push(fileHref(file.id));
     } catch (err) {
       setError(`Couldn't create it: ${describeError(err)}`);

@@ -20,6 +20,7 @@ const Markdown = dynamic(() => import("./text-viewer").then((m) => m.MarkdownVie
 const Data = dynamic(() => import("./data-viewer"), { ssr: false, loading });
 const Csv = dynamic(() => import("./csv-viewer"), { ssr: false, loading });
 const TextEditor = dynamic(() => import("@/components/editors/text-editor"), { ssr: false, loading });
+const MarkdownEditor = dynamic(() => import("@/components/editors/markdown-editor"), { ssr: false, loading });
 const SheetEditor = dynamic(() => import("@/components/editors/sheet-editor"), { ssr: false, loading });
 const DocEditor = dynamic(() => import("@/components/editors/doc-editor"), { ssr: false, loading });
 const Docx = dynamic(() => import("@/components/editors/docx-viewer"), { ssr: false, loading });
@@ -118,6 +119,7 @@ export function FileViewer({ file, editing, live }: { file: FileRecord; editing:
   if (id === "docx") return <Docx key={generation} {...props} onReload={reload} editable={live} />;
   if (WORKBOOKS.has(id)) return <SheetEditor key={generation} {...props} onReload={reload} editable={live && file.origin === "crate"} live={live} />;
   if (editing && live && TABLE_EDIT.has(id)) return <SheetEditor key={generation} {...props} onReload={reload} editable />;
+  if (editing && live && id === "md") return <MarkdownEditor key={generation} {...props} onReload={reload} />;
   if (editing && live && TEXT_EDIT.has(id)) return <TextEditor key={generation} {...props} onReload={reload} />;
   const View = viewers[id];
   return View ? <View key={generation} {...props} editing={editing && live && canAnnotate(file)} /> : null;

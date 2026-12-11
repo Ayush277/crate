@@ -27,6 +27,8 @@ export function exportMarkdown(content: JSONContent): { text: string; skipped: s
   const td = new TurndownService({ headingStyle: "atx", codeBlockStyle: "fenced", bulletListMarker: "-", emDelimiter: "*" });
   td.use([strikethrough]);
   td.addRule("underline", { filter: ["u"], replacement: (c) => c });
+  td.addRule("supsub", { filter: ["sup", "sub"], replacement: (c) => c });
+  td.addRule("pageBreak", { filter: (node) => node.nodeName === "DIV" && (node as HTMLElement).hasAttribute("data-page-break"), replacement: () => "\n\n" });
   // GFM tables: the first row is the header; line breaks inside a cell become <br>, pipes are escaped.
   td.addRule("table", {
     filter: "table",
@@ -60,6 +62,9 @@ export function exportMarkdown(content: JSONContent): { text: string; skipped: s
   if (/<u>/.test(html)) skipped.push("Underlining (Markdown has no underline)");
   if (/<span[^>]*style="[^"]*(color|font)/.test(html) || /<mark/.test(html)) skipped.push("Fonts, sizes, colours and highlights");
   if (/text-align:\s*(center|right|justify)/.test(html)) skipped.push("Text alignment");
+  if (/<su[pb]>/.test(html)) skipped.push("Superscript and subscript");
+  if (/line-height:/.test(html)) skipped.push("Line spacing");
+  if (/data-page-break/.test(html)) skipped.push("Page breaks");
   // Tables with merged cells or several paragraphs per cell can't be expressed in Markdown.
   if (/<(td|th)[^>]*(colspan|rowspan)="[2-9]/.test(html)) skipped.push("Merged table cells");
   return { text: td.turndown(box.innerHTML).trim() + "\n", skipped };

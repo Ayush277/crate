@@ -11,6 +11,7 @@ import {
   ImageRun,
   LevelFormat,
   Packer,
+  PageBreak,
   Paragraph,
   ShadingType,
   Table,
@@ -84,6 +85,12 @@ const align = (n: JSONContent) => {
   return a && a !== "left" && ALIGN[a] ? { alignment: ALIGN[a] } : {};
 };
 
+/** Word measures line spacing in 240ths of a line ("auto" rule). */
+function spacing(n: JSONContent): { spacing?: { line: number } } {
+  const v = Number(n.attrs?.lineHeight);
+  return v > 0 ? { spacing: { line: Math.round(v * 240) } } : {};
+}
+
 export async function exportDocx(doc: JSONContent, title: string): Promise<ExportResult> {
   const skipped: string[] = [];
   let listInstance = 0;
@@ -110,6 +117,7 @@ export async function exportDocx(doc: JSONContent, title: string): Promise<Expor
         italics: marks.has("italic"),
         underline: marks.has("underline") ? {} : undefined,
         strike: marks.has("strike"),
+        ...(marks.has("superscript") ? { superScript: true } : marks.has("subscript") ? { subScript: true } : {}),
         ...(code ? { font: "Courier New" } : family ? { font: family } : {}),
         ...(colour ? { color: colour } : {}),
         ...(mark ? { shading: { fill: mark, color: "auto", type: ShadingType.CLEAR } } : {}),
@@ -146,13 +154,17 @@ export async function exportDocx(doc: JSONContent, title: string): Promise<Expor
             new Paragraph({
               children: runs(n.content),
               ...align(n),
+              ...spacing(n),
               ...indent,
               ...(ctx.list ? (ctx.list.ordered ? { numbering: { reference: "crate-numbers", level: ctx.list.level, instance: ctx.list.instance } } : { bullet: { level: ctx.list.level } }) : {}),
             }),
           );
           break;
         case "heading":
-          out.push(new Paragraph({ heading: headings[Math.min(4, Number(n.attrs?.level ?? 1)) - 1], children: runs(n.content), ...align(n) }));
+          out.push(new Paragraph({ heading: headings[Math.min(4, Number(n.attrs?.level ?? 1)) - 1], children: runs(n.content), ...align(n), ...spacing(n) }));
+          break;
+        case "pageBreak":
+          out.push(new Paragraph({ children: [new PageBreak()] }));
           break;
         case "codeBlock":
           for (const line of (n.content ?? []).map((t) => t.text ?? "").join("").split("\n")) {

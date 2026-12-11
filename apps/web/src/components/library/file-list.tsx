@@ -2,7 +2,7 @@
 
 import { formatBytes, getFormat, splitName } from "@crate/file-core";
 import { cx, FormatGlyph, Menu, MenuContent, MenuTrigger } from "@crate/ui";
-import { AlertTriangle, ArrowDown, ArrowUp, Folder as FolderIcon, MoreHorizontal, Star } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, Check, Folder as FolderIcon, MoreHorizontal, Star } from "lucide-react";
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
 import { folderMap, folderPath, itemId, itemName, type Item, type SortKey, type SortSpec } from "@/lib/library/ops";
 import { useLibrary } from "./library-context";
@@ -182,6 +182,17 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
     setMenuFor(id);
   };
 
+  /** The tick box on a row or card: adds or removes it without touching the rest of the selection. */
+  const toggle = (i: number) => {
+    const id = itemId(items[i]!);
+    const next = new Set(selected);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    onSelect(next);
+    setFocus(i);
+    setAnchor(i);
+  };
+
   const onClick = (e: MouseEvent, i: number) => {
     const id = itemId(items[i]!);
     setFocus(i);
@@ -212,7 +223,7 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
   // Runs after every render on purpose: the handlers close over this render's state.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
-    api.current = { onKeyDown, onClick, open, openMenu, setFocus, setMenuFor, onSelect };
+    api.current = { onKeyDown, onClick, open, openMenu, setFocus, setMenuFor, onSelect, toggle };
   });
   const registerRow = useCallback((i: number, el: HTMLDivElement | null) => {
     rowRefs.current[i] = el;
@@ -281,6 +292,7 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
               listCols={listCols}
               location={showLocation ? locationOf(item) : null}
               isSel={selected.has(id)}
+              ticking={selected.size > 1}
               isFocus={i === focusIndex}
               menuActions={menuFor === id ? menuActions : null}
               registerRow={registerRow}
@@ -302,6 +314,7 @@ interface RowApi {
   setFocus: (i: number) => void;
   setMenuFor: (id: string | null) => void;
   onSelect: (ids: Set<string>) => void;
+  toggle: (i: number) => void;
 }
 
 interface RowProps {
@@ -313,6 +326,8 @@ interface RowProps {
   location: string | null;
   isSel: boolean;
   isFocus: boolean;
+  /** Two or more are selected, so every tick box shows (otherwise only on hover). */
+  ticking: boolean;
   /** The open row's menu actions; null for every other row. */
   menuActions: Action[] | null;
   registerRow: (i: number, el: HTMLDivElement | null) => void;
@@ -324,7 +339,7 @@ interface RowProps {
  * One file or folder. Memoised with only primitive or stable props, so selecting, focusing or opening
  * a menu re-renders the rows that changed rather than the whole library (5,000 rows took about a second).
  */
-const Row = memo(function Row({ item, index: i, view, context, listCols, location, isSel, isFocus, menuActions, registerRow, focusRow, api }: RowProps) {
+const Row = memo(function Row({ item, index: i, view, context, listCols, location, isSel, isFocus, ticking, menuActions, registerRow, focusRow, api }: RowProps) {
   const id = itemId(item);
   // Handlers always reach the list's latest state through api, which it refreshes after every render.
   const call = () => api.current!;
@@ -364,6 +379,27 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
             </MenuContent>
           ) : null}
         </Menu>
+      );
+      const tick = (
+        <button
+          type="button"
+          role="checkbox"
+          tabIndex={-1}
+          aria-checked={isSel}
+          aria-label={`Select ${itemName(item)}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            call().toggle(i);
+          }}
+          onDoubleClick={(e) => e.stopPropagation()}
+          className={cx(
+            "grid size-[18px] shrink-0 place-items-center rounded-[5px] border-[1.5px] transition-[opacity,background-color] duration-150",
+            isSel ? "border-accent bg-accent text-accent-ink opacity-100" : "border-ink-3 bg-surface/90 text-transparent hover:border-ink-2",
+            !isSel && !ticking && "opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
+          )}
+        >
+          <Check size={12} strokeWidth={3} aria-hidden />
+        </button>
       );
       const common = {
         ref: (el: HTMLDivElement | null) => registerRow(i, el),
@@ -425,6 +461,9 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
                 </span>
               </div>
             </div>
+            <div role="gridcell" className="absolute left-2 top-2">
+              {tick}
+            </div>
             <div role="gridcell" className="absolute right-1.5 top-1.5">
               {menu}
             </div>
@@ -466,6 +505,9 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
                 {item.type === "file" ? ` · ${formatBytes(item.file.size)}` : ""}
               </span>
             </div>
+            <div role="gridcell" className="absolute left-2 top-2">
+              {tick}
+            </div>
             <div role="gridcell" className="absolute right-1.5 top-1.5">
               {menu}
             </div>
@@ -486,7 +528,8 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
             isSel ? "bg-selected" : "hover:bg-hover",
           )}
         >
-          <div role="gridcell" className="flex min-w-0 items-center gap-2.5">
+          <div role="gridcell" className="-ml-1 flex min-w-0 items-center gap-2.5">
+            {tick}
             <ItemGlyph item={item} />
             <span className="truncate" title={itemName(item)}>
               {itemName(item)}

@@ -9,7 +9,7 @@ import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fileLive, folderMap, folderPath } from "@/lib/library/ops";
-import { folderHref, hrefParam } from "@/lib/places";
+import { folderHref, hrefParam, takeFresh } from "@/lib/places";
 import { useShell } from "@/components/shell/shell-context";
 import { ComingLater } from "@/components/shell/page";
 import { Inspector } from "./inspector";
@@ -39,6 +39,9 @@ export function FileView() {
   const fm = useMemo(() => folderMap(snapshot.folders), [snapshot.folders]);
   // Edit mode belongs to one file; opening another file starts in view mode.
   const [editingId, setEditingId] = useState<string | null>(null);
+  useEffect(() => {
+    if (id && takeFresh(id)) setEditingId(id); // eslint-disable-line react-hooks/set-state-in-effect
+  }, [id]);
 
   // Opening the page counts as opening the file (once per visit).
   const marked = useRef<string | null>(null);

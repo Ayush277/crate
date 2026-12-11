@@ -1,8 +1,12 @@
 "use client";
 
 import { countLines, splitName } from "@crate/file-core";
-import { WrapText } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Button, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, useToast } from "@crate/ui";
+import type { EditorView } from "@codemirror/view";
+import { AlertTriangle, Braces, CheckCircle2, ChevronDown, WrapText } from "lucide-react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { sortKeys } from "@/lib/json/tools";
+import { parseJson } from "@/lib/viewers/parse";
 import { CodeEditor, languageFor } from "@/components/viewers/code-view";
 import { Meta, Sep, ToolbarToggle, ViewerError, ViewerFrame, ViewerNotice, type ViewerProps } from "@/components/viewers/frame";
 import { useDecoded } from "@/components/viewers/text-viewer";
@@ -15,12 +19,30 @@ export default function TextEditor({ file, blob, onReload }: ViewerProps & { onR
   const [initial, setInitial] = useState<string | null>(null);
   const [lines, setLines] = useState(0);
   const [wrap, setWrap] = useState(file.formatId === "txt" || file.formatId === "md" || file.formatId === "log");
+  const isJson = file.formatId === "json";
+  const [view, setView] = useState<EditorView | null>(null);
+  const [current, setCurrent] = useState<string | null>(null);
+  const checked = useDeferredValue(current);
+  const toast = useToast();
+  const jsonState = useMemo(() => (isJson && checked !== null ? parseJson(checked) : null), [isJson, checked]);
+
+  /** Rewrites the whole file as one undo step (Format, Minify, Sort keys). */
+  const reshape = (how: "pretty" | "tabs" | "min" | "sorted") => {
+    if (!view) return;
+    const r = parseJson(view.state.doc.toString());
+    if (!r.ok) return toast.show({ message: `Fix the JSON first: ${r.error.line ? `line ${r.error.line}: ` : ""}${r.error.message}`, tone: "danger" });
+    const v = how === "sorted" ? sortKeys(r.value) : r.value;
+    const insert = how === "min" ? JSON.stringify(v) : JSON.stringify(v, null, how === "tabs" ? "\t" : 2) + "\n";
+    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert } });
+    view.focus();
+  };
 
   const decoded = d && !("error" in d) ? d : null;
   useEffect(() => {
     if (decoded && session.recovery === null && initial === null) {
       setInitial(decoded.text); // eslint-disable-line react-hooks/set-state-in-effect
       setLines(countLines(decoded.text));
+      setCurrent(decoded.text);
     }
   }, [decoded, session.recovery, initial]);
 
@@ -37,6 +59,7 @@ export default function TextEditor({ file, blob, onReload }: ViewerProps & { onR
             const text = typeof v === "string" ? v : d.text;
             setInitial(text);
             setLines(countLines(text));
+            setCurrent(text);
           })
         }
       />
@@ -51,6 +74,38 @@ export default function TextEditor({ file, blob, onReload }: ViewerProps & { onR
           <SaveStatus session={session} />
           <Sep />
           <Meta>{lines.toLocaleString()} lines</Meta>
+          {isJson ? (
+            <>
+              <Sep />
+              {jsonState === null || jsonState.ok ? (
+                <span className="inline-flex items-center gap-1 text-ok">
+                  <CheckCircle2 size={13} aria-hidden /> Valid JSON
+                </span>
+              ) : (
+                <span role="status" className="inline-flex min-w-0 items-center gap-1 text-danger" title={jsonState.error.message}>
+                  <AlertTriangle size={13} aria-hidden className="shrink-0" />
+                  <span className="truncate">
+                    {jsonState.error.line ? `Line ${jsonState.error.line}: ` : ""}
+                    {jsonState.error.message}
+                  </span>
+                </span>
+              )}
+              <Menu>
+                <MenuTrigger asChild>
+                  <Button size="sm" variant="ghost" icon={<Braces size={14} aria-hidden />}>
+                    Format <ChevronDown size={12} aria-hidden />
+                  </Button>
+                </MenuTrigger>
+                <MenuContent label="Format JSON">
+                  <MenuItem onSelect={() => reshape("pretty")}>Format (2 spaces)</MenuItem>
+                  <MenuItem onSelect={() => reshape("tabs")}>Format (tabs)</MenuItem>
+                  <MenuItem onSelect={() => reshape("sorted")}>Sort keys A to Z</MenuItem>
+                  <MenuSeparator />
+                  <MenuItem onSelect={() => reshape("min")}>Minify (one line)</MenuItem>
+                </MenuContent>
+              </Menu>
+            </>
+          ) : null}
           <span className="flex-1" />
           <ToolbarToggle pressed={wrap} onClick={() => setWrap(!wrap)}>
             <WrapText size={14} aria-hidden /> Wrap lines
@@ -68,8 +123,10 @@ export default function TextEditor({ file, blob, onReload }: ViewerProps & { onR
             label={`Edit ${file.name}`}
             wrap={wrap}
             lineSeparator={initial.includes("\r\n") ? "\r\n" : "\n"}
+            onReady={setView}
             onChange={(t) => {
               setLines(countLines(t));
+              if (isJson) setCurrent(t);
               session.change(t);
             }}
           />

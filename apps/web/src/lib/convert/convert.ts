@@ -138,7 +138,7 @@ async function sheet(file: FileRecord, blob: Blob, t: Target): Promise<Result> {
 
 /* ---------- JSON and YAML ---------- */
 
-function toCsv(value: unknown): string {
+export function toCsv(value: unknown): string {
   const cell = (v: unknown) => (v === null || v === undefined ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
   const quote = (s: string) => (/[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
   if (!Array.isArray(value) || value.length === 0) throw new ConvertError("Only a JSON list (an array of objects or of rows) can become CSV.");

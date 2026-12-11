@@ -60,11 +60,11 @@ export function Ticker({ words, every = 2600, className }: { words: string[]; ev
 }
 
 const NEWS = [
+  "Drag to fill series in spreadsheets",
+  "Markdown with live preview",
+  "Query JSON, save as CSV or YAML",
+  "Select several files at once",
   "Rub out PDF marks anywhere",
-  "ChatGPT and Gemini beside your files",
-  "Open several PDFs side by side",
-  "XLOOKUP, SUMIFS and charts",
-  "Pin files, colour folders",
 ];
 
 /** The "New" pill above the headline, cycling through recent features in place. */

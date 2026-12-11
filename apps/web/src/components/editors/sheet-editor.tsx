@@ -3,7 +3,7 @@
 import { splitName, uniqueName, type FileRecord } from "@crate/file-core";
 import { Button, cx, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, TextField, useToast } from "@crate/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowDownAZ, ArrowDownToLine, ArrowRightToLine, ArrowUpZA, ChartColumn, Check, ChevronDown, Copy, Database, DecimalsArrowLeft, DecimalsArrowRight, Download, Filter, Plus, Redo2, Rows3, Search, Sigma, SquareFunction, StickyNote, Undo2 } from "lucide-react";
+import { ArrowDownAZ, ArrowDownToLine, ArrowRightToLine, ArrowUpZA, ChartColumn, Check, ChevronDown, Copy, Database, DecimalsArrowLeft, DecimalsArrowRight, Download, Filter, Plus, Redo2, Replace, Rows3, Search, Sigma, SquareFunction, StickyNote, Undo2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { useLibrary } from "@/components/library/library-context";
@@ -34,6 +34,7 @@ import {
   sortRows,
   writeBook,
   type BookModel,
+  type Cell,
   type LoadedBook,
   type Row,
   type SheetModel,
@@ -43,7 +44,7 @@ import { buildPivot, type PivotSpec } from "@/lib/sheets/pivot";
 import { blockRects, cellCss, conditional, describeValidation, isValid, listOptions, newId, rowHeight, shiftRects, styleBlock, validationAt, withBorders, type BorderKind, type CellStyle, type CfRule, type Validation } from "@/lib/sheets/styles";
 import { FormatBar, PivotDialog, RulesDialog, ValidationDialog } from "./sheet-format";
 import { ConflictNotice, RecoveryPrompt, SaveStatus, useEditorSession, type Session } from "./session";
-import { blockStats, blockText, bumpDecimals, clearBlock, fillDown, fillRight, formatBlock, NUMBER_FORMATS, removeDuplicates, splitToColumns, trimBlock, type Block } from "@/lib/sheets/range";
+import { blockStats, blockText, bumpDecimals, clearBlock, fillDown, fillRight, fillSeries, formatBlock, NUMBER_FORMATS, removeDuplicates, splitToColumns, trimBlock, type Block } from "@/lib/sheets/range";
 import { chartData } from "@/lib/sheets/chart";
 import { ChartDialog } from "./sheet-chart";
 
@@ -166,6 +167,12 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
   const [filter, setFilter] = useState("");
   const [find, setFind] = useState("");
   const [found, setFound] = useState<string | null>(null);
+  const [replacing, setReplacing] = useState(false);
+  const [replaceWith, setReplaceWith] = useState("");
+  /** The fill handle's drag: where the pointer is, while dragging. */
+  const [fillTo, setFillTo] = useState<{ vr: number; c: number } | null>(null);
+  const fillRef = useRef<{ vr: number; c: number } | null>(null);
+  const filling = useRef(false);
   const [widths, setWidths] = useState<Record<string, number>>({});
   /** Paint format: the style being copied, until the next selection takes it. */
   const [painter, setPainter] = useState<{ st: CellStyle | undefined } | null>(null);
@@ -442,6 +449,9 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
     if (mod && (e.key.toLowerCase() === "d" || e.key.toLowerCase() === "r")) {
       e.preventDefault();
       fill(e.key.toLowerCase() === "d" ? "down" : "right");
+    } else if (mod && (e.key === ";" || e.key === ":")) {
+      e.preventDefault();
+      stamp(e.key === ":" || e.shiftKey ? "time" : "date");
     } else if (mod && e.key.toLowerCase() === "z") {
       e.preventDefault();
       travel(e.shiftKey ? "redo" : "undo");
@@ -601,6 +611,85 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
     }
     setWidths((w) => ({ ...w, ...next }));
   };
+  /** Where the fill would go: further down or further right, whichever the pointer has moved more. */
+  const fillPlan = (to: { vr: number; c: number } | null) => {
+    if (!to) return null;
+    const dv = to.vr - sel.vr2;
+    const dc = to.c - sel.c2;
+    if (dv <= 0 && dc <= 0) return null;
+    return dv >= dc ? { dir: "down" as const, n: dv } : { dir: "right" as const, n: dc };
+  };
+  const startFill = (e: MouseEvent) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    leaveEdit();
+    filling.current = true;
+    fillRef.current = null;
+    const stop = () => {
+      window.removeEventListener("mouseup", stop);
+      filling.current = false;
+      const plan = fillPlan(fillRef.current);
+      setFillTo(null);
+      if (!plan) return;
+      commitRows(fillSeries(rows, block(), plan.dir, plan.n));
+      setAnchor({ vr: sel.vr1, c: sel.c1 });
+      setActive(plan.dir === "down" ? { vr: sel.vr2 + plan.n, c: sel.c2 } : { vr: sel.vr2, c: sel.c2 + plan.n });
+    };
+    window.addEventListener("mouseup", stop);
+  };
+  const endOf = (m: { end: number } | undefined) => m?.end ?? 0;
+  const startOf = (m: { start: number } | undefined) => m?.start ?? 0;
+  const fillGuide = (() => {
+    const plan = fillPlan(fillTo);
+    if (!plan) return null;
+    const top = plan.dir === "down" ? endOf(rv.measurementsCache[sel.vr2]) : startOf(rv.measurementsCache[sel.vr1]);
+    const bottom = endOf(rv.measurementsCache[plan.dir === "down" ? Math.min(rowCount - 1, sel.vr2 + plan.n) : sel.vr2]);
+    const left = plan.dir === "right" ? endOf(cv.measurementsCache[sel.c2]) : startOf(cv.measurementsCache[sel.c1]);
+    const right = endOf(cv.measurementsCache[plan.dir === "right" ? Math.min(cols - 1, sel.c2 + plan.n) : sel.c2]);
+    return { top: HEAD_H + top, left: NUM_W + left, width: right - left, height: bottom - top };
+  })();
+
+  const replaceIn = (cell: Cell | null, q: string) => {
+    if (!cell || cell.f) return null;
+    const text = editText(cell);
+    const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+    if (!re.test(text)) return null;
+    return parseInput(text.replace(re, () => replaceWith), cell, book.source);
+  };
+  /** Replaces the match in the current cell, then moves to the next match. */
+  const replaceOne = () => {
+    const q = find.trim();
+    if (!q) return;
+    const r = rowAt(active.vr);
+    const next = replaceIn(rows[r]?.[active.c] ?? null, q);
+    if (next) commitRows(setCell(rows, r, active.c, next));
+    runFind();
+  };
+  const replaceAll = () => {
+    const q = find.trim();
+    if (!q) return;
+    let next = rows;
+    let count = 0;
+    let formulas = 0;
+    const lower = q.toLowerCase();
+    for (const r of visible)
+      (rows[r] ?? []).forEach((cell, c) => {
+        if (!cell || !editText(cell).toLowerCase().includes(lower)) return;
+        if (cell.f) return void formulas++;
+        const made = replaceIn(cell, q);
+        if (made) {
+          next = setCell(next, r, c, made);
+          count++;
+        }
+      });
+    if (count) commitRows(next);
+    toast.show({
+      message: `${count ? `Replaced in ${count} ${count === 1 ? "cell" : "cells"}.` : "No matches to replace."}${formulas ? ` ${formulas} ${formulas === 1 ? "formula was" : "formulas were"} left as they are.` : ""}`,
+      ...(count ? { action: { label: "Undo", onClick: () => travel("undo") } } : {}),
+    });
+  };
+
   const lineMenuContent = (() => {
     if (!lineMenu) return null;
     const axis = lineMenu.axis;
@@ -640,6 +729,14 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
   const fill = (dir: "down" | "right") => {
     if (!multi) return toast.show({ message: dir === "down" ? "Select the cell to copy and the cells below it, then fill down." : "Select the cell to copy and the cells to its right, then fill right." });
     commitRows(dir === "down" ? fillDown(rows, block()) : fillRight(rows, block()));
+  };
+  /** Ctrl+; puts today's date in the active cell, Ctrl+Shift+; the time, as in Excel. */
+  const stamp = (kind: "date" | "time") => {
+    const now = new Date();
+    const two = (n: number) => String(n).padStart(2, "0");
+    const text = kind === "time" ? `${two(now.getHours())}:${two(now.getMinutes())}` : `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+    const r = rowAt(active.vr);
+    commitRows(setCell(rows, r, active.c, parseInput(text, rows[r]?.[active.c] ?? null, book.source)));
   };
   const setFormat = (z: string | null) => commitRows(formatBlock(rows, block(), z));
   const decimals = (by: 1 | -1) => commitRows(formatBlock(rows, block(), bumpDecimals(rows[rowAt(sel.vr1)]?.[sel.c1]?.z, by)));
@@ -859,6 +956,12 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
                   <MenuItem icon={<ArrowRightToLine size={14} aria-hidden />} onSelect={() => fill("right")}>
                     Fill right <span className="ml-auto pl-6 text-xs text-ink-3">Ctrl R</span>
                   </MenuItem>
+                  <MenuItem onSelect={() => stamp("date")}>
+                    Insert today&apos;s date <span className="ml-auto pl-6 text-xs text-ink-3">Ctrl ;</span>
+                  </MenuItem>
+                  <MenuItem onSelect={() => stamp("time")}>
+                    Insert current time <span className="ml-auto pl-6 text-xs text-ink-3">Ctrl Shift ;</span>
+                  </MenuItem>
                   <MenuSeparator />
                   <MenuItem disabled={!structural} onSelect={dedupe}>
                     {multi ? "Remove duplicates in the selected columns" : "Remove duplicate rows"}
@@ -891,6 +994,36 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
               className="w-24 bg-transparent text-xs text-ink outline-none placeholder:text-ink-3"
             />
           </label>
+          {editable ? (
+            <IconButton label={replacing ? "Hide replace" : "Find and replace"} size="sm" aria-pressed={replacing} className={cx(replacing && "bg-surface text-ink shadow-1")} onClick={() => setReplacing(!replacing)}>
+              <Replace size={14} aria-hidden />
+            </IconButton>
+          ) : null}
+          {editable && replacing ? (
+            <>
+              <label className="flex h-7 items-center gap-1 rounded-sm border border-line bg-surface px-1.5 focus-within:shadow-focus">
+                <span className="sr-only">Replace with</span>
+                <input
+                  value={replaceWith}
+                  onChange={(e) => setReplaceWith(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      replaceOne();
+                    }
+                  }}
+                  placeholder="Replace with"
+                  className="w-24 bg-transparent text-xs text-ink outline-none placeholder:text-ink-3"
+                />
+              </label>
+              <Button size="xs" variant="ghost" disabled={!find.trim()} onClick={replaceOne}>
+                Replace
+              </Button>
+              <Button size="xs" variant="ghost" disabled={!find.trim()} onClick={replaceAll}>
+                All
+              </Button>
+            </>
+          ) : null}
           <label className="flex h-7 items-center gap-1 rounded-sm border border-line bg-surface px-1.5 focus-within:shadow-focus">
             <Filter size={13} aria-hidden className="text-ink-3" />
             <span className="sr-only">Filter rows</span>
@@ -1166,6 +1299,11 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
                           setActive({ vr: v.index, c: c.index });
                         }}
                         onMouseEnter={() => {
+                          if (filling.current) {
+                            fillRef.current = { vr: v.index, c: c.index };
+                            setFillTo(fillRef.current);
+                            return;
+                          }
                           if (!dragging.current || editingRef.current !== null || on) return;
                           setAnchor((a) => a ?? active);
                           setActive({ vr: v.index, c: c.index });
@@ -1262,6 +1400,16 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
                 </div>
               );
             })}
+            {editable && structural && !filtering && editing === null && rv.measurementsCache[sel.vr2] && cv.measurementsCache[sel.c2] ? (
+              <span
+                aria-hidden
+                title="Drag to fill: continues numbers, dates and lists, and copies anything else"
+                onMouseDown={startFill}
+                className="absolute z-[12] size-[9px] cursor-crosshair rounded-[2px] border-2 border-surface bg-accent"
+                style={{ top: HEAD_H + endOf(rv.measurementsCache[sel.vr2]) - 5, left: NUM_W + endOf(cv.measurementsCache[sel.c2]) - 5 }}
+              />
+            ) : null}
+            {fillGuide ? <span aria-hidden className="pointer-events-none absolute z-[11] border-2 border-dashed border-accent bg-accent/5" style={fillGuide} /> : null}
           </div>
         </div>
 

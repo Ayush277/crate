@@ -42,10 +42,13 @@ import {
   Table2,
   Underline,
   Undo2,
+  Superscript as SuperIcon,
+  Subscript as SubIcon,
+  UnfoldVertical,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Meta, Sep, ViewerError, ViewerFrame, type ViewerProps } from "@/components/viewers/frame";
-import { docText, docExtensions, isSafeHref, parseDoc, serializeDoc } from "@/lib/docs/schema";
+import { docText, docExtensions, isSafeHref, LINE_SPACINGS, parseDoc, serializeDoc } from "@/lib/docs/schema";
 import { downloadBlob } from "@/lib/download";
 import { ConflictNotice, RecoveryPrompt, SaveStatus, useEditorSession, type Session } from "./session";
 
@@ -234,6 +237,47 @@ function changeCase(editor: Editor, mode: "upper" | "lower" | "title" | "sentenc
   if (tr.docChanged) editor.view.dispatch(tr);
 }
 
+/**
+ * A table of contents from the document's headings, as a nested list at the cursor. It's a snapshot:
+ * insert it again after changing headings.
+ */
+function insertContents(editor: Editor) {
+  const heads: { level: number; text: string }[] = [];
+  editor.state.doc.descendants((n) => {
+    if (n.type.name === "heading" && n.textContent.trim()) heads.push({ level: Number(n.attrs.level), text: n.textContent.trim() });
+    return n.type.name !== "heading";
+  });
+  if (!heads.length) {
+    editor.chain().focus().insertContent({ type: "paragraph", content: [{ type: "text", text: "Add headings (Heading 1–3) and insert the table of contents again." }] }).run();
+    return;
+  }
+  const base = Math.min(...heads.map((h) => h.level));
+  const build = (from: number, level: number): [JSONContent, number] => {
+    const items: JSONContent[] = [];
+    let i = from;
+    while (i < heads.length && heads[i]!.level - base >= level) {
+      const h = heads[i]!;
+      if (h.level - base > level) {
+        const [sub, next] = build(i, level + 1);
+        const last = items.at(-1);
+        if (last) last.content = [...(last.content ?? []), sub];
+        else items.push({ type: "listItem", content: [{ type: "paragraph" }, sub] });
+        i = next;
+        continue;
+      }
+      items.push({ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: h.text }] }] });
+      i++;
+    }
+    return [{ type: "bulletList", content: items }, i];
+  };
+  const [list] = build(0, 0);
+  editor
+    .chain()
+    .focus()
+    .insertContent([{ type: "paragraph", content: [{ type: "text", marks: [{ type: "bold" }], text: "Contents" }] }, list])
+    .run();
+}
+
 /** Opens the browser's print dialog for just the document; "Save as PDF" is one of its printers. */
 function printDoc(editor: Editor, title: string) {
   const frame = document.createElement("iframe");
@@ -247,7 +291,7 @@ function printDoc(editor: Editor, title: string) {
   doc.title = title.replace(/\.[^.]+$/, "");
   const style = doc.createElement("style");
   style.textContent =
-    "body{font:12pt/1.5 Georgia,'Times New Roman',serif;color:#111;margin:0}main{max-width:none}h1{font-size:22pt}h2{font-size:17pt}h3{font-size:14pt}img{max-width:100%}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px;vertical-align:top}blockquote{border-left:3px solid #bbb;margin-left:0;padding-left:12px;color:#444}pre{background:#f3f1ec;padding:8px;white-space:pre-wrap}ul[data-type=taskList]{list-style:none;padding-left:4px}ul[data-type=taskList] li{display:flex;gap:6px}ul[data-type=taskList] p{margin:0}.crate-note{background:#fff3c4}@page{margin:2cm}";
+    "body{font:12pt/1.5 Georgia,'Times New Roman',serif;color:#111;margin:0}main{max-width:none}h1{font-size:22pt}h2{font-size:17pt}h3{font-size:14pt}img{max-width:100%}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px;vertical-align:top}blockquote{border-left:3px solid #bbb;margin-left:0;padding-left:12px;color:#444}pre{background:#f3f1ec;padding:8px;white-space:pre-wrap}ul[data-type=taskList]{list-style:none;padding-left:4px}ul[data-type=taskList] li{display:flex;gap:6px}ul[data-type=taskList] p{margin:0}.crate-note{background:#fff3c4}.crate-page-break{break-after:page;height:0;overflow:hidden}@page{margin:2cm}";
   doc.head.appendChild(style);
   const main = doc.createElement("main");
   // The editor's own HTML, already limited to safe links and inline images.
@@ -295,6 +339,9 @@ function DocToolbar({
       italic: e.isActive("italic"),
       underline: e.isActive("underline"),
       strike: e.isActive("strike"),
+      sup: e.isActive("superscript"),
+      sub: e.isActive("subscript"),
+      spacing: String(e.getAttributes(e.isActive("heading") ? "heading" : "paragraph").lineHeight ?? ""),
       code: e.isActive("code"),
       link: e.isActive("link"),
       bullet: e.isActive("bulletList"),
@@ -395,6 +442,12 @@ function DocToolbar({
       <Tool label="Strikethrough" on={s.strike} onClick={() => chain().toggleStrike().run()}>
         <Strikethrough size={14} aria-hidden />
       </Tool>
+      <Tool label="Superscript" on={s.sup} onClick={() => chain().toggleMark("superscript").run()}>
+        <SuperIcon size={14} aria-hidden />
+      </Tool>
+      <Tool label="Subscript" on={s.sub} onClick={() => chain().toggleMark("subscript").run()}>
+        <SubIcon size={14} aria-hidden />
+      </Tool>
       <label className="sr-only" htmlFor="doc-font">
         Font
       </label>
@@ -448,6 +501,23 @@ function DocToolbar({
         <AlignJustify size={14} aria-hidden />
       </Tool>
       <Sep />
+      <Menu>
+        <MenuTrigger asChild>
+          <Button size="sm" variant="ghost" aria-label="Line spacing" title="Line spacing" icon={<UnfoldVertical size={14} aria-hidden />} onMouseDown={(e) => e.preventDefault()}>
+            <ChevronDown size={12} aria-hidden />
+          </Button>
+        </MenuTrigger>
+        <MenuContent label="Line spacing">
+          {LINE_SPACINGS.map((v) => (
+            <MenuItem key={v} onSelect={() => chain().updateAttributes("paragraph", { lineHeight: v === "1.15" ? null : v }).updateAttributes("heading", { lineHeight: v === "1.15" ? null : v }).run()}>
+              <span className="flex w-28 items-center justify-between">
+                {v}
+                {(s.spacing || "1.15") === v ? <span aria-label="current">✓</span> : null}
+              </span>
+            </MenuItem>
+          ))}
+        </MenuContent>
+      </Menu>
       <Tool label="Bulleted list" on={s.bullet} onClick={() => chain().toggleBulletList().run()}>
         <List size={14} aria-hidden />
       </Tool>
@@ -531,6 +601,9 @@ function DocToolbar({
         <MenuContent label="Insert">
           <MenuItem onSelect={() => chain().insertContent(new Date().toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })).run()}>Today&apos;s date</MenuItem>
           <MenuItem onSelect={() => chain().insertContent(new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })).run()}>Current time</MenuItem>
+          <MenuSeparator />
+          <MenuItem onSelect={() => chain().insertContent({ type: "pageBreak" }).run()}>Page break</MenuItem>
+          <MenuItem onSelect={() => insertContents(editor)}>Table of contents</MenuItem>
           <MenuSeparator />
           <div role="group" aria-label="Special characters" className="grid grid-cols-8 gap-0.5 p-1">
             {SYMBOLS.map((ch) => (

@@ -4,19 +4,17 @@ import { Button } from "@crate/ui";
 import { Braces, FileText, Keyboard, NotebookPen, Palette, Sheet } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { AddButtons, DropZone, ViewSwitch } from "@/components/library/browser";
+import { AddButtons, DropZone, SelectionBar, ViewSwitch } from "@/components/library/browser";
 import { FileList } from "@/components/library/file-list";
 import { useLibrary } from "@/components/library/library-context";
 import { useLibraryUI } from "@/components/library/library-ui";
 import { AppPage } from "@/components/shell/page";
 import { useShell } from "@/components/shell/shell-context";
-import { CURRENT_PHASE } from "@/lib/format-plan";
-import { recentFiles, recentlyAdded, type Item } from "@/lib/library/ops";
+import { itemId, recentFiles, recentlyAdded, type Item } from "@/lib/library/ops";
 
 const asItems = (files: ReturnType<typeof recentFiles>): Item[] => files.map((file) => ({ type: "file", file }));
 
-function Section({ title, href, items, context }: { title: string; href: string; items: Item[]; context: "recent" | "home" }) {
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+function Section({ title, href, items, context, selected, onSelect }: { title: string; href: string; items: Item[]; context: "recent" | "home"; selected: Set<string>; onSelect: (ids: Set<string>) => void }) {
   const { prefs } = useShell();
   if (!items.length) return null;
   return (
@@ -29,7 +27,7 @@ function Section({ title, href, items, context }: { title: string; href: string;
           See all
         </Link>
       </div>
-      <FileList items={items} context={context} view={prefs.libraryView} label={title} selected={selected} onSelect={setSelected} />
+      <FileList items={items} context={context} view={prefs.libraryView} label={title} selected={selected} onSelect={onSelect} />
     </section>
   );
 }
@@ -37,8 +35,8 @@ function Section({ title, href, items, context }: { title: string; href: string;
 const STARTERS = [
   { kind: "spreadsheet", label: "Spreadsheet", hint: "Formulas, formatting, charts", icon: Sheet, tint: "text-[#1f9d55] bg-[#1f9d55]/10" },
   { kind: "document", label: "Document", hint: "Write with headings and lists", icon: FileText, tint: "text-[#2747D9] bg-[#2747D9]/10" },
-  { kind: "markdown", label: "Markdown note", hint: "Plain text with formatting", icon: NotebookPen, tint: "text-[#8e4ec6] bg-[#8e4ec6]/10" },
-  { kind: "json", label: "JSON file", hint: "Data with a tree view", icon: Braces, tint: "text-[#d97706] bg-[#d97706]/10" },
+  { kind: "markdown", label: "Markdown note", hint: "Write with a live preview", icon: NotebookPen, tint: "text-[#8e4ec6] bg-[#8e4ec6]/10" },
+  { kind: "json", label: "JSON file", hint: "Query, format, convert", icon: Braces, tint: "text-[#d97706] bg-[#d97706]/10" },
 ] as const;
 
 /** A new, empty file of a common kind in two clicks: pick the kind, then name it. */
@@ -78,6 +76,13 @@ export default function HomePage() {
   const recent = useMemo(() => asItems(recentFiles(snapshot, 6)), [snapshot]);
   const added = useMemo(() => asItems(recentlyAdded(snapshot, 6)), [snapshot]);
   const empty = status.state === "ready" && snapshot.files.every((f) => f.trashedAt !== null);
+  // One selection across both lists (a file can be in both), so several can be deleted or starred at once.
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const chosen = useMemo(() => {
+    const seen = new Map<string, Item>();
+    for (const i of [...recent, ...added]) if (selected.has(itemId(i))) seen.set(itemId(i), i);
+    return [...seen.values()];
+  }, [recent, added, selected]);
 
   return (
     <AppPage
@@ -93,8 +98,11 @@ export default function HomePage() {
     >
       {empty ? <DropZone folderId={null} title="Add your first files" /> : null}
       <StartNew />
-      <Section title="Recently opened" href="/app/recent/" items={recent} context="recent" />
-      <Section title="Recently added" href="/app/library/" items={added} context="home" />
+      <div className="mt-6">
+        <SelectionBar items={chosen} context="home" onClear={() => setSelected(new Set())} />
+      </div>
+      <Section title="Recently opened" href="/app/recent/" items={recent} context="recent" selected={selected} onSelect={setSelected} />
+      <Section title="Recently added" href="/app/library/" items={added} context="home" selected={selected} onSelect={setSelected} />
 
       {empty ? (
         <>
@@ -124,12 +132,6 @@ export default function HomePage() {
           </div>
         </>
       ) : null}
-      <p className="mt-8 text-xs text-ink-3">
-        Build: Phase {CURRENT_PHASE} of 8 · Local file manager.{" "}
-        <Link href="/formats/" className="underline-offset-2 hover:underline">
-          What each format can do
-        </Link>
-      </p>
     </AppPage>
   );
 }

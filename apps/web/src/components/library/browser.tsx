@@ -53,6 +53,31 @@ interface BrowserProps {
   headerActions?: ReactNode;
 }
 
+/**
+ * What can be done with several selected items at once (Delete, Star, Move…), shown once two or
+ * more are selected. Shared by the Library, Recent, Starred, Trash and Home.
+ */
+export function SelectionBar({ items, context, onClear, min = 2 }: { items: Item[]; context: ListContext; onClear: () => void; min?: number }) {
+  const actionsFor = useItemActions(context);
+  if (items.length < min) return null;
+  const bulk = actionsFor(items).filter((a) => !["open", "openTab", "rename", "duplicate", "download", "reveal", "pin", "folderColour"].includes(a.id));
+  return (
+    <div role="toolbar" aria-label="Selection" className="crate-enter sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-1 rounded-md bg-selected px-2 py-1 shadow-1 backdrop-blur">
+      <span className="mr-2 text-sm font-medium" aria-live="polite">
+        {items.length} selected
+      </span>
+      {bulk.map((a) => (
+        <Button key={a.id} size="sm" variant="ghost" icon={a.icon} className={cx(a.danger && "text-danger hover:text-danger")} onClick={a.run}>
+          {a.label.replace("…", "")}
+        </Button>
+      ))}
+      <IconButton label="Clear selection" size="sm" className="ml-auto" onClick={onClear}>
+        <X size={14} aria-hidden />
+      </IconButton>
+    </div>
+  );
+}
+
 /** Shared page frame for Library, Recent, Starred and Trash: toolbar, list or grid, details panel. */
 export function Browser({ title, crumbs, description, items, context, sortable, searchable, searchFn, empty, headerActions }: BrowserProps) {
   const { status } = useLibrary();
@@ -60,7 +85,6 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState("");
   const [families, setFamilies] = useState<Set<FileFamily>>(new Set());
-  const actionsFor = useItemActions(query ? "search" : context);
 
   const searching = searchable && query.trim() !== "";
   const listContext: ListContext = searching ? "search" : context;
@@ -77,7 +101,6 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
 
   const onSort = (key: SortKey) => setPrefs(prefs.sortKey === key ? { sortDir: prefs.sortDir === "asc" ? "desc" : "asc" } : { sortKey: key, sortDir: key === "name" || key === "kind" ? "asc" : "desc" });
 
-  const bulk = actionsFor(selectedItems).filter((a) => !["open", "openTab", "rename", "duplicate", "download", "reveal", "pin", "folderColour"].includes(a.id));
   const inspectorKeys = shortcutKeys(getShortcut("toggleInspector"), mac);
 
   return (
@@ -203,21 +226,7 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
             </div>
           </div>
 
-          {selectedItems.length > 1 ? (
-            <div role="toolbar" aria-label="Selection" className="mb-3 flex flex-wrap items-center gap-1 rounded-md bg-selected px-2 py-1">
-              <span className="mr-2 text-sm font-medium" aria-live="polite">
-                {selectedItems.length} selected
-              </span>
-              {bulk.map((a) => (
-                <Button key={a.id} size="sm" variant="ghost" icon={a.icon} className={cx(a.danger && "text-danger hover:text-danger")} onClick={a.run}>
-                  {a.label.replace("…", "")}
-                </Button>
-              ))}
-              <IconButton label="Clear selection" size="sm" className="ml-auto" onClick={() => setSelected(new Set())}>
-                <X size={14} aria-hidden />
-              </IconButton>
-            </div>
-          ) : null}
+          <SelectionBar items={selectedItems} context={listContext} onClear={() => setSelected(new Set())} />
 
           {status.state === "loading" ? (
             <p className="flex items-center gap-2 py-10 text-sm text-ink-3" role="status">
