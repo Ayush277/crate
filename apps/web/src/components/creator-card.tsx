@@ -1,4 +1,4 @@
-import { CodeXml, CupSoda, Globe, Mail } from "lucide-react";
+import { CupSoda, Globe, Mail } from "lucide-react";
 import type { ReactNode, SVGProps } from "react";
 import { creator, socials, type SocialId } from "@/lib/creator";
 
@@ -17,12 +17,10 @@ function LinkedInMark(p: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
-function InstagramMark(p: SVGProps<SVGSVGElement>) {
+function XMark(p: SVGProps<SVGSVGElement>) {
   return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5} aria-hidden {...p}>
-      <rect x="1.5" y="1.5" width="13" height="13" rx="3.75" />
-      <circle cx="8" cy="8" r="3" />
-      <circle cx="11.9" cy="4.1" r=".6" fill="currentColor" stroke="none" />
+    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden {...p}>
+      <path d="M12.27 1h2.25l-4.92 5.62L15.38 15h-4.53L7.3 10.36 3.24 15H.99l5.26-6.01L.7 1h4.64l3.2 4.24L12.27 1Zm-.79 12.66h1.25L4.68 2.28H3.34l8.14 11.38Z" />
     </svg>
   );
 }
@@ -31,8 +29,7 @@ const ICONS: Record<SocialId, (cls: string) => ReactNode> = {
   github: (c) => <GitHubMark className={c} />,
   portfolio: (c) => <Globe className={c} aria-hidden />,
   linkedin: (c) => <LinkedInMark className={c} />,
-  instagram: (c) => <InstagramMark className={c} />,
-  leetcode: (c) => <CodeXml className={c} aria-hidden />,
+  x: (c) => <XMark className={c} />,
   email: (c) => <Mail className={c} aria-hidden />,
 };
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { getFormat, isAvailable, type FileRecord } from "@crate/file-core";
-import { Button, cx, EmptyState, IconButton, Segmented, Tooltip } from "@crate/ui";
+import { Button, cx, EmptyState, IconButton, Kbd, Segmented, Tooltip } from "@crate/ui";
 import { canAnnotate, canToggleEdit, canView, FileViewer, viewOnly } from "@/components/viewers/viewer";
 import { ArrowRightLeft, ChevronDown, ChevronRight, ChevronUp, Columns2, Download, Expand, Eye, FileQuestion, Highlighter, Layers, Loader2, Maximize2, MessagesSquare, Minimize2, PanelRight, Pencil, RotateCcw, Star } from "lucide-react";
 import { canFullscreen, isFullscreen, toggleFullscreen } from "@/lib/fullscreen";
@@ -84,7 +84,8 @@ export function FileView() {
   const beside = withIds.map((wid) => snapshot.files.find((f) => f.id === wid)).filter((f): f is NonNullable<typeof f> => !!f && canView(f));
   const setBeside = (ids: string[]) => navigate(splitHref(file.id, ids));
   // The top section can be folded away for every file; a slim bar keeps the name and a way back.
-  const header = prefs.fileHeader || !viewable;
+  // Focus mode and a hidden file bar both leave one slim line, and the file runs edge to edge.
+  const header = (prefs.fileHeader && !focus) || !viewable;
   const modeToggle = (
     <Segmented
       label="Mode"
@@ -101,18 +102,41 @@ export function FileView() {
     <div className="flex h-full min-h-0">
       <div className="flex min-w-0 flex-1 flex-col overflow-auto">
         {header ? null : (
-          <div className="flex min-h-10 shrink-0 items-center gap-2 px-4 py-1 md:px-8">
-            <Tooltip content="Show the file bar (name, location and actions)">
+          <div className="flex min-h-10 shrink-0 items-center gap-2 border-b border-line-subtle bg-app px-2 py-1">
+            <Tooltip content={focus ? "Leave focus and show the file bar" : "Show the file bar (name, location and actions)"}>
               <button
                 type="button"
-                onClick={() => setPrefs({ fileHeader: true })}
+                onClick={() => {
+                  if (focus) setFocus(false);
+                  setPrefs({ fileHeader: true });
+                }}
                 className="inline-flex min-w-0 items-center gap-1.5 rounded-sm px-1.5 py-1 text-xs text-ink-2 outline-none hover:bg-hover hover:text-ink focus-visible:shadow-focus"
               >
                 <ChevronDown size={14} aria-hidden className="shrink-0" />
                 <span className="truncate font-medium">{file.name}</span>
               </button>
             </Tooltip>
-            {live && canToggleEdit(file) ? <div className="ml-auto">{modeToggle}</div> : null}
+            <div className="ml-auto flex items-center gap-1">
+              {live && canToggleEdit(file) ? modeToggle : null}
+              {focus ? (
+                <>
+                  {canFullscreen() ? (
+                    <IconButton label={full ? "Leave full screen" : "Fill the screen"} size="sm" aria-pressed={full} onClick={() => void toggleFullscreen().catch(() => undefined)}>
+                      <Expand size={14} aria-hidden />
+                    </IconButton>
+                  ) : null}
+                  <Button size="sm" variant="ghost" icon={<Minimize2 size={14} aria-hidden />} onClick={() => setFocus(false)}>
+                    Exit focus <Kbd keys={["Esc"]} />
+                  </Button>
+                </>
+              ) : (
+                <Tooltip content="Focus: hide everything but this file">
+                  <IconButton label="Focus" size="sm" onClick={() => setFocus(true)}>
+                    <Maximize2 size={14} aria-hidden />
+                  </IconButton>
+                </Tooltip>
+              )}
+            </div>
           </div>
         )}
         {header ? (
@@ -224,8 +248,8 @@ export function FileView() {
           </div>
         ) : null}
         {viewable ? (
-          <div className={cx("mx-4 mb-4 flex min-h-0 flex-1 gap-3 md:mx-8", !header && "mt-0", layout === "rows" || beside.length === 0 ? "flex-col" : "max-md:flex-col")}>
-            <section aria-label="Preview" className="flex min-h-[420px] min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-line-subtle bg-surface">
+          <div className={cx("flex min-h-0 flex-1", header ? "mx-4 mb-4 gap-3 md:mx-8" : "gap-px bg-line-subtle", layout === "rows" || beside.length === 0 ? "flex-col" : "max-md:flex-col")}>
+            <section aria-label="Preview" className={cx("flex min-h-[420px] min-w-0 flex-1 flex-col overflow-hidden bg-surface", header && "rounded-lg border border-line-subtle")}>
               <FileViewer key={`${file.id}:${file.storage}`} file={file} editing={editingId === file.id} live={live} />
             </section>
             {beside.map((f, i) => (

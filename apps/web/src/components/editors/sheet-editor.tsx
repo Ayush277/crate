@@ -793,7 +793,7 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
           </div>
         ) : null}
         {editable && workbook ? (
-          <ViewerNotice>
+          <ViewerNotice tone={lost.length ? "warn" : "info"}>
             Saving keeps {book.source === "xlsx" ? KEPT : KEPT_PLAIN}. {lost.length ? `Not kept: ${lost.join("; ")}.` : ""}
           </ViewerNotice>
         ) : null}

@@ -38,7 +38,7 @@ export function TextNotices({ d, size }: { d: DecodedText; size: number }) {
   return (
     <>
       {d.truncated ? <ViewerNotice tone="warn">{truncationNotice(size)}</ViewerNotice> : null}
-      {d.fallback ? <ViewerNotice>This file isn&apos;t valid UTF-8, so it&apos;s shown as Windows-1252. Some characters may look wrong.</ViewerNotice> : null}
+      {d.fallback ? <ViewerNotice tone="warn">This file isn&apos;t valid UTF-8, so it&apos;s shown as Windows-1252. Some characters may look wrong.</ViewerNotice> : null}
     </>
   );
 }

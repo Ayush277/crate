@@ -1,12 +1,13 @@
 "use client";
 
 import { Button } from "@crate/ui";
-import { Keyboard, Palette } from "lucide-react";
+import { Braces, FileText, Keyboard, NotebookPen, Palette, Sheet } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { AddButtons, DropZone } from "@/components/library/browser";
+import { AddButtons, DropZone, ViewSwitch } from "@/components/library/browser";
 import { FileList } from "@/components/library/file-list";
 import { useLibrary } from "@/components/library/library-context";
+import { useLibraryUI } from "@/components/library/library-ui";
 import { AppPage } from "@/components/shell/page";
 import { useShell } from "@/components/shell/shell-context";
 import { CURRENT_PHASE } from "@/lib/format-plan";
@@ -16,6 +17,7 @@ const asItems = (files: ReturnType<typeof recentFiles>): Item[] => files.map((fi
 
 function Section({ title, href, items, context }: { title: string; href: string; items: Item[]; context: "recent" | "home" }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const { prefs } = useShell();
   if (!items.length) return null;
   return (
     <section className="mt-8" aria-labelledby={`${context}-heading`}>
@@ -27,7 +29,45 @@ function Section({ title, href, items, context }: { title: string; href: string;
           See all
         </Link>
       </div>
-      <FileList items={items} context={context} view="list" label={title} selected={selected} onSelect={setSelected} />
+      <FileList items={items} context={context} view={prefs.libraryView} label={title} selected={selected} onSelect={setSelected} />
+    </section>
+  );
+}
+
+const STARTERS = [
+  { kind: "spreadsheet", label: "Spreadsheet", hint: "Formulas, formatting, charts", icon: Sheet, tint: "text-[#1f9d55] bg-[#1f9d55]/10" },
+  { kind: "document", label: "Document", hint: "Write with headings and lists", icon: FileText, tint: "text-[#2747D9] bg-[#2747D9]/10" },
+  { kind: "markdown", label: "Markdown note", hint: "Plain text with formatting", icon: NotebookPen, tint: "text-[#8e4ec6] bg-[#8e4ec6]/10" },
+  { kind: "json", label: "JSON file", hint: "Data with a tree view", icon: Braces, tint: "text-[#d97706] bg-[#d97706]/10" },
+] as const;
+
+/** A new, empty file of a common kind in two clicks: pick the kind, then name it. */
+function StartNew() {
+  const ui = useLibraryUI();
+  return (
+    <section aria-labelledby="start-heading" className="mt-2">
+      <h3 id="start-heading" className="mb-2 text-sm font-semibold text-ink">
+        Start something new
+      </h3>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        {STARTERS.map(({ kind, label, hint, icon: Icon, tint }) => (
+          <button
+            key={kind}
+            type="button"
+            data-spot
+            onClick={() => ui.createNew(kind, null)}
+            className="group flex items-center gap-3 rounded-lg border border-line-subtle bg-surface p-3 text-left outline-none transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-2 focus-visible:shadow-focus motion-reduce:hover:translate-y-0"
+          >
+            <span className={`grid size-9 shrink-0 place-items-center rounded-md ${tint}`}>
+              <Icon size={18} aria-hidden />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-medium text-ink">{label}</span>
+              <span className="block truncate text-xs text-ink-3">{hint}</span>
+            </span>
+          </button>
+        ))}
+      </div>
     </section>
   );
 }
@@ -40,8 +80,19 @@ export default function HomePage() {
   const empty = status.state === "ready" && snapshot.files.every((f) => f.trashedAt !== null);
 
   return (
-    <AppPage title="Home" actions={empty ? undefined : <AddButtons folderId={null} showFolder={false} />}>
+    <AppPage
+      title="Home"
+      actions={
+        empty ? undefined : (
+          <div className="flex items-center gap-2">
+            <ViewSwitch />
+            <AddButtons folderId={null} showFolder={false} />
+          </div>
+        )
+      }
+    >
       {empty ? <DropZone folderId={null} title="Add your first files" /> : null}
+      <StartNew />
       <Section title="Recently opened" href="/app/recent/" items={recent} context="recent" />
       <Section title="Recently added" href="/app/library/" items={added} context="home" />
 

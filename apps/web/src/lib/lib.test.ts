@@ -185,7 +185,7 @@ describe("format plan", () => {
 describe("licences", () => {
   it("lists every third-party runtime dependency of the shipped packages", () => {
     const root = join(__dirname, "../../../..");
-    const manifests = [join(root, "apps/web/package.json"), ...readdirSync(join(root, "packages")).map((p) => join(root, "packages", p, "package.json"))];
+    const manifests = [join(root, "apps/web/package.json"), ...readdirSync(join(root, "packages"), { withFileTypes: true }).filter((e) => e.isDirectory()).map(({ name: p }) => join(root, "packages", p, "package.json"))];
     const deps = new Set<string>();
     for (const m of manifests) {
       const pkg = JSON.parse(readFileSync(m, "utf8")) as { dependencies?: Record<string, string> };
@@ -212,7 +212,7 @@ describe("version", () => {
     const { APP_VERSION } = await import("./version");
     const root = join(__dirname, "../../../..");
     const json = (p: string) => (JSON.parse(readFileSync(join(root, p), "utf8")) as { version?: string }).version;
-    for (const p of ["apps/web/package.json", "apps/desktop/package.json", "apps/desktop/src-tauri/tauri.conf.json", ...readdirSync(join(root, "packages")).map((d) => `packages/${d}/package.json`)]) {
+    for (const p of ["apps/web/package.json", "apps/desktop/package.json", "apps/desktop/src-tauri/tauri.conf.json", ...readdirSync(join(root, "packages"), { withFileTypes: true }).filter((e) => e.isDirectory()).map(({ name: d }) => `packages/${d}/package.json`)]) {
       expect(json(p), p).toBe(APP_VERSION);
     }
     const cargo = readFileSync(join(root, "apps/desktop/src-tauri/Cargo.toml"), "utf8");

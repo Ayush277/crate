@@ -378,7 +378,7 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
     >
       <div className="flex h-full min-h-0 flex-col">
         {previews.state === "ready" ? (
-          <ViewerNotice>
+          <ViewerNotice tone={smartArt || media ? "warn" : "info"}>
             Approximate preview: fonts, animations, embedded audio and video, and some styling can differ from PowerPoint.
             {smartArt ? ` SmartArt (on ${smartArt} ${smartArt === 1 ? "slide" : "slides"}) isn't drawn.` : ""}
             {media ? ` Audio and video (on ${media} ${media === 1 ? "slide" : "slides"}) don't play.` : ""} The Outline shows the exact text.
@@ -386,7 +386,7 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
         ) : previews.state === "failed" ? (
           <ViewerNotice tone="warn">The preview couldn&apos;t draw this deck ({previews.message}). The Outline shows its text.</ViewerNotice>
         ) : previews.state === "off" ? (
-          <ViewerNotice>
+          <ViewerNotice keep>
             This deck is {formatBytes(blob.size)}, so it opens as an outline to save memory.{" "}
             <button type="button" className="font-medium text-accent underline" onClick={() => void draw(deck)}>
               Draw slides anyway

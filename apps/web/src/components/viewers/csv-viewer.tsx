@@ -53,14 +53,14 @@ export default function CsvViewer({ file, blob }: ViewerProps) {
     >
       <div className="flex h-full min-h-0 flex-col">
         {d.truncated ? <ViewerNotice tone="warn">{truncationNotice(file.size)}</ViewerNotice> : null}
-        {d.fallback ? <ViewerNotice>This file isn&apos;t valid UTF-8, so it&apos;s shown as Windows-1252.</ViewerNotice> : null}
+        {d.fallback ? <ViewerNotice tone="warn">This file isn&apos;t valid UTF-8, so it&apos;s shown as Windows-1252.</ViewerNotice> : null}
         {table.ragged ? (
           <ViewerNotice tone="warn">
             {table.ragged.toLocaleString()} {table.ragged === 1 ? "row has" : "rows have"} a different number of columns from the rest.
           </ViewerNotice>
         ) : null}
         {table.warnings.length ? <ViewerNotice tone="warn">{table.warnings.join(" ")}</ViewerNotice> : null}
-        {table.columns > MAX_COLS ? <ViewerNotice>Showing the first {MAX_COLS} of {table.columns.toLocaleString()} columns.</ViewerNotice> : null}
+        {table.columns > MAX_COLS ? <ViewerNotice tone="warn">Showing the first {MAX_COLS} of {table.columns.toLocaleString()} columns.</ViewerNotice> : null}
         <div
           ref={scroller}
           tabIndex={0}

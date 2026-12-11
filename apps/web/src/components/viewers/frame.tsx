@@ -2,8 +2,9 @@
 
 import { formatBytes, TEXT_VIEW_LIMIT, type FileRecord } from "@crate/file-core";
 import { Button, cx } from "@crate/ui";
-import { AlertTriangle, Download, FileWarning } from "lucide-react";
-import type { ReactNode } from "react";
+import { AlertTriangle, Download, FileWarning, Info, X } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { useShell } from "@/components/shell/shell-context";
 import { useLibrary } from "@/components/library/library-context";
 
 export interface ViewerProps {
@@ -44,13 +45,51 @@ export function ViewerError({ file, title, children }: { file: FileRecord; title
   );
 }
 
-/** One-line notice above a viewer (truncation, encoding fallback, parser warnings). */
-export function ViewerNotice({ children, tone = "info" }: { children: ReactNode; tone?: "info" | "warn" }) {
+/**
+ * A notice above a viewer. Warnings (something won't be kept, the file was cut short) always show
+ * in full. Information is one slim line that opens when clicked, and its × hides information notes
+ * on every file, so the file gets the room; Settings → Appearance brings them back.
+ */
+export function ViewerNotice({ children, tone = "info", keep = false }: { children: ReactNode; tone?: "info" | "warn"; /** Information with a control in it: always shown in full. */ keep?: boolean }) {
+  const { prefs, setPrefs } = useShell();
+  const [open, setOpen] = useState(false);
+  if (tone === "warn") {
+    return (
+      <p role="note" className="flex shrink-0 items-start gap-2 border-b border-warn/30 bg-warn/10 px-3 py-2 text-xs text-ink">
+        <AlertTriangle size={14} aria-hidden className="mt-px shrink-0 text-warn" />
+        <span>{children}</span>
+      </p>
+    );
+  }
+  if (keep) {
+    return (
+      <p role="note" className="flex shrink-0 items-start gap-2 border-b border-line-subtle bg-sunken px-3 py-1.5 text-xs text-ink-2">
+        <Info size={13} aria-hidden className="mt-px shrink-0 text-ink-3" />
+        <span>{children}</span>
+      </p>
+    );
+  }
+  if (!prefs.fileTips) return null;
   return (
-    <p role="note" className={cx("flex shrink-0 items-start gap-2 border-b px-3 py-2 text-xs", tone === "warn" ? "border-warn/30 bg-warn/10 text-ink" : "border-line-subtle bg-sunken text-ink-2")}>
-      {tone === "warn" ? <AlertTriangle size={14} aria-hidden className="mt-px shrink-0 text-warn" /> : null}
-      <span>{children}</span>
-    </p>
+    <div role="note" className="flex shrink-0 items-start gap-1 border-b border-line-subtle bg-sunken pl-3 pr-1 text-xs text-ink-2">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="flex min-w-0 flex-1 items-start gap-2 py-1.5 text-left outline-none focus-visible:shadow-focus"
+      >
+        <Info size={13} aria-hidden className="mt-px shrink-0 text-ink-3" />
+        <span className={cx("min-w-0", !open && "truncate")}>{children}</span>
+      </button>
+      <button
+        type="button"
+        aria-label="Hide notes like this on every file"
+        onClick={() => setPrefs({ fileTips: false })}
+        className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-sm text-ink-3 outline-none hover:bg-hover hover:text-ink focus-visible:shadow-focus"
+      >
+        <X size={13} aria-hidden />
+      </button>
+    </div>
   );
 }
 

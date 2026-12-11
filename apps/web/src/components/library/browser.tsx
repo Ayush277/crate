@@ -18,7 +18,7 @@ import {
   MenuTrigger,
   Tooltip,
 } from "@crate/ui";
-import { ArrowDownUp, Braces, ChevronDown, ChevronRight, FilePlus2, FileText, FileType, Filter, FolderPlus, LayoutGrid, List, Loader2, PanelRight, Search, Sheet, Upload, X } from "lucide-react";
+import { ArrowDownUp, Braces, ChevronDown, ChevronRight, FilePlus2, FileText, FileType, Filter, FolderPlus, GalleryVerticalEnd, LayoutGrid, List, Loader2, PanelRight, Rows4, Search, Sheet, Upload, X } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { filterByFamily, itemId, sortItems, type Item, type SortKey } from "@/lib/library/ops";
@@ -194,14 +194,7 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
               </>
             ) : null}
             <div className="ml-auto flex items-center gap-1">
-              <div role="group" aria-label="View" className="flex rounded-sm bg-sunken p-0.5">
-                <IconButton label="List view" size="sm" aria-pressed={prefs.libraryView === "list"} className={cx(prefs.libraryView === "list" && "bg-surface text-ink shadow-1")} onClick={() => setPrefs({ libraryView: "list" })}>
-                  <List size={14} aria-hidden />
-                </IconButton>
-                <IconButton label="Grid view" size="sm" aria-pressed={prefs.libraryView === "grid"} className={cx(prefs.libraryView === "grid" && "bg-surface text-ink shadow-1")} onClick={() => setPrefs({ libraryView: "grid" })}>
-                  <LayoutGrid size={14} aria-hidden />
-                </IconButton>
-              </div>
+              <ViewSwitch />
               <Tooltip content={prefs.inspector ? "Hide the details panel" : "Show details of the selected file"} shortcut={inspectorKeys}>
                 <Button size="sm" variant="ghost" className="max-lg:hidden" aria-pressed={prefs.inspector} icon={<PanelRight size={14} aria-hidden />} onClick={() => setPrefs({ inspector: !prefs.inspector })}>
                   {prefs.inspector ? "Hide details" : "Details"}
@@ -267,6 +260,27 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** List, Compact, Grid or Gallery: one choice, saved, used by the Library, folders and Home. */
+export function ViewSwitch() {
+  const { prefs, setPrefs } = useShell();
+  return (
+      <div role="group" aria-label="View" className="flex rounded-sm bg-sunken p-0.5">
+        {(
+          [
+            ["list", "List view", <List key="i" size={14} aria-hidden />],
+            ["compact", "Compact list: more files on screen", <Rows4 key="i" size={14} aria-hidden />],
+            ["grid", "Grid view", <LayoutGrid key="i" size={14} aria-hidden />],
+            ["gallery", "Gallery: large cards with details", <GalleryVerticalEnd key="i" size={14} aria-hidden />],
+          ] as const
+        ).map(([v, label, icon]) => (
+          <IconButton key={v} label={label} size="sm" aria-pressed={prefs.libraryView === v} className={cx(prefs.libraryView === v && "bg-surface text-ink shadow-1")} onClick={() => setPrefs({ libraryView: v })}>
+            {icon}
+          </IconButton>
+        ))}
+      </div>
   );
 }
 

@@ -136,7 +136,7 @@ function Preview({ file, result, onEdit }: { file: ViewerProps["file"]; result: 
       }
     >
       <div className="flex h-full min-h-0 flex-col">
-        <ViewerNotice>
+        <ViewerNotice tone={result.notKept.length ? "warn" : "info"}>
           A simplified view. Converting keeps headings, text styles, lists, links, tables and images; the original file isn&apos;t changed.
           {result.notKept.length ? ` Not kept from this file: ${result.notKept.join("; ")}.` : ""}
         </ViewerNotice>

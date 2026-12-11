@@ -6,13 +6,15 @@ export const prefsSchema = z.object({
   theme: z.enum(["system", "light", "dark"]).catch("system"),
   density: z.enum(["compact", "default", "comfortable"]).catch("default"),
   sidebarCollapsed: z.boolean().catch(false),
-  libraryView: z.enum(["list", "grid"]).catch("list"),
+  libraryView: z.enum(["list", "compact", "grid", "gallery"]).catch("list"),
   sortKey: z.enum(["name", "modified", "size", "kind"]).catch("name"),
   sortDir: z.enum(["asc", "desc"]).catch("asc"),
   inspector: z.boolean().catch(false),
   assistant: z.boolean().catch(false),
   /** The file page's top section (location, name and actions); hidden gives the file more room. */
   fileHeader: z.boolean().catch(true),
+  /** Grey notes above files (what saving keeps, how formulas work). Warnings always show. */
+  fileTips: z.boolean().catch(true),
   assistantWidth: z.number().int().min(300).max(900).catch(400),
   /** Files and folders pinned to the sidebar, by id, in order. */
   pinned: z.array(z.string().min(1).max(64)).max(20).catch([]),
@@ -34,6 +36,7 @@ export const defaultPrefs: Prefs = {
   inspector: false,
   assistant: false,
   fileHeader: true,
+  fileTips: true,
   assistantWidth: 400,
   pinned: [],
   folderColours: {},

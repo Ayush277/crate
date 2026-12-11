@@ -2,6 +2,9 @@
 
 ## Unreleased (upgrades)
 
+- More room while working: Focus and a hidden file bar now leave one slim line and run the file edge to edge. Information notes above files are one line (click to read, × to hide them on every file); warnings always show in full. Settings → Appearance → "Files open with" brings either back.
+- Library, folders and Home: four views (List, Compact, Grid and Gallery), one saved choice. Home has "Start something new" for a spreadsheet, document, Markdown note or JSON file.
+- Creator links: X in place of Instagram and LeetCode.
 - PDF annotations: pen, marker, highlighter, eraser, shapes, text and sticky notes, saved beside the PDF and restored when it's reopened. Undo and redo; visible save status with retry.
 - Export an annotated copy of a PDF (download or save to the library); the original is never changed.
 - A View / Edit (Annotate) switch on every file page; "View only" for formats Crate can't change.

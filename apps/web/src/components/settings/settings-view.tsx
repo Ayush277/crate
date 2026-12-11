@@ -117,6 +117,28 @@ function Appearance() {
           ]}
         />
       </Row>
+      <Row label="Files open with" hint="Hide parts you don't need while working, so the file gets more of the screen.">
+        <div className="flex flex-col gap-2">
+          <Segmented<"shown" | "hidden">
+            label="File bar (name, location and actions)"
+            value={prefs.fileHeader ? "shown" : "hidden"}
+            onValueChange={(v) => setPrefs({ fileHeader: v === "shown" })}
+            options={[
+              { value: "shown", label: "File bar" },
+              { value: "hidden", label: "Name only" },
+            ]}
+          />
+          <Segmented<"shown" | "hidden">
+            label="Notes above files"
+            value={prefs.fileTips ? "shown" : "hidden"}
+            onValueChange={(v) => setPrefs({ fileTips: v === "shown" })}
+            options={[
+              { value: "shown", label: "Show notes" },
+              { value: "hidden", label: "Warnings only" },
+            ]}
+          />
+        </div>
+      </Row>
       <div className="mt-4">
         <div className="mb-2 text-2xs font-medium text-ink-3">Preview</div>
         <ul className="overflow-hidden rounded-md shadow-0" aria-label="Density preview">

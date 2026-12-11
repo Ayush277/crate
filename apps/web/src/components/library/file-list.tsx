@@ -35,10 +35,14 @@ export function ItemGlyph({ item, large }: { item: Item; large?: boolean }) {
   return <FormatGlyph family={f.family} ext={glyphExt(item.file.name, f.id)} size={large ? "lg" : "sm"} className={cx("shrink-0", !large && "w-[64px]")} />;
 }
 
+/** List and Compact are rows with columns; Grid and Gallery are cards (Gallery's are larger, with more detail). */
+export type LibraryView = "list" | "compact" | "grid" | "gallery";
+const isRows = (v: LibraryView) => v === "list" || v === "compact";
+
 interface Props {
   items: Item[];
   context: ListContext;
-  view: "list" | "grid";
+  view: LibraryView;
   label: string;
   selected: ReadonlySet<string>;
   onSelect: (ids: Set<string>) => void;
@@ -100,7 +104,7 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
   };
 
   const columns = () => {
-    if (view === "list") return 1;
+    if (isRows(view)) return 1;
     const tops = rowRefs.current.slice(0, items.length).map((r) => r?.offsetTop ?? 0);
     const first = tops[0];
     const n = tops.filter((t) => t === first).length;
@@ -111,7 +115,7 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
     const item = items[i]!;
     const mod = e.metaKey || e.ctrlKey;
     const cols = columns();
-    const nav: Record<string, number> = view === "list"
+    const nav: Record<string, number> = isRows(view)
       ? { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }
       : { ArrowRight: i + 1, ArrowLeft: i - 1, ArrowDown: i + cols, ArrowUp: i - cols, Home: 0, End: items.length - 1 };
     const to = nav[e.key];
@@ -247,10 +251,10 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
       role="grid"
       aria-label={label}
       aria-multiselectable="true"
-      aria-rowcount={items.length + (view === "list" ? 1 : 0)}
-      className={cx(view === "list" ? "rounded-md border border-line-subtle" : "")}
+      aria-rowcount={items.length + (isRows(view) ? 1 : 0)}
+      className={cx(isRows(view) ? "rounded-md border border-line-subtle" : "")}
     >
-      {view === "list" ? (
+      {isRows(view) ? (
         <div role="rowgroup">
           <div role="row" className={cx(listCols, "h-8 border-b border-line-subtle text-2xs font-medium text-ink-3")}>
             {header(onSort ? "name" : null, "Name")}
@@ -264,7 +268,7 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
           </div>
         </div>
       ) : null}
-      <div role="rowgroup" className={cx(view === "grid" && "grid grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-2")}>
+      <div role="rowgroup" className={cx(view === "grid" && "grid grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-2", view === "gallery" && "grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3")}>
         {items.map((item, i) => {
           const id = itemId(item);
           return (
@@ -303,7 +307,7 @@ interface RowApi {
 interface RowProps {
   item: Item;
   index: number;
-  view: "list" | "grid";
+  view: LibraryView;
   context: ListContext;
   listCols: string;
   location: string | null;
@@ -365,7 +369,7 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
         ref: (el: HTMLDivElement | null) => registerRow(i, el),
         role: "row",
         "aria-selected": isSel,
-        "aria-rowindex": i + (view === "list" ? 2 : 1),
+        "aria-rowindex": i + (isRows(view) ? 2 : 1),
         tabIndex: isFocus ? 0 : -1,
         "data-item-id": id,
         onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
@@ -380,6 +384,53 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
         },
         onFocus: () => call().setFocus(i),
       } as const;
+
+      if (view === "gallery") {
+        return (
+          <div
+            key={id}
+            {...common}
+            data-spot
+            data-tilt="4"
+            className={cx(
+              "group relative flex cursor-default flex-col overflow-hidden rounded-lg border outline-none transition-shadow duration-200 focus-visible:shadow-focus",
+              isSel ? "border-accent bg-selected" : "border-line-subtle bg-surface hover:shadow-2",
+            )}
+          >
+            <div role="gridcell" className="flex min-w-0 flex-col">
+              <div className="grid h-32 place-items-center bg-sunken">
+                <span className="scale-125 transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:scale-[1.4]">
+                  <ItemGlyph item={item} large />
+                </span>
+              </div>
+              <div className="flex min-w-0 flex-col gap-1 p-3">
+                <span className="flex min-w-0 items-center gap-1">
+                  <span className="truncate text-sm font-medium" title={itemName(item)}>
+                    {itemName(item)}
+                  </span>
+                  {starred ? <Star size={12} aria-label="Starred" className="shrink-0 fill-current text-warn" /> : null}
+                  {warn ? (
+                    <span title={warn} className="shrink-0 text-warn">
+                      <AlertTriangle size={12} aria-label={warn} />
+                    </span>
+                  ) : null}
+                </span>
+                <span className="truncate text-xs text-ink-2">
+                  {kindOf(item)}
+                  {item.type === "file" ? ` · ${formatBytes(item.file.size)}` : ""}
+                </span>
+                <span className="truncate text-xs text-ink-3">
+                  {location ? `${location} · ` : ""}
+                  {formatDate(dateValue(item, context))}
+                </span>
+              </div>
+            </div>
+            <div role="gridcell" className="absolute right-1.5 top-1.5">
+              {menu}
+            </div>
+          </div>
+        );
+      }
 
       if (view === "grid") {
         return (
@@ -429,7 +480,9 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
           data-spot
           className={cx(
             listCols,
-            "group h-[var(--row-h)] cursor-default border-b border-line-subtle text-sm outline-none last:border-b-0 focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]",
+            "group cursor-default border-b border-line-subtle outline-none",
+            view === "compact" ? "h-7 text-xs" : "h-[var(--row-h)] text-sm",
+            " last:border-b-0 focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]",
             isSel ? "bg-selected" : "hover:bg-hover",
           )}
         >

@@ -111,6 +111,5 @@ executed, and everything stays in the browser (IndexedDB + OPFS).
   Built by <a href="https://github.com/Ayush277"><b>Ayush K</b></a> ·
   <a href="https://ayushkdev.vercel.app/">Portfolio</a> ·
   <a href="https://www.linkedin.com/in/ayushkumar277">LinkedIn</a> ·
-  <a href="https://www.instagram.com/ayushkr.27/">Instagram</a> ·
-  <a href="https://leetcode.com/u/Happy277/">LeetCode</a>
+  <a href="https://x.com/Ayush277kr">X</a>
 </p>

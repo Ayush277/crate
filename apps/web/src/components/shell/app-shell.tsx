@@ -5,7 +5,6 @@ import { PointerFx } from "@/components/motion/pointer-fx";
 import { SmoothScroll } from "@/components/motion/smooth-scroll";
 import { CommandPalette, cx, Dialog, Kbd, ToastProvider, TooltipProvider } from "@crate/ui";
 import * as RD from "@radix-ui/react-dialog";
-import { Minimize2 } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { hrefParam } from "@/lib/places";
 import { getShortcut, shortcuts, shortcutKeys } from "@/lib/shortcuts";
@@ -105,15 +104,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {focus ? (
-          <button
-            type="button"
-            onClick={() => setFocus(false)}
-            className="fixed right-3 top-3 z-[var(--z-toast)] inline-flex h-8 items-center gap-1.5 rounded-sm border border-line bg-raised px-2.5 text-xs font-medium text-ink shadow-2 outline-none hover:bg-hover focus-visible:shadow-focus"
-          >
-            <Minimize2 size={14} aria-hidden /> Exit focus <Kbd keys={["Esc"]} />
-          </button>
-        ) : (
+        {focus ? null : (
           <>
             <TitleBar />
             <TabStrip />
