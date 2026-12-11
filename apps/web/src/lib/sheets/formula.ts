@@ -1,11 +1,13 @@
 /**
- * A small spreadsheet formula engine for the editor: references (A1, $A$1, A1:B9), arithmetic,
- * comparison, "&", and the common functions listed in FUNCTIONS. Anything else (other sheets,
- * named ranges, whole-column references, functions not listed) is reported as unsupported, and
- * the caller keeps that cell's last calculated result instead of guessing.
+ * A small spreadsheet formula engine for the editor: references (A1, $A$1, A1:B9, Sheet2!A1,
+ * 'My sheet'!A1:B9), arithmetic, comparison, "&", and the functions listed in FUNCTIONS. Anything
+ * else (named ranges, whole-column references, functions not listed) is reported as unsupported,
+ * and the caller keeps that cell's last calculated result instead of guessing.
  *
  * Written for Crate; no formula library is used (the full-featured ones are GPL or paid).
  */
+
+import * as XLSX from "xlsx";
 
 export type Scalar = number | string | boolean | null;
 /** Excel error values, kept as their display text. */
@@ -17,6 +19,9 @@ type Result = Value | Grid;
 
 export class Unsupported extends Error {}
 
+/** Reads a cell; `sheet` is set for references to another sheet. */
+export type Getter = (r: number, c: number, sheet?: string) => Scalar | { err: ErrorCode };
+
 const isErr = (v: unknown): v is Err => typeof v === "object" && v !== null && "err" in v;
 const isGrid = (v: unknown): v is Grid => typeof v === "object" && v !== null && "grid" in v;
 
@@ -27,7 +32,7 @@ type Tok =
   | { t: "num"; v: number }
   | { t: "str"; v: string }
   | { t: "bool"; v: boolean }
-  | { t: "ref"; r: number; c: number; r2?: number; c2?: number }
+  | { t: "ref"; r: number; c: number; r2?: number; c2?: number; sheet?: string }
   | { t: "fn"; name: string }
   | { t: "op"; v: string }
   | { t: "err"; v: ErrorCode };
@@ -75,29 +80,37 @@ function tokenize(src: string): Tok[] {
       out.push({ t: "str", v: s });
       continue;
     }
-    if (ch === "'" || /^[A-Z_][\w.]*!/i.test(rest)) throw new Unsupported("References to other sheets aren't calculated");
-    const num = /^(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?/.exec(rest);
+    let sheet: string | undefined;
+    const qualified = /^(?:'((?:[^']|'')+)'|([A-Z_][\w.]*))!/i.exec(rest);
+    if (qualified) {
+      sheet = qualified[1] !== undefined ? qualified[1].replace(/''/g, "'") : qualified[2]!;
+      i += qualified[0].length;
+      const r = REF.exec(src.slice(i));
+      if (!r) throw new Unsupported("Only cell references can follow a sheet name");
+    } else if (ch === "'") throw new Unsupported("Unexpected quote");
+    const here = src.slice(i);
+    const num = sheet === undefined ? /^(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?/.exec(rest) : null;
     if (num) {
       out.push({ t: "num", v: Number(num[0]) });
       i += num[0].length;
       continue;
     }
-    const fn = /^([A-Z][A-Z0-9.]*)\s*\(/i.exec(rest);
+    const fn = sheet === undefined ? /^([A-Z][A-Z0-9.]*)\s*\(/i.exec(rest) : null;
     if (fn) {
       out.push({ t: "fn", name: fn[1]!.toUpperCase() });
       i += fn[0].length;
       continue;
     }
-    const ref = REF.exec(rest);
-    if (ref && !/^[A-Z0-9_]/i.test(rest.slice(ref[0].length))) {
+    const ref = REF.exec(here);
+    if (ref && !/^[A-Z0-9_]/i.test(here.slice(ref[0].length))) {
       const a = { r: Number(ref[2]) - 1, c: colIndex(ref[1]!) };
       i += ref[0].length;
       const tail = src.slice(i);
       const ref2 = tail.startsWith(":") ? REF.exec(tail.slice(1)) : null;
       if (ref2) {
         i += 1 + ref2[0].length;
-        out.push({ t: "ref", ...a, r2: Number(ref2[2]) - 1, c2: colIndex(ref2[1]!) });
-      } else out.push({ t: "ref", ...a });
+        out.push({ t: "ref", ...a, r2: Number(ref2[2]) - 1, c2: colIndex(ref2[1]!), ...(sheet ? { sheet } : {}) });
+      } else out.push({ t: "ref", ...a, ...(sheet ? { sheet } : {}) });
       continue;
     }
     const code = /^#(REF!|DIV\/0!|VALUE!|NAME\?|NUM!|N\/A)/i.exec(rest);
@@ -129,7 +142,7 @@ function tokenize(src: string): Tok[] {
 type Node =
   | { k: "lit"; v: Scalar }
   | { k: "err"; v: ErrorCode }
-  | { k: "ref"; r: number; c: number; r2?: number; c2?: number }
+  | { k: "ref"; r: number; c: number; r2?: number; c2?: number; sheet?: string }
   | { k: "un"; op: string; a: Node }
   | { k: "bin"; op: string; a: Node; b: Node }
   | { k: "call"; name: string; args: Node[] };
@@ -159,7 +172,7 @@ function parse(src: string): Node {
     if (!t) throw new Unsupported("Formula ends early");
     if (t.t === "num" || t.t === "str" || t.t === "bool") return { k: "lit", v: t.v };
     if (t.t === "err") return { k: "err", v: t.v };
-    if (t.t === "ref") return { k: "ref", r: t.r, c: t.c, ...(t.r2 !== undefined ? { r2: t.r2, c2: t.c2! } : {}) };
+    if (t.t === "ref") return { k: "ref", r: t.r, c: t.c, ...(t.r2 !== undefined ? { r2: t.r2, c2: t.c2! } : {}), ...(t.sheet ? { sheet: t.sheet } : {}) };
     if (t.t === "fn") {
       const args: Node[] = [];
       if (!isOp(")")) {
@@ -751,12 +764,292 @@ Object.assign(FUNCTIONS, {
   }) as Fn,
 } satisfies Record<string, Fn>);
 
+// ---------------------------------------------------------------------------------------------
+// More of what Excel and Sheets offer: text, dates, finance, statistics and maths.
+
+const nums = (a: Result[]): number[] | Err => numbers(a);
+const twoNums = (a: Result[], f: (x: number, y: number) => Value): Value => {
+  const x = num1(a, 0);
+  const y = num1(a, 1);
+  return isErr(x) ? x : isErr(y) ? y : f(x, y);
+};
+const sorted = (n: number[]) => n.slice().sort((x, y) => x - y);
+/** PERCENTILE.INC: linear interpolation between the closest ranks. */
+const percentile = (n: number[], k: number): Value => {
+  if (!n.length || k < 0 || k > 1) return err("#NUM!");
+  const s = sorted(n);
+  const pos = (s.length - 1) * k;
+  const lo = Math.floor(pos);
+  return s[lo]! + (s[Math.min(lo + 1, s.length - 1)]! - s[lo]!) * (pos - lo);
+};
+const variance = (n: number[], sample: boolean): number | Err => {
+  if (n.length < (sample ? 2 : 1)) return err("#DIV/0!");
+  const m = n.reduce((t, x) => t + x, 0) / n.length;
+  return n.reduce((t, x) => t + (x - m) ** 2, 0) / (n.length - (sample ? 1 : 0));
+};
+const isWeekend = (serial: number) => [0, 6].includes(fromSerial(serial).getUTCDay());
+const addMonths = (serial: number, months: number) => {
+  const d = fromSerial(serial);
+  const target = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + months, 1));
+  const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  return toSerial(new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth(), Math.min(d.getUTCDate(), last))));
+};
+const factorial = (n: number) => {
+  let f = 1;
+  for (let i = 2; i <= n; i++) f *= i;
+  return f;
+};
+const gcd = (x: number, y: number): number => (y ? gcd(y, x % y) : x);
+/** Payment-style finance functions share one formula (Excel's, with type 0 or 1). */
+const fin = (rate: number, n: number, pmt: number, pv: number, fv: number, type: number) => (rate === 0 ? pv + pmt * n + fv : pv * (1 + rate) ** n + pmt * (1 + rate * type) * (((1 + rate) ** n - 1) / rate) + fv);
+
+Object.assign(FUNCTIONS, {
+  TEXT: ((a) => {
+    const v = scalar(a[0] ?? null);
+    const f = text1(a, 1);
+    if (isErr(v)) return v;
+    if (isErr(f)) return f;
+    if (typeof v !== "number") return toText(v);
+    try {
+      return XLSX.SSF.format(f, v);
+    } catch {
+      return err("#VALUE!");
+    }
+  }) as Fn,
+  CHOOSE: ((_a, raw, ev) => {
+    const i = toNum(scalar(ev(raw[0] ?? { k: "lit", v: null })));
+    if (isErr(i)) return i;
+    const pick = raw[Math.trunc(i)];
+    return i >= 1 && pick && Math.trunc(i) < raw.length ? scalar(ev(pick)) : err("#VALUE!");
+  }) as Fn,
+  IFNA: ((_a, raw, ev) => {
+    const v = scalar(ev(raw[0] ?? { k: "lit", v: null }));
+    return isErr(v) && v.err === "#N/A" ? scalar(ev(raw[1] ?? { k: "lit", v: "" })) : v;
+  }) as Fn,
+  NA: (() => err("#N/A")) as Fn,
+  ISNA: ((a) => {
+    const v = scalar(a[0] ?? null);
+    return isErr(v) && v.err === "#N/A";
+  }) as Fn,
+  ISERR: ((a) => {
+    const v = scalar(a[0] ?? null);
+    return isErr(v) && v.err !== "#N/A";
+  }) as Fn,
+  ISLOGICAL: ((a) => typeof scalar(a[0] ?? null) === "boolean") as Fn,
+  ISEVEN: ((a) => {
+    const x = num1(a, 0);
+    return isErr(x) ? x : Math.trunc(x) % 2 === 0;
+  }) as Fn,
+  ISODD: ((a) => {
+    const x = num1(a, 0);
+    return isErr(x) ? x : Math.trunc(x) % 2 !== 0;
+  }) as Fn,
+  XOR: ((a) => {
+    let n = 0;
+    for (const { v } of values(a)) {
+      const b = toBool(v);
+      if (isErr(b)) return b;
+      if (b) n++;
+    }
+    return n % 2 === 1;
+  }) as Fn,
+  TRUNC: ((a) => {
+    const x = num1(a, 0);
+    const d = num1(a, 1, 0);
+    if (isErr(x)) return x;
+    if (isErr(d)) return d;
+    const k = 10 ** Math.trunc(d);
+    return Math.trunc(x * k) / k;
+  }) as Fn,
+  LOG: ((a) => {
+    const x = num1(a, 0);
+    const b = num1(a, 1, 10);
+    if (isErr(x)) return x;
+    if (isErr(b)) return b;
+    return x <= 0 || b <= 0 || b === 1 ? err("#NUM!") : Math.log(x) / Math.log(b);
+  }) as Fn,
+  MROUND: ((a) => twoNums(a, (x, m) => (m === 0 ? 0 : Math.sign(x) !== Math.sign(m) && x !== 0 ? err("#NUM!") : Math.round(x / m) * m))) as Fn,
+  EVEN: num1Fn((x) => Math.sign(x) * Math.ceil(Math.abs(x) / 2) * 2),
+  ODD: num1Fn((x) => {
+    const n = Math.ceil(Math.abs(x));
+    return Math.sign(x || 1) * (n % 2 === 1 ? n : n + 1);
+  }),
+  FACT: num1Fn((x) => (x < 0 ? err("#NUM!") : factorial(Math.trunc(x)))),
+  COMBIN: ((a) => twoNums(a, (n, k) => (k < 0 || n < k ? err("#NUM!") : Math.round(factorial(Math.trunc(n)) / (factorial(Math.trunc(k)) * factorial(Math.trunc(n) - Math.trunc(k))))))) as Fn,
+  GCD: ((a) => withNums(a, (n) => n.reduce((g, x) => gcd(g, Math.trunc(Math.abs(x))), 0))) as Fn,
+  LCM: ((a) => withNums(a, (n) => n.reduce((l, x) => (l * Math.trunc(Math.abs(x))) / gcd(l, Math.trunc(Math.abs(x))) || 0, 1))) as Fn,
+  SUMSQ: ((a) => withNums(a, (n) => n.reduce((t, x) => t + x * x, 0))) as Fn,
+  SIN: num1Fn(Math.sin),
+  COS: num1Fn(Math.cos),
+  TAN: num1Fn(Math.tan),
+  DEGREES: num1Fn((x) => (x * 180) / Math.PI),
+  RADIANS: num1Fn((x) => (x * Math.PI) / 180),
+  RAND: (() => Math.random()) as Fn,
+  RANDBETWEEN: ((a) => twoNums(a, (lo, hi) => (hi < lo ? err("#NUM!") : Math.ceil(lo) + Math.floor(Math.random() * (Math.floor(hi) - Math.ceil(lo) + 1))))) as Fn,
+  ROWS: ((a) => gridOf(a[0])?.length ?? err("#VALUE!")) as Fn,
+  COLUMNS: ((a) => gridOf(a[0])?.[0]?.length ?? err("#VALUE!")) as Fn,
+  MODE: ((a) =>
+    withNums(a, (n) => {
+      const counts = new Map<number, number>();
+      let best: number | null = null;
+      for (const x of n) {
+        counts.set(x, (counts.get(x) ?? 0) + 1);
+        if (counts.get(x)! > 1 && (best === null || counts.get(x)! > counts.get(best)!)) best = x;
+      }
+      return best ?? err("#N/A");
+    })) as Fn,
+  VAR: ((a) => withNums(a, (n) => variance(n, true))) as Fn,
+  VARP: ((a) => withNums(a, (n) => variance(n, false))) as Fn,
+  STDEVP: ((a) =>
+    withNums(a, (n) => {
+      const v = variance(n, false);
+      return isErr(v) ? v : Math.sqrt(v);
+    })) as Fn,
+  PERCENTILE: ((a) => {
+    const n = nums([a[0] ?? null]);
+    const k = num1(a, 1);
+    return isErr(n) ? n : isErr(k) ? k : percentile(n, k);
+  }) as Fn,
+  QUARTILE: ((a) => {
+    const n = nums([a[0] ?? null]);
+    const q = num1(a, 1);
+    return isErr(n) ? n : isErr(q) ? q : q < 0 || q > 4 ? err("#NUM!") : percentile(n, Math.trunc(q) / 4);
+  }) as Fn,
+  RANK: ((a) => {
+    const x = num1(a, 0);
+    const n = nums([a[1] ?? null]);
+    const asc = num1(a, 2, 0);
+    if (isErr(x)) return x;
+    if (isErr(n)) return n;
+    if (isErr(asc)) return asc;
+    if (!n.includes(x)) return err("#N/A");
+    return 1 + n.filter((y) => (asc ? y < x : y > x)).length;
+  }) as Fn,
+  EXACT: ((a) => {
+    const x = text1(a, 0);
+    const y = text1(a, 1);
+    return isErr(x) ? x : isErr(y) ? y : x === y;
+  }) as Fn,
+  CHAR: ((a) => {
+    const x = num1(a, 0);
+    return isErr(x) ? x : x < 1 || x > 255 ? err("#VALUE!") : String.fromCharCode(Math.trunc(x));
+  }) as Fn,
+  UNICHAR: ((a) => {
+    const x = num1(a, 0);
+    return isErr(x) ? x : x < 1 || x > 0x10ffff ? err("#VALUE!") : String.fromCodePoint(Math.trunc(x));
+  }) as Fn,
+  CODE: text1Fn((t) => (t ? t.charCodeAt(0) : err("#VALUE!"))),
+  UNICODE: text1Fn((t) => (t ? t.codePointAt(0)! : err("#VALUE!"))),
+  CLEAN: text1Fn((t) => [...t].filter((ch) => ch.charCodeAt(0) > 31).join("")),
+  TEXTBEFORE: ((a) => {
+    const t = text1(a, 0);
+    const d = text1(a, 1);
+    if (isErr(t)) return t;
+    if (isErr(d)) return d;
+    const i = t.indexOf(d);
+    return i < 0 ? err("#N/A") : t.slice(0, i);
+  }) as Fn,
+  TEXTAFTER: ((a) => {
+    const t = text1(a, 0);
+    const d = text1(a, 1);
+    if (isErr(t)) return t;
+    if (isErr(d)) return d;
+    const i = t.indexOf(d);
+    return i < 0 ? err("#N/A") : t.slice(i + d.length);
+  }) as Fn,
+  TIME: ((a) => {
+    const h = num1(a, 0);
+    const m = num1(a, 1);
+    const sec = num1(a, 2);
+    if (isErr(h)) return h;
+    if (isErr(m)) return m;
+    if (isErr(sec)) return sec;
+    return (((h * 3600 + m * 60 + sec) / 86_400) % 1 + 1) % 1;
+  }) as Fn,
+  HOUR: num1Fn((x) => Math.floor(((x % 1) * 24) + 1e-9)),
+  MINUTE: num1Fn((x) => Math.floor(((x % 1) * 1440) % 60 + 1e-9)),
+  SECOND: num1Fn((x) => Math.round(((x % 1) * 86_400) % 60) % 60),
+  EDATE: ((a) => twoNums(a, (d, m) => addMonths(d, Math.trunc(m)))) as Fn,
+  EOMONTH: ((a) =>
+    twoNums(a, (d, m) => {
+      const s = fromSerial(d);
+      return toSerial(new Date(Date.UTC(s.getUTCFullYear(), s.getUTCMonth() + Math.trunc(m) + 1, 0)));
+    })) as Fn,
+  DATEDIF: ((a) => {
+    const s = num1(a, 0);
+    const e = num1(a, 1);
+    const unit = text1(a, 2);
+    if (isErr(s)) return s;
+    if (isErr(e)) return e;
+    if (isErr(unit)) return unit;
+    if (e < s) return err("#NUM!");
+    const x = fromSerial(s);
+    const y = fromSerial(e);
+    let months = (y.getUTCFullYear() - x.getUTCFullYear()) * 12 + y.getUTCMonth() - x.getUTCMonth();
+    if (y.getUTCDate() < x.getUTCDate()) months--;
+    const u = unit.toUpperCase();
+    return u === "D" ? Math.floor(e) - Math.floor(s) : u === "M" ? months : u === "Y" ? Math.floor(months / 12) : u === "YM" ? months % 12 : err("#NUM!");
+  }) as Fn,
+  NETWORKDAYS: ((a) =>
+    twoNums(a, (s, e) => {
+      const [lo, hi] = [Math.floor(Math.min(s, e)), Math.floor(Math.max(s, e))];
+      if (hi - lo > 100_000) return err("#NUM!");
+      let n = 0;
+      for (let d = lo; d <= hi; d++) if (!isWeekend(d)) n++;
+      return e < s ? -n : n;
+    })) as Fn,
+  WORKDAY: ((a) =>
+    twoNums(a, (s, days) => {
+      let d = Math.floor(s);
+      let left = Math.abs(Math.trunc(days));
+      const step = days < 0 ? -1 : 1;
+      while (left > 0) {
+        d += step;
+        if (!isWeekend(d)) left--;
+      }
+      return d;
+    })) as Fn,
+  PMT: ((a) => {
+    const [rate, n, pv, fv, type] = [num1(a, 0), num1(a, 1), num1(a, 2), num1(a, 3, 0), num1(a, 4, 0)];
+    for (const x of [rate, n, pv, fv, type]) if (isErr(x)) return x;
+    const [r, N, P, F, T] = [rate, n, pv, fv, type] as number[];
+    if (N === 0) return err("#NUM!");
+    return r === 0 ? -(P! + F!) / N! : (-r! * (P! * (1 + r!) ** N! + F!)) / ((1 + r! * T!) * ((1 + r!) ** N! - 1));
+  }) as Fn,
+  FV: ((a) => {
+    const [rate, n, pmt, pv, type] = [num1(a, 0), num1(a, 1), num1(a, 2), num1(a, 3, 0), num1(a, 4, 0)];
+    for (const x of [rate, n, pmt, pv, type]) if (isErr(x)) return x;
+    return -fin(rate as number, n as number, pmt as number, pv as number, 0, type as number);
+  }) as Fn,
+  PV: ((a) => {
+    const [rate, n, pmt, fv, type] = [num1(a, 0), num1(a, 1), num1(a, 2), num1(a, 3, 0), num1(a, 4, 0)];
+    for (const x of [rate, n, pmt, fv, type]) if (isErr(x)) return x;
+    const [r, N, M, F, T] = [rate, n, pmt, fv, type] as number[];
+    return r === 0 ? -(M! * N! + F!) : -(F! + M! * (1 + r! * T!) * (((1 + r!) ** N! - 1) / r!)) / (1 + r!) ** N!;
+  }) as Fn,
+  NPV: ((a) => {
+    const rate = num1(a, 0);
+    const flows = nums(a.slice(1));
+    if (isErr(rate)) return rate;
+    if (isErr(flows)) return flows;
+    return flows.reduce((t, x, i) => t + x / (1 + rate) ** (i + 1), 0);
+  }) as Fn,
+} satisfies Record<string, Fn>);
+FUNCTIONS["STDEV.S"] = FUNCTIONS.STDEV!;
+FUNCTIONS["STDEV.P"] = FUNCTIONS.STDEVP!;
+FUNCTIONS["VAR.S"] = FUNCTIONS.VAR!;
+FUNCTIONS["VAR.P"] = FUNCTIONS.VARP!;
+FUNCTIONS["RANK.EQ"] = FUNCTIONS.RANK!;
+FUNCTIONS["MODE.SNGL"] = FUNCTIONS.MODE!;
+FUNCTIONS["PERCENTILE.INC"] = FUNCTIONS.PERCENTILE!;
+FUNCTIONS["QUARTILE.INC"] = FUNCTIONS.QUARTILE!;
+
 /** Function names the engine calculates, for help text. */
 export const SUPPORTED_FUNCTIONS = Object.keys(FUNCTIONS).sort();
 
 const MAX_RANGE = 1_000_000;
 
-function evaluateNode(n: Node, get: (r: number, c: number) => Value): Result {
+function evaluateNode(n: Node, get: (r: number, c: number, sheet?: string) => Value): Result {
   const ev = (x: Node): Result => evaluateNode(x, get);
   switch (n.k) {
     case "lit":
@@ -764,14 +1057,14 @@ function evaluateNode(n: Node, get: (r: number, c: number) => Value): Result {
     case "err":
       return err(n.v);
     case "ref": {
-      if (n.r2 === undefined) return get(n.r, n.c);
+      if (n.r2 === undefined) return get(n.r, n.c, n.sheet);
       const [r1, r2] = [Math.min(n.r, n.r2), Math.max(n.r, n.r2)];
       const [c1, c2] = [Math.min(n.c, n.c2!), Math.max(n.c, n.c2!)];
       if ((r2 - r1 + 1) * (c2 - c1 + 1) > MAX_RANGE) throw new Unsupported("Range too large");
       const grid: Value[][] = [];
       for (let r = r1; r <= r2; r++) {
         const row: Value[] = [];
-        for (let c = c1; c <= c2; c++) row.push(get(r, c));
+        for (let c = c1; c <= c2; c++) row.push(get(r, c, n.sheet));
         grid.push(row);
       }
       return { grid };
@@ -802,14 +1095,14 @@ function evaluateNode(n: Node, get: (r: number, c: number) => Value): Result {
     case "call": {
       const f = FUNCTIONS[n.name];
       if (!f) throw new Unsupported(`${n.name} isn't calculated by Crate`);
-      const lazy = n.name === "IF" || n.name === "IFERROR";
+      const lazy = n.name === "IF" || n.name === "IFERROR" || n.name === "IFNA" || n.name === "CHOOSE";
       return f(lazy ? [] : n.args.map(ev), n.args, ev);
     }
   }
 }
 
 /** Evaluates one formula (without "="). Throws Unsupported for anything it can't calculate. */
-export function evaluate(formula: string, get: (r: number, c: number) => Scalar | { err: ErrorCode }): Scalar | { err: ErrorCode } {
+export function evaluate(formula: string, get: Getter): Scalar | { err: ErrorCode } {
   const out = scalar(evaluateNode(parse(formula), get));
   return typeof out === "number" ? tidy(out) : out;
 }

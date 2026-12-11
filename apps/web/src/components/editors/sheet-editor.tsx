@@ -3,7 +3,7 @@
 import { splitName, uniqueName, type FileRecord } from "@crate/file-core";
 import { Button, cx, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, TextField, useToast } from "@crate/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowDownAZ, ArrowDownToLine, ArrowRightToLine, ArrowUpZA, ChartColumn, ChevronDown, Copy, Database, DecimalsArrowLeft, DecimalsArrowRight, Download, Filter, Plus, Redo2, Rows3, Search, Sigma, SquareFunction, StickyNote, Undo2 } from "lucide-react";
+import { ArrowDownAZ, ArrowDownToLine, ArrowRightToLine, ArrowUpZA, ChartColumn, Check, ChevronDown, Copy, Database, DecimalsArrowLeft, DecimalsArrowRight, Download, Filter, Plus, Redo2, Rows3, Search, Sigma, SquareFunction, StickyNote, Undo2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { useLibrary } from "@/components/library/library-context";
@@ -21,11 +21,12 @@ import {
   insertColumn,
   insertRow,
   KEPT,
+  KEPT_PLAIN,
   mimeFor,
   noteText,
   parseInput,
   readBook,
-  recalc,
+  recalcBook,
   setCell,
   SHEET_FORMATS,
   sheetNameProblem,
@@ -35,7 +36,12 @@ import {
   type BookModel,
   type LoadedBook,
   type Row,
+  type SheetModel,
 } from "@/lib/sheets/book";
+import type { Scalar } from "@/lib/sheets/formula";
+import { buildPivot, type PivotSpec } from "@/lib/sheets/pivot";
+import { blockRects, cellCss, conditional, describeValidation, isValid, listOptions, newId, rowHeight, shiftRects, styleBlock, validationAt, withBorders, type BorderKind, type CellStyle, type CfRule, type Validation } from "@/lib/sheets/styles";
+import { FormatBar, PivotDialog, RulesDialog, ValidationDialog } from "./sheet-format";
 import { ConflictNotice, RecoveryPrompt, SaveStatus, useEditorSession, type Session } from "./session";
 import { blockStats, blockText, bumpDecimals, clearBlock, fillDown, fillRight, formatBlock, NUMBER_FORMATS, removeDuplicates, splitToColumns, trimBlock, type Block } from "@/lib/sheets/range";
 import { chartData } from "@/lib/sheets/chart";
@@ -46,9 +52,12 @@ const FUNCTION_GROUPS: { label: string; fns: string[] }[] = [
   { label: "Common", fns: ["SUM", "AVERAGE", "COUNT", "MIN", "MAX", "IF", "ROUND"] },
   { label: "Lookup", fns: ["VLOOKUP", "XLOOKUP", "INDEX", "MATCH", "HLOOKUP"] },
   { label: "Conditional", fns: ["SUMIF", "SUMIFS", "COUNTIF", "COUNTIFS", "AVERAGEIF", "IFS", "IFERROR", "SWITCH"] },
-  { label: "Statistics", fns: ["MEDIAN", "STDEV", "LARGE", "SMALL", "SUMPRODUCT"] },
-  { label: "Text", fns: ["CONCAT", "TEXTJOIN", "LEFT", "RIGHT", "MID", "LEN", "TRIM", "PROPER", "UPPER", "LOWER", "SUBSTITUTE", "SEARCH"] },
-  { label: "Date", fns: ["TODAY", "NOW", "DATE", "YEAR", "MONTH", "DAY", "WEEKDAY", "DAYS"] },
+  { label: "Statistics", fns: ["MEDIAN", "MODE", "STDEV", "VAR", "PERCENTILE", "QUARTILE", "RANK", "LARGE", "SMALL", "SUMPRODUCT"] },
+  { label: "Maths", fns: ["ABS", "ROUNDUP", "ROUNDDOWN", "MROUND", "TRUNC", "MOD", "POWER", "SQRT", "RAND", "RANDBETWEEN"] },
+  { label: "Text", fns: ["TEXT", "CONCAT", "TEXTJOIN", "TEXTBEFORE", "TEXTAFTER", "LEFT", "RIGHT", "MID", "LEN", "TRIM", "PROPER", "UPPER", "LOWER", "SUBSTITUTE", "SEARCH", "EXACT"] },
+  { label: "Date", fns: ["TODAY", "NOW", "DATE", "EDATE", "EOMONTH", "DATEDIF", "NETWORKDAYS", "WORKDAY", "YEAR", "MONTH", "DAY", "WEEKDAY", "DAYS"] },
+  { label: "Finance", fns: ["PMT", "FV", "PV", "NPV"] },
+  { label: "Logic", fns: ["AND", "OR", "NOT", "XOR", "IFNA", "CHOOSE", "ISBLANK", "ISNUMBER", "ISTEXT"] },
 ];
 
 const ROW_H = 28;
@@ -59,14 +68,14 @@ const EXTRA_ROWS = 50;
 const EXTRA_COLS = 8;
 const HISTORY = 100;
 
-type Props = ViewerProps & { editable: boolean; onReload: () => void };
+type Props = ViewerProps & { editable: boolean; onReload: () => void; live?: boolean };
 
 /**
- * Spreadsheet Studio. CSV/TSV and workbooks Crate made are edited in place. Imported workbooks
- * open read-only with an explicit "Edit a copy", because saving through SheetJS CE drops styling,
- * charts and more; the banner lists what this file would lose.
+ * Spreadsheet Studio. CSV/TSV, workbooks Crate made and imported .xlsx files whose every part
+ * Crate can keep are edited in place. Other workbooks open read-only with an explicit "Edit a
+ * copy", and the banner lists what saving would lose.
  */
-export default function SheetEditor({ file, blob, editable, onReload }: Props) {
+export default function SheetEditor({ file, blob, editable: asked, live = false, onReload }: Props) {
   const source = SHEET_FORMATS[file.formatId] ?? "csv";
   const [loaded, setLoaded] = useState<LoadedBook | { error: string } | null>(null);
   const baseRef = useRef<LoadedBook["base"]>(null);
@@ -92,6 +101,7 @@ export default function SheetEditor({ file, blob, editable, onReload }: Props) {
   }, [blob, source]);
 
   const ready = loaded && !("error" in loaded) ? loaded : null;
+  const editable = asked || (live && source === "xlsx" && !!ready && ready.fidelity.lost.length === 0);
   useEffect(() => {
     if (ready && initial === null && (!editable || session.recovery === null)) setInitial(ready.model); // eslint-disable-line react-hooks/set-state-in-effect
   }, [ready, initial, editable, session.recovery]);
@@ -151,6 +161,11 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
   const [find, setFind] = useState("");
   const [found, setFound] = useState<string | null>(null);
   const [widths, setWidths] = useState<Record<string, number>>({});
+  /** Paint format: the style being copied, until the next selection takes it. */
+  const [painter, setPainter] = useState<{ st: CellStyle | undefined } | null>(null);
+  const painterDone = useRef<(() => void) | null>(null);
+  const [dialog, setDialog] = useState<"rules" | "validation" | "pivot" | null>(null);
+  const [pick, setPick] = useState<{ x: number; y: number; r: number; c: number; options: string[] } | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const toast = useToast();
   const { createFile, snapshot, getBytes } = useLibrary();
@@ -169,11 +184,25 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
   const cols = Math.max(1, columnCount(rows)) + (editable ? EXTRA_COLS : 0);
   const rowAt = (vr: number) => (vr < visible.length ? visible[vr]! : rows.length + (vr - visible.length));
   const width = (c: number) => widths[`${sheetIndex}:${c}`] ?? COL_W;
+  const cfAt = useMemo(() => {
+    const other = (name: string) => book.sheets.find((x) => x.name.toLowerCase() === name.toLowerCase())?.rows;
+    return conditional(sheet.cf, rows, (r, c, name) => ((name ? other(name) : rows)?.[r]?.[c]?.v ?? null) as Scalar);
+  }, [sheet.cf, rows, book.sheets]);
+  const optionsOf = useMemo(() => {
+    const cache = new Map<string, string[]>();
+    return (rule: Validation) => {
+      let o = cache.get(rule.id);
+      if (!o) cache.set(rule.id, (o = listOptions(rule, rows, (name) => book.sheets.find((x) => x.name.toLowerCase() === name.toLowerCase())?.rows)));
+      return o;
+    };
+  }, [rows, book.sheets]);
+  const heights = useMemo(() => rows.map((row) => rowHeight(row, (c) => widths[`${sheetIndex}:${c}`] ?? COL_W, ROW_H)), [rows, widths, sheetIndex]);
 
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual manages its own memoisation
-  const rv = useVirtualizer({ count: rowCount, getScrollElement: () => scroller.current, estimateSize: () => ROW_H, overscan: 12 });
+  const rv = useVirtualizer({ count: rowCount, getScrollElement: () => scroller.current, estimateSize: (vr) => heights[rowAt(vr)] ?? ROW_H, overscan: 12 });
   const cv = useVirtualizer({ horizontal: true, count: cols, getScrollElement: () => scroller.current, estimateSize: width, overscan: 4 });
   useEffect(() => cv.measure(), [widths, cv]);
+  useEffect(() => rv.measure(), [heights, visible, rv]);
 
   const structural = editable && sheet.merges === 0;
   const lockReason = sheet.merges ? "Off because this sheet has merged cells" : undefined;
@@ -189,10 +218,21 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
   };
 
   /** Applies a change to the current sheet as one undo step; workbook formulas are recalculated. */
-  const commitRows = (next: Row[]) => {
-    const rows2 = isBook ? recalc(next) : next;
-    commitBook({ ...book, sheets: book.sheets.map((s, i) => (i === sheetIndex ? { ...s, rows: rows2 } : s)) });
+  const commitRows = (next: Row[], extra?: Partial<SheetModel>) => {
+    const nextBook = { ...book, sheets: book.sheets.map((s, i) => (i === sheetIndex ? { ...s, rows: next, ...extra } : s)) };
+    commitBook(isBook ? recalcBook(nextBook, sheetIndex) : nextBook);
   };
+  const commitSheet = (patch: Partial<SheetModel>) => commitBook({ ...book, sheets: book.sheets.map((s, i) => (i === sheetIndex ? { ...s, ...patch } : s)) });
+
+  /** Inserting or deleting rows and columns moves conditional formatting and drop-down ranges too. */
+  const shiftRules = (axis: "row" | "col", at: number, count: number): Partial<SheetModel> => ({
+    ...(sheet.cf ? { cf: sheet.cf.map((r) => ({ ...r, ranges: shiftRects(r.ranges, axis, at, count) })).filter((r) => r.ranges.length) } : {}),
+    ...(sheet.dv ? { dv: sheet.dv.map((r) => ({ ...r, ranges: shiftRects(r.ranges, axis, at, count) })).filter((r) => r.ranges.length) } : {}),
+  });
+  const insRow = (at: number) => commitRows(insertRow(rows, at), shiftRules("row", at, 1));
+  const delRow = (at: number) => commitRows(deleteRow(rows, at), shiftRules("row", at, -1));
+  const insCol = (at: number) => commitRows(insertColumn(rows, at), shiftRules("col", at, 1));
+  const delCol = (at: number) => commitRows(deleteColumn(rows, at), shiftRules("col", at, -1));
 
   const addSheet = () => {
     const names = book.sheets.map((s) => s.name);
@@ -233,7 +273,9 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
     let n = 2;
     const stem = src.name.slice(0, 25);
     while (names.some((x) => x.toLowerCase() === `${stem} (${n})`.toLowerCase())) n++;
-    const copy = { name: `${stem} (${n})`, rows: src.rows, merges: src.merges };
+    const { origin: _origin, ...rest } = src;
+    void _origin;
+    const copy = { ...rest, name: `${stem} (${n})` };
     commitBook({ ...book, sheets: [...book.sheets.slice(0, index + 1), copy, ...book.sheets.slice(index + 1)] });
     setSheetIndex(index + 1);
   };
@@ -297,7 +339,17 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
     editingRef.current = null;
     const r = rowAt(active.vr);
     const prev = rows[r]?.[active.c] ?? null;
-    if (text !== editText(prev)) commitRows(setCell(rows, r, active.c, parseInput(text, prev, book.source)));
+    if (text !== editText(prev)) {
+      const next = parseInput(text, prev, book.source);
+      const rule = validationAt(sheet.dv, r, active.c);
+      if (rule?.strict && next && !next.f && !isValid(rule, next.v, optionsOf(rule))) {
+        toast.show({ message: `${columnName(active.c)}${r + 1} only accepts: ${describeValidation(rule).replace(/^One of: /, "")}.`, tone: "danger" });
+        setEditing(null);
+        scroller.current?.focus();
+        return;
+      }
+      commitRows(setCell(rows, r, active.c, next));
+    }
     setEditing(null);
     if (then) move(active.vr + then[0], active.c + then[1]);
     scroller.current?.focus();
@@ -323,6 +375,11 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (editing !== null) return;
+    if (e.altKey && e.key === "ArrowDown") {
+      e.preventDefault();
+      openPick(active.vr, active.c);
+      return;
+    }
     const mod = e.metaKey || e.ctrlKey;
     const page = Math.max(1, Math.floor((scroller.current?.clientHeight ?? 300) / ROW_H) - 2);
     const ext = e.shiftKey;
@@ -349,8 +406,10 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
       setActive({ vr: Math.max(0, visible.length - 1), c: Math.max(0, columnCount(rows) - 1) });
       return;
     }
+    if (e.key === "Escape" && painter) return setPainter(null);
     if (e.key === "Escape" && anchor) return setAnchor(null);
     if (!editable) return;
+    if (formatKey(e)) return;
     if (mod && (e.key.toLowerCase() === "d" || e.key.toLowerCase() === "r")) {
       e.preventDefault();
       fill(e.key.toLowerCase() === "d" ? "down" : "right");
@@ -368,6 +427,9 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
       const r = rowAt(active.vr);
       if (multi) commitRows(clearBlock(rows, block()));
       else if (rows[r]?.[active.c]) commitRows(setCell(rows, r, active.c, parseInput("", rows[r]![active.c]!, book.source)));
+    } else if (e.key === " " && validationAt(sheet.dv, rowAt(active.vr), active.c)?.kind === "checkbox") {
+      e.preventDefault();
+      toggleBox(rowAt(active.vr), active.c);
     } else if (e.key.length === 1 && !mod && !e.altKey) {
       e.preventDefault();
       startEdit(e.key);
@@ -471,6 +533,84 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
   const notesOk = editable && isBook;
   const lost = loaded.fidelity.lost;
 
+  // ---- Formatting, conditional formatting, drop-downs and pivots ----
+  const restyle = (f: Parameters<typeof styleBlock>[2]) => commitRows(styleBlock(rows, block(), f));
+  const applyStyle = (patch: Partial<CellStyle>) => restyle((st) => ({ ...st, ...patch }));
+  const borders = (kind: BorderKind) => restyle((st, pos) => withBorders(st, kind, pos));
+  const clearFormat = () => restyle(() => undefined);
+  const formatKey = (e: KeyboardEvent<HTMLElement>): boolean => {
+    if (!editable || !isBook || !(e.metaKey || e.ctrlKey) || e.altKey) return false;
+    const k = e.key.toLowerCase();
+    const st = activeCell?.st ?? {};
+    const patch = !e.shiftKey && k === "b" ? { b: !st.b } : !e.shiftKey && k === "i" ? { i: !st.i } : !e.shiftKey && k === "u" ? { u: !st.u } : e.shiftKey && k === "x" ? { s: !st.s } : null;
+    if (patch) applyStyle(patch);
+    else if (k === "\\") clearFormat();
+    else return false;
+    e.preventDefault();
+    return true;
+  };
+  useEffect(() => {
+    painterDone.current = painter
+      ? () => {
+          restyle(() => painter.st);
+          setPainter(null);
+        }
+      : null;
+  });
+  const toggleBox = (r: number, c: number) => {
+    const cell = rows[r]?.[c] ?? null;
+    if (cell?.f) return;
+    commitRows(setCell(rows, r, c, { ...(cell ?? {}), v: cell?.v !== true }));
+  };
+  const addCheckboxes = () => {
+    const b = block();
+    let next = rows;
+    for (const r of b.rows)
+      for (let c = b.c1; c <= b.c2; c++) {
+        const cell = next[r]?.[c] ?? null;
+        if (!cell || cell.v === null || cell.v === "") next = setCell(next, r, c, { ...(cell ?? {}), v: false });
+      }
+    commitRows(next, { dv: [...(sheet.dv ?? []), { id: newId(), ranges: blockRects(b), strict: true, kind: "checkbox" }] });
+  };
+  const openPick = (vr: number, c: number) => {
+    const r = rowAt(vr);
+    const rule = validationAt(sheet.dv, r, c);
+    if (!editable || !rule || (rule.kind !== "list" && rule.kind !== "listRange")) return;
+    const box = document.getElementById(`cell-${vr}-${c}`)?.getBoundingClientRect();
+    if (box) setPick({ x: box.left, y: box.bottom, r, c, options: optionsOf(rule) });
+  };
+  const insertEmoji = (e: string) => {
+    const cur = editingRef.current;
+    const input = document.activeElement instanceof HTMLInputElement ? document.activeElement : null;
+    if (cur !== null && input && (input === bar.current || input.dataset.cellEditor !== undefined)) {
+      const a = input.selectionStart ?? cur.length;
+      const z = input.selectionEnd ?? a;
+      setEditing(cur.slice(0, a) + e + cur.slice(z));
+      requestAnimationFrame(() => input.setSelectionRange(a + e.length, a + e.length));
+      return;
+    }
+    if (activeCell?.f) return toast.show({ message: `${address} has a formula. Double-click it and add the emoji inside quotes, like ="Done ✅".` });
+    const before = editText(activeCell);
+    commitRows(setCell(rows, activeRow, active.c, parseInput(before && !/\s$/.test(before) ? `${before} ${e}` : before + e, activeCell, book.source)));
+  };
+  const headers = Array.from({ length: Math.max(1, columnCount(rows)) }, (_, c) => display(rows[0]?.[c] ?? null) || `Column ${columnName(c)}`);
+  const makePivot = (spec: PivotSpec) => {
+    const names = book.sheets.map((x) => x.name.toLowerCase());
+    let n = 1;
+    while (names.includes(`pivot ${n}`)) n++;
+    const next = { ...book, sheets: [...book.sheets, { name: `Pivot ${n}`, rows: buildPivot(sheet.name, rows, spec), merges: 0 }] };
+    commitBook(recalcBook(next, next.sheets.length - 1));
+    setSheetIndex(next.sheets.length - 1);
+    setActive({ vr: 0, c: 0 });
+    setAnchor(null);
+    setDialog(null);
+    toast.show({ message: `Made “Pivot ${n}”. It updates as “${sheet.name}” changes.` });
+  };
+  const suggestions =
+    dialog === "validation"
+      ? [...new Set((multi ? block().rows : rows.map((_, i) => i).slice(header ? 1 : 0)).flatMap((r) => Array.from({ length: sel.c2 - sel.c1 + 1 }, (_, i) => display(rows[r]?.[sel.c1 + i] ?? null))).filter(Boolean))]
+      : [];
+
   return (
     <ViewerFrame
       toolbar={
@@ -499,15 +639,15 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
                   </Button>
                 </MenuTrigger>
                 <MenuContent label="Rows and columns">
-                  <MenuItem onSelect={() => commitRows(insertRow(rows, activeRow))}>Insert row above</MenuItem>
-                  <MenuItem onSelect={() => commitRows(insertRow(rows, activeRow + 1))}>Insert row below</MenuItem>
-                  <MenuItem danger disabled={activeRow >= rows.length} onSelect={() => commitRows(deleteRow(rows, activeRow))}>
+                  <MenuItem onSelect={() => insRow(activeRow)}>Insert row above</MenuItem>
+                  <MenuItem onSelect={() => insRow(activeRow + 1)}>Insert row below</MenuItem>
+                  <MenuItem danger disabled={activeRow >= rows.length} onSelect={() => delRow(activeRow)}>
                     Delete row {activeRow + 1}
                   </MenuItem>
                   <MenuSeparator />
-                  <MenuItem onSelect={() => commitRows(insertColumn(rows, active.c))}>Insert column left</MenuItem>
-                  <MenuItem onSelect={() => commitRows(insertColumn(rows, active.c + 1))}>Insert column right</MenuItem>
-                  <MenuItem danger onSelect={() => commitRows(deleteColumn(rows, active.c))}>
+                  <MenuItem onSelect={() => insCol(active.c)}>Insert column left</MenuItem>
+                  <MenuItem onSelect={() => insCol(active.c + 1)}>Insert column right</MenuItem>
+                  <MenuItem danger onSelect={() => delCol(active.c)}>
                     Delete column {columnName(active.c)}
                   </MenuItem>
                 </MenuContent>
@@ -644,7 +784,7 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
         {!editable && workbook ? (
           <div role="note" className="flex flex-wrap items-start gap-3 border-b border-line-subtle bg-sunken px-3 py-2 text-xs text-ink-2">
             <span className="min-w-[240px] flex-1">
-              <span className="font-medium text-ink">Read-only.</span> Editing makes a copy. Saving the copy keeps {KEPT}.{" "}
+              <span className="font-medium text-ink">Read-only.</span> Editing makes a copy. Saving the copy keeps {book.source === "ods" ? KEPT_PLAIN : KEPT}.{" "}
               {lost.length ? <>Not kept from this file: {lost.join("; ")}.</> : null}
             </span>
             <Button size="xs" variant="primary" icon={<Copy size={13} aria-hidden />} onClick={() => void editCopy()}>
@@ -654,19 +794,35 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
         ) : null}
         {editable && workbook ? (
           <ViewerNotice>
-            Saving keeps {KEPT}. {lost.length ? `Not kept: ${lost.join("; ")}.` : ""}
+            Saving keeps {book.source === "xlsx" ? KEPT : KEPT_PLAIN}. {lost.length ? `Not kept: ${lost.join("; ")}.` : ""}
           </ViewerNotice>
         ) : null}
         {loaded.fidelity.formulas ? (
           <ViewerNotice>
             {loaded.fidelity.formulas.toLocaleString()} {loaded.fidelity.formulas === 1 ? "cell has a formula" : "cells have formulas"}.{" "}
             {editable
-              ? "Crate recalculates common functions (SUM, AVERAGE, IF, COUNTIF and more) as you edit; formulas that use other functions or other sheets keep their last calculated result."
+              ? "Crate recalculates over 140 functions (SUM, XLOOKUP, SUMIFS, TEXT, PMT and more), including references to other sheets, as you edit; formulas that use functions it doesn't calculate keep their last result."
               : "Crate shows their last calculated results."}
           </ViewerNotice>
         ) : null}
         {editable && book.reencoded ? <ViewerNotice tone="warn">This file isn&apos;t UTF-8. Saving changes converts it to UTF-8.</ViewerNotice> : null}
 
+        {editable ? (
+          <FormatBar
+            style={activeCell?.st}
+            workbook={isBook}
+            painter={painter !== null}
+            onStyle={applyStyle}
+            onBorders={borders}
+            onClear={clearFormat}
+            onPainter={() => setPainter(painter ? null : { st: activeCell?.st })}
+            onEmoji={insertEmoji}
+            onCheckbox={addCheckboxes}
+            onRules={() => setDialog("rules")}
+            onValidation={() => setDialog("validation")}
+            onPivot={() => setDialog("pivot")}
+          />
+        ) : null}
         <div className="flex h-8 shrink-0 items-center gap-2 border-b border-line-subtle bg-app px-2 font-mono text-xs">
           <span className="w-14 shrink-0 font-medium text-ink" aria-label="Selected cell">
             {address}
@@ -683,6 +839,7 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
               onChange={(e) => startEdit(e.target.value, "bar")}
               onBlur={() => editIn === "bar" && editingRef.current !== null && commitEdit(editingRef.current)}
               onKeyDown={(e) => {
+                if (formatKey(e)) return;
                 if (e.key === "Enter") {
                   e.preventDefault();
                   commitEdit(editing ?? "", [e.shiftKey ? -1 : 1, 0]);
@@ -727,7 +884,8 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
           onKeyDown={onKey}
           onCopy={onCopy}
           onPaste={onPaste}
-          className="relative min-h-0 flex-1 overflow-auto bg-surface text-xs outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]"
+          data-lenis-prevent
+          className={cx("relative min-h-0 flex-1 overflow-auto bg-surface text-xs outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]", painter && "cursor-copy")}
         >
           <div style={{ width: NUM_W + cv.getTotalSize(), height: HEAD_H + rv.getTotalSize(), position: "relative" }}>
             <div role="row" aria-rowindex={1} className="sticky top-0 z-20 flex" style={{ height: HEAD_H, width: NUM_W + cv.getTotalSize() }}>
@@ -786,7 +944,7 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
               const row = rows[r];
               const isHead = header && r === 0;
               return (
-                <div key={v.key} role="row" aria-rowindex={v.index + 2} className="absolute left-0 flex" style={{ top: HEAD_H + v.start, height: ROW_H, width: NUM_W + cv.getTotalSize() }}>
+                <div key={v.key} role="row" aria-rowindex={v.index + 2} className="absolute left-0 flex" style={{ top: HEAD_H + v.start, height: v.size, width: NUM_W + cv.getTotalSize() }}>
                   <div role="rowheader" className={cx("sticky left-0 z-10 flex items-center justify-end border-b border-r border-line bg-app pr-2 text-ink-3", (v.index === active.vr || (multi && v.index >= sel.vr1 && v.index <= sel.vr2)) && "bg-selected text-ink")} style={{ width: NUM_W }}>
                     {r + 1}
                   </div>
@@ -795,6 +953,13 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
                     const on = v.index === active.vr && c.index === active.c;
                     const text = display(cell);
                     const note = noteText(cell);
+                    const st = cell?.st;
+                    const cfS = cfAt(r, c.index, cell?.v ?? null);
+                    const rule = sheet.dv ? validationAt(sheet.dv, r, c.index) : null;
+                    const box = rule?.kind === "checkbox";
+                    const list = rule?.kind === "list" || rule?.kind === "listRange";
+                    const bad = !!rule && !!cell && cell.v !== null && !cell.f && !isValid(rule, cell.v, list ? optionsOf(rule) : []);
+                    const align = st?.h ?? (typeof cell?.v === "number" ? "right" : box ? "center" : "left");
                     return (
                       <div
                         key={c.key}
@@ -814,6 +979,7 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
                           const stop = () => {
                             dragging.current = false;
                             window.removeEventListener("mouseup", stop);
+                            painterDone.current?.();
                           };
                           window.addEventListener("mouseup", stop);
                           if (on && !anchor) return;
@@ -838,26 +1004,32 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
                         }}
                         title={note ? `Note: ${note}` : text.length > 18 ? text : undefined}
                         className={cx(
-                          "absolute top-0 truncate border-b border-r border-line-subtle px-1.5 leading-[27px] text-ink",
-                          typeof cell?.v === "number" && "text-right tabular-nums",
+                          "absolute top-0 flex overflow-hidden border-b border-r border-line-subtle px-1.5 text-ink",
+                          st?.v === "top" ? "items-start pt-1" : st?.v === "bottom" ? "items-end pb-1" : "items-center",
+                          align === "right" ? "justify-end text-right" : align === "center" ? "justify-center text-center" : "justify-start",
+                          typeof cell?.v === "number" && "tabular-nums",
                           isHead && "font-semibold",
-                          cell?.f && "text-[color:var(--syntax-property)]",
-                          inSel(v.index, c.index) && "bg-accent/10",
+                          cell?.f && !st?.color && !cfS?.color && "text-[color:var(--syntax-property)]",
                           on && "z-10 shadow-[inset_0_0_0_2px_var(--accent)]",
                         )}
-                        style={{ left: NUM_W + c.start, width: c.size, height: ROW_H }}
+                        style={{ left: NUM_W + c.start, width: c.size, height: v.size, ...cellCss(st, cfS) }}
                       >
+                        {inSel(v.index, c.index) ? <span aria-hidden className="pointer-events-none absolute inset-0 bg-accent/15" /> : null}
                         {note ? <span aria-hidden className="absolute right-0 top-0 size-0 border-l-[7px] border-t-[7px] border-l-transparent border-t-amber-500" /> : null}
                         {note ? <span className="sr-only">(has a note)</span> : null}
+                        {bad ? <span aria-hidden title={`Doesn't match this cell's rule: ${describeValidation(rule!)}`} className="absolute left-0 top-0 size-0 border-r-[7px] border-t-[7px] border-r-transparent border-t-red-500" /> : null}
+                        {bad ? <span className="sr-only">(doesn&apos;t match this cell&apos;s rule)</span> : null}
                         {on && editing !== null && editIn === "cell" ? (
                           <input
                             autoFocus
+                            data-cell-editor=""
                             aria-label={`Edit cell ${address}`}
                             value={editing}
                             onChange={(e) => setEditing(e.target.value)}
                             onBlur={(e) => e.relatedTarget !== bar.current && editingRef.current !== null && commitEdit(editingRef.current)}
                             onKeyDown={(e) => {
                               e.stopPropagation();
+                              if (formatKey(e)) return;
                               if (e.key === "Enter") {
                                 e.preventDefault();
                                 commitEdit(editing, [e.shiftKey ? -1 : 1, 0]);
@@ -870,10 +1042,41 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
                                 scroller.current?.focus();
                               }
                             }}
-                            className="absolute inset-0 bg-surface px-1.5 text-left text-ink outline-none"
+                            className="absolute inset-0 z-[1] bg-surface px-1.5 text-left text-ink outline-none"
                           />
+                        ) : box ? (
+                          <button
+                            type="button"
+                            role="checkbox"
+                            tabIndex={-1}
+                            aria-checked={cell?.v === true}
+                            aria-label={`${columnName(c.index)}${r + 1}`}
+                            disabled={!editable}
+                            onClick={() => toggleBox(r, c.index)}
+                            className={cx("relative grid size-4 shrink-0 place-items-center rounded-[4px] border-2 transition-colors", cell?.v === true ? "border-accent bg-accent text-white" : "border-ink-3 bg-surface")}
+                          >
+                            {cell?.v === true ? <Check size={11} strokeWidth={3.5} aria-hidden className="crate-enter" /> : null}
+                          </button>
                         ) : (
-                          text
+                          <>
+                            <span className={cx("relative min-w-0 flex-1", st?.wrap ? "whitespace-pre-wrap break-words leading-[1.3]" : "truncate")}>{text}</span>
+                            {list && editable ? (
+                              <button
+                                type="button"
+                                tabIndex={-1}
+                                aria-label={`Choose a value for ${columnName(c.index)}${r + 1}`}
+                                onMouseDown={(e) => e.stopPropagation()}
+                                onClick={() => {
+                                  setAnchor(null);
+                                  setActive({ vr: v.index, c: c.index });
+                                  openPick(v.index, c.index);
+                                }}
+                                className="relative ml-1 grid size-4 shrink-0 place-items-center rounded-sm text-ink-3 hover:bg-hover hover:text-ink"
+                              >
+                                <ChevronDown size={12} aria-hidden />
+                              </button>
+                            ) : null}
+                          </>
                         )}
                       </div>
                     );
@@ -948,22 +1151,22 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
                   <MenuItem onSelect={() => saveNote(activeRow, active.c, "")}>Delete note</MenuItem>
                 ) : null}
                 <MenuSeparator />
-                <MenuItem disabled={!structural} onSelect={() => commitRows(insertRow(rows, activeRow))}>
+                <MenuItem disabled={!structural} onSelect={() => insRow(activeRow)}>
                   Insert row above
                 </MenuItem>
-                <MenuItem disabled={!structural} onSelect={() => commitRows(insertRow(rows, activeRow + 1))}>
+                <MenuItem disabled={!structural} onSelect={() => insRow(activeRow + 1)}>
                   Insert row below
                 </MenuItem>
-                <MenuItem disabled={!structural} onSelect={() => commitRows(insertColumn(rows, active.c))}>
+                <MenuItem disabled={!structural} onSelect={() => insCol(active.c)}>
                   Insert column left
                 </MenuItem>
-                <MenuItem disabled={!structural} onSelect={() => commitRows(insertColumn(rows, active.c + 1))}>
+                <MenuItem disabled={!structural} onSelect={() => insCol(active.c + 1)}>
                   Insert column right
                 </MenuItem>
-                <MenuItem danger disabled={!structural || activeRow >= rows.length} onSelect={() => commitRows(deleteRow(rows, activeRow))}>
+                <MenuItem danger disabled={!structural || activeRow >= rows.length} onSelect={() => delRow(activeRow)}>
                   Delete row {activeRow + 1}
                 </MenuItem>
-                <MenuItem danger disabled={!structural} onSelect={() => commitRows(deleteColumn(rows, active.c))}>
+                <MenuItem danger disabled={!structural} onSelect={() => delCol(active.c)}>
                   Delete column {columnName(active.c)}
                 </MenuItem>
                 <MenuSeparator />
@@ -974,6 +1177,30 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
             ) : null}
           </MenuContent>
         </Menu>
+
+        <Menu open={pick !== null} onOpenChange={(o) => !o && setPick(null)}>
+          <MenuTrigger asChild>
+            <span aria-hidden className="pointer-events-none fixed size-0" style={{ left: pick?.x ?? 0, top: pick?.y ?? 0 }} />
+          </MenuTrigger>
+          <MenuContent label="Choose a value" className="max-h-[50vh] overflow-auto">
+            {pick?.options.map((o) => (
+              <MenuItem key={o} icon={display(rows[pick.r]?.[pick.c] ?? null).toLowerCase() === o.toLowerCase() ? <Check size={14} aria-hidden /> : undefined} onSelect={() => commitRows(setCell(rows, pick.r, pick.c, parseInput(o, rows[pick.r]?.[pick.c] ?? null, book.source)))}>
+                {o}
+              </MenuItem>
+            ))}
+            {pick && !pick.options.length ? (
+              <MenuItem disabled onSelect={() => undefined}>
+                No choices found
+              </MenuItem>
+            ) : null}
+            <MenuSeparator />
+            <MenuItem onSelect={() => pick && commitRows(setCell(rows, pick.r, pick.c, parseInput("", rows[pick.r]?.[pick.c] ?? null, book.source)))}>Clear</MenuItem>
+          </MenuContent>
+        </Menu>
+
+        {dialog === "rules" ? <RulesDialog rules={sheet.cf ?? []} selection={blockRects(block())} onChange={(cf: CfRule[]) => commitSheet({ cf })} onClose={() => setDialog(null)} /> : null}
+        {dialog === "validation" ? <ValidationDialog rules={sheet.dv ?? []} selection={blockRects(block())} suggest={suggestions} onChange={(dv: Validation[]) => commitSheet({ dv })} onClose={() => setDialog(null)} /> : null}
+        {dialog === "pivot" ? <PivotDialog headers={headers} onCreate={makePivot} onClose={() => setDialog(null)} /> : null}
 
         <Menu open={sheetMenu !== null} onOpenChange={(o) => !o && setSheetMenu(null)}>
           <MenuTrigger asChild>

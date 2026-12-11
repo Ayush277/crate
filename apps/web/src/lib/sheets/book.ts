@@ -3,11 +3,14 @@ import * as XLSX from "xlsx";
 import { decodeText } from "@crate/file-core";
 import { parseDelimited } from "@/lib/viewers/parse";
 import { evaluate, shiftFormula, Unsupported } from "./formula";
+import { applyExtras, patchXlsx, readExtras } from "./ooxml";
+import type { CellStyle, CfRule, Validation } from "./styles";
 
 /**
  * Crate's editable spreadsheet model, read and written with SheetJS Community Edition (and
- * PapaParse for CSV). Cells keep their value, formula, number format, comment and link; styles,
- * charts and the rest are not modelled, and the fidelity list says so before anything is saved.
+ * PapaParse for CSV). Cells keep their value, formula, number format, comment, link and (in .xlsx,
+ * through ooxml.ts) their formatting. Charts, images and the rest are not modelled, and the
+ * fidelity list says so before anything is saved.
  */
 
 export type CellValue = string | number | boolean | null;
@@ -21,6 +24,8 @@ export interface Cell {
   /** Comments and hyperlink, carried through unchanged. */
   c?: unknown;
   l?: unknown;
+  /** Font, colours, borders and alignment (workbooks only). */
+  st?: CellStyle;
 }
 
 export type Row = (Cell | null)[];
@@ -32,6 +37,12 @@ export interface SheetModel {
   merges: number;
   /** The sheet's name in the original file, when it has been renamed (to carry its settings over). */
   origin?: string;
+  /** Conditional formatting rules, in priority order. */
+  cf?: CfRule[];
+  /** Drop-down lists, checkboxes and input rules. */
+  dv?: Validation[];
+  /** Frozen rows and columns, as saved in the file. */
+  freeze?: { rows: number; cols: number };
 }
 
 export type BookSource = "csv" | "tsv" | "xlsx" | "xls" | "ods";
@@ -61,7 +72,9 @@ export interface LoadedBook {
 export const SHEET_FORMATS: Record<string, BookSource> = { csv: "csv", tsv: "tsv", xlsx: "xlsx", xls: "xls", ods: "ods" };
 
 /** What saving keeps, for the banner. */
-export const KEPT = "values, formulas, number formats, merged cells, column widths and notes (comments)";
+export const KEPT = "values, formulas, number formats, fonts, colours, borders, alignment, conditional formatting, drop-down lists, frozen panes, merged cells, column widths and notes (comments)";
+/** .xls and .ods are saved by SheetJS alone, which can't write formatting. */
+export const KEPT_PLAIN = "values, formulas, number formats, merged cells, column widths and notes (comments)";
 
 export function readBook(bytes: Uint8Array, source: BookSource): LoadedBook {
   if (source === "csv" || source === "tsv") {
@@ -94,7 +107,9 @@ export function readBook(bytes: Uint8Array, source: BookSource): LoadedBook {
     }
     return { name, rows, merges: ws["!merges"]?.length ?? 0 };
   });
-  return { model: { source, sheets }, base: wb, fidelity: { lost: scan(wb, source), formulas } };
+  if (source !== "xlsx") return { model: { source, sheets }, base: wb, fidelity: { lost: scan(wb, source), formulas } };
+  const extras = readExtras(bytes);
+  return { model: { source, sheets: applyExtras(sheets, extras) }, base: wb, fidelity: { lost: [...scan(wb, source), ...extras.dropped.map((d) => d[0]!.toUpperCase() + d.slice(1))], formulas } };
 }
 
 function toCell(c: XLSX.CellObject): Cell | null {
@@ -110,7 +125,7 @@ function toCell(c: XLSX.CellObject): Cell | null {
 
 /** Lists content SheetJS CE reads but can't write back, from the workbook's own parts. */
 function scan(wb: XLSX.WorkBook, source: BookSource): string[] {
-  const lost = ["Fonts, colours, fills and borders"];
+  const lost = source === "xlsx" ? [] : ["Fonts, colours, fills and borders"];
   if (source !== "xlsx") {
     lost.push(source === "xls" ? "Charts, images and macros, if the file has any (Crate can't check .xls files for them)" : "Charts, images and macros, if the file has any (Crate can't check .ods files for them)");
     return lost;
@@ -125,16 +140,29 @@ function scan(wb: XLSX.WorkBook, source: BookSource): string[] {
   if (keys.some((k) => k.endsWith("vbaproject.bin"))) lost.push("Macros");
   add(count(/^xl\/externallinks\//), "1 link to another workbook", "# links to other workbooks");
   const files = (wb as { files?: Record<string, { content?: Uint8Array | string }> }).files ?? {};
-  let cf = false;
-  let dv = false;
-  for (const [k, f] of Object.entries(files)) {
-    if (!/^xl\/worksheets\/sheet\d+\.xml$/i.test(k) || !f.content) continue;
-    const xml = typeof f.content === "string" ? f.content : new TextDecoder().decode(f.content);
-    cf ||= xml.includes("<conditionalFormatting");
-    dv ||= xml.includes("<dataValidations");
+  const read = (k: string) => {
+    const f = files[k];
+    return !f?.content ? "" : typeof f.content === "string" ? f.content : new TextDecoder().decode(f.content);
+  };
+  let heights = false;
+  let hidden = false;
+  let locked = false;
+  let tabs = false;
+  for (const k of Object.keys(files)) {
+    if (!/^xl\/worksheets\/sheet\d+\.xml$/i.test(k)) continue;
+    const x = read(k);
+    heights ||= /customHeight="(1|true)"/.test(x);
+    hidden ||= /<row\b[^>]*\bhidden="(1|true)"/.test(x);
+    locked ||= x.includes("<sheetProtection");
+    tabs ||= x.includes("<tabColor");
   }
-  if (cf) lost.push("Conditional formatting");
-  if (dv) lost.push("Data validation (drop-down lists and input rules)");
+  const styles = read("xl/styles.xml");
+  if (/textRotation="[1-9]|indent="[1-9]/.test(styles)) lost.push("Text rotation and indents");
+  if (/<r>\s*<rPr>/.test(read("xl/sharedStrings.xml"))) lost.push("Mixed formatting inside one cell (each cell keeps one style)");
+  if (heights) lost.push("Custom row heights");
+  if (hidden) lost.push("Hidden rows");
+  if (locked) lost.push("Sheet protection");
+  if (tabs) lost.push("Sheet tab colours");
   return lost;
 }
 
@@ -171,8 +199,8 @@ const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
  * Typing anything else replaces a formula.
  */
 export function parseInput(text: string, prev: Cell | null, source: BookSource): Cell | null {
-  if (text === "") return prev?.c ? { v: null, c: prev.c } : null;
-  const keep = { ...(prev?.c ? { c: prev.c } : {}), ...(prev?.l ? { l: prev.l } : {}) };
+  if (text === "") return prev?.c || prev?.st ? { v: null, ...(prev.c ? { c: prev.c } : {}), ...(prev.st ? { st: prev.st } : {}) } : null;
+  const keep = { ...(prev?.c ? { c: prev.c } : {}), ...(prev?.l ? { l: prev.l } : {}), ...(prev?.st ? { st: prev.st } : {}) };
   if (source === "csv" || source === "tsv") return { v: text, ...keep };
   const z = prev?.z;
   if (text.length > 1 && text.startsWith("=")) return { v: prev?.f === text.slice(1) ? prev.v : null, f: text.slice(1), ...(z ? { z } : {}), ...keep };
@@ -220,8 +248,8 @@ export function writeBook(model: BookModel, base: XLSX.WorkBook | null, bookType
   }
   if (base?.Workbook?.Names) wb.Workbook = { Names: base.Workbook.Names };
   if (base?.Props) wb.Props = base.Props;
-  const out = XLSX.write(wb, { type: "array", bookType: bookType === "xls" ? "biff8" : bookType, compression: true }) as ArrayBuffer;
-  return new Uint8Array(out);
+  const out = new Uint8Array(XLSX.write(wb, { type: "array", bookType: bookType === "xls" ? "biff8" : bookType, compression: true }) as ArrayBuffer);
+  return bookType === "xlsx" ? (patchXlsx(out, model.sheets) as Uint8Array<ArrayBuffer>) : out;
 }
 
 export const mimeFor: Record<BookSource, string> = {
@@ -291,12 +319,18 @@ export function columnCount(rows: Row[]): number {
  * Formulas it can't calculate keep their last result, and other cells read that result.
  * Rows that don't change keep their identity.
  */
-export function recalc(rows: Row[]): Row[] {
+export function recalc(rows: Row[], other?: (sheet: string) => Row[] | undefined, self?: string): Row[] {
   const memo = new Map<number, CellValue | { err: string }>();
   const busy = new Set<number>();
   const results = new Map<number, CellValue>();
   const key = (r: number, c: number) => r * 20_000 + c;
-  const get = (r: number, c: number): CellValue | { err: string } => {
+  const get = (r: number, c: number, sheet?: string): CellValue | { err: string } => {
+    if (sheet !== undefined && sheet.toLowerCase() !== self?.toLowerCase()) {
+      if (!other) throw new Unsupported("References to other sheets aren't calculated here");
+      const src = other(sheet);
+      if (!src) return { err: "#REF!" };
+      return src[r]?.[c]?.v ?? null;
+    }
     const cell = rows[r]?.[c];
     if (!cell) return null;
     if (!cell.f) return cell.v;
@@ -336,6 +370,28 @@ export function recalc(rows: Row[]): Row[] {
   return changed ? next : rows;
 }
 
+/**
+ * Recalculates a workbook after a change on sheet `first`: that sheet, then the others, so formulas
+ * that read another sheet (Sheet2!A1, 'My sheet'!B2:B9) see the new values.
+ */
+export function recalcBook(book: BookModel, first: number): BookModel {
+  const sheets = book.sheets.slice();
+  const other = (name: string) => sheets.find((s) => s.name.toLowerCase() === name.toLowerCase())?.rows;
+  const order = [first, ...sheets.map((_, i) => i).filter((i) => i !== first)];
+  let changed = false;
+  for (const i of order) {
+    const s = sheets[i];
+    if (!s) continue;
+    if (i !== first && !s.rows.some((r) => r.some((c) => c?.f?.includes("!")))) continue;
+    const rows = recalc(s.rows, other, s.name);
+    if (rows !== s.rows) {
+      sheets[i] = { ...s, rows };
+      changed = true;
+    }
+  }
+  return changed ? { ...book, sheets } : book;
+}
+
 /** Moves formula references after inserting (count > 0) or deleting (count < 0) rows or columns. */
 export function shiftRefs(rows: Row[], axis: "row" | "col", at: number, count: number): Row[] {
   return rows.map((row) => {
@@ -360,7 +416,7 @@ export function withNote(cell: Cell | null, text: string): Cell | null {
   const base: Cell = cell ? { ...cell } : { v: null };
   if (t) base.c = Object.assign([{ a: "Crate", t }], { hidden: true });
   else delete base.c;
-  return base.v === null && !base.f && !base.c && !base.l ? null : base;
+  return base.v === null && !base.f && !base.c && !base.l && !base.st ? null : base;
 }
 
 const BAD_SHEET = /[\\/?*[\]:]/;

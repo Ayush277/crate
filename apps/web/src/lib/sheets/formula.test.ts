@@ -49,8 +49,9 @@ describe("formula engine", () => {
   it("refuses what it can't calculate", () => {
     expect(supported("SUM(A1:A3)")).toBe(true);
     expect(supported("OFFSET(A1,1,1)")).toBe(false);
-    expect(supported("Sheet2!A1+1")).toBe(false);
-    expect(supported("'My sheet'!A1")).toBe(false);
+    expect(supported("Sheet2!A1+1")).toBe(true);
+    expect(supported("'My sheet'!A1:B2")).toBe(true);
+    expect(supported("Sheet2!SUM(A1)")).toBe(false);
   });
 
   it("moves references when rows and columns change", () => {

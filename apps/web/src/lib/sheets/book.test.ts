@@ -50,7 +50,7 @@ describe("workbooks", () => {
     expect(rows[3]![1]).toMatchObject({ f: "SUM(B2:B3)", v: 12.5 });
     expect(model.sheets[0]!.merges).toBe(1);
     expect(fidelity.formulas).toBe(1);
-    expect(fidelity.lost).toContain("Fonts, colours, fills and borders");
+    expect(fidelity.lost).not.toContain("Fonts, colours, fills and borders");
   });
 
   it("saves edits and keeps formulas, formats, merges, widths and comments", () => {

@@ -116,7 +116,7 @@ export function FileViewer({ file, editing, live }: { file: FileRecord; editing:
   if (id === "cratedoc") return <DocEditor key={generation} {...props} onReload={reload} readOnly={!live} />;
   if (id === "pptx") return <Slides key={generation} {...props} editable={live} />;
   if (id === "docx") return <Docx key={generation} {...props} onReload={reload} editable={live} />;
-  if (WORKBOOKS.has(id)) return <SheetEditor key={generation} {...props} onReload={reload} editable={live && file.origin === "crate"} />;
+  if (WORKBOOKS.has(id)) return <SheetEditor key={generation} {...props} onReload={reload} editable={live && file.origin === "crate"} live={live} />;
   if (editing && live && TABLE_EDIT.has(id)) return <SheetEditor key={generation} {...props} onReload={reload} editable />;
   if (editing && live && TEXT_EDIT.has(id)) return <TextEditor key={generation} {...props} onReload={reload} />;
   const View = viewers[id];
