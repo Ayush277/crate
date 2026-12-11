@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { annotationSetSchema, boundsOf, hitTest, moved, outline, parseAnnotationSet, simplify, type Annotation } from "./annotations.ts";
+import { annotationSetSchema, boundsOf, eraseAt, hitTest, moved, outline, parseAnnotationSet, simplify, type Annotation } from "./annotations.ts";
 
 const at = { page: 1, colour: "#e5484d", createdAt: 0 };
 const pen: Annotation = { ...at, id: "a", kind: "ink", tool: "pen", width: 2, points: [[10, 10], [50, 10], [50, 50]] };
@@ -54,5 +54,18 @@ describe("annotations", () => {
     expect(thin.length).toBeLessThan(15);
     expect(thin[0]).toEqual([0, 0]);
     expect(thin.at(-1)).toEqual([10, 0]);
+  });
+
+  it("erases through part of a stroke, splitting it, and removes touched shapes whole", () => {
+    let n = 0;
+    const id = () => `n${++n}`;
+    const line: Annotation = { ...at, id: "l", kind: "ink", tool: "pen", width: 2, points: [[0, 0], [100, 0]] };
+    const pieces = eraseAt(line, [50, 0], 5, id);
+    expect(pieces).toHaveLength(2);
+    for (const piece of pieces) expect(piece.kind === "ink" && piece.points.every(([x]) => Math.abs(x - 50) > 5)).toBe(true);
+    expect(eraseAt(line, [0, 0], 5, id)).toHaveLength(1);
+    expect(eraseAt(line, [50, 40], 5, id)).toEqual([line]);
+    expect(eraseAt(box, [150, 100], 3, id)).toEqual([]);
+    expect(eraseAt(box, [150, 130], 3, id)).toEqual([box]);
   });
 });

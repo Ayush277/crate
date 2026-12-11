@@ -41,6 +41,7 @@ export function Sidebar({ variant }: { variant: "auto" | "drawer" }) {
           navigate(p.href);
         }}
         aria-current={active ? "page" : undefined}
+        data-spot
         className={cx(
           "group flex h-8 items-center gap-2.5 rounded-sm px-2 text-sm outline-none transition-colors duration-[var(--motion-fast)]",
           "focus-visible:shadow-focus",
@@ -49,7 +50,7 @@ export function Sidebar({ variant }: { variant: "auto" | "drawer" }) {
           variant === "drawer" && "!justify-start !px-2",
         )}
       >
-        <Icon size={16} aria-hidden className={active ? "text-accent" : undefined} />
+        <Icon size={16} aria-hidden className={cx("transition-transform duration-200 ease-out group-hover:-rotate-6 group-hover:scale-110", active && "text-accent")} />
         <span className={cx(rail && "sr-only", variant === "auto" && !rail && "max-lg:sr-only")}>{p.label}</span>
       </Link>
     );
@@ -73,7 +74,7 @@ export function Sidebar({ variant }: { variant: "auto" | "drawer" }) {
     <nav aria-label="Workspace" className="flex h-full flex-col gap-1 px-2 pb-3">
       <div className={cx("flex h-[var(--titlebar-h)] items-center px-2", rail ? "justify-center" : "max-lg:justify-center", variant === "drawer" && "!justify-start")}>
         <Link href="/" className="rounded-xs outline-none focus-visible:shadow-focus" aria-label="Crate website">
-          <Wordmark compact={rail || undefined} animate />
+          <Wordmark compact={rail || undefined} nameClassName={variant === "auto" ? "max-lg:hidden" : undefined} animate />
         </Link>
       </div>
       <ul className="flex flex-col gap-0.5">{main.map(item)}</ul>

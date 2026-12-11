@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
  * into the outline, the accent strap is drawn across, and the name follows letter by letter.
  * Hovering makes the lid hop. People who ask for reduced motion see the finished logo.
  */
-export function Wordmark({ compact, className, animate = false, size = 20 }: { compact?: boolean | undefined; className?: string; animate?: boolean; size?: number }) {
+export function Wordmark({ compact, className, nameClassName, animate = false, size = 20 }: { compact?: boolean | undefined; className?: string; nameClassName?: string; animate?: boolean; size?: number }) {
   // Animate only after hydration, so the static page and the first paint show the same logo.
   const [play, setPlay] = useState(false);
   useEffect(() => {
@@ -24,7 +24,7 @@ export function Wordmark({ compact, className, animate = false, size = 20 }: { c
         <path className="crate-logo-strap" pathLength={1} d="M6.5 4.75 13.5 8.25" stroke="var(--accent)" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
       {compact ? null : (
-        <span className="crate-logo-name text-md font-semibold tracking-[-0.01em]" aria-label="Crate">
+        <span className={`crate-logo-name whitespace-nowrap text-md font-semibold tracking-[-0.01em] ${nameClassName ?? ""}`} aria-label="Crate">
           {"Crate".split("").map((ch, i) => (
             <span key={i} aria-hidden className="inline-block" style={{ animationDelay: `${780 + i * 55}ms` }}>
               {ch}

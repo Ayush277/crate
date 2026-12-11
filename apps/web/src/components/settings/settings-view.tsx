@@ -490,8 +490,10 @@ function Connections() {
 function Account() {
   return (
     <Section title="Account & sync">
-      <Row label="Account" hint="Crate doesn't have accounts. Everything works without one: your library, editing, annotations, conversion and exports all stay on this device.">
-        <span className="text-xs text-ink-3">Not needed</span>
+      <Row label="Account" hint="Sign-in is coming soon. Until then everything works without an account: your library, editing, annotations, conversion and exports all stay on this device.">
+        <Button size="sm" disabled title="Sign-in is coming soon">
+          Sign in · Coming soon
+        </Button>
       </Row>
       <Row
         label="Sync and cloud backup"

@@ -386,6 +386,8 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
           <div
             key={id}
             {...common}
+            data-spot
+            data-tilt="5"
             className={cx(
               "group relative flex cursor-default flex-col gap-2 rounded-md border p-3 outline-none focus-visible:shadow-focus",
               isSel ? "border-accent bg-selected" : "border-line-subtle hover:bg-hover",
@@ -393,7 +395,9 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
           >
             <div role="gridcell" className="flex min-w-0 flex-col gap-3">
               <div className="grid h-14 place-items-center rounded-sm bg-sunken">
-                <ItemGlyph item={item} large />
+                <span className="transition-transform duration-300 ease-out group-hover:-translate-y-0.5 group-hover:scale-110">
+                  <ItemGlyph item={item} large />
+                </span>
               </div>
               <span className="flex min-w-0 items-center gap-1">
                 <span className="truncate text-sm font-medium" title={itemName(item)}>
@@ -422,6 +426,7 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
         <div
           key={id}
           {...common}
+          data-spot
           className={cx(
             listCols,
             "group h-[var(--row-h)] cursor-default border-b border-line-subtle text-sm outline-none last:border-b-0 focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]",

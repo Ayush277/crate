@@ -281,3 +281,35 @@ export function simplify(points: readonly Point[], minGap: number): Point[] {
 export function isShape(a: Annotation): a is ShapeAnnotation {
   return "from" in a;
 }
+
+/**
+ * Rubs out the parts of a freehand stroke within `radius` of point `p`, like a real eraser: the
+ * stroke is split where it was crossed, and pieces too short to see are dropped. Other kinds of
+ * annotation can't be cut, so they're returned whole unless touched, when they're removed.
+ * Returns the annotations that remain (none, the original, or the pieces, each with a fresh id).
+ */
+export function eraseAt(a: Annotation, p: Point, radius: number, newId: () => string): Annotation[] {
+  if (a.kind !== "ink") return hits(a, p, radius) ? [] : [a];
+  const reach = radius + a.width / 2;
+  if (!hits(a, p, radius)) return [a];
+  // Fill in long segments so a single fast stroke can still be cut in the middle.
+  const step = Math.max(0.5, reach / 3);
+  const dense: Point[] = [a.points[0]!];
+  for (let i = 1; i < a.points.length; i++) {
+    const s = a.points[i - 1]!;
+    const e = a.points[i]!;
+    const n = Math.ceil(Math.hypot(e[0] - s[0], e[1] - s[1]) / step);
+    for (let k = 1; k <= n; k++) dense.push([s[0] + ((e[0] - s[0]) * k) / n, s[1] + ((e[1] - s[1]) * k) / n]);
+  }
+  const runs: Point[][] = [];
+  let run: Point[] = [];
+  for (const q of dense) {
+    if (Math.hypot(q[0] - p[0], q[1] - p[1]) <= reach) {
+      if (run.length) runs.push(run);
+      run = [];
+    } else run.push(q);
+  }
+  if (run.length) runs.push(run);
+  const visible = (r: Point[]) => r.length > 1 && Math.hypot(r[r.length - 1]![0] - r[0]![0], r[r.length - 1]![1] - r[0]![1]) >= Math.max(1, a.width / 2);
+  return runs.filter(visible).map((r, i) => ({ ...a, id: i === 0 && runs.length === 1 ? a.id : newId(), points: simplify(r, 0.5) }));
+}

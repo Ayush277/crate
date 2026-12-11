@@ -36,6 +36,36 @@ const ICONS: Record<SocialId, (cls: string) => ReactNode> = {
   email: (c) => <Mail className={c} aria-hidden />,
 };
 
+/** The creator's social links as a row of small round icons. */
+export function SocialIcons({ tone = "app", size = "md", className }: { tone?: "app" | "dark" | "light"; size?: "sm" | "md"; className?: string }) {
+  const box = size === "sm" ? "size-6" : "size-8";
+  const icon = size === "sm" ? "size-3.5" : "size-4";
+  return (
+    <ul className={`flex flex-wrap gap-1 ${className ?? ""}`} aria-label={`${creator.name}'s links`}>
+      {socials.map((s) => (
+        <li key={s.id}>
+          <a
+            href={s.href}
+            {...(s.id === "email" ? {} : { target: "_blank", rel: "noopener noreferrer me" })}
+            aria-label={s.label}
+            title={s.label}
+            data-magnet="0.35"
+            className={`grid ${box} place-items-center rounded-full outline-none transition-colors focus-visible:shadow-focus ${
+              tone === "dark"
+                ? "border border-white/10 text-white/70 hover:border-white/30 hover:bg-white/10 hover:text-white"
+                : tone === "light"
+                  ? "border border-black/10 bg-white/60 text-[#404040] hover:border-black/25 hover:bg-white hover:text-black"
+                  : "border border-line text-ink-2 hover:border-line-strong hover:bg-hover hover:text-ink"
+            }`}
+          >
+            {ICONS[s.id](icon)}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /**
  * "Made by" card with the creator's GitHub avatar and id, every social link and, once there's a
  * tip page, a "Buy me a tea" button. The avatar is a copy saved in the site, so showing it makes no
@@ -59,25 +89,7 @@ export function CreatorCard({ tone = "app" }: { tone?: "app" | "dark" }) {
             @{creator.handle}
           </a>
         </p>
-        <ul className="mt-1.5 flex flex-wrap gap-1" aria-label={`${creator.name}'s links`}>
-          {socials.map((s) => (
-            <li key={s.id}>
-              <a
-                href={s.href}
-                {...(s.id === "email" ? {} : { target: "_blank", rel: "noopener noreferrer me" })}
-                aria-label={s.label}
-                title={s.label}
-                className={
-                  dark
-                    ? "grid size-8 place-items-center rounded-full border border-white/10 text-white/70 outline-none transition-all hover:-translate-y-0.5 hover:border-white/30 hover:text-white focus-visible:shadow-focus"
-                    : "grid size-8 place-items-center rounded-full border border-line text-ink-2 outline-none transition-all hover:-translate-y-0.5 hover:border-line-strong hover:text-ink focus-visible:shadow-focus"
-                }
-              >
-                {ICONS[s.id]("size-4")}
-              </a>
-            </li>
-          ))}
-        </ul>
+        <SocialIcons tone={tone} className="mt-1.5" />
       </div>
       {creator.tea ? (
         <a

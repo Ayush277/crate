@@ -3,6 +3,7 @@
 import {
   arrowHead,
   boundsOf,
+  eraseAt,
   hitTest,
   INK_STYLE,
   moved,
@@ -263,6 +264,24 @@ export interface ToolSettings {
   colour: string;
   /** 0, 1 or 2: thin, medium, thick. */
   size: number;
+  /** The eraser rubs out only what it passes over ("part"), or removes each mark it touches ("whole"). */
+  eraser?: "part" | "whole";
+}
+
+/** Eraser radius in page points, small to large. */
+const ERASER_RADII = [4, 10, 20] as const;
+export const eraserRadius = (s: ToolSettings) => ERASER_RADII[s.size] ?? 10;
+const newPieceId = () => crypto.randomUUID().replace(/-/g, "").slice(0, 20);
+
+/** Runs the eraser along the path from `from` to `to`, so a quick swipe doesn't skip over marks. */
+function rubAlong(marks: Annotation[], from: Point | null, to: Point, radius: number): Annotation[] {
+  const steps = from ? Math.max(1, Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / (radius / 2))) : 1;
+  let out = marks;
+  for (let k = 1; k <= steps; k++) {
+    const p: Point = from ? [from[0] + ((to[0] - from[0]) * k) / steps, from[1] + ((to[1] - from[1]) * k) / steps] : to;
+    out = out.flatMap((a) => (a.kind === "note" ? [a] : eraseAt(a, p, radius, newPieceId)));
+  }
+  return out;
 }
 
 export function strokeWidth(s: ToolSettings): number {
@@ -304,26 +323,33 @@ export function AnnotationToolbar({
   onDelete,
   onExport,
   exporting,
+  page,
+  onClear,
 }: {
   settings: ToolSettings;
   onChange: (s: ToolSettings) => void;
   notes: Annotations;
   selected: string | null;
   onDelete: () => void;
+  /** The page being read, for "Erase all marks on page N". */
+  page: number;
+  onClear: (scope: "page" | "all") => void;
   onExport: (to: "download" | "library" | "into") => void;
   exporting: boolean;
 }) {
   const pick = (tool: Tool) => onChange({ ...settings, tool });
   const locked = notes.state === "loading" || notes.state === "unreadable";
   const shape = SHAPES.find((s) => s.kind === settings.tool);
-  const sized = widthGroup(settings.tool);
+  const erasing = settings.tool === "eraser";
+  const sized = widthGroup(settings.tool) ?? (erasing ? "eraser" : null);
+  const onPage = notes.list.filter((a) => a.page === page).length;
   return (
     <div role="toolbar" aria-label="Annotation tools" className={cx("flex min-h-10 shrink-0 flex-wrap items-center gap-1 border-b border-line-subtle bg-app px-2 py-1 text-xs text-ink-2", locked && "pointer-events-none opacity-50")}>
       <ToolButton tool="select" current={settings.tool} onPick={pick} label="Select and move" icon={<MousePointer2 size={14} aria-hidden />} shortcut="V" />
       <ToolButton tool="pen" current={settings.tool} onPick={pick} label="Pen" icon={<Pen size={14} aria-hidden />} shortcut="P" />
       <ToolButton tool="marker" current={settings.tool} onPick={pick} label="Marker" icon={<Brush size={14} aria-hidden />} shortcut="M" />
       <ToolButton tool="highlighter" current={settings.tool} onPick={pick} label="Highlighter" icon={<Highlighter size={14} aria-hidden />} shortcut="H" />
-      <ToolButton tool="eraser" current={settings.tool} onPick={pick} label="Eraser (removes whole marks)" icon={<Eraser size={14} aria-hidden />} shortcut="E" />
+      <ToolButton tool="eraser" current={settings.tool} onPick={pick} label="Eraser" icon={<Eraser size={14} aria-hidden />} shortcut="E" />
       <ToolButton tool="text" current={settings.tool} onPick={pick} label="Text" icon={<Type size={14} aria-hidden />} shortcut="T" />
       <ToolButton tool="note" current={settings.tool} onPick={pick} label="Sticky note" icon={<StickyNote size={14} aria-hidden />} shortcut="N" />
       <Menu>
@@ -362,18 +388,39 @@ export function AnnotationToolbar({
           </button>
         ))}
       </div>
-      <div role="group" aria-label={sized === "text" ? "Text size" : "Stroke width"} className={cx("flex items-center rounded-sm bg-sunken p-0.5", !sized && "opacity-40")}>
+      {erasing ? (
+        <div role="group" aria-label="Eraser mode" className="crate-pop flex items-center rounded-sm bg-sunken p-0.5">
+          {(
+            [
+              ["part", "Rub out", "Erases only what it passes over, splitting strokes"],
+              ["whole", "Whole marks", "Removes each mark it touches"],
+            ] as const
+          ).map(([mode, name, hint]) => (
+            <Tooltip key={mode} content={hint}>
+              <button
+                type="button"
+                aria-pressed={(settings.eraser ?? "part") === mode}
+                onClick={() => onChange({ ...settings, eraser: mode })}
+                className={cx("h-6 rounded-xs px-2 outline-none focus-visible:shadow-focus", (settings.eraser ?? "part") === mode ? "bg-surface text-ink shadow-1" : "hover:bg-hover")}
+              >
+                {name}
+              </button>
+            </Tooltip>
+          ))}
+        </div>
+      ) : null}
+      <div role="group" aria-label={sized === "text" ? "Text size" : sized === "eraser" ? "Eraser size" : "Stroke width"} className={cx("flex items-center rounded-sm bg-sunken p-0.5", !sized && "opacity-40")}>
         {(["Thin", "Medium", "Thick"] as const).map((name, i) => (
           <button
             key={name}
             type="button"
             disabled={!sized}
-            aria-label={sized === "text" ? ["Small", "Medium", "Large"][i] : name}
+            aria-label={sized === "text" || sized === "eraser" ? ["Small", "Medium", "Large"][i] : name}
             aria-pressed={settings.size === i}
             onClick={() => onChange({ ...settings, size: i })}
             className={cx("grid h-6 w-7 place-items-center rounded-xs outline-none focus-visible:shadow-focus", settings.size === i ? "bg-surface shadow-1" : "hover:bg-hover")}
           >
-            <span className="rounded-full bg-ink-2" style={{ width: 4 + i * 4, height: 1 + i * 2 }} />
+            {sized === "eraser" ? <span className="rounded-full border border-ink-2" style={{ width: 5 + i * 4, height: 5 + i * 4 }} /> : <span className="rounded-full bg-ink-2" style={{ width: 4 + i * 4, height: 1 + i * 2 }} />}
           </button>
         ))}
       </div>
@@ -388,6 +435,22 @@ export function AnnotationToolbar({
       <IconButton label="Delete selected annotation" size="sm" disabled={!selected} onClick={onDelete}>
         <Trash2 size={14} aria-hidden />
       </IconButton>
+      <Menu>
+        <MenuTrigger asChild>
+          <button type="button" aria-label="Erase all…" disabled={notes.list.length === 0} className="inline-flex h-7 items-center gap-0.5 rounded-sm px-1.5 text-ink-2 outline-none hover:bg-hover hover:text-ink focus-visible:shadow-focus disabled:opacity-40">
+            <Eraser size={14} aria-hidden />
+            <ChevronDown size={12} aria-hidden />
+          </button>
+        </MenuTrigger>
+        <MenuContent label="Erase all">
+          <MenuItem icon={<Eraser size={14} aria-hidden />} disabled={onPage === 0} onSelect={() => onClear("page")}>
+            Erase all marks on page {page}
+          </MenuItem>
+          <MenuItem icon={<Trash2 size={14} aria-hidden />} onSelect={() => onClear("all")}>
+            Erase every mark in this PDF
+          </MenuItem>
+        </MenuContent>
+      </Menu>
 
       <span className="ml-auto flex items-center gap-2">
         <span role="status" data-testid="annotation-status" className={cx("inline-flex items-center gap-1", notes.state === "failed" && "font-medium text-danger")}>
@@ -562,6 +625,10 @@ export function PageAnnotations({
   const svg = useRef<SVGSVGElement>(null);
   const [draft, setDraft] = useState<Annotation | null>(null);
   const [erasing, setErasing] = useState<Set<string> | null>(null);
+  // "Rub out" eraser: the page's marks as they are mid-swipe, and where the pointer was last.
+  const [rub, setRub] = useState<Annotation[] | null>(null);
+  const lastRub = useRef<Point | null>(null);
+  const [hover, setHover] = useState<Point | null>(null);
   const [drag, setDrag] = useState<{ id: string; start: Point; d: Point } | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -605,7 +672,10 @@ export function PageAnnotations({
     e.currentTarget.setPointerCapture(e.pointerId);
     e.preventDefault();
     if (t === "pen" || t === "marker" || t === "highlighter") setDraft({ ...base(), kind: "ink", tool: t, width: strokeWidth(settings), points: [p] });
-    else if (t === "eraser") setErasing(new Set(mine.filter((a) => hitTest([a], page, p, tolerance)).map((a) => a.id)));
+    else if (t === "eraser" && (settings.eraser ?? "part") === "part") {
+      lastRub.current = p;
+      setRub(rubAlong(mine, null, p, eraserRadius(settings)));
+    } else if (t === "eraser") setErasing(new Set(mine.filter((a) => hitTest([a], page, p, Math.max(tolerance, eraserRadius(settings)))).map((a) => a.id)));
     else if (t === "select") {
       const hit = hitTest(mine, page, p, tolerance);
       onSelect(hit?.id ?? null);
@@ -615,17 +685,34 @@ export function PageAnnotations({
 
   const move = (e: ReactPointerEvent<SVGSVGElement>) => {
     if (!active) return;
+    if (settings.tool === "eraser") setHover(toPage(e));
+    if (rub) {
+      const p = toPage(e);
+      setRub(rubAlong(rub, lastRub.current, p, eraserRadius(settings)));
+      lastRub.current = p;
+      return;
+    }
     if (!draft && !erasing && !drag) return;
     const p = toPage(e);
     if (draft?.kind === "ink") setDraft({ ...draft, points: [...draft.points, p] });
     else if (draft && "from" in draft) setDraft({ ...draft, to: draft.kind === "underline" || draft.kind === "strike" ? [p[0], draft.from[1]] : p });
     else if (erasing) {
-      const hit = hitTest(mine.filter((a) => !erasing.has(a.id)), page, p, tolerance);
+      const hit = hitTest(mine.filter((a) => !erasing.has(a.id)), page, p, Math.max(tolerance, eraserRadius(settings)));
       if (hit) setErasing(new Set([...erasing, hit.id]));
     } else if (drag) setDrag({ ...drag, d: [p[0] - drag.start[0], p[1] - drag.start[1]] });
   };
 
   const up = () => {
+    if (rub) {
+      const changed = rub.length !== mine.length || rub.some((a, i) => a !== mine[i]);
+      if (changed) {
+        commit([...list.filter((a) => a.page !== page), ...rub]);
+        if (selected && !rub.some((a) => a.id === selected)) onSelect(null);
+      }
+      setRub(null);
+      lastRub.current = null;
+      return;
+    }
     if (draft?.kind === "ink") commit([...list, { ...draft, points: simplify(draft.points, 0.5) }]);
     else if (draft && "from" in draft && Math.hypot(draft.to[0] - draft.from[0], draft.to[1] - draft.from[1]) >= 3) commit([...list, draft]);
     else if (erasing?.size) {
@@ -700,11 +787,11 @@ export function PageAnnotations({
     setEditing(null);
     onRevealed?.();
   };
-  const shown = mine
+  const shown = (rub ?? mine)
     .filter((a) => !erasing?.has(a.id))
     .map((a) => (a.kind === "note" && noteDrag?.id === a.id ? { ...a, at: noteAt(a) } : a))
     .map((a) => (drag?.id === a.id ? moved(a, drag.d[0], drag.d[1]) : a));
-  const cursor = !active ? undefined : settings.tool === "select" ? "default" : settings.tool === "text" ? "text" : settings.tool === "eraser" ? "cell" : "crosshair";
+  const cursor = !active ? undefined : settings.tool === "select" ? "default" : settings.tool === "text" ? "text" : settings.tool === "eraser" ? "none" : "crosshair";
   const pct = (p: Point) => ({ left: `${(p[0] / size.w) * 100}%`, top: `${(p[1] / size.h) * 100}%` });
 
   return (
@@ -721,12 +808,26 @@ export function PageAnnotations({
         onPointerMove={move}
         onPointerUp={up}
         onPointerCancel={up}
+        onPointerLeave={() => setHover(null)}
         onDoubleClick={doubleClick}
       >
         {shown.map((a) => (
           <Shape key={a.id} a={a} selected={active && a.id === selected} />
         ))}
         {draft ? <Shape a={draft} /> : null}
+        {active && settings.tool === "eraser" && hover ? (
+          <circle
+            cx={hover[0]}
+            cy={hover[1]}
+            r={(settings.eraser ?? "part") === "part" ? eraserRadius(settings) : Math.max(tolerance, eraserRadius(settings))}
+            fill={rub || erasing ? "rgba(229,72,77,.12)" : "rgba(255,255,255,.35)"}
+            stroke="var(--accent)"
+            strokeWidth={1.25}
+            strokeDasharray={(settings.eraser ?? "part") === "part" ? undefined : "3 2"}
+            vectorEffect="non-scaling-stroke"
+            pointerEvents="none"
+          />
+        ) : null}
       </svg>
 
       {/* Sticky notes stay reachable by keyboard and screen readers in both modes. */}

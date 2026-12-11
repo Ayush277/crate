@@ -14,7 +14,7 @@ const LABEL: &str = "assistant";
 /// Where the panel may start. Navigation inside the view is left to the site (sign-in flows hop
 /// between several hosts), but Crate only ever opens these.
 fn allowed(url: &Url) -> bool {
-    url.scheme() == "https" && matches!(url.host_str(), Some("chatgpt.com" | "gemini.google.com" | "claude.ai"))
+    url.scheme() == "https" && matches!(url.host_str(), Some("chatgpt.com" | "gemini.google.com" | "claude.ai" | "www.perplexity.ai" | "copilot.microsoft.com"))
 }
 
 #[derive(Deserialize)]

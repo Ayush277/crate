@@ -29,6 +29,11 @@
 - Assistant: a Browser tab for ChatGPT, Gemini or Claude. In the Mac app the site opens inside the pane; in a browser it opens in a window beside Crate, because these sites refuse to be shown inside other pages.
 - Motion: the Crate logo unpacks from a box, pages fade in on change, website sections reveal on scroll. All motion stops when the system asks for reduced motion.
 - Credits: the creator's GitHub avatar, id and links in the website footer and Settings → About.
+- PDF eraser: "Rub out" erases only what it passes over, cutting strokes in two, or "Whole marks" removes each mark it touches; three sizes and a ring cursor. Right-click any mark to erase it, in View mode too, or erase all marks on a page or in the PDF, with Undo.
+- Assistant: in a browser, ChatGPT, Gemini, Claude, Perplexity or Copilot opens in a window docked exactly over the panel, with Bring forward, Snap back and Close; switching assistant swaps it in place. In the Mac app they run inside the panel.
+- Motion that follows the mouse: a soft light under the pointer on file tiles, rows, sidebar links and feature cards; cards lean toward the pointer; buttons are drawn to it; hero logos drift with it.
+- Website: a "Built by" bar with every social link above the header; a rotating headline word, a cycling "New" pill, floating file-type logos, an endless format strip and the animated logo in the hero and footer.
+- Pricing and sign-in are marked "Coming soon": a Pricing page (free during the beta, prices not set) and a disabled Sign in in the site header and Settings → Account & sync.
 
 ## 0.1.0 (unreleased; release checklist pending sign-off)
 

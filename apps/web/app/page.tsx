@@ -4,7 +4,6 @@ import {
   ArrowRight,
   Bot,
   Command,
-  FileSpreadsheet,
   FolderPlus,
   HardDrive,
   Laptop,
@@ -19,6 +18,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { SiteFooter, SiteHeader } from "@/components/marketing/site-chrome";
 import { RevealOnScroll } from "@/components/marketing/reveal";
+import { FloatingFormats, FormatMarquee, NewsPill, RotatingWords } from "@/components/marketing/hero-fx";
+import { Wordmark } from "@/components/wordmark";
 
 /* Fixed colours: the page is designed as light and dark bands regardless of the app's theme. */
 const INK = "text-[#0A0A0A]";
@@ -39,12 +40,12 @@ const formats: { family: FileFamily; ext: string }[] = [
 ];
 
 const faq = [
-  { q: "Is Crate free?", a: "Yes. It needs no account, subscription or paid service." },
+  { q: "Is Crate free?", a: "Yes, while it's in beta: no account, subscription or paid service. Paid plans with sign-in are coming soon; their prices haven't been set." },
   { q: "Where are my files stored?", a: "In your browser's own storage on this device, or on your Mac's disk in the desktop app. Nothing is uploaded. Clearing this site's data in your browser deletes what Crate stored." },
   { q: "Can I edit Word, Excel and PowerPoint files?", a: "Yes, with honest limits. Spreadsheets keep values, formulas, formats, merged cells, widths and notes, and Crate recalculates common functions. Word files can be edited in place; the first save rebuilds the file, so Word-only layout such as headers and page setup is lost, and Crate says so before you start. In PowerPoint decks you edit the words on slides and in speaker notes, and everything else in the file stays as it was." },
   { q: "Do my PDF marks stay in Crate or go into the PDF?", a: "Both are possible. Marks are kept beside the PDF while you work; “Save to this PDF” writes them into the file itself so any PDF reader shows them. You can also save a marked-up copy instead." },
   { q: "Is there a Mac app?", a: "Yes, built from the same code, with native Open and Save dialogs, Finder drag-in and connected folders. There's no signed download yet: for now it's built from source, and Apple's notarisation is a paid step that hasn't been taken." },
-  { q: "Does Crate use AI?", a: "Not by itself. The Assistant pane is a place to copy text out to the AI chat you already use and paste the answer back; Crate sends nothing anywhere on its own." },
+  { q: "Does Crate use AI?", a: "Not by itself. The Assistant pane puts the AI chat you already use (ChatGPT, Gemini, Claude, Perplexity or Copilot) beside your file: inside the panel in the Mac app, and in a window docked over the panel in a browser, because those sites don't allow being shown inside other pages. You sign in to them yourself; Crate sends nothing anywhere on its own." },
 ];
 
 /* ---------------------------------------------------------------------------------------------
@@ -217,7 +218,10 @@ function Bento({ className, title, body, children, tone = "dark", delay = 0 }: {
     <div
       data-reveal
       data-reveal-delay={delay}
-      className={`crate-lift relative overflow-hidden rounded-[18px] p-6 ${tone === "accent" ? "bg-[#2747D9] text-white" : "border border-white/[0.08] bg-[#141416] text-white"} ${className ?? ""}`}
+      data-spot
+      data-tilt="4"
+      style={{ ["--spot" as string]: tone === "accent" ? "rgb(255 255 255 / 0.18)" : "rgb(77 107 255 / 0.16)" }}
+      className={`relative overflow-hidden rounded-[18px] p-6 ${tone === "accent" ? "bg-[#2747D9] text-white" : "border border-white/[0.08] bg-[#141416] text-white"} ${className ?? ""}`}
     >
       <h3 className="text-[17px] font-semibold tracking-[-0.01em]">{title}</h3>
       <p className={`mt-1.5 max-w-[42ch] text-[14px] leading-[1.45] ${tone === "accent" ? "text-white/80" : "text-white/55"}`}>{body}</p>
@@ -317,26 +321,39 @@ export default function HomePage() {
     <div className="min-h-dvh bg-[#F7F6F2]">
       <div className="absolute inset-x-0 top-0 -z-0 h-[980px] overflow-hidden" aria-hidden>
         {/* Crate's own backdrop: a faint grid of file "cells" fading out, with a soft blue light below. */}
-        <div className="absolute inset-0 [background-image:linear-gradient(#0000000d_1px,transparent_1px),linear-gradient(90deg,#0000000d_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_70%_55%_at_50%_38%,#000_20%,transparent_75%)]" />
-        <div className="absolute left-1/2 top-[430px] h-[520px] w-[1100px] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,#2747D933,transparent)]" />
+        <div data-depth style={{ ["--depth" as string]: -10 }} className="absolute inset-0 [background-image:linear-gradient(#0000000d_1px,transparent_1px),linear-gradient(90deg,#0000000d_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_70%_55%_at_50%_38%,#000_20%,transparent_75%)]" />
+        <div className="crate-aurora absolute left-1/2 top-[430px] h-[520px] w-[1100px] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,#2747D933,transparent)]" />
+        <div className="crate-aurora absolute left-[15%] top-[120px] h-[320px] w-[420px] rounded-[50%] bg-[radial-gradient(closest-side,#8B5CF61f,transparent)]" style={{ animationDelay: "-5s" }} />
       </div>
       <SiteHeader />
       <RevealOnScroll />
       <main className="relative">
-        <section id="home" className="mx-auto max-w-[1180px] px-5 pb-14 pt-20 text-center md:px-8 md:pt-28">
-          <Link href="/app/" className="crate-enter inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white py-1 pl-1 pr-3 text-[13px] text-[#404040] shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:border-black/15">
-            <span className="rounded-full bg-[#2747D9] px-2 py-0.5 text-[11px] font-semibold text-white">NEW</span>
-            Edit Word, Excel and PowerPoint files in place
-          </Link>
-          <h1 style={{ animationDelay: "80ms" }} className={`crate-enter mx-auto mt-6 max-w-[15ch] text-[clamp(42px,6.2vw,72px)] font-semibold leading-[1] tracking-[-0.045em] text-balance ${INK}`}>All your files, opened and edited in one place</h1>
+        <FloatingFormats />
+        <section id="home" data-spot style={{ ["--spot-size" as string]: "560px", ["--spot" as string]: "#2747D91a" }} className="relative mx-auto max-w-[1180px] rounded-[40px] px-5 pb-14 pt-16 text-center md:px-8 md:pt-24">
+          <div className="crate-enter mb-6 flex justify-center">
+            <span data-depth style={{ ["--depth" as string]: 8 }} className="grid size-16 place-items-center rounded-[20px] border border-black/[0.06] bg-white shadow-[0_12px_30px_rgb(39_71_217/0.18)]">
+              <Wordmark compact animate size={34} />
+            </span>
+          </div>
+          <NewsPill />
+          <h1 style={{ animationDelay: "80ms" }} className={`crate-enter mx-auto mt-6 max-w-[16ch] text-[clamp(42px,6.2vw,72px)] font-semibold leading-[1] tracking-[-0.045em] text-balance ${INK}`}>
+            <span className="sr-only">All your files, opened and edited in one place</span>
+            <span aria-hidden>
+              All your{" "}
+              <span className="whitespace-nowrap">
+                <RotatingWords words={["files", "PDFs", "spreadsheets", "documents", "slides", "notes"]} />,
+              </span>{" "}
+              opened and edited in one place
+            </span>
+          </h1>
           <p style={{ animationDelay: "160ms" }} className={`crate-enter mx-auto mt-5 max-w-[52ch] text-[clamp(17px,1.6vw,20px)] leading-[1.45] ${INK2}`}>
             Spreadsheets, documents, slides, PDFs and data files in one calm workspace. Local-first: your files never leave your device.
           </p>
           <div style={{ animationDelay: "240ms" }} className="crate-enter mt-8 flex flex-wrap justify-center gap-3">
-            <Link href="/app/" className="inline-flex h-11 items-center gap-2 rounded-[12px] bg-[#0A0A0A] px-5 text-[15px] font-medium text-white shadow-[0_6px_16px_rgb(0_0_0/0.18)] outline-none hover:bg-[#262626] focus-visible:shadow-focus">
+            <Link href="/app/" data-magnet="0.25" className="crate-shine inline-flex h-11 items-center gap-2 rounded-[12px] bg-[#0A0A0A] px-5 text-[15px] font-medium text-white shadow-[0_6px_16px_rgb(0_0_0/0.18)] outline-none hover:bg-[#262626] focus-visible:shadow-focus">
               Open Crate <ArrowRight size={15} aria-hidden />
             </Link>
-            <Link href="/formats/" className="inline-flex h-11 items-center rounded-[12px] border border-black/10 bg-white px-5 text-[15px] font-medium text-[#0A0A0A] outline-none hover:bg-[#FAFAFA] focus-visible:shadow-focus">
+            <Link href="/formats/" data-magnet="0.25" className="inline-flex h-11 items-center rounded-[12px] border border-black/10 bg-white px-5 text-[15px] font-medium text-[#0A0A0A] outline-none hover:bg-[#FAFAFA] focus-visible:shadow-focus">
               See every format
             </Link>
           </div>
@@ -344,20 +361,16 @@ export default function HomePage() {
         </section>
 
         <section aria-label="Crate, showing a spreadsheet with a formula" style={{ animationDelay: "320ms" }} className="crate-enter mx-auto max-w-[1180px] px-3 md:px-8">
-          <AppFrame />
+          <div data-tilt="3">
+            <AppFrame />
+          </div>
         </section>
 
         <section data-reveal aria-labelledby="formats-strip" className="mx-auto max-w-[1180px] px-5 pb-16 pt-20 text-center md:px-8">
           <h2 id="formats-strip" className={`text-[14px] font-medium ${INK2}`}>
             Opens the files you already have
           </h2>
-          <ul className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-4">
-            {formats.map((f) => (
-              <li key={f.ext}>
-                <FormatGlyph family={f.family} ext={f.ext} className="w-14" />
-              </li>
-            ))}
-          </ul>
+          <FormatMarquee formats={formats} />
         </section>
 
         {/* Horizon: the light half of the page turns into the dark half. */}
@@ -469,6 +482,21 @@ export default function HomePage() {
           </div>
         </section>
 
+        <section data-reveal id="pricing" aria-labelledby="pricing-title" className="border-t border-black/[0.06] bg-white">
+          <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-6 px-5 py-14 md:px-8">
+            <div>
+              <p className="inline-flex items-center gap-2 text-[13px] font-medium text-[#2747D9]">
+                Pricing <span className="rounded-full bg-[#2747D9]/10 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wider">Soon</span>
+              </p>
+              <h2 id="pricing-title" className={`mt-1 text-[clamp(24px,3vw,34px)] font-semibold tracking-[-0.03em] ${INK}`}>Free while in beta. Plans with sign-in are coming soon.</h2>
+              <p className={`mt-2 max-w-[60ch] text-[15px] ${INK2}`}>Prices haven&apos;t been set. Today everything works without an account or payment.</p>
+            </div>
+            <Link href="/pricing/" data-magnet="0.25" className="inline-flex h-11 items-center gap-2 rounded-[12px] border border-black/10 bg-white px-5 text-[15px] font-medium text-[#0A0A0A] hover:bg-[#FAFAFA]">
+              See pricing <ArrowRight size={15} aria-hidden />
+            </Link>
+          </div>
+        </section>
+
         <section data-reveal id="faq" className="bg-[#F7F6F2]">
           <div className="mx-auto grid max-w-[1180px] gap-10 px-5 py-24 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:px-8">
             <div>
@@ -496,10 +524,12 @@ export default function HomePage() {
         <section className="relative overflow-hidden bg-[#0B0B0C] text-center text-white">
           <div aria-hidden className="absolute left-1/2 top-[-120px] h-[300px] w-[900px] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,#2747D966,transparent)]" />
           <div className="relative mx-auto max-w-[1180px] px-5 py-28 md:px-8">
-            <FileSpreadsheet aria-hidden size={28} className="mx-auto text-white/40" />
+            <span className="mx-auto grid size-14 place-items-center rounded-[18px] border border-white/10 bg-white/[0.04] text-white" data-depth style={{ ["--depth" as string]: 10 }}>
+              <Wordmark compact animate size={30} className="!text-white" />
+            </span>
             <h2 className="mx-auto mt-5 max-w-[16ch] text-[clamp(34px,4.6vw,56px)] font-semibold leading-[1] tracking-[-0.04em]">Open your first file in seconds</h2>
             <p className="mx-auto mt-4 max-w-[44ch] text-[17px] text-white/55">No sign-up, no install. Drop a file on the window and start.</p>
-            <Link href="/app/" className="mt-8 inline-flex h-11 items-center gap-2 rounded-[12px] bg-white px-5 text-[15px] font-medium text-[#0A0A0A] hover:bg-white/90">
+            <Link href="/app/" data-magnet="0.25" className="crate-shine mt-8 inline-flex h-11 items-center gap-2 rounded-[12px] bg-white px-5 text-[15px] font-medium text-[#0A0A0A] hover:bg-white/90">
               Open Crate <ArrowRight size={15} aria-hidden />
             </Link>
           </div>

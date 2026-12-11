@@ -1,8 +1,8 @@
 "use client";
 
-import { NOTE_SIZE, type Annotation } from "@crate/file-core";
+import { hitTest, NOTE_SIZE, type Annotation } from "@crate/file-core";
 import { Button, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, TextField, useToast } from "@crate/ui";
-import { Bookmark, BookmarkCheck, ChevronDown, ChevronUp, Copy, Highlighter, Lock, Minus, PanelLeft, Plus, StickyNote, Strikethrough, Underline as UnderlineIcon } from "lucide-react";
+import { Bookmark, BookmarkCheck, ChevronDown, ChevronUp, Copy, Eraser, Highlighter, Lock, Minus, PanelLeft, Plus, StickyNote, Strikethrough, Underline as UnderlineIcon } from "lucide-react";
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useLibrary } from "@/components/library/library-context";
@@ -246,6 +246,13 @@ export default function PdfViewer({ file, blob, editing = false }: ViewerProps) 
             }}
             onExport={(to) => void exportCopy(to)}
             exporting={exporting}
+            page={page}
+            onClear={(scope) => {
+              const gone = notes.list.filter((a) => scope === "all" || a.page === page).length;
+              notes.commit(scope === "all" ? [] : notes.list.filter((a) => a.page !== page));
+              setSelected(null);
+              toast.show({ message: `Erased ${gone} mark${gone === 1 ? "" : "s"}${scope === "page" ? ` on page ${page}` : ""}.`, action: { label: "Undo", onClick: notes.undo } });
+            }}
           />
         ) : null}
         <AnnotationNotices notes={notes} />
@@ -327,7 +334,8 @@ function PdfPage({
   const [failed, setFailed] = useState<string | null>(null);
   const pageRef = useRef<PDFPageProxy | null>(null);
   const textBox = useRef<HTMLDivElement>(null);
-  const [menu, setMenu] = useState<{ x: number; y: number; at: [number, number]; rects: [number, number, number, number][]; text: string } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; at: [number, number]; rects: [number, number, number, number][]; text: string; mark: Annotation | null } | null>(null);
+  const toast = useToast();
   const [pending, setPending] = useState<string | null>(null);
 
   // Right-click anywhere on the page: a note there, or a highlight on the selected text.
@@ -347,7 +355,8 @@ function PdfPage({
       }
       if (rects.length) text = sel.toString();
     }
-    setMenu({ x: e.clientX, y: e.clientY, at: toPage(e.clientX, e.clientY), rects, text });
+    const at = toPage(e.clientX, e.clientY);
+    setMenu({ x: e.clientX, y: e.clientY, at, rects, text, mark: hitTest(layer.notes.list, n, at, 10 / scale) });
   };
 
   const addNote = () => {
@@ -355,6 +364,17 @@ function PdfPage({
     const note: Annotation = { ...fresh(n, "#f5a524"), kind: "note", at: [menu.at[0] - NOTE_SIZE / 2, menu.at[1] - NOTE_SIZE / 2], text: "" };
     layer.notes.commit([...layer.notes.list, note]);
     setPending(note.id);
+  };
+
+  // Erasing works from the right-click menu too, in View mode as well as while annotating.
+  const erase = (which: "mark" | "page") => {
+    const list = layer.notes.list;
+    const next = which === "mark" ? list.filter((a) => a.id !== menu?.mark?.id) : list.filter((a) => a.page !== n);
+    const gone = list.length - next.length;
+    if (!gone) return;
+    layer.notes.commit(next);
+    if (layer.selected && !next.some((a) => a.id === layer.selected)) layer.onSelect(null);
+    toast.show({ message: which === "mark" ? "Mark erased." : `Erased ${gone} mark${gone === 1 ? "" : "s"} on page ${n}.`, action: { label: "Undo", onClick: layer.notes.undo } });
   };
 
   const markText = (kind: "highlight" | "underline" | "strike") => {
@@ -471,6 +491,17 @@ function PdfPage({
                 Copy text
               </MenuItem>
             </>
+          ) : null}
+          {menu?.mark || layer.notes.list.some((a) => a.page === n) ? <MenuSeparator /> : null}
+          {menu?.mark ? (
+            <MenuItem icon={<Eraser size={14} aria-hidden />} onSelect={() => erase("mark")}>
+              Erase this {menu.mark.kind === "note" ? "note" : menu.mark.kind === "text" ? "text" : "mark"}
+            </MenuItem>
+          ) : null}
+          {layer.notes.list.some((a) => a.page === n) ? (
+            <MenuItem icon={<Eraser size={14} aria-hidden />} onSelect={() => erase("page")}>
+              Erase all marks on this page
+            </MenuItem>
           ) : null}
         </MenuContent>
       </Menu>

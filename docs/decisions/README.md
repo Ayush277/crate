@@ -54,3 +54,7 @@
 | 0050 | Side by side is a `with=` parameter on the file URL (up to three extra file ids), so it survives reloads and tabs without new storage | Accepted |
 | 0051 | PDF bookmarks are kept per file in local storage and written as a PDF outline in exported copies | Accepted |
 | 0052 | Slide duplicate, move and delete edit `presentation.xml`, relationships and content types directly; duplicates don't copy speaker notes. Spreadsheet charts are images, because SheetJS CE can't write charts into XLSX | Accepted |
+| 0053 | Web builds dock AI sites in a popup window placed over the assistant panel, because every major AI chat site forbids framing; Crate can focus, re-place and close the window but not read it. No proxy or header-stripping, which would break sign-in and the sites' security | Accepted |
+| 0054 | The PDF eraser cuts freehand strokes where it passes (`eraseAt` in file-core) and removes other marks whole; pieces get new ids so undo restores the original | Accepted |
+| 0055 | Pointer motion runs from one listener (`PointerFx`) driving `data-spot`, `data-tilt`, `data-magnet` and `data-depth`, only for a fine pointer and never with reduced motion | Accepted |
+| 0056 | Sign-in and pricing are shown as "Coming soon": a disabled Sign in and a Pricing page with no prices. No sign-in form exists until a backend does. Amends 0041 | Accepted |

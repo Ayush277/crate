@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, cx, IconButton, Tooltip } from "@crate/ui";
-import { ExternalLink, PanelRightOpen, RotateCw } from "lucide-react";
+import { AppWindow, ExternalLink, Magnet, PanelRightOpen, RotateCw, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { call, useOnDesktop } from "@/lib/desktop/native";
 
@@ -9,6 +9,8 @@ export const AI_SITES = [
   { id: "chatgpt", name: "ChatGPT", url: "https://chatgpt.com/", dot: "#10a37f" },
   { id: "gemini", name: "Gemini", url: "https://gemini.google.com/app", dot: "#4f7df3" },
   { id: "claude", name: "Claude", url: "https://claude.ai/new", dot: "#d97757" },
+  { id: "perplexity", name: "Perplexity", url: "https://www.perplexity.ai/", dot: "#20808d" },
+  { id: "copilot", name: "Copilot", url: "https://copilot.microsoft.com/", dot: "#7b61ff" },
 ] as const;
 export type AiSiteId = (typeof AI_SITES)[number]["id"];
 
@@ -90,25 +92,74 @@ export function AssistantBrowser() {
   // Closing the panel for good (leaving the file view) closes the view too.
   useEffect(() => () => void (desktop && call("ai_close").catch(() => undefined)), [desktop]);
 
-  const openBeside = () => {
-    const w = Math.round(Math.min(720, window.screen.availWidth / 2));
-    const left = Math.round(((window.screen as Screen & { availLeft?: number }).availLeft ?? 0) + window.screen.availWidth - w);
-    const opened = window.open(current.url, `crate-${current.id}`, `popup,width=${w},height=${window.screen.availHeight},left=${left},top=0`);
-    if (!opened) window.open(current.url, "_blank", "noopener");
+  // Web: the site can't be shown inside the page, so it opens in a small window docked exactly over
+  // this panel. Crate can bring it forward, put it back over the panel or close it, but can't read it.
+  const docked = useRef<Window | null>(null);
+  const [dockedTo, setDockedTo] = useState<AiSiteId | null>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const dock = (to: (typeof AI_SITES)[number] = current) => {
+    const el = panel.current;
+    const r = el?.getBoundingClientRect();
+    // Screen position of the panel: window position plus browser chrome plus the panel's offset.
+    const chromeX = Math.max(0, (window.outerWidth - window.innerWidth) / 2);
+    const chromeY = Math.max(0, window.outerHeight - window.innerHeight);
+    const width = Math.round(Math.max(360, r?.width ?? 480));
+    const height = Math.round(Math.max(420, (r?.height ?? 600) - 4));
+    const left = Math.round(window.screenX + chromeX + (r?.left ?? window.innerWidth - width));
+    const top = Math.round(window.screenY + chromeY + (r?.top ?? 0));
+    try {
+      docked.current?.close();
+    } catch {
+      /* already closed */
+    }
+    const opened = window.open(to.url, "crate-assistant", `popup,width=${width},height=${height},left=${left},top=${top}`);
+    if (!opened) {
+      window.open(to.url, "_blank", "noopener");
+      return;
+    }
+    docked.current = opened;
+    setDockedTo(to.id);
   };
+  const choose = (id: AiSiteId) => {
+    setSite(id);
+    // Picking another assistant while one is docked swaps it in place (the click allows a new window).
+    if (!desktop && dockedTo) dock(AI_SITES.find((s) => s.id === id)!);
+  };
+  const undock = () => {
+    try {
+      docked.current?.close();
+    } catch {
+      /* already closed */
+    }
+    docked.current = null;
+    setDockedTo(null);
+  };
+  // Notice when the person closes the window themselves.
+  useEffect(() => {
+    if (!dockedTo) return;
+    const t = window.setInterval(() => {
+      if (!docked.current || docked.current.closed) {
+        docked.current = null;
+        setDockedTo(null);
+      }
+    }, 800);
+    return () => window.clearInterval(t);
+  }, [dockedTo]);
+  // Leaving the file view closes the docked window with it.
+  useEffect(() => () => void docked.current?.close(), []);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-1 border-b border-line-subtle px-2 py-1.5">
-        <div role="radiogroup" aria-label="Assistant" className="flex gap-0.5 rounded-md bg-sunken p-0.5">
+        <div role="radiogroup" aria-label="Assistant" className="flex min-w-0 gap-0.5 overflow-x-auto rounded-md bg-sunken p-0.5 [scrollbar-width:none]">
           {AI_SITES.map((s) => (
             <button
               key={s.id}
               type="button"
               role="radio"
               aria-checked={s.id === site}
-              onClick={() => setSite(s.id)}
-              className={cx("flex h-7 items-center gap-1.5 rounded-sm px-2 text-xs font-medium outline-none transition-all focus-visible:shadow-focus", s.id === site ? "bg-raised text-ink shadow-1" : "text-ink-2 hover:text-ink")}
+              onClick={() => choose(s.id)}
+              className={cx("flex h-7 shrink-0 items-center gap-1.5 rounded-sm px-2 text-xs font-medium outline-none transition-all focus-visible:shadow-focus", s.id === site ? "bg-raised text-ink shadow-1" : "text-ink-2 hover:text-ink")}
             >
               <span aria-hidden className="size-2 rounded-full" style={{ background: s.dot }} />
               {s.name}
@@ -133,17 +184,37 @@ export function AssistantBrowser() {
             {error ?? `Opening ${current.name}…`}
           </p>
         </div>
+      ) : dockedTo ? (
+        <div ref={panel} className="crate-enter relative flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-hidden p-6 text-center">
+          <span aria-hidden className="crate-dock-glow absolute inset-6 rounded-2xl border-2 border-dashed" style={{ borderColor: current.dot }} />
+          <span className="relative grid size-12 place-items-center rounded-xl text-white shadow-2" style={{ background: current.dot }}>
+            <AppWindow size={22} aria-hidden />
+          </span>
+          <h3 className="relative text-md font-semibold text-ink">{current.name} is docked over this panel</h3>
+          <p className="relative max-w-[34ch] text-sm text-ink-2">If it went behind Crate, bring it forward. Moved or resized Crate? Snap it back into place.</p>
+          <div className="relative flex flex-wrap justify-center gap-2">
+            <Button variant="primary" icon={<AppWindow size={14} aria-hidden />} onClick={() => docked.current?.focus()}>
+              Bring forward
+            </Button>
+            <Button icon={<Magnet size={14} aria-hidden />} onClick={() => dock()}>
+              Snap back
+            </Button>
+            <Button variant="ghost" icon={<X size={14} aria-hidden />} onClick={undock}>
+              Close
+            </Button>
+          </div>
+        </div>
       ) : (
-        <div className="crate-enter flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+        <div ref={panel} className="crate-enter flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
           <span className="grid size-12 place-items-center rounded-xl text-white shadow-2" style={{ background: current.dot }}>
             <PanelRightOpen size={22} aria-hidden />
           </span>
           <h3 className="text-md font-semibold text-ink">Use {current.name} beside this file</h3>
           <p className="max-w-[34ch] text-sm text-ink-2">
-            {current.name} doesn&apos;t let other websites show it inside their pages, so in a browser Crate opens it in a window on the right. In the Crate Mac app it opens right here in this panel.
+            {current.name} doesn&apos;t let other websites show it inside their pages, so in a browser Crate docks it in a small window exactly over this panel. In the Crate Mac app it runs right inside the panel.
           </p>
-          <Button variant="primary" icon={<PanelRightOpen size={14} aria-hidden />} onClick={openBeside}>
-            Open {current.name} beside Crate
+          <Button variant="primary" icon={<PanelRightOpen size={14} aria-hidden />} onClick={() => dock()}>
+            Dock {current.name} here
           </Button>
           <p className="max-w-[36ch] text-2xs text-ink-3">You sign in to {current.name} yourself; Crate never sees what you type there. Use the Prompt tab to gather text from this file to paste in.</p>
         </div>
