@@ -2,6 +2,7 @@
 
 ## Unreleased (upgrades)
 
+- Privacy policy page (/privacy/), linked from the footer and the sign-in card. Deleting an account now also deletes the person's short links.
 - Live editing everywhere: Word files, spreadsheets (Excel, CSV, TSV; edits to different cells merge), PDFs (everyone's marks appear live) and text formats like JSON, YAML, XML, SQL and code, alongside documents and Markdown. The relay now accepts PDFs up to 20 MB.
 - Short share links: about 60 characters instead of thousands. The file is encrypted on your device before it's stored, the key is only in the link, and you can delete a short link any time. Needs an account; the long link still works without one.
 - Guest mode: without an account you can open two files; signing up free with Google unlocks every file and tool. Only on copies with accounts set up.

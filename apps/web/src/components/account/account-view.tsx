@@ -82,7 +82,11 @@ function SignIn() {
           <span className="text-sm text-ink-2">Like Crate? Star it on GitHub.</span>
           <StarRepo compact />
         </div>
-        <p className="mt-5 text-xs text-ink-3">Google shares your name, email address and picture with Crate&apos;s account service. Your email is never shown to others.</p>
+        <p className="mt-5 text-xs text-ink-3">Google shares your name, email address and picture with Crate&apos;s account service. Your email is never shown to others.{" "}
+          <a href="/privacy/" className="underline underline-offset-2 hover:text-ink">
+            Privacy policy
+          </a>
+        </p>
       </div>
     </AppPage>
   );
@@ -416,7 +420,7 @@ function DeleteAccount({ onClose }: { onClose: () => void }) {
         </>
       }
     >
-      <p className="text-ink-2">Your profile, pictures and feedback are deleted from Crate&apos;s account service. Files on your devices aren&apos;t touched.</p>
+      <p className="text-ink-2">Your profile, pictures, feedback and short links are deleted from Crate&apos;s account service. Files on your devices aren&apos;t touched.</p>
       {error ? (
         <p role="alert" className="mt-2 text-sm text-danger">
           {error}

@@ -1,0 +1,104 @@
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import { SitePage } from "@/components/marketing/site-chrome";
+
+export const metadata: Metadata = { title: "Privacy policy" };
+
+const UPDATED = "12 December 2026";
+const ISSUES = "https://github.com/Ayush277/crate/issues";
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mt-10 first:mt-0">
+      <h2 className="text-xl font-semibold tracking-[-0.02em] text-ink">{title}</h2>
+      <div className="mt-3 space-y-3 text-[15px] leading-relaxed text-ink-2 [&_a]:underline [&_a]:underline-offset-2 [&_li]:pl-1 [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5">
+        {children}
+      </div>
+    </section>
+  );
+}
+
+export default function PrivacyPage() {
+  return (
+    <SitePage title="Privacy policy" lead={`What Crate keeps about you, and what it doesn't. Last updated ${UPDATED}.`}>
+      <div className="max-w-[720px]">
+        <Section title="Your files">
+          <p>
+            Crate opens your files on your own device. It doesn&apos;t upload them, and the account service never receives them. Signing in doesn&apos;t change this.
+          </p>
+          <p>Files leave your device only when you choose one of these:</p>
+          <ul>
+            <li>
+              <b>Share links.</b> A normal share link carries the file inside the link itself, after the &ldquo;#&rdquo;, which browsers never send to a server. A short link
+              encrypts the file in your browser first and stores only the encrypted bytes; the key stays in the link, so Crate can&apos;t read them. Anyone you give a link to can
+              open the file. You can delete a short link at any time.
+            </li>
+            <li>
+              <b>Live editing.</b> Changes are encrypted in your browser before they go to the relay server named in the invite, and the relay can&apos;t read them. People in the
+              same live file see your name and picture.
+            </li>
+            <li>
+              <b>Ask and Extract.</b> Only if you set them up: with your own Anthropic API key, the passages shown next to your question are sent straight from your device to
+              Anthropic. With Ollama, nothing leaves your computer. Your API key is kept in your browser only.
+            </li>
+          </ul>
+        </Section>
+
+        <Section title="Your account">
+          <p>An account is optional. When you continue with Google, Google gives Crate your name, email address and profile picture. Crate stores:</p>
+          <ul>
+            <li>Your email address. It&apos;s used only to sign you in and is never shown to other people.</li>
+            <li>
+              Your profile: name, picture, and the role, organisation, short bio and website you choose to add. Profiles are public, because they&apos;re shown beside your
+              feedback and to people editing live with you.
+            </li>
+            <li>Your feedback, if you give any: stars, the features you like and an optional comment. It&apos;s shown publicly on the website unless it&apos;s hidden by moderation.</li>
+            <li>The encrypted bytes of short links you make.</li>
+          </ul>
+          <p>
+            Crate asks Google only for your basic profile and email address. It doesn&apos;t read your Gmail, Drive, contacts or anything else in your Google account, and it
+            doesn&apos;t sell, rent or share your information with anyone, or use it for advertising.
+          </p>
+        </Section>
+
+        <Section title="Where it's stored">
+          <p>
+            Accounts are run on <a href="https://supabase.com/privacy" target="_blank" rel="noopener noreferrer">Supabase</a>, in its Sydney (Australia) region. The website is served
+            by <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer">Vercel</a>. Sign-in uses{" "}
+            <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google</a>. Each handles data under its own privacy policy.
+          </p>
+          <p>
+            Crate&apos;s maintainer can see the account data above (including email addresses) in order to run the service and moderate feedback, and uses it for nothing else.
+          </p>
+        </Section>
+
+        <Section title="Analytics and cookies">
+          <p>
+            The website counts page visits with Vercel Web Analytics, which uses no cookies. Only the page&apos;s path (such as /app/library/) is sent: never the rest of the
+            address, and never anything about your files. The Mac app sends no analytics.
+          </p>
+          <p>Crate sets no advertising or tracking cookies. When you sign in, your session is kept in your browser&apos;s storage so you stay signed in.</p>
+        </Section>
+
+        <Section title="Deleting your data">
+          <p>
+            Go to Account and choose <b>Delete account</b>. Your account, email address, profile, pictures, feedback and short links are deleted straight away and can&apos;t be
+            recovered. Files on your devices aren&apos;t touched. You can also sign out, edit your profile or delete your feedback at any time.
+          </p>
+          <p>
+            To remove Crate&apos;s access from your Google account, open{" "}
+            <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">Google account connections</a>.
+          </p>
+        </Section>
+
+        <Section title="Changes and contact">
+          <p>If this policy changes, the new version is posted on this page with a new date.</p>
+          <p>
+            Questions or requests: open an issue on{" "}
+            <a href={ISSUES} target="_blank" rel="noopener noreferrer">Crate&apos;s GitHub</a>.
+          </p>
+        </Section>
+      </div>
+    </SitePage>
+  );
+}

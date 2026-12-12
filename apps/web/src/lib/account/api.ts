@@ -71,8 +71,17 @@ export async function removeAvatars(sb: SupabaseClient, id: string, keep?: strin
   if (old.length) await bucket.remove(old);
 }
 
+/** Deletes every short-link file the person made (storage rules list only their own). */
+export async function removeShortLinks(sb: SupabaseClient): Promise<void> {
+  const bucket = sb.storage.from("shares");
+  const { data } = await bucket.list("", { limit: 1000 });
+  const names = (data ?? []).map((o) => o.name).filter((n) => /^[A-Za-z0-9_-]{16}$/.test(n));
+  if (names.length) await bucket.remove(names);
+}
+
 export async function deleteAccount(sb: SupabaseClient, id: string): Promise<void> {
   await removeAvatars(sb, id);
+  await removeShortLinks(sb);
   const { error } = await sb.rpc("delete_my_account");
   if (error) fail("Couldn't delete your account", error);
   await sb.auth.signOut();

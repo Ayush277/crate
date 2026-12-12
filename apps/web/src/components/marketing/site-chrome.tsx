@@ -125,7 +125,7 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-[1180px] flex-wrap items-start justify-between gap-10 px-5 pt-16 text-sm md:px-8">
         <div>
           <Wordmark className="!text-white" animate />
-          <p className="mt-3 max-w-[36ch] text-[13px] text-white/55">A local-first workspace for your files. Free to use, no account.</p>
+          <p className="mt-3 max-w-[36ch] text-[13px] text-white/55">A local-first workspace for your files. Free to use, and your files stay on your device.</p>
         </div>
         <nav aria-label="Footer" className="flex gap-14">
           <ul className="space-y-2">
@@ -139,6 +139,7 @@ export function SiteFooter() {
             <li className="pb-1 text-[12px] font-medium uppercase tracking-wider text-white/35">About</li>
             <li><Link className="hover:text-white" href="/#faq">FAQ</Link></li>
             <li><Link className="hover:text-white" href="/open-source/">Open-source licences</Link></li>
+            <li><Link className="hover:text-white" href="/privacy/">Privacy</Link></li>
           </ul>
         </nav>
       </div>
