@@ -20,11 +20,11 @@ For a team, run it on any host that supports Node 22.18+ and WebSockets, behind 
 |---|---|
 | `PORT` | Port to listen on (default 8787) |
 | `RELAY_DATA` | Folder to keep rooms in across restarts (default: memory only) |
-| `RELAY_ORIGINS` | Comma-separated web origins allowed to connect, for example `https://crate-eight-phi.vercel.app` (default: any) |
+| `RELAY_ORIGINS` | Comma-separated web origins allowed to connect, for example `https://cratefiles.vercel.app` (default: any) |
 
 ## Host it on Render (free)
 
-The repository has a `render.yaml` blueprint: in Render choose **New → Blueprint**, pick this repository, and it creates `crate-relay` on the free plan, allowing only `https://crate-eight-phi.vercel.app` to connect. Then set `NEXT_PUBLIC_RELAY_URL` to its `wss://….onrender.com` address in the website's Vercel settings and redeploy, so Live uses it by default.
+The repository has a `render.yaml` blueprint: in Render choose **New → Blueprint**, pick this repository, and it creates `crate-relay` on the free plan, allowing only the Crate website (`https://cratefiles.vercel.app`, its older address) and the Mac app to connect. Then set `NEXT_PUBLIC_RELAY_URL` to its `wss://….onrender.com` address in the website's Vercel settings and redeploy, so Live uses it by default.
 
 The free plan sleeps after about 15 minutes without visitors. Crate wakes it with a request to `/health` before connecting, which can take up to a minute. Its disk isn't kept across restarts, so rooms live in memory: everyone keeps their own copy of the file, and the owner can start sharing again if a room is gone.
 

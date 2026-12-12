@@ -42,9 +42,9 @@ The same file runs in Crate's tests (`npx vitest run supabase`) against a local 
 
 **Authentication → URL Configuration**:
 
-- **Site URL**: `https://crate-eight-phi.vercel.app` (or your own address)
+- **Site URL**: `https://cratefiles.vercel.app` (or your own address)
 - **Redirect URLs**: add
-  - `https://crate-eight-phi.vercel.app/app/account/`
+  - `https://cratefiles.vercel.app/app/account/`
   - `http://localhost:3100/app/account/` for local development
 
 ## 6. Give Crate the two public settings

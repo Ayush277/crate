@@ -8,7 +8,7 @@ import { deflateSync, inflateSync } from "fflate";
  * Link: <site>/app/shared/#v1.<base64url of deflate( u16 name length · name · bytes )>
  */
 
-export const SITE_URL = "https://crate-eight-phi.vercel.app";
+export const SITE_URL = "https://cratefiles.vercel.app";
 
 /** Longest link Crate makes: under Chrome's 2 MB address limit. */
 export const MAX_LINK_CHARS = 1_900_000;

@@ -19,4 +19,4 @@ services:
       - key: NODE_VERSION
         value: "24"
       - key: RELAY_ORIGINS
-        value: https://crate-eight-phi.vercel.app
+        value: https://cratefiles.vercel.app,https://crate-eight-phi.vercel.app,tauri://localhost
