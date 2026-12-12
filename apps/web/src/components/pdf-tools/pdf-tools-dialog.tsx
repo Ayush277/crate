@@ -9,10 +9,12 @@ import { useLibrary } from "@/components/library/library-context";
 import { useShell } from "@/components/shell/shell-context";
 import { fileHref } from "@/lib/places";
 import { describePages, everyN, parseRanges, PdfToolError, rebuild, split, type PageEdit, type Turn } from "@/lib/pdf/tools";
+import { FormPanel, SmallerPanel } from "./form-panels";
 
 const ASSETS = "/vendor/pdfjs";
 const MAX_PARTS = 100;
-type Mode = "pages" | "extract" | "split";
+export type PdfToolMode = "pages" | "extract" | "split" | "form" | "smaller";
+type Mode = PdfToolMode;
 
 const LIMITS = "Crate makes new PDFs; the original isn't changed. Bookmarks aren't kept, and annotations made in Crate stay with the original (export an annotated copy first to include them).";
 
@@ -154,12 +156,12 @@ function PagesPanel({ doc, pages, setPages }: { doc: PDFDocumentProxy; pages: Pa
 }
 
 /** Rearrange, turn and remove pages, extract some, or split into several PDFs. Always makes new files. */
-export default function PdfToolsDialog({ file, onClose }: { file: FileRecord; onClose: () => void }) {
+export default function PdfToolsDialog({ file, mode: startMode = "pages", onClose }: { file: FileRecord; mode?: PdfToolMode; onClose: () => void }) {
   const source = useSource(file);
   const { createFile, snapshot } = useLibrary();
   const { navigate } = useShell();
   const toast = useToast();
-  const [mode, setMode] = useState<Mode>("pages");
+  const [mode, setMode] = useState<Mode>(startMode);
   const [pages, setPages] = useState<PageEdit[] | null>(null);
   const [extract, setExtract] = useState("");
   const [splitBy, setSplitBy] = useState<"every" | "ranges">("every");
@@ -184,7 +186,7 @@ export default function PdfToolsDialog({ file, onClose }: { file: FileRecord; on
     return { groups: everyN(count, n) };
   }, [count, mode, splitBy, ranges, every]);
 
-  const save = async (outputs: { name: string; bytes: Uint8Array }[]) => {
+  const save = async (outputs: { name: string; bytes: Uint8Array }[]): Promise<void> => {
     const made: FileRecord[] = [];
     for (const o of outputs) made.push(await createFile(o.name, file.folderId, new Blob([o.bytes as BlobPart], { type: "application/pdf" })));
     onClose();
@@ -228,9 +230,10 @@ export default function PdfToolsDialog({ file, onClose }: { file: FileRecord; on
       open
       onOpenChange={(o) => !o && !busy && onClose()}
       title="PDF tools"
-      description={LIMITS}
+      description={mode === "form" ? "Fill in the PDF's form and save a filled copy. The original isn't changed." : mode === "smaller" ? "Save a smaller copy. The original isn't changed." : LIMITS}
       width={760}
       footer={
+        mode === "form" || mode === "smaller" ? undefined : (
         <>
           {mode === "pages" && changed ? (
             <Button variant="ghost" className="mr-auto" icon={<Undo2 size={14} aria-hidden />} onClick={() => setPages(null)}>
@@ -244,6 +247,7 @@ export default function PdfToolsDialog({ file, onClose }: { file: FileRecord; on
             {action}
           </Button>
         </>
+        )
       }
     >
       {!source ? (
@@ -268,6 +272,8 @@ export default function PdfToolsDialog({ file, onClose }: { file: FileRecord; on
                 { value: "pages", label: "Pages" },
                 { value: "extract", label: "Extract" },
                 { value: "split", label: "Split" },
+                { value: "form", label: "Form" },
+                { value: "smaller", label: "Make smaller" },
               ]}
             />
             <p className="text-xs text-ink-3">
@@ -279,6 +285,10 @@ export default function PdfToolsDialog({ file, onClose }: { file: FileRecord; on
               <p className="text-xs text-ink-2">Drag pages or use the buttons to reorder, turn or remove them.</p>
               <PagesPanel doc={source.doc} pages={order} setPages={setPages} />
             </>
+          ) : mode === "form" ? (
+            <FormPanel bytes={source.bytes} name={base} save={save} onClose={onClose} />
+          ) : mode === "smaller" ? (
+            <SmallerPanel bytes={source.bytes} doc={source.doc} name={base} save={save} onClose={onClose} />
           ) : mode === "extract" ? (
             <TextField
               label="Pages to copy into a new PDF"

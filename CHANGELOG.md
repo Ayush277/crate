@@ -2,6 +2,15 @@
 
 ## Unreleased (upgrades)
 
+- Search inside files: ⌘K and Library search now find files by the words in them (PDFs, Word, sheets, slides, notes, text and data files), with a snippet and the page. Picking a PDF result opens it on that page. The text is read on this device.
+- Reads scanned PDF pages and photos of receipts or notes (OCR, English), on this device, so they can be searched too. Settings → Search & AI shows progress and can turn either off.
+- Ask your files: questions answered only from your files, with numbered sources that open the right page. Ask about everything or one file (Ask on any file page). Uses an AI you choose in Settings: Claude with your own Anthropic API key, or a free model on your computer with Ollama. Crate runs no AI service.
+- Extract to spreadsheet: select invoices, receipts, contracts or CVs, pick the columns (or a preset), and get one row per file in a new Excel file beside them. Figures the AI gives that aren't in the file as written are flagged in a Check column.
+- PDF forms: PDF tools → Form lists the fillable fields (text, tick boxes, drop-downs, radio buttons) and saves a filled copy, optionally with the answers locked into the page.
+- Make PDFs smaller: Tidy keeps text and forms; Smaller and Smallest redraw pages as pictures for big savings on scans (text can no longer be selected, and the dialog says so). Shows the size before and after; nothing is saved if it isn't smaller.
+- Spreadsheets: formulas that read other sheets (`Sheet2!A1`, `'My sheet'!B2:B9`) now update in chains across any number of sheets, move when copied or filled, follow inserted and deleted rows on the sheet they point at, and show #REF! when that sheet is deleted.
+- Share a file by link, read-only: the file is packed into the link itself, so nothing is uploaded. Whoever opens it sees the file and can save it to their library or download it.
+- Fixed: a workbook opened before the library had finished loading could stop with "Crate's storage isn't ready yet".
 - Home: tick several files (hover a file, or tick one to show all the boxes) and act on them together: move to Trash, move, convert, star, or open side by side.
 - Markdown notes: a writing studio with a toolbar (headings, bold, italic, strikethrough, code, links, lists, checklists, quotes, tables, code blocks, dividers), Write / Split / Preview, an outline, word count and reading time, ⌘B / ⌘I / ⌘K shortcuts, and checklist boxes you can tick in the preview. Viewing a note also shows its outline and word count.
 - JSON: "Query & output" beside the tree. Filter with JSONPath (`$..id`, `$.items[?(@.price > 10)]`, slices, wildcards) and see the result as JSON, minified, sorted keys, YAML, CSV or TypeScript types; copy it or save it as a new file. The toolbar shows how many objects, lists and levels the file has. In Edit, a live "Valid JSON" check and a Format menu (2 spaces, tabs, sort keys, minify).

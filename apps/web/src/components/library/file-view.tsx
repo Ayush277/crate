@@ -3,8 +3,9 @@
 import { getFormat, isAvailable, type FileRecord } from "@crate/file-core";
 import { Button, cx, EmptyState, IconButton, Kbd, Segmented, Tooltip } from "@crate/ui";
 import { canAnnotate, canToggleEdit, canView, FileViewer, viewOnly } from "@/components/viewers/viewer";
-import { ArrowRightLeft, ChevronDown, ChevronRight, ChevronUp, Columns2, Download, Expand, Eye, FileQuestion, Highlighter, Layers, Loader2, Maximize2, MessagesSquare, Minimize2, PanelRight, Pencil, RotateCcw, Star } from "lucide-react";
+import { ArrowRightLeft, ChevronDown, ChevronRight, ChevronUp, Columns2, Download, Expand, Eye, FileQuestion, Highlighter, Layers, Loader2, Maximize2, Link2, MessagesSquare, MessageSquareText, Minimize2, PanelRight, Pencil, RotateCcw, Star } from "lucide-react";
 import { canFullscreen, isFullscreen, toggleFullscreen } from "@/lib/fullscreen";
+import { extractable } from "@/lib/search/extract";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -182,12 +183,17 @@ export function FileView() {
                       </Button>
                     ) : null}
                     {file.formatId === "pdf" ? (
-                      <Tooltip content="Rearrange, turn, extract or split pages into a new PDF">
+                      <Tooltip content="Fill in forms, make smaller, or rearrange, extract and split pages into a new PDF">
                         <Button size="sm" variant="ghost" icon={<Layers size={14} aria-hidden />} onClick={() => ui.openPdfTools(file)}>
                           PDF tools
                         </Button>
                       </Tooltip>
                     ) : null}
+                    <Tooltip content="Send a read-only copy as a link. The file travels inside the link; nothing is uploaded.">
+                      <Button size="sm" variant="ghost" icon={<Link2 size={14} aria-hidden />} onClick={() => ui.openShare(file)}>
+                        Share
+                      </Button>
+                    </Tooltip>
                     <Button size="sm" icon={<Download size={14} aria-hidden />} onClick={() => void download(file)}>
                       Download
                     </Button>
@@ -212,6 +218,13 @@ export function FileView() {
                   </Tooltip>
                 ) : null}
                 {beside.length ? <LayoutToggle value={layout} onChange={setLayout} /> : null}
+                {extractable(file) ? (
+                  <Tooltip content="Ask questions about this file and get answers that point to where they came from">
+                    <Button size="sm" variant="ghost" icon={<MessageSquareText size={14} aria-hidden />} onClick={() => navigate(`/app/ask/?file=${encodeURIComponent(file.id)}`)}>
+                      Ask
+                    </Button>
+                  </Tooltip>
+                ) : null}
                 {viewable ? (
                   <Tooltip content={prefs.assistant ? "Close the assistant" : "Work with an AI assistant beside this file (copy and paste; nothing is sent)"}>
                     <Button size="sm" variant="ghost" aria-pressed={prefs.assistant} icon={<MessagesSquare size={14} aria-hidden />} onClick={() => setPrefs({ assistant: !prefs.assistant, ...(prefs.assistant ? {} : { inspector: false }) })}>

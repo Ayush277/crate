@@ -16,3 +16,18 @@ cpSync(join(pdfjs, "build", "pdf.worker.min.mjs"), join(out, "pdf.worker.min.mjs
 for (const dir of ["cmaps", "standard_fonts", "wasm", "iccs"]) cpSync(join(pdfjs, dir), join(out, dir), { recursive: true });
 cpSync(join(pdfjs, "LICENSE"), join(out, "LICENSE"));
 console.log(`PDF.js assets copied to ${out}`);
+
+// Tesseract.js (OCR): worker, the LSTM engine builds and English data, served from Crate itself
+// so OCR runs with no network and under the same-origin CSP.
+const tess = dirname(require.resolve("tesseract.js/package.json"));
+const core = dirname(require.resolve("tesseract.js-core/package.json"));
+const eng = dirname(require.resolve("@tesseract.js-data/eng/package.json"));
+const ocr = join(here, "..", "public", "vendor", "tesseract");
+rmSync(ocr, { recursive: true, force: true });
+mkdirSync(join(ocr, "core"), { recursive: true });
+mkdirSync(join(ocr, "lang"), { recursive: true });
+cpSync(join(tess, "dist", "worker.min.js"), join(ocr, "worker.min.js"));
+for (const f of ["tesseract-core-lstm.wasm.js", "tesseract-core-simd-lstm.wasm.js", "tesseract-core-relaxedsimd-lstm.wasm.js"]) cpSync(join(core, f), join(ocr, "core", f));
+cpSync(join(eng, "4.0.0_best_int", "eng.traineddata.gz"), join(ocr, "lang", "eng.traineddata.gz"));
+cpSync(join(tess, "LICENSE.md"), join(ocr, "LICENSE"));
+console.log(`Tesseract.js assets copied to ${ocr}`);

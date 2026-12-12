@@ -372,23 +372,53 @@ export function recalc(rows: Row[], other?: (sheet: string) => Row[] | undefined
 
 /**
  * Recalculates a workbook after a change on sheet `first`: that sheet, then the others, so formulas
- * that read another sheet (Sheet2!A1, 'My sheet'!B2:B9) see the new values.
+ * that read another sheet (Sheet2!A1, 'My sheet'!B2:B9) see the new values. Passes repeat until
+ * nothing changes, so chains across sheets (Sheet3 reads Sheet2, which reads Sheet1) settle in any
+ * sheet order; a loop between sheets stops after a bounded number of passes.
  */
 export function recalcBook(book: BookModel, first: number): BookModel {
   const sheets = book.sheets.slice();
   const other = (name: string) => sheets.find((s) => s.name.toLowerCase() === name.toLowerCase())?.rows;
   const order = [first, ...sheets.map((_, i) => i).filter((i) => i !== first)];
+  const linked = new Set(sheets.flatMap((s, i) => (s.rows.some((r) => r.some((c) => c?.f?.includes("!"))) ? [i] : [])));
   let changed = false;
-  for (const i of order) {
-    const s = sheets[i];
-    if (!s) continue;
-    if (i !== first && !s.rows.some((r) => r.some((c) => c?.f?.includes("!")))) continue;
-    const rows = recalc(s.rows, other, s.name);
-    if (rows !== s.rows) {
-      sheets[i] = { ...s, rows };
-      changed = true;
+  for (let pass = 0, dirty = true; dirty && pass <= sheets.length; pass++) {
+    dirty = false;
+    for (const i of order) {
+      const s = sheets[i];
+      if (!s || !(linked.has(i) || (pass === 0 && i === first))) continue;
+      const rows = recalc(s.rows, other, s.name);
+      if (rows !== s.rows) {
+        sheets[i] = { ...s, rows };
+        changed = dirty = true;
+      }
     }
   }
+  return changed ? { ...book, sheets } : book;
+}
+
+/**
+ * After rows or columns were inserted or deleted on sheet `index` (its own formulas already moved),
+ * moves references to that sheet written with its name, on every sheet: Sheet1!A5 becomes Sheet1!A6.
+ */
+export function shiftSheetRefs(book: BookModel, index: number, moves: { axis: "row" | "col"; at: number; count: number }[]): BookModel {
+  const name = book.sheets[index]?.name;
+  if (!name || !moves.length) return book;
+  let changed = false;
+  const sheets = book.sheets.map((s) => {
+    if (!s.rows.some((r) => r.some((c) => c?.f?.includes("!")))) return s;
+    const rows = s.rows.map((row) => {
+      if (!row.some((c) => c?.f?.includes("!"))) return row;
+      return row.map((c) => {
+        if (!c?.f?.includes("!")) return c;
+        const f = moves.reduce((acc, m) => shiftFormula(acc, m.axis, m.at, m.count, { sheet: name, plain: false }), c.f);
+        if (f === c.f) return c;
+        changed = true;
+        return { ...c, f };
+      });
+    });
+    return { ...s, rows };
+  });
   return changed ? { ...book, sheets } : book;
 }
 

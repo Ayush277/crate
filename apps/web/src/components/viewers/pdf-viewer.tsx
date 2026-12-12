@@ -10,6 +10,7 @@ import { downloadBlob } from "@/lib/download";
 import { AnnotationNotices, AnnotationToolbar, annotationKeys, fresh, PageAnnotations, useAnnotations, type Annotations, type Tool, type ToolSettings } from "./pdf-annotations";
 import { Meta, Sep, ToolbarToggle, ViewerError, ViewerFrame, type ViewerProps } from "./frame";
 import { PdfSidebar, useBookmarks } from "./pdf-sidebar";
+import { takePage } from "@/lib/places";
 import "./pdf-text-layer.css";
 
 const ASSETS = "/vendor/pdfjs";
@@ -115,6 +116,15 @@ export default function PdfViewer({ file, blob, editing = false }: ViewerProps) 
     },
     [pages],
   );
+
+  // Opened from a search hit or an answer's source: go to that page once the pages are laid out.
+  useEffect(() => {
+    if (load.state !== "ready") return;
+    const want = takePage(file.id);
+    if (!want) return;
+    const t = window.setTimeout(() => goTo(want), 150);
+    return () => window.clearTimeout(t);
+  }, [load.state, file.id, goTo]);
 
   const step = (dir: 1 | -1) => {
     const cur = zoom === "fit" ? scale : zoom;

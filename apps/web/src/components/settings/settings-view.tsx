@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchAndAi } from "./search-ai";
 import { CreatorCard } from "@/components/creator-card";
 import { Button, cx, Dialog, FormatGlyph, Segmented, useToast } from "@crate/ui";
 import { Monitor, Moon, Sun } from "lucide-react";
@@ -25,6 +26,7 @@ export function SettingsView({ section }: { section: SettingsSectionId }) {
   const { navigate } = useShell();
   const body: Record<SettingsSectionId, ReactNode> = {
     appearance: <Appearance />,
+    ai: <SearchAndAi />,
     storage: <Storage />,
     shortcuts: <Shortcuts />,
     formats: <Formats />,
@@ -535,7 +537,7 @@ function StoredWhere() {
   const place = placeWords(desktop);
   return (
     <>
-      Files, folders, annotations and unsaved changes are kept in {place.storage}. Settings and assistant sessions are kept in this {desktop ? "app" : "browser"}&apos;s local storage. Your files, their names and their contents are never sent to Crate or anyone else.
+      Files, folders, annotations and unsaved changes are kept in {place.storage}. Settings, assistant sessions and any AI key you add are kept in this {desktop ? "app" : "browser"}&apos;s local storage. Crate never sends your files, their names or contents anywhere by itself. They leave only when you choose: Ask and Extract with Claude send passages or file text to Anthropic (Settings → Search & AI), and a share link carries the file to whoever you give it to. The text Crate reads from files for search is kept in this {desktop ? "app" : "browser"} too.
       {desktop ? null : " The website counts page visits with Vercel Web Analytics: no cookies, and only the page's path (such as /app/library/), never a file's details."}
     </>
   );

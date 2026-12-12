@@ -11,6 +11,7 @@ import { useShell } from "@/components/shell/shell-context";
 import { AddButtons, Browser, DropZone } from "./browser";
 import { useLibrary } from "./library-context";
 import { useLibraryUI } from "./library-ui";
+import { useTextIndex } from "@/components/search/text-index";
 import { placeWords, useOnDesktop } from "@/lib/desktop/native";
 
 const asFiles = (files: ReturnType<typeof recentFiles>): Item[] => files.map((file) => ({ type: "file", file }));
@@ -23,7 +24,22 @@ export function LibraryView() {
   const requested = hrefParam(href, "folder");
   const fm = useMemo(() => folderMap(snapshot.folders), [snapshot.folders]);
   const items = useMemo(() => childItems(snapshot, currentFolder), [snapshot, currentFolder]);
-  const searchFn = useCallback((q: string) => search(snapshot, q), [snapshot]);
+  const index = useTextIndex();
+  // Name matches first, then files with the words inside them.
+  const searchFn = useCallback(
+    (q: string) => {
+      const named = search(snapshot, q);
+      const seen = new Set(named.map((i) => (i.type === "file" ? i.file.id : i.folder.id)));
+      const byId = new Map(snapshot.files.map((f) => [f.id, f]));
+      const inside = index
+        .search(q, 100)
+        .map((h) => byId.get(h.fileId))
+        .filter((f): f is NonNullable<typeof f> => !!f && !seen.has(f.id) && fileLive(fm, f))
+        .map((file): Item => ({ type: "file", file }));
+      return [...named, ...inside];
+    },
+    [snapshot, index, fm],
+  );
 
   if (requested && !currentFolder && status.state === "ready") {
     return (

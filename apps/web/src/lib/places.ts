@@ -1,6 +1,6 @@
 import type { ShortcutId } from "./shortcuts.ts";
 
-export type PlaceId = "home" | "recent" | "starred" | "library" | "trash" | "settings";
+export type PlaceId = "home" | "recent" | "starred" | "library" | "ask" | "trash" | "settings";
 
 export interface Place {
   id: PlaceId;
@@ -14,12 +14,14 @@ export const places: readonly Place[] = [
   { id: "recent", label: "Recent", href: "/app/recent/", shortcut: "goRecent" },
   { id: "starred", label: "Starred", href: "/app/starred/", shortcut: "goStarred" },
   { id: "library", label: "Library", href: "/app/library/", shortcut: "goLibrary" },
+  { id: "ask", label: "Ask", href: "/app/ask/", shortcut: "goAsk" },
   { id: "trash", label: "Trash", href: "/app/trash/", shortcut: "goTrash" },
   { id: "settings", label: "Settings", href: "/app/settings/", shortcut: "goSettings" },
 ];
 
 export const settingsSections = [
   { id: "appearance", label: "Appearance" },
+  { id: "ai", label: "Search & AI" },
   { id: "storage", label: "Storage" },
   { id: "shortcuts", label: "Shortcuts" },
   { id: "formats", label: "Formats" },
@@ -62,6 +64,7 @@ export function titleForPath(path: string): string {
   const p = normalizePath(path);
   if (p === "/app/file/") return "File";
   if (p === "/app/connected/") return "Connected folders";
+  if (p === "/app/shared/") return "Shared file";
   if (p.startsWith("/app/settings/")) {
     const section = p.split("/")[3];
     const s = settingsSections.find((x) => x.id === section);
@@ -86,4 +89,15 @@ export function takeFresh(id: string): boolean {
   if (fresh !== id) return false;
   fresh = null;
   return true;
+}
+
+/** A page to show when a file opens from a search hit or an answer's source (PDF pages). */
+const pages = new Map<string, number>();
+export const markPage = (id: string, page: number) => {
+  pages.set(id, page);
+};
+export function takePage(id: string): number | null {
+  const p = pages.get(id) ?? null;
+  pages.delete(id);
+  return p;
 }

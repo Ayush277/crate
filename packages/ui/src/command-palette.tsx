@@ -16,6 +16,8 @@ export interface PaletteItem {
   keywords?: readonly string[];
   /** Extra text shown after the label, e.g. "current". */
   hint?: string;
+  /** A second line under the label, e.g. where a word was found in a file. */
+  detail?: ReactNode;
   /**
    * One of possibly thousands of similar items (files, folders). Each group shows its first few
    * bulk items when the query is empty and its best matches otherwise, so the list stays fast.
@@ -29,13 +31,15 @@ export interface CommandPaletteProps {
   onOpenChange: (open: boolean) => void;
   items: readonly PaletteItem[];
   placeholder?: string;
+  /** Extra results for a typed query (e.g. words found inside files), shown after the matches. */
+  search?: (query: string) => readonly PaletteItem[];
 }
 
 const EMPTY_LIMIT = 12;
 const MATCH_LIMIT = 50;
 
 /** ⌘K palette: fuzzy search over commands, Enter runs, Esc closes. */
-export function CommandPalette({ open, onOpenChange, items, placeholder = "Type a command or search…" }: CommandPaletteProps) {
+export function CommandPalette({ open, onOpenChange, items, placeholder = "Type a command or search…", search }: CommandPaletteProps) {
   const [query, setQuery] = useState("");
 
   // Filtering happens here rather than in cmdk, which renders every item and only hides the misses.
@@ -55,13 +59,17 @@ export function CommandPalette({ open, onOpenChange, items, placeholder = "Type 
       groups.forEach(([, list]) => list.sort((a, b) => b.score - a.score));
       groups.sort((a, b) => b[1][0]!.score - a[1][0]!.score);
     }
-    return groups.map(([group, list]) => {
+    const out = groups.map(([group, list]) => {
       let bulk = 0;
       const limit = q ? MATCH_LIMIT : EMPTY_LIMIT;
       const kept = list.filter(({ item }) => !item.bulk || ++bulk <= limit);
       return [group, kept.map((x) => x.item)] as const;
     });
-  }, [items, query]);
+    const extra = q && search ? search(q) : [];
+    const extraGroups = new Map<string, PaletteItem[]>();
+    for (const item of extra) extraGroups.set(item.group, [...(extraGroups.get(item.group) ?? []), item]);
+    return [...out, ...[...extraGroups.entries()].map(([g, list]) => [g, list] as const)];
+  }, [items, query, search]);
 
   // cmdk would pick its first item before React renders the new results, so the selection is ours:
   // the user's pick while it is still shown, otherwise the first result.
@@ -118,12 +126,15 @@ export function CommandPalette({ open, onOpenChange, items, placeholder = "Type 
                           close(false);
                           i.run();
                         }}
-                        className="flex h-9 cursor-default items-center gap-3 rounded-sm px-2 text-sm text-ink data-[selected=true]:bg-selected"
+                        className={`flex cursor-default items-center gap-3 rounded-sm px-2 text-sm text-ink data-[selected=true]:bg-selected ${i.detail ? "py-1.5" : "h-9"}`}
                       >
-                        <span className="grid w-4 place-items-center text-ink-2">{i.icon}</span>
-                        <span className="flex-1 truncate">
-                          {i.label}
-                          {i.hint ? <span className="ml-2 text-xs text-ink-3">{i.hint}</span> : null}
+                        <span className={`grid w-4 place-items-center text-ink-2 ${i.detail ? "self-start pt-0.5" : ""}`}>{i.icon}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate">
+                            {i.label}
+                            {i.hint ? <span className="ml-2 text-xs text-ink-3">{i.hint}</span> : null}
+                          </span>
+                          {i.detail ? <span className="mt-0.5 line-clamp-2 block text-xs text-ink-2">{i.detail}</span> : null}
                         </span>
                         {i.shortcut ? <Kbd keys={i.shortcut} /> : null}
                       </Command.Item>

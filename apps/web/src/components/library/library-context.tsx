@@ -464,9 +464,10 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
 
   const drafts = useMemo(
     () => ({
-      get: (id: string) => need().getDraft(id),
-      put: (d: Draft) => need().putDraft(d),
-      remove: (id: string) => need().deleteDraft(id),
+      // Async so a call before storage is ready rejects (callers handle that) instead of throwing.
+      get: async (id: string) => need().getDraft(id),
+      put: async (d: Draft) => need().putDraft(d),
+      remove: async (id: string) => need().deleteDraft(id),
     }),
     [need],
   );

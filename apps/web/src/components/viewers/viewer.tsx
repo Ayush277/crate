@@ -124,3 +124,16 @@ export function FileViewer({ file, editing, live }: { file: FileRecord; editing:
   const View = viewers[id];
   return View ? <View key={generation} {...props} editing={editing && live && canAnnotate(file)} /> : null;
 }
+
+/** A file that isn't in the library (opened from a share link): shown read-only, nothing is saved. */
+export function ReadOnlyViewer({ file, blob }: { file: FileRecord; blob: Blob }) {
+  const props = { file, blob };
+  const id = file.formatId;
+  const none = () => undefined;
+  if (id === "cratedoc") return <DocEditor {...props} onReload={none} readOnly />;
+  if (id === "pptx") return <Slides {...props} editable={false} />;
+  if (id === "docx") return <Docx {...props} onReload={none} editable={false} />;
+  if (WORKBOOKS.has(id)) return <SheetEditor {...props} onReload={none} editable={false} live={false} />;
+  const View = viewers[id];
+  return View ? <View {...props} editing={false} /> : null;
+}

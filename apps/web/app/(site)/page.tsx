@@ -45,7 +45,8 @@ const faq = [
   { q: "Can I edit Word, Excel and PowerPoint files?", a: "Yes, with honest limits. Spreadsheets keep values, formulas, formats, merged cells, widths and notes, and Crate recalculates common functions. Word files can be edited in place; the first save rebuilds the file, so Word-only layout such as headers and page setup is lost, and Crate says so before you start. In PowerPoint decks you edit the words on slides and in speaker notes, and everything else in the file stays as it was." },
   { q: "Do my PDF marks stay in Crate or go into the PDF?", a: "Both are possible. Marks are kept beside the PDF while you work; “Save to this PDF” writes them into the file itself so any PDF reader shows them. You can also save a marked-up copy instead." },
   { q: "Is there a Mac app?", a: "Yes, built from the same code, with native Open and Save dialogs, Finder drag-in and connected folders. There's no signed download yet: for now it's built from source, and Apple's notarisation is a paid step that hasn't been taken." },
-  { q: "Does Crate use AI?", a: "Not by itself. The Assistant pane puts the AI chat you already use (ChatGPT, Gemini, Claude, Perplexity or Copilot) beside your file: inside the panel in the Mac app, and in a window docked over the panel in a browser, because those sites don't allow being shown inside other pages. You sign in to them yourself; Crate sends nothing to them on its own." },
+  { q: "Does Crate use AI?", a: "Only if you choose one. Search inside files and reading scans (OCR) run on your device with no AI. Ask your files and Extract to spreadsheet need an AI you pick in Settings: Claude with your own Anthropic API key, which sends the question and the passages shown under the answer (or, for Extract, each chosen file's text) to Anthropic; or a model on your own computer with Ollama, where nothing leaves the device. Crate runs no AI service and sees none of it. The Assistant pane also puts the AI chat you already use beside your file; you sign in to it yourself." },
+  { q: "Can I share a file?", a: "Yes, as a read-only link. The file is compressed into the link itself (the part after #, which browsers never send to a server), so nothing is uploaded and anyone with the link can open it. Links suit files up to a few megabytes; very long links can be cut by some chat apps." },
   { q: "Does Crate track me?", a: "The website counts page visits with Vercel Web Analytics, which uses no cookies and records only the page's path, never your files, their names or what's in them. The Mac app sends nothing." },
 ];
 
@@ -242,7 +243,7 @@ export default function HomePage() {
             <span aria-hidden className="block text-balance">opened and edited in one place</span>
           </h1>
           <p style={{ animationDelay: "160ms" }} className={`crate-enter mx-auto mt-5 max-w-[52ch] text-[clamp(17px,1.6vw,20px)] leading-[1.45] ${INK2}`}>
-            Spreadsheets, documents, slides, PDFs and data files in one calm workspace. Local-first: your files never leave your device.
+            Spreadsheets, documents, slides, PDFs and data files in one calm workspace. Local-first: your files stay on your device unless you choose to send them.
           </p>
           <div style={{ animationDelay: "240ms" }} className="crate-enter mt-8 flex flex-wrap justify-center gap-3">
             <Link href="/app/" data-magnet="0.25" className="inline-flex h-11 items-center gap-2 rounded-[12px] bg-[#0A0A0A] px-5 text-[15px] font-medium text-white shadow-[0_6px_16px_rgb(0_0_0/0.18)] outline-none hover:bg-[#262626] focus-visible:shadow-focus">
@@ -306,7 +307,7 @@ export default function HomePage() {
               {[
                 [<Command key="k" size={18} />, "Keyboard first", "Every action is one palette away."],
                 [<PanelsTopLeft key="p" size={18} />, "Details on demand", "Show or hide the details panel when you need the space."],
-                [<Bot key="b" size={18} />, "Your own AI", "Copy text to the chat you already use and paste the answer back."],
+                [<Bot key="b" size={18} />, "Ask your files", "Answers with the passages they came from, using your own Claude key or a model on your computer."],
                 [<Laptop key="l" size={18} />, "Web and Mac", "The same workspace in the browser or as a Mac app."],
               ].map(([icon, title, body]) => (
                 <li key={String(title)}>

@@ -24,9 +24,12 @@ import {
   Sun,
   Trash2,
   X,
+  TextSearch,
+  MessageSquareText,
 } from "lucide-react";
-import { useEffect, useEffectEvent, useMemo } from "react";
-import { fileHref, folderHref, places, settingsSections, type PlaceId } from "@/lib/places";
+import { useCallback, useEffect, useEffectEvent, useMemo } from "react";
+import { fileHref, folderHref, markPage, places, settingsSections, type PlaceId } from "@/lib/places";
+import { useTextIndex } from "@/components/search/text-index";
 import { fileLive, folderHidden, folderMap, folderPath } from "@/lib/library/ops";
 import { useLibrary } from "@/components/library/library-context";
 import { useLibraryUI } from "@/components/library/library-ui";
@@ -41,6 +44,7 @@ export const placeIcons: Record<PlaceId, typeof Home> = {
   recent: Clock,
   starred: Star,
   library: Library,
+  ask: MessageSquareText,
   trash: Trash2,
   settings: Settings,
 };
@@ -74,6 +78,7 @@ export function useShortcutActions(): Record<ShortcutId, () => void> {
       goStarred: go("starred"),
       goLibrary: go("library"),
       goTrash: go("trash"),
+      goAsk: go("ask"),
       goSettings: go("settings"),
       addFiles: () => ui.pickFiles(),
       newFolder: () => {
@@ -237,4 +242,42 @@ export function usePaletteItems(): PaletteItem[] {
     );
     return [...items, ...folderItems, ...fileItems];
   }, [mac, prefs.theme, prefs.density, setPrefs, navigate, tabs, dispatchTabs, actions, snapshot, titleFor, ui]);
+}
+
+/** ⌘K results for words found inside files, with where they were found. */
+export function useContentResults(): (query: string) => PaletteItem[] {
+  const { navigate } = useShell();
+  const { snapshot } = useLibrary();
+  const index = useTextIndex();
+  return useCallback(
+    (query: string) => {
+      if (query.trim().length < 2) return [];
+      const byId = new Map(snapshot.files.map((f) => [f.id, f]));
+      return index.search(query, 20).flatMap((hit) => {
+        const f = byId.get(hit.fileId);
+        if (!f) return [];
+        return [
+          {
+            id: `text-${f.id}`,
+            group: "Inside files",
+            label: f.name,
+            hint: hit.page ? `page ${hit.page}` : undefined,
+            detail: (
+              <>
+                {hit.snippet.before}
+                <mark className="rounded-[2px] bg-[var(--bg-selected)] px-0.5 text-ink">{hit.snippet.match}</mark>
+                {hit.snippet.after}
+              </>
+            ),
+            icon: <TextSearch size={16} aria-hidden />,
+            run: () => {
+              if (hit.page) markPage(f.id, hit.page);
+              navigate(fileHref(f.id));
+            },
+          },
+        ];
+      });
+    },
+    [index, snapshot.files, navigate],
+  );
 }

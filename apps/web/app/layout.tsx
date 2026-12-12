@@ -21,8 +21,8 @@ export const viewport: Viewport = {
 
 /**
  * The static export can't send headers, so the policy rides in a meta tag (frame-ancestors can't).
- * Nothing may load from or connect to another site: even an injected script couldn't send files
- * anywhere. Inline scripts are allowed because Next.js inlines its boot data; the Mac app's header
+ * Nothing may load from another site, and the only connections allowed elsewhere are to the AI the
+ * person chose (Anthropic's API or Ollama on this computer). Inline scripts are allowed because Next.js inlines its boot data; the Mac app's header
  * policy (tauri.conf.json) additionally pins them by hash. Not in development, where hot reload needs eval.
  */
 const CSP = [
@@ -32,7 +32,9 @@ const CSP = [
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
   "media-src 'self' blob:",
-  "connect-src 'self' blob: data: ipc: http://ipc.localhost",
+  // The only other places Crate may talk to: the person's own AI (decision 0065). Anthropic's API with
+  // their own key, and Ollama running on their own computer.
+  "connect-src 'self' blob: data: ipc: http://ipc.localhost https://api.anthropic.com http://localhost:* http://127.0.0.1:*",
   "worker-src 'self' blob:",
   "frame-src 'self' blob: data:",
   "object-src 'none'",

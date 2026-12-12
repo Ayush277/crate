@@ -1,0 +1,135 @@
+"use client";
+
+import { detectFormat, getFormat, type FileRecord } from "@crate/file-core";
+import { Button, EmptyState, FormatGlyph } from "@crate/ui";
+import { Download, FolderInput, Link2Off } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useLibrary } from "@/components/library/library-context";
+import { useShell } from "@/components/shell/shell-context";
+import { canView, ReadOnlyViewer } from "@/components/viewers/viewer";
+import { formatBytes } from "@/lib/pdf/forms";
+import { fileHref } from "@/lib/places";
+import { decodeShare, ShareError } from "@/lib/share";
+
+type Shared = { file: FileRecord; blob: Blob } | { error: string };
+
+/** The last link opened, kept in memory so going back to its tab still shows it (the tab drops the #). */
+let last: { fragment: string; shared: Shared } | null = null;
+/** The # as the page was opened: the app's tab routing drops it from the address soon after. */
+const atLoad = typeof window === "undefined" ? "" : window.location.hash.slice(1);
+
+function open(fragment: string): Shared {
+  if (last?.fragment === fragment) return last.shared;
+  let shared: Shared;
+  try {
+    const { name, bytes } = decodeShare(fragment);
+    const detected = detectFormat(name, bytes.subarray(0, 4096));
+    const t = Date.now();
+    const file: FileRecord = {
+      id: `shared:${t}`,
+      name,
+      formatId: detected.format.id,
+      mime: "",
+      size: bytes.length,
+      sha256: null,
+      folderId: null,
+      createdAt: t,
+      modifiedAt: t,
+      originalModifiedAt: null,
+      openedAt: null,
+      starred: false,
+      trashedAt: null,
+      storage: "idb",
+    };
+    shared = { file, blob: new Blob([bytes as BlobPart]) };
+  } catch (e) {
+    shared = { error: e instanceof ShareError ? e.message : "This link couldn't be opened." };
+  }
+  last = { fragment, shared };
+  return shared;
+}
+
+export function SharedView() {
+  const { navigate } = useShell();
+  const lib = useLibrary();
+  const [shared, setShared] = useState<Shared | null>(null);
+  const [saved, setSaved] = useState<FileRecord | null>(null);
+
+  useEffect(() => {
+    const read = () => {
+      const h = window.location.hash.slice(1) || atLoad;
+      setShared(h ? open(h) : (last?.shared ?? null));
+    };
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, []);
+
+  if (!shared)
+    return (
+      <EmptyState icon={<Link2Off size={18} aria-hidden />} title="No shared file here">
+        Open a Crate share link to see the file it carries.
+      </EmptyState>
+    );
+  if ("error" in shared)
+    return (
+      <EmptyState icon={<Link2Off size={18} aria-hidden />} title="This link didn't open">
+        {shared.error}
+      </EmptyState>
+    );
+
+  // Viewers look up drafts and notes in the library, so wait until its storage is open.
+  if (lib.status.state === "loading")
+    return (
+      <p className="p-6 text-sm text-ink-3" role="status">
+        Loading…
+      </p>
+    );
+
+  const { file, blob } = shared;
+  const save = async () => {
+    const made = await lib.createFile(file.name, null, blob);
+    setSaved(made);
+  };
+  const download = () => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  };
+
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-3 px-4 pt-4 md:px-8 md:pt-6">
+      <header className="flex flex-wrap items-center gap-3">
+        <FormatGlyph family={getFormat(file.formatId).family} ext={getFormat(file.formatId).extensions[0] ?? ""} />
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-lg font-semibold text-ink">{file.name}</h1>
+          <p className="text-xs text-ink-2">
+            Shared with a link · {formatBytes(file.size)} · read-only. The file came inside the link; it wasn&apos;t downloaded from a server.
+          </p>
+        </div>
+        {saved ? (
+          <Button variant="primary" onClick={() => navigate(fileHref(saved.id))}>
+            Open my copy
+          </Button>
+        ) : (
+          <Button variant="primary" icon={<FolderInput size={14} aria-hidden />} onClick={() => void save()}>
+            Save to my library
+          </Button>
+        )}
+        <Button icon={<Download size={14} aria-hidden />} onClick={download}>
+          Download
+        </Button>
+      </header>
+      <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-line-subtle bg-surface">
+        {canView(file) || file.formatId === "docx" ? (
+          <ReadOnlyViewer file={file} blob={blob} />
+        ) : (
+          <EmptyState title="Crate can't show this kind of file yet">Download it to open it in another app.</EmptyState>
+        )}
+      </div>
+    </div>
+  );
+}

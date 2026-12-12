@@ -11,11 +11,12 @@ import { getShortcut, shortcuts, shortcutKeys } from "@/lib/shortcuts";
 import { LibraryProvider } from "@/components/library/library-context";
 import { LibraryUIProvider } from "@/components/library/library-ui";
 import { ConnectionsProvider } from "@/components/connections/connections-context";
+import { TextIndexProvider } from "@/components/search/text-index";
 import { ShellProvider, useShell } from "./shell-context";
 import { Sidebar } from "./sidebar";
 import { TabStrip } from "./tab-strip";
 import { TitleBar } from "./title-bar";
-import { useGlobalShortcuts, usePaletteItems } from "./use-commands";
+import { useContentResults, useGlobalShortcuts, usePaletteItems } from "./use-commands";
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
@@ -23,11 +24,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       <ToastProvider>
         <LibraryProvider>
           <ShellProvider>
-            <LibraryUIProvider>
-              <ConnectionsProvider>
-                <ShellFrame>{children}</ShellFrame>
-              </ConnectionsProvider>
-            </LibraryUIProvider>
+            <TextIndexProvider>
+              <LibraryUIProvider>
+                <ConnectionsProvider>
+                  <ShellFrame>{children}</ShellFrame>
+                </ConnectionsProvider>
+              </LibraryUIProvider>
+            </TextIndexProvider>
           </ShellProvider>
         </LibraryProvider>
       </ToastProvider>
@@ -59,6 +62,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
   }, [pageKey]);
   useGlobalShortcuts();
   const items = usePaletteItems();
+  const searchInside = useContentResults();
 
   // Focus mode belongs to the open file: leaving the file page leaves it.
   const onFile = path.startsWith("/app/file/");
@@ -122,7 +126,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
         </main>
       </div>
 
-      <CommandPalette open={overlay === "palette"} onOpenChange={(o) => setOverlay(o ? "palette" : null)} items={items} />
+      <CommandPalette open={overlay === "palette"} onOpenChange={(o) => setOverlay(o ? "palette" : null)} items={items} search={searchInside} />
       <ShortcutsDialog />
       <NavDrawer />
     </div>

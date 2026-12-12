@@ -1130,12 +1130,21 @@ export function supported(formula: string): boolean {
 // ---------------------------------------------------------------------------------------------
 // Moving references when rows or columns are inserted or deleted
 
+/** "Sheet2" or "'My ''x'' sheet'" as written in a formula, as the sheet's plain name. */
+const sheetNameOf = (q: string) => (q.startsWith("'") ? q.slice(1, -1).replace(/''/g, "'") : q);
+const SHEET = String.raw`('(?:[^']|'')*'|[A-Z_][\w.]*)!`;
+const R1 = String.raw`(\$?)([A-Z]{1,3})(\$?)(\d{1,7})`;
+
 /**
  * Rewrites references in a formula after `count` rows (or columns) are inserted at `at`
  * (count > 0) or deleted from `at` (count < 0). References to deleted cells become #REF!;
  * ranges shrink. Text in quotes is left alone.
+ *
+ * `where` says which references point at the changed sheet: those naming `sheet` (Sheet2!A1),
+ * and plain ones (A1) when `plain` is true, i.e. the formula sits on the changed sheet.
+ * Without it, plain references move and references to other sheets don't.
  */
-export function shiftFormula(formula: string, axis: "row" | "col", at: number, count: number): string {
+export function shiftFormula(formula: string, axis: "row" | "col", at: number, count: number, where?: { sheet: string; plain: boolean }): string {
   const move = (i: number): number | null => {
     if (count > 0) return i >= at ? i + count : i;
     const gone = -count;
@@ -1150,14 +1159,10 @@ export function shiftFormula(formula: string, axis: "row" | "col", at: number, c
     const nr = axis === "row" ? move(r) : r;
     return nc === null || nr === null ? null : `${cAbs}${colLetters(nc)}${rAbs}${nr + 1}`;
   };
-  const R = String.raw`(\$?)([A-Z]{1,3})(\$?)(\d{1,7})`;
-  const pattern = new RegExp(String.raw`"(?:[^"]|"")*"|('[^']*'|[A-Z_][\w.]*)!${R}(?::${R})?|(?<![\w$.])${R}(?::${R})?(?![\w(])`, "gi");
-  return formula.replace(pattern, (m: string, ...g: (string | undefined)[]) => {
-    if (m.startsWith('"') || g[0] !== undefined) return m; // text, or a reference to another sheet
-    const [ca, cl, ra, rw, ca2, cl2, ra2, rw2] = g.slice(9, 17) as string[];
-    if (cl2 === undefined) return one(cl!, ca!, rw!, ra!) ?? "#REF!";
+  const shiftRef = (ca: string, cl: string, ra: string, rw: string, ca2?: string, cl2?: string, ra2?: string, rw2?: string): string | null => {
+    if (cl2 === undefined) return one(cl, ca, rw, ra);
     // A range: delete from the inside shrinks it; only a fully deleted range breaks.
-    const lo = axis === "row" ? Number(rw) - 1 : colIndex(cl!);
+    const lo = axis === "row" ? Number(rw) - 1 : colIndex(cl);
     const hi = axis === "row" ? Number(rw2) - 1 : colIndex(cl2);
     let a = lo;
     let b = hi;
@@ -1167,13 +1172,26 @@ export function shiftFormula(formula: string, axis: "row" | "col", at: number, c
     } else {
       const gone = -count;
       const end = at + gone;
-      if (a >= at && b < end) return "#REF!";
+      if (a >= at && b < end) return null;
       a = a < at ? a : a < end ? at : a - gone;
       b = b < at ? b : b < end ? at - 1 : b - gone;
     }
     const start = axis === "row" ? `${ca}${cl}${ra}${a + 1}` : `${ca}${colLetters(a)}${ra}${rw}`;
     const finish = axis === "row" ? `${ca2}${cl2}${ra2}${b + 1}` : `${ca2}${colLetters(b)}${ra2}${rw2}`;
     return `${start}:${finish}`;
+  };
+  const plain = where ? where.plain : true;
+  const target = where?.sheet.toLowerCase();
+  const pattern = new RegExp(String.raw`"(?:[^"]|"")*"|${SHEET}${R1}(?::${R1})?|(?<![\w$.'])${R1}(?::${R1})?(?![\w(])`, "gi");
+  return formula.replace(pattern, (m: string, ...g: (string | undefined)[]) => {
+    if (m.startsWith('"')) return m;
+    if (g[0] !== undefined) {
+      if (target === undefined || sheetNameOf(g[0]).toLowerCase() !== target) return m;
+      const out = shiftRef(...(g.slice(1, 9) as [string, string, string, string, string?, string?, string?, string?]));
+      return out === null ? "#REF!" : `${g[0]}!${out}`;
+    }
+    if (!plain) return m;
+    return shiftRef(...(g.slice(9, 17) as [string, string, string, string, string?, string?, string?, string?])) ?? "#REF!";
   });
 }
 
@@ -1182,13 +1200,20 @@ export function shiftFormula(formula: string, axis: "row" | "col", at: number, c
  * fill right, paste): relative references move, $-anchored parts stay. Off-sheet ends become #REF!.
  */
 export function moveFormula(formula: string, dr: number, dc: number): string {
-  const R = String.raw`(\$?)([A-Z]{1,3})(\$?)(\d{1,7})`;
-  const pattern = new RegExp(String.raw`"(?:[^"]|"")*"|('[^']*'|[A-Z_][\w.]*)!${R}|(?<![\w$.])${R}(?![\w(])`, "gi");
-  return formula.replace(pattern, (m: string, ...g: (string | undefined)[]) => {
-    if (m.startsWith('"') || g[0] !== undefined) return m;
-    const [ca, cl, ra, rw] = g.slice(5, 9) as string[];
-    const c = colIndex(cl!) + (ca ? 0 : dc);
+  const step = (ca: string, cl: string, ra: string, rw: string): string | null => {
+    const c = colIndex(cl) + (ca ? 0 : dc);
     const r = Number(rw) - 1 + (ra ? 0 : dr);
-    return c < 0 || r < 0 ? "#REF!" : `${ca}${colLetters(c)}${ra}${r + 1}`;
+    return c < 0 || r < 0 ? null : `${ca}${colLetters(c)}${ra}${r + 1}`;
+  };
+  // References to other sheets move too (as in Excel); the sheet name stays.
+  const pattern = new RegExp(String.raw`"(?:[^"]|"")*"|${SHEET}${R1}(?::${R1})?|(?<![\w$.'])${R1}(?![\w(])`, "gi");
+  return formula.replace(pattern, (m: string, ...g: (string | undefined)[]) => {
+    if (m.startsWith('"')) return m;
+    if (g[0] !== undefined) {
+      const a = step(...(g.slice(1, 5) as [string, string, string, string]));
+      const b = g[6] === undefined ? "" : step(...(g.slice(5, 9) as [string, string, string, string]));
+      return a === null || b === null ? "#REF!" : `${g[0]}!${a}${b ? `:${b}` : ""}`;
+    }
+    return step(...(g.slice(9, 13) as [string, string, string, string])) ?? "#REF!";
   });
 }

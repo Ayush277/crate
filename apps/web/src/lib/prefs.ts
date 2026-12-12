@@ -20,6 +20,15 @@ export const prefsSchema = z.object({
   pinned: z.array(z.string().min(1).max(64)).max(20).catch([]),
   /** Folder id → colour id (see lib/pins.ts). */
   folderColours: z.record(z.string(), z.string().max(16)).catch({}),
+  /** Read the text inside files on this device so search finds words in them. */
+  readText: z.boolean().catch(true),
+  /** Read scanned PDF pages and pictures with OCR (slower; also on this device). */
+  ocr: z.boolean().catch(true),
+  /** Which AI answers "Ask your files" and extraction. "none" until the person picks one. */
+  aiProvider: z.enum(["none", "claude", "ollama"]).catch("none"),
+  claudeModel: z.string().min(1).max(64).catch("claude-opus-5-5"),
+  ollamaModel: z.string().min(1).max(64).catch("llama3.2"),
+  ollamaUrl: z.string().url().max(200).catch("http://localhost:11434"),
 });
 
 export type Prefs = z.infer<typeof prefsSchema>;
@@ -40,6 +49,12 @@ export const defaultPrefs: Prefs = {
   assistantWidth: 400,
   pinned: [],
   folderColours: {},
+  readText: true,
+  ocr: true,
+  aiProvider: "none",
+  claudeModel: "claude-opus-5-5",
+  ollamaModel: "llama3.2",
+  ollamaUrl: "http://localhost:11434",
 };
 
 /** Parses stored JSON. Unknown or corrupt values fall back field by field, never throw. */

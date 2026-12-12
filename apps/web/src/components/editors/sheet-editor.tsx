@@ -27,6 +27,7 @@ import {
   parseInput,
   readBook,
   recalcBook,
+  shiftSheetRefs,
   setCell,
   SHEET_FORMATS,
   sheetNameProblem,
@@ -122,7 +123,7 @@ export default function SheetEditor({ file, blob, editable: asked, live = false,
     return <RecoveryPrompt draft={session.recovery} file={file} onChoose={(restore) => void session.resolveRecovery(restore).then((v) => setInitial(v ?? loaded.model))} />;
   }
   if (!initial) return null;
-  return <Workspace file={file} loaded={loaded} initial={initial} editable={editable} session={session} onReload={onReload} />;
+  return <Workspace file={file} blob={blob} loaded={loaded} initial={initial} editable={editable} session={session} onReload={onReload} />;
 }
 
 interface Active {
@@ -131,7 +132,7 @@ interface Active {
   c: number;
 }
 
-function Workspace({ file, loaded, initial, editable, session, onReload }: { file: FileRecord; loaded: LoadedBook; initial: BookModel; editable: boolean; session: Session<BookModel>; onReload: () => void }) {
+function Workspace({ file, blob, loaded, initial, editable, session, onReload }: { file: FileRecord; blob: Blob; loaded: LoadedBook; initial: BookModel; editable: boolean; session: Session<BookModel>; onReload: () => void }) {
   const [book, setBook] = useState(initial);
   const [past, setPast] = useState<BookModel[]>([]);
   const [future, setFuture] = useState<BookModel[]>([]);
@@ -231,8 +232,10 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
   };
 
   /** Applies a change to the current sheet as one undo step; workbook formulas are recalculated. */
-  const commitRows = (next: Row[], extra?: Partial<SheetModel>) => {
-    const nextBook = { ...book, sheets: book.sheets.map((s, i) => (i === sheetIndex ? { ...s, rows: next, ...extra } : s)) };
+  const commitRows = (next: Row[], extra?: Partial<SheetModel>, moves?: { axis: "row" | "col"; at: number; count: number }[]) => {
+    let nextBook: BookModel = { ...book, sheets: book.sheets.map((s, i) => (i === sheetIndex ? { ...s, rows: next, ...extra } : s)) };
+    // References written with this sheet's name, here or on other sheets, follow inserted and deleted lines.
+    if (isBook && moves?.length) nextBook = shiftSheetRefs(nextBook, sheetIndex, moves);
     commitBook(isBook ? recalcBook(nextBook, sheetIndex) : nextBook);
   };
   const commitSheet = (patch: Partial<SheetModel>) => commitBook({ ...book, sheets: book.sheets.map((s, i) => (i === sheetIndex ? { ...s, ...patch } : s)) });
@@ -242,15 +245,15 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
     ...(sheet.cf ? { cf: sheet.cf.map((r) => ({ ...r, ranges: shiftRects(r.ranges, axis, at, count) })).filter((r) => r.ranges.length) } : {}),
     ...(sheet.dv ? { dv: sheet.dv.map((r) => ({ ...r, ranges: shiftRects(r.ranges, axis, at, count) })).filter((r) => r.ranges.length) } : {}),
   });
-  const insRow = (at: number) => commitRows(insertRow(rows, at), shiftRules("row", at, 1));
-  const delRow = (at: number) => commitRows(deleteRow(rows, at), shiftRules("row", at, -1));
-  const insCol = (at: number) => commitRows(insertColumn(rows, at), shiftRules("col", at, 1));
-  const delCol = (at: number) => commitRows(deleteColumn(rows, at), shiftRules("col", at, -1));
+  const insRow = (at: number) => commitRows(insertRow(rows, at), shiftRules("row", at, 1), [{ axis: "row", at, count: 1 }]);
+  const delRow = (at: number) => commitRows(deleteRow(rows, at), shiftRules("row", at, -1), [{ axis: "row", at, count: -1 }]);
+  const insCol = (at: number) => commitRows(insertColumn(rows, at), shiftRules("col", at, 1), [{ axis: "col", at, count: 1 }]);
+  const delCol = (at: number) => commitRows(deleteColumn(rows, at), shiftRules("col", at, -1), [{ axis: "col", at, count: -1 }]);
   /** Inserts n rows or columns at one place, as one undo step. */
   const insertLines = (axis: "row" | "col", at: number, n: number) => {
     let next = rows;
     for (let i = 0; i < n; i++) next = axis === "row" ? insertRow(next, at) : insertColumn(next, at);
-    commitRows(next, shiftRules(axis, at, n));
+    commitRows(next, shiftRules(axis, at, n), [{ axis, at, count: n }]);
   };
   /** Deletes several rows or columns (sheet indexes) as one undo step, from the far end so indexes stay put. */
   const deleteLines = (axis: "row" | "col", list: number[]) => {
@@ -265,7 +268,11 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
       cf = cf?.map((r) => ({ ...r, ranges: shiftRects(r.ranges, axis, at, -1) })).filter((r) => r.ranges.length);
       dv = dv?.map((r) => ({ ...r, ranges: shiftRects(r.ranges, axis, at, -1) })).filter((r) => r.ranges.length);
     }
-    commitRows(next, { ...(cf ? { cf } : {}), ...(dv ? { dv } : {}) });
+    commitRows(
+      next,
+      { ...(cf ? { cf } : {}), ...(dv ? { dv } : {}) },
+      desc.map((at) => ({ axis, at, count: -1 })),
+    );
     setAnchor(null);
     setActive((a) => ({ vr: Math.min(a.vr, Math.max(0, rowCount - 1)), c: Math.min(a.c, Math.max(0, cols - 1)) }));
   };
@@ -297,7 +304,8 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
   const deleteSheet = (index: number) => {
     if (book.sheets.length < 2) return;
     const name = book.sheets[index]!.name;
-    commitBook({ ...book, sheets: book.sheets.filter((_, i) => i !== index) });
+    // Formulas that read the deleted sheet now show #REF!.
+    commitBook(recalcBook({ ...book, sheets: book.sheets.filter((_, i) => i !== index) }, 0));
     setSheetIndex((i) => Math.max(0, i >= index ? i - 1 : i));
     setActive({ vr: 0, c: 0 });
     toast.show({ message: `Deleted sheet “${name}”.`, action: { label: "Undo", onClick: () => travel("undo") } });
@@ -512,7 +520,8 @@ function Workspace({ file, loaded, initial, editable, session, onReload }: { fil
   };
 
   const fetchOriginal = async () => {
-    const b = await getBytes(file);
+    // A file opened from a share link isn't in the library: the bytes it was opened with are the original.
+    const b = (await getBytes(file).catch(() => null)) ?? blob;
     if (!b) throw new Error("The original's contents are missing.");
     return b;
   };

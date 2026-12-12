@@ -22,6 +22,8 @@ import {
   Palette,
   Pin,
   PinOff,
+  TableProperties,
+  Link2,
 } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { fileHref, folderHref } from "@/lib/places";
@@ -29,6 +31,7 @@ import type { Item } from "@/lib/library/ops";
 import { useShell } from "@/components/shell/shell-context";
 import { useLibrary } from "./library-context";
 import { useLibraryUI } from "./library-ui";
+import { extractable } from "@/lib/search/extract";
 import { targetsFor } from "@/lib/convert/convert";
 import { canView } from "@/components/viewers/viewer";
 import { splitHref } from "./split-view";
@@ -123,6 +126,9 @@ export function useItemActions(context: ListContext) {
     if (files.length && files.length === items.length && files.length <= 50 && convertible(files)) {
       a.push({ id: "convert", label: "Convert…", icon: <ArrowRightLeft size={14} aria-hidden />, run: () => ui.openConvert(files) });
     }
+    if (files.length && files.length === items.length && files.length <= 100 && files.every((f) => extractable(f))) {
+      a.push({ id: "extract", label: "Extract to spreadsheet…", icon: <TableProperties size={14} aria-hidden />, run: () => ui.openExtract(files) });
+    }
     if (single?.type === "file" && single.file.formatId === "pdf") {
       a.push({ id: "pdfTools", label: "PDF tools…", icon: <Layers size={14} aria-hidden />, run: () => ui.openPdfTools(single.file) });
     }
@@ -130,6 +136,7 @@ export function useItemActions(context: ListContext) {
       a.push({ id: "mergePdfs", label: `Merge ${files.length} PDFs…`, icon: <Combine size={14} aria-hidden />, run: () => ui.openMerge(files) });
     }
     if (single?.type === "file") {
+      a.push({ id: "share", label: "Share link…", icon: <Link2 size={14} aria-hidden />, run: () => ui.openShare(single.file) });
       a.push({ id: "duplicate", label: "Duplicate", icon: <Copy size={14} aria-hidden />, run: () => void lib.duplicate(single.file) });
     }
     if (files.length) {
