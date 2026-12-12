@@ -17,7 +17,7 @@ import { displayName } from "./use-room";
 const atLoad = typeof window === "undefined" ? "" : window.location.hash;
 let lastInvite: Invite | null = null;
 
-const EXT = { doc: ".cratedoc", md: ".md", txt: ".txt" } as const;
+const EXT = { doc: ".cratedoc", word: ".docx", md: ".md", txt: ".txt", sheet: ".xlsx", pdf: ".pdf" } as const;
 
 /** Opened from an invite link: shows what you're joining, then adds your own copy to the library. */
 export function JoinView() {
@@ -77,13 +77,30 @@ export function JoinView() {
     try {
       const meta = p.meta;
       let blob: Blob;
-      if (meta.kind === "doc") {
-        const [{ yXmlFragmentToProsemirrorJSON }, { serializeDoc }] = await Promise.all([import("@tiptap/y-tiptap"), import("@/lib/docs/schema")]);
-        blob = serializeDoc(yXmlFragmentToProsemirrorJSON(p.doc.getXmlFragment(FIELD.doc)));
-      } else blob = new Blob([p.doc.getText(FIELD.text).toString()], { type: meta.kind === "md" ? "text/markdown" : "text/plain" });
+      let ext: string = EXT[meta.kind];
       // The relay chooses nothing here: the name comes from the encrypted details, kept to a safe file name.
       const base = [...meta.name].filter((ch) => ch >= " " && !'\\/:*?"<>|'.includes(ch)).join("").trim() || "Live file";
-      const fileName = base.toLowerCase().endsWith(EXT[meta.kind]) ? base : `${base}${EXT[meta.kind]}`;
+      if (meta.kind === "doc" || meta.kind === "word") {
+        const [{ yXmlFragmentToProsemirrorJSON }, { serializeDoc }] = await Promise.all([import("@tiptap/y-tiptap"), import("@/lib/docs/schema")]);
+        const content = yXmlFragmentToProsemirrorJSON(p.doc.getXmlFragment(FIELD.doc));
+        blob = meta.kind === "word" ? (await (await import("@/lib/docs/word")).exportDocx(content, base.replace(/\.docx$/i, ""))).blob : serializeDoc(content);
+      } else if (meta.kind === "sheet") {
+        const [{ bookFromDoc }, { writeBook, mimeFor }] = await Promise.all([import("@/lib/live/content"), import("@/lib/sheets/book")]);
+        const book = bookFromDoc(p.doc);
+        if (!book) throw new Error("The spreadsheet hasn't arrived yet. Wait a moment and try again.");
+        ext = book.source === "csv" ? ".csv" : book.source === "tsv" ? ".tsv" : ".xlsx";
+        blob = new Blob([writeBook(book, null)], { type: mimeFor[book.source] });
+      } else if (meta.kind === "pdf") {
+        const { pdfFromDoc } = await import("@/lib/live/content");
+        const bytes = pdfFromDoc(p.doc);
+        if (!bytes) throw new Error("The PDF is still arriving. Wait a moment and try again.");
+        blob = new Blob([bytes], { type: "application/pdf" });
+      } else {
+        blob = new Blob([p.doc.getText(FIELD.text).toString()], { type: meta.kind === "md" ? "text/markdown" : "text/plain" });
+        // Text and code keep their own extension (.json, .sql, .yaml…).
+        if (meta.kind === "txt" && /\.[a-z0-9]{1,8}$/i.test(base)) ext = "";
+      }
+      const fileName = !ext || base.toLowerCase().endsWith(ext) ? base : `${base}${ext}`;
       const file = await lib.createFile(fileName, null, blob);
       saveLive({ fileId: file.id, relay: invite.relay, room: invite.room, key: invite.key, sign: invite.sign, role: invite.sign ? "editor" : "viewer", name: file.name, kind: meta.kind, since: Date.now() });
       if (typed !== null) setPrefs({ liveName: typed.trim() });

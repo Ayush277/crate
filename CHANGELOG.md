@@ -2,6 +2,11 @@
 
 ## Unreleased (upgrades)
 
+- Live editing everywhere: Word files, spreadsheets (Excel, CSV, TSV; edits to different cells merge), PDFs (everyone's marks appear live) and text formats like JSON, YAML, XML, SQL and code, alongside documents and Markdown. The relay now accepts PDFs up to 20 MB.
+- Short share links: about 60 characters instead of thousands. The file is encrypted on your device before it's stored, the key is only in the link, and you can delete a short link any time. Needs an account; the long link still works without one.
+- Guest mode: without an account you can open two files; signing up free with Google unlocks every file and tool. Only on copies with accounts set up.
+- Star Crate on GitHub, offered while signing up.
+- Website: a "Light on your computer" section comparing memory and install size with Microsoft 365, WPS Office, ONLYOFFICE and LibreOffice (their published minimums, Crate measured), a free-account section, live editing across file types, new FAQ answers and pricing.
 - Accounts (optional): sign in or create an account with Google. Your profile has your name, what you do, organisation, a short bio, website and a picture, animated GIFs included, or your Google picture. It shows in the title bar, sidebar, Settings, the website header, beside your feedback and as your cursor when you edit live. Delete the account any time. Files are never uploaded to it, and AI keys stay on each device. Needs the site's account service set up (docs/setup/accounts.md); the Mac app can't sign in yet.
 - Feedback: people with a name and a picture can rate Crate in about ten seconds: stars (keys 1–5), tap the features they like, an optional comment (⌘↵ sends). The website shows the average, likes per feature and recent comments. Admins can hide or delete feedback.
 - Team: edit Crate documents, Markdown and text files together in real time, with everyone's cursor and name. Start from the file's Live button; share an edit link or a view-only link. Changes are encrypted on each device, so the relay that passes them on can't read them, and the relay refuses changes from view links. Everyone keeps their own copy, offline edits merge on reconnecting, and the owner can stop sharing for everyone. Run a relay with `npm run relay`.

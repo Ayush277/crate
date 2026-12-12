@@ -42,7 +42,7 @@ const CSP = [
   // (decision 0069), which only ever receives end-to-end encrypted data. wss: has to be open because
   // the relay's address is theirs to pick; plain ws: only to this computer.
   // The account service, when there is one, for sign-in, profiles and feedback.
-  `connect-src 'self' blob: data: ipc: http://ipc.localhost https://api.anthropic.com http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:* wss:${ACCOUNTS ? ` ${ACCOUNTS}` : ""}`,
+  `connect-src 'self' blob: data: ipc: http://ipc.localhost https://api.anthropic.com https://api.github.com http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:* wss:${ACCOUNTS ? ` ${ACCOUNTS}` : ""}`,
   "worker-src 'self' blob:",
   "frame-src 'self' blob: data:",
   "object-src 'none'",

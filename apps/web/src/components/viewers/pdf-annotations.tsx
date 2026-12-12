@@ -17,6 +17,8 @@ import {
   type Point,
   type ShapeKind,
 } from "@crate/file-core";
+import type { LiveProvider } from "@/lib/live/provider";
+import { LOCAL, marksFromDoc, pushMarks } from "@/lib/live/content";
 import { Button, cx, IconButton, Menu, MenuContent, MenuItem, MenuTrigger, Tooltip } from "@crate/ui";
 import { AlertTriangle, ArrowUpRight, Brush, Check, ChevronDown, Circle, Download, Eraser, FilePlus2, Highlighter, Loader2, Minus, MousePointer2, Pen, Redo2, Save, Shapes, Signature, Square, SquareDashed, StickyNote, Strikethrough, Trash2, Type, Underline, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
@@ -96,7 +98,7 @@ const SAVE_DELAY = 400;
  * Loads one PDF's annotations, keeps an undo history, and saves every change shortly after it's
  * made. A failed save keeps the changes in memory, says so, and blocks leaving the page.
  */
-export function useAnnotations(file: FileRecord): Annotations {
+export function useAnnotations(file: FileRecord, room: LiveProvider | null = null): Annotations {
   const { annotations: store } = useLibrary();
   const [list, setList] = useState<Annotation[]>([]);
   const [state, setState] = useState<SaveState>("loading");
@@ -175,7 +177,32 @@ export function useAnnotations(file: FileRecord): Annotations {
     [save],
   );
 
-  const locked = state === "loading" || state === "unreadable";
+  const locked = state === "loading" || state === "unreadable" || (room !== null && !room.canEdit);
+  // Live: everyone's marks are kept in the room; this device follows them and saves its own copy.
+  const roomRef = useRef(room);
+  useEffect(() => {
+    roomRef.current = room;
+  }, [room]);
+  const share = useCallback((next: Annotation[]) => {
+    const r = roomRef.current;
+    if (r?.canEdit) pushMarks(r.doc, next);
+  }, []);
+  const loaded = state !== "loading" && state !== "unreadable";
+  useEffect(() => {
+    if (!room || !loaded) return;
+    const map = room.doc.getMap<string>("marks");
+    const pull = () => {
+      history.current = { past: [], future: [] };
+      schedule(marksFromDoc<Annotation>(room.doc));
+    };
+    const onChange = (e: { transaction: { origin: unknown } }) => {
+      if (e.transaction.origin !== LOCAL) pull();
+    };
+    map.observe(onChange);
+    if (map.size > 0) pull();
+    else if (latest.current.length && room.canEdit) pushMarks(room.doc, latest.current);
+    return () => map.unobserve(onChange);
+  }, [room, loaded, schedule]);
 
   const commit = useCallback(
     (next: Annotation[]) => {
@@ -183,8 +210,9 @@ export function useAnnotations(file: FileRecord): Annotations {
       const h = history.current;
       history.current = { past: [...h.past.slice(-199), latest.current], future: [] };
       schedule(next);
+      share(next);
     },
-    [locked, schedule],
+    [locked, schedule, share],
   );
 
   const undo = useCallback(() => {
@@ -193,7 +221,8 @@ export function useAnnotations(file: FileRecord): Annotations {
     if (locked || !prev) return;
     history.current = { past: h.past.slice(0, -1), future: [...h.future, latest.current] };
     schedule(prev);
-  }, [locked, schedule]);
+    share(prev);
+  }, [locked, schedule, share]);
 
   const redo = useCallback(() => {
     const h = history.current;
@@ -201,7 +230,8 @@ export function useAnnotations(file: FileRecord): Annotations {
     if (locked || !next) return;
     history.current = { past: [...h.past, latest.current], future: h.future.slice(0, -1) };
     schedule(next);
-  }, [locked, schedule]);
+    share(next);
+  }, [locked, schedule, share]);
 
   // Unsaved or failed changes: keep the person from leaving without knowing.
   const unsaved = state === "saving" || state === "failed";

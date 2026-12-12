@@ -1,5 +1,6 @@
 "use client";
 
+import type { LiveProvider } from "@/lib/live/provider";
 import { formatBytes, TEXT_VIEW_LIMIT, type FileRecord } from "@crate/file-core";
 import { Button, cx } from "@crate/ui";
 import { AlertTriangle, Download, FileWarning, Info, X } from "lucide-react";
@@ -12,6 +13,8 @@ export interface ViewerProps {
   blob: Blob;
   /** Edit mode on the file page; for PDFs this means annotating. */
   editing?: boolean;
+  /** The live room, when the file is being edited together. */
+  room?: LiveProvider | null;
 }
 
 /** Fills the preview area: toolbar on top, scrolling body below. */

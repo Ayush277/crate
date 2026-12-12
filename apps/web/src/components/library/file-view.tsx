@@ -1,5 +1,8 @@
 "use client";
 
+import { useAccount } from "@/components/account/account-context";
+import { SignUpPrompt } from "@/components/account/sign-up-wall";
+import { guestMayOpen } from "@/lib/account/guest";
 import { getFormat, isAvailable, type FileRecord } from "@crate/file-core";
 import { Button, cx, EmptyState, IconButton, Kbd, Segmented, Tooltip } from "@crate/ui";
 import { canAnnotate, canToggleEdit, canView, FileViewer, viewOnly } from "@/components/viewers/viewer";
@@ -39,6 +42,7 @@ export function FileView() {
   }, []);
   const { snapshot, status, download, setStarred, restore, markOpened } = useLibrary();
   const ui = useLibraryUI();
+  const { guest } = useAccount();
   const id = hrefParam(href, "id");
   const file = snapshot.files.find((f) => f.id === id);
   const liveRec = useLiveFiles().find((r) => r.fileId === id && file?.trashedAt === null);
@@ -82,6 +86,16 @@ export function FileView() {
         >
           It may have been deleted forever, or it was added in another browser. Crate keeps files on the device where you added them.
         </EmptyState>
+      </div>
+    );
+  }
+
+  // Guests open two files; the next one asks them to sign up (decision 0073).
+  if (guest && file.trashedAt === null && !guestMayOpen(file.id)) {
+    return (
+      <div className="mx-auto mt-10 max-w-[480px] rounded-lg border border-line-subtle bg-raised p-6 shadow-1">
+        <p className="mb-4 truncate text-sm text-ink-3">{file.name}</p>
+        <SignUpPrompt feature="files" />
       </div>
     );
   }

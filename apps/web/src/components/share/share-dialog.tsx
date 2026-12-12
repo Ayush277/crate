@@ -5,6 +5,8 @@ import { Button, Dialog, useToast } from "@crate/ui";
 import { Copy, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLibrary } from "@/components/library/library-context";
+import { useAccount } from "@/components/account/account-context";
+import { ShortLink } from "./short-link";
 import { formatBytes } from "@/lib/pdf/forms";
 import { encodeShare, LONG_LINK_CHARS, MAX_LINK_CHARS, shareLink } from "@/lib/share";
 
@@ -15,6 +17,7 @@ type State = { state: "making" } | { state: "ready"; link: string } | { state: "
 
 export default function ShareDialog({ file, onClose }: { file: FileRecord; onClose: () => void }) {
   const { getBytes } = useLibrary();
+  const { status } = useAccount();
   const toast = useToast();
   const [st, setSt] = useState<State>({ state: "making" });
 
@@ -60,13 +63,14 @@ export default function ShareDialog({ file, onClose }: { file: FileRecord; onClo
             {st.state === "ready" ? "Close" : "Cancel"}
           </Button>
           {st.state === "ready" ? (
-            <Button variant="primary" icon={<Copy size={14} aria-hidden />} onClick={() => void copy(st.link)}>
-              Copy link
+            <Button variant={status === "signed-in" ? "secondary" : "primary"} icon={<Copy size={14} aria-hidden />} onClick={() => void copy(st.link)}>
+              Copy long link
             </Button>
           ) : null}
         </>
       }
     >
+      {status === "signed-in" ? <ShortLink file={file} onCopied={onClose} /> : null}
       {st.state === "making" ? (
         <p className="flex items-center gap-2 text-sm text-ink-2" role="status">
           <Loader2 size={14} aria-hidden className="animate-spin motion-reduce:animate-none" /> Packing the file into a link…

@@ -60,6 +60,9 @@ export function Ticker({ words, every = 2600, className }: { words: string[]; ev
 }
 
 const NEWS = [
+  "Live editing on sheets, PDFs, Word and code",
+  "Crate uses a fraction of an office suite's memory",
+  "Short share links, encrypted",
   "Edit together, live and encrypted",
   "Crate in Hindi, Spanish and French",
   "Turn PDFs into Word files",

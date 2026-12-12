@@ -2,7 +2,7 @@
 
 Crate works fully without accounts. Accounts add an optional profile (name, what you do, organisation, bio, website and a picture or animated GIF) and public star-and-comment feedback. They need an account service; Crate uses [Supabase](https://supabase.com) on its free plan, with Google as the only way to sign in. Decision 0072 in [the decision log](../decisions/README.md) explains the choices.
 
-Until the two settings in step 6 exist, every copy of Crate says "Accounts aren't set up on this copy of Crate" and shows no sign-in button.
+Until the two settings in step 6 exist, every copy of Crate says "Accounts aren't set up on this copy of Crate", shows no sign-in button and keeps every feature open. Once they exist, guests can open two files and sign up free for the rest (decision 0073).
 
 ## What it costs
 
@@ -15,13 +15,14 @@ Nothing on Supabase's free plan, which is generous for this: profiles and feedba
 
 ## 2. Create the database tables
 
-Open **SQL Editor**, paste the whole of [`supabase/migrations/20261212000000_accounts.sql`](../../supabase/migrations/20261212000000_accounts.sql) and run it. It creates:
+Open **SQL Editor** and run each file in [`supabase/migrations`](../../supabase/migrations) in name order: first `20261212000000_accounts.sql`, then `20261213000000_short_links.sql`. They create:
 
 - `profiles`: one per person, readable by everyone, editable only by its owner;
 - `feedback`: one per person (1–5 stars, liked features, an optional comment up to 500 characters), allowed only for people with a name and a picture;
 - `admins`: people who can hide or delete feedback;
 - the public `avatars` storage bucket (PNG, JPEG, GIF, WebP; 2 MB), where each person can only write in their own folder;
-- `delete_my_account()`, used by **Delete account** in Crate.
+- `delete_my_account()`, used by **Delete account** in Crate;
+- the public `shares` bucket for short links (10 MB each): files are encrypted in the browser before upload and the key stays in the link, so the bucket holds bytes nobody can read without it. Only signed-in people add files, and only the maker can delete one.
 
 The same file runs in Crate's tests (`npx vitest run supabase`) against a local Postgres, so the rules are checked before they reach you.
 

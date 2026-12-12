@@ -37,9 +37,9 @@ function explain(e: unknown): { title: string; detail: string } {
  * PDF.js in a worker. Pages render to canvas only when near the viewport. Scripts, forms and
  * XFA are never run; the password, if any, stays in memory for this view only.
  */
-export default function PdfViewer({ file, blob, editing = false }: ViewerProps) {
+export default function PdfViewer({ file, blob, editing = false, room = null }: ViewerProps) {
   const [load, setLoad] = useState<Load>({ state: "loading" });
-  const notes = useAnnotations(file);
+  const notes = useAnnotations(file, room);
   const [settings, setSettings] = useState<ToolSettings>({ tool: "pen", colour: "#e5484d", size: 1 });
   const [selected, setSelected] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);

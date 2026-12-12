@@ -1,5 +1,6 @@
 "use client";
 
+import { useAccount } from "@/components/account/account-context";
 import { formatBytes, MAX_FILES_PER_IMPORT, validateName, type FileRecord } from "@crate/file-core";
 import { Button, cx, Dialog, IconButton, inputClass, TextField, useToast } from "@crate/ui";
 import { useRouter } from "next/navigation";
@@ -79,6 +80,7 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
   const where = placeWords(useOnDesktop());
   const lib = useLibrary();
   const { href, overlay } = useShell();
+  const { requireAccount } = useAccount();
   const [dialog, setDialogState] = useState<DialogState>(null);
   // Dialogs opened from the keyboard have no trigger button; return focus to where the user was.
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -215,19 +217,19 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       currentFolder,
       pickFiles,
       createNew,
-      openPdfTools: (file: FileRecord, mode?: PdfToolMode) => setDialog({ kind: "pdfTools", file, mode }),
-      openMerge: (files: FileRecord[]) => setDialog({ kind: "mergePdfs", files }),
-      openConvert: (files: FileRecord[]) => setDialog({ kind: "convert", files }),
-      openExtract: (files: FileRecord[]) => setDialog({ kind: "extract", files }),
-      openShare: (file: FileRecord) => setDialog({ kind: "share", file }),
-      openLive: (file: FileRecord) => setDialog({ kind: "live", file }),
+      openPdfTools: (file: FileRecord, mode?: PdfToolMode) => requireAccount("pdf") && setDialog({ kind: "pdfTools", file, mode }),
+      openMerge: (files: FileRecord[]) => requireAccount("merge") && setDialog({ kind: "mergePdfs", files }),
+      openConvert: (files: FileRecord[]) => requireAccount("convert") && setDialog({ kind: "convert", files }),
+      openExtract: (files: FileRecord[]) => requireAccount("extract") && setDialog({ kind: "extract", files }),
+      openShare: (file: FileRecord) => requireAccount("share") && setDialog({ kind: "share", file }),
+      openLive: (file: FileRecord) => requireAccount("live") && setDialog({ kind: "live", file }),
       openRename: (item) => setDialog({ kind: "rename", item }),
       openMove: (items) => setDialog({ kind: "move", items }),
       openNewFolder: (parentId, files) => setDialog({ kind: "newFolder", parentId: parentId === undefined ? currentFolder : parentId, ...(files ? { files } : {}) }),
       confirmDeleteForever: (items) => setDialog({ kind: "deleteForever", items }),
       confirmEmptyTrash: () => setDialog({ kind: "emptyTrash" }),
     }),
-    [currentFolder, pickFiles, setDialog, createNew],
+    [currentFolder, pickFiles, setDialog, createNew, requireAccount],
   );
 
   const close = () => setDialog(null);

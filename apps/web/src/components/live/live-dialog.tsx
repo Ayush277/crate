@@ -51,7 +51,7 @@ export default function LiveDialog({ file, onClose }: { file: FileRecord; onClos
 function Start({ file, onClose }: { file: FileRecord; onClose: () => void }) {
   const { prefs, setPrefs } = useShell();
   const { profile } = useAccount();
-  const { getBytes } = useLibrary();
+  const { getBytes, annotations } = useLibrary();
   const toast = useToast();
   // Null until edited: saved preferences may load after the first render.
   const [typedRelay, setRelay] = useState<string | null>(null);
@@ -65,7 +65,7 @@ function Start({ file, onClose }: { file: FileRecord; onClose: () => void }) {
   if (!kind) {
     return (
       <div className="space-y-4 text-sm text-ink-2">
-        <p>Live editing works with Crate documents, Markdown and plain text files. Convert this file to a Crate document first, then share that.</p>
+        <p>Live editing works with documents (Crate and Word), spreadsheets (Excel, CSV, TSV), PDFs (everyone&apos;s marks, live), Markdown, text and code files. Slides, images and media can be shared with a link instead.</p>
         <div className="flex justify-end">
           <Button onClick={onClose}>Close</Button>
         </div>
@@ -87,15 +87,34 @@ function Start({ file, onClose }: { file: FileRecord; onClose: () => void }) {
       const blob = await getBytes(file);
       if (!blob) throw new Error("The file's contents are missing.");
       const r = await newRoom(url);
-      const seedText = await blob.text();
       let seed: (doc: YDoc) => void;
-      if (kind === "doc") {
-        const [{ parseDoc, docExtensions }, { getSchema }, { prosemirrorJSONToYXmlFragment }] = await Promise.all([import("@/lib/docs/schema"), import("@tiptap/core"), import("@tiptap/y-tiptap")]);
-        const parsed = parseDoc(seedText);
-        if (!parsed.ok) throw new Error(parsed.message);
+      if (kind === "doc" || kind === "word") {
+        const [{ parseDoc, docExtensions }, { getSchema, generateJSON }, { prosemirrorJSONToYXmlFragment }] = await Promise.all([import("@/lib/docs/schema"), import("@tiptap/core"), import("@tiptap/y-tiptap")]);
+        let content;
+        if (kind === "word") {
+          const { importDocx } = await import("@/lib/docs/word");
+          content = generateJSON((await importDocx(new Uint8Array(await blob.arrayBuffer()))).html, docExtensions());
+        } else {
+          const parsed = parseDoc(await blob.text());
+          if (!parsed.ok) throw new Error(parsed.message);
+          content = parsed.doc.content;
+        }
         const schema = getSchema(docExtensions());
-        seed = (doc) => void prosemirrorJSONToYXmlFragment(schema, parsed.doc.content, doc.getXmlFragment(FIELD.doc));
-      } else seed = (doc) => doc.getText(FIELD.text).insert(0, seedText);
+        seed = (doc) => void prosemirrorJSONToYXmlFragment(schema, content, doc.getXmlFragment(FIELD.doc));
+      } else if (kind === "sheet") {
+        const [{ readBook, SHEET_FORMATS }, { seedBook }] = await Promise.all([import("@/lib/sheets/book"), import("@/lib/live/content")]);
+        const loaded = await readBook(new Uint8Array(await blob.arrayBuffer()), SHEET_FORMATS[file.formatId] ?? "csv");
+        seed = (doc) => seedBook(doc, loaded.model);
+      } else if (kind === "pdf") {
+        const [{ seedPdf, LIVE_PDF_MAX }, { parseAnnotationSet }] = await Promise.all([import("@/lib/live/content"), import("@crate/file-core")]);
+        if (blob.size > LIVE_PDF_MAX) throw new Error("Live PDFs can be up to 20 MB. Make it smaller first (PDF tools → Make smaller).");
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        const marks = parseAnnotationSet(await annotations.get(file.id)).set?.annotations ?? [];
+        seed = (doc) => seedPdf(doc, bytes, marks);
+      } else {
+        const seedText = await blob.text();
+        seed = (doc) => doc.getText(FIELD.text).insert(0, seedText);
+      }
       const p = acquire(r.invite, { create: { verify: r.verify, ownerHash: r.ownerHash, meta: { name: file.name, kind } }, seed, user: { name: displayName(name || profile?.display_name || ""), color: prefs.liveColor, picture: profile?.avatar_url ?? null } });
       // Wait until the relay has the room, so the links work the moment they're shared.
       const ok = await new Promise<boolean>((resolve) => {

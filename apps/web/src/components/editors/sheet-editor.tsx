@@ -50,6 +50,8 @@ import { blockStats, blockText, bumpDecimals, clearBlock, fillDown, fillRight, f
 import { chartData } from "@/lib/sheets/chart";
 import { ChartDialog } from "./sheet-chart";
 import { useShell } from "@/components/shell/shell-context";
+import type { LiveProvider } from "@/lib/live/provider";
+import { bookFromDoc, LOCAL, pushBook } from "@/lib/live/content";
 
 /** Functions offered in the Functions menu, grouped as in Sheets' function list. */
 const FUNCTION_GROUPS: { label: string; fns: string[] }[] = [
@@ -72,7 +74,7 @@ const EXTRA_ROWS = 50;
 const EXTRA_COLS = 8;
 const HISTORY = 100;
 
-type Props = ViewerProps & { editable: boolean; onReload: () => void; live?: boolean };
+type Props = ViewerProps & { editable: boolean; onReload: () => void; live?: boolean; room?: LiveProvider | null };
 
 /**
  * Spreadsheet Studio. CSV/TSV, workbooks Crate made and imported .xlsx files whose every part
@@ -82,7 +84,7 @@ type Props = ViewerProps & { editable: boolean; onReload: () => void; live?: boo
 /** A selected row number or column letter: the selection tint over a solid header, so cells scrolling underneath don't show through. */
 const SELECTED_HEAD = "bg-[linear-gradient(var(--bg-selected),var(--bg-selected))] text-ink";
 
-export default function SheetEditor({ file, blob, editable: asked, live = false, onReload }: Props) {
+export default function SheetEditor({ file, blob, editable: asked, live = false, onReload, room = null }: Props) {
   const source = SHEET_FORMATS[file.formatId] ?? "csv";
   const [loaded, setLoaded] = useState<LoadedBook | { error: string } | null>(null);
   const baseRef = useRef<LoadedBook["base"]>(null);
@@ -108,12 +110,13 @@ export default function SheetEditor({ file, blob, editable: asked, live = false,
   }, [blob, source]);
 
   const ready = loaded && !("error" in loaded) ? loaded : null;
-  const editable = asked || (live && source === "xlsx" && !!ready && ready.fidelity.lost.length === 0);
+  const editable = room ? asked : asked || (live && source === "xlsx" && !!ready && ready.fidelity.lost.length === 0);
   useEffect(() => {
-    if (ready && initial === null && (!editable || session.recovery === null)) setInitial(ready.model); // eslint-disable-line react-hooks/set-state-in-effect
-  }, [ready, initial, editable, session.recovery]);
+    // Live: the shared workbook is the source; this file is this person's copy of it.
+    if (ready && initial === null && (room || !editable || session.recovery === null)) setInitial((room && bookFromDoc(room.doc)) || ready.model); // eslint-disable-line react-hooks/set-state-in-effect
+  }, [ready, initial, editable, session.recovery, room]);
 
-  if (loaded === null || (editable && session.recovery === undefined)) return <p className="p-6 text-sm text-ink-3" role="status">Reading…</p>;
+  if (loaded === null || (editable && !room && session.recovery === undefined)) return <p className="p-6 text-sm text-ink-3" role="status">Reading…</p>;
   if ("error" in loaded) {
     return (
       <ViewerError file={file} title="This spreadsheet couldn't be read">
@@ -121,11 +124,11 @@ export default function SheetEditor({ file, blob, editable: asked, live = false,
       </ViewerError>
     );
   }
-  if (editable && session.recovery) {
+  if (editable && !room && session.recovery) {
     return <RecoveryPrompt draft={session.recovery} file={file} onChoose={(restore) => void session.resolveRecovery(restore).then((v) => setInitial(v ?? loaded.model))} />;
   }
   if (!initial) return null;
-  return <Workspace file={file} blob={blob} loaded={loaded} initial={initial} editable={editable} session={session} onReload={onReload} />;
+  return <Workspace file={file} blob={blob} loaded={loaded} initial={initial} editable={editable} session={session} onReload={onReload} room={room} />;
 }
 
 interface Active {
@@ -134,7 +137,7 @@ interface Active {
   c: number;
 }
 
-function Workspace({ file, blob, loaded, initial, editable, session, onReload }: { file: FileRecord; blob: Blob; loaded: LoadedBook; initial: BookModel; editable: boolean; session: Session<BookModel>; onReload: () => void }) {
+function Workspace({ file, blob, loaded, initial, editable, session, onReload, room }: { file: FileRecord; blob: Blob; loaded: LoadedBook; initial: BookModel; editable: boolean; session: Session<BookModel>; onReload: () => void; room: LiveProvider | null }) {
   const { prefs } = useShell();
   const [book, setBook] = useState(initial);
   const [past, setPast] = useState<BookModel[]>([]);
@@ -188,6 +191,31 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload }:
   const { createFile, snapshot, getBytes } = useLibrary();
   const router = useRouter();
 
+  // Live: other people's edits arrive as changed cells; this copy follows them and saves.
+  const sessionRef = useRef(session);
+  useEffect(() => {
+    sessionRef.current = session;
+  });
+  useEffect(() => {
+    if (!room) return;
+    let frame = 0;
+    const onTx = (tr: { origin: unknown; changed: Map<unknown, unknown> }) => {
+      if (tr.origin === LOCAL || tr.changed.size === 0) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const next = bookFromDoc(room.doc);
+        if (!next) return;
+        setBook(next);
+        sessionRef.current.change(next);
+      });
+    };
+    room.doc.on("afterTransaction", onTx);
+    return () => {
+      cancelAnimationFrame(frame);
+      room.doc.off("afterTransaction", onTx);
+    };
+  }, [room]);
+
   const sheet = book.sheets[sheetIndex] ?? book.sheets[0]!;
   const rows = sheet.rows;
   const deferredFilter = useDeferredValue(filter.trim().toLowerCase());
@@ -232,6 +260,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload }:
     setFuture([]);
     setBook(nextBook);
     session.change(nextBook);
+    if (room?.canEdit) pushBook(room.doc, book, nextBook);
   };
 
   /** Applies a change to the current sheet as one undo step; workbook formulas are recalculated. */
@@ -370,6 +399,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload }:
     }
     setBook(target);
     session.change(target);
+    if (room?.canEdit) pushBook(room.doc, book, target);
   };
 
   const move = (vr: number, c: number, extend = false) => {

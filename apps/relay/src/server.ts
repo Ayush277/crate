@@ -75,8 +75,8 @@ export function signedBytes(kind: "update" | "compact", data: Uint8Array, epoch 
 }
 
 export function startRelay(opts: RelayOptions = {}): Promise<{ server: Server; port: number; close: () => Promise<void> }> {
-  const maxMessage = opts.maxMessageBytes ?? 4 * 1024 * 1024;
-  const maxRoom = opts.maxRoomBytes ?? 64 * 1024 * 1024;
+  const maxMessage = opts.maxMessageBytes ?? 32 * 1024 * 1024;
+  const maxRoom = opts.maxRoomBytes ?? 256 * 1024 * 1024;
   const maxRooms = opts.maxRooms ?? 10_000;
   const idleMs = (opts.idleDays ?? 30) * 86_400_000;
   const rooms = new Map<string, Room>();

@@ -120,7 +120,9 @@ export function FileViewer({ file, editing, live, room = null }: { file: FileRec
   // A live file opens straight into its editor, joined to the shared document.
   if (room && id === "cratedoc") return <DocEditor key={`live${generation}`} {...props} onReload={reload} readOnly={!live} room={room} />;
   if (room && id === "md") return <MarkdownEditor key={`live${generation}`} {...props} onReload={reload} room={room} />;
-  if (room && id === "txt") return <TextEditor key={`live${generation}`} {...props} onReload={reload} room={room} />;
+  if (room && TEXT_EDIT.has(id)) return <TextEditor key={`live${generation}`} {...props} onReload={reload} room={room} />;
+  if (room && id === "docx") return <DocEditor key={`live${generation}`} {...props} onReload={reload} readOnly={!live} format="docx" room={room} />;
+  if (room && (WORKBOOKS.has(id) || TABLE_EDIT.has(id))) return <SheetEditor key={`live${generation}`} {...props} onReload={reload} editable={live && room.canEdit} live={live} room={room} />;
   if (id === "cratedoc") return <DocEditor key={generation} {...props} onReload={reload} readOnly={!live} />;
   if (id === "pptx") return <Slides key={generation} {...props} editable={live} />;
   if (id === "docx") return <Docx key={generation} {...props} onReload={reload} editable={live} />;
@@ -129,7 +131,7 @@ export function FileViewer({ file, editing, live, room = null }: { file: FileRec
   if (editing && live && id === "md") return <MarkdownEditor key={generation} {...props} onReload={reload} />;
   if (editing && live && TEXT_EDIT.has(id)) return <TextEditor key={generation} {...props} onReload={reload} />;
   const View = viewers[id];
-  return View ? <View key={generation} {...props} editing={editing && live && canAnnotate(file)} /> : null;
+  return View ? <View key={generation} {...props} editing={editing && live && canAnnotate(file) && (!room || room.canEdit)} room={room} /> : null;
 }
 
 /** A file that isn't in the library (opened from a share link): shown read-only, nothing is saved. */

@@ -19,10 +19,16 @@ export interface Invite {
   sign?: string;
 }
 
+export const LIVE_KINDS = ["doc", "md", "txt", "word", "sheet", "pdf"] as const;
+export type LiveKindName = (typeof LIVE_KINDS)[number];
+
 export interface Meta {
   name: string;
-  /** What the shared document holds: rich text (Crate document), Markdown or plain text. */
-  kind: "doc" | "md" | "txt";
+  /**
+   * What the shared document holds: rich text (a Crate document, or a Word file saved back as
+   * Word), Markdown, plain text or code, a spreadsheet, or a PDF with its marks.
+   */
+  kind: LiveKindName;
 }
 
 const subtle = () => globalThis.crypto.subtle;
@@ -149,7 +155,7 @@ export class RoomCrypto {
   async openMeta(sealed: string): Promise<Meta | null> {
     try {
       const m = JSON.parse(new TextDecoder().decode(await this.decrypt(fromB64(sealed)))) as Partial<Meta>;
-      if (typeof m.name !== "string" || !["doc", "md", "txt"].includes(m.kind as string)) return null;
+      if (typeof m.name !== "string" || !(LIVE_KINDS as readonly string[]).includes(m.kind as string)) return null;
       return { name: m.name.slice(0, 255), kind: m.kind as Meta["kind"] };
     } catch {
       return null;

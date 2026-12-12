@@ -31,23 +31,26 @@ function fromBase64Url(text: string): Uint8Array {
   return out;
 }
 
-/** The part after "#": the name and bytes, compressed. */
-export function encodeShare(name: string, bytes: Uint8Array): string {
+/** The name and bytes, compressed: what a link (or a short link's stored copy) carries. */
+export function packShare(name: string, bytes: Uint8Array): Uint8Array {
   const nameBytes = new TextEncoder().encode(name.slice(0, 200));
   const raw = new Uint8Array(2 + nameBytes.length + bytes.length);
   raw[0] = nameBytes.length >> 8;
   raw[1] = nameBytes.length & 255;
   raw.set(nameBytes, 2);
   raw.set(bytes, 2 + nameBytes.length);
-  return `v1.${toBase64Url(deflateSync(raw, { level: 9 }))}`;
+  return deflateSync(raw, { level: 9 });
 }
 
-export function decodeShare(fragment: string): { name: string; bytes: Uint8Array } {
-  const text = fragment.replace(/^#/, "").trim();
-  if (!text.startsWith("v1.")) throw new ShareError("This isn't a Crate share link, or it was made by a newer version of Crate.");
+/** The part after "#": the name and bytes, compressed. */
+export function encodeShare(name: string, bytes: Uint8Array): string {
+  return `v1.${toBase64Url(packShare(name, bytes))}`;
+}
+
+export function unpackShare(packed: Uint8Array): { name: string; bytes: Uint8Array } {
   let raw: Uint8Array;
   try {
-    raw = inflateSync(fromBase64Url(text.slice(3)));
+    raw = inflateSync(packed);
   } catch {
     throw new ShareError("This link is incomplete. It may have been cut short when it was sent; ask for it again, or for the file itself.");
   }
@@ -55,6 +58,20 @@ export function decodeShare(fragment: string): { name: string; bytes: Uint8Array
   if (raw.length < 2 + len) throw new ShareError("This link is incomplete.");
   const name = new TextDecoder().decode(raw.subarray(2, 2 + len)).replace(/[/\\]/g, "_") || "Shared file";
   return { name, bytes: raw.slice(2 + len) };
+}
+
+export { toBase64Url, fromBase64Url };
+
+export function decodeShare(fragment: string): { name: string; bytes: Uint8Array } {
+  const text = fragment.replace(/^#/, "").trim();
+  if (!text.startsWith("v1.")) throw new ShareError("This isn't a Crate share link, or it was made by a newer version of Crate.");
+  let packed: Uint8Array;
+  try {
+    packed = fromBase64Url(text.slice(3));
+  } catch {
+    throw new ShareError("This link is incomplete. It may have been cut short when it was sent; ask for it again, or for the file itself.");
+  }
+  return unpackShare(packed);
 }
 
 /** The full link, on the website (the Mac app's own address can't be opened by others). */

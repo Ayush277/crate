@@ -20,7 +20,7 @@ const SUPABASE_STANDIN = `
   grant execute on function auth.uid() to anon, authenticated;
   create schema storage;
   create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-  create table storage.objects (id bigserial primary key, bucket_id text, name text, owner uuid);
+  create table storage.objects (id bigserial primary key, bucket_id text, name text, owner uuid, owner_id text default current_setting('request.jwt.claim.sub', true));
   create function storage.foldername(name text) returns text[] language sql immutable as $$
     select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1]
   $$;
@@ -60,6 +60,7 @@ beforeAll(async () => {
   db = new PGlite();
   await db.exec(SUPABASE_STANDIN);
   await db.exec(readFileSync(new URL("./migrations/20261212000000_accounts.sql", import.meta.url), "utf8"));
+  await db.exec(readFileSync(new URL("./migrations/20261213000000_short_links.sql", import.meta.url), "utf8"));
   // Three Google sign-ups: Asha with a Google picture, Ben without, and an admin.
   await db.query("insert into auth.users (id, raw_user_meta_data) values ($1, $2), ($3, $4), ($5, $6)", [
     ASHA, { full_name: "Asha Rao", picture: GOOGLE_PIC },
@@ -148,6 +149,14 @@ describe("accounts schema", () => {
     expect(await as(BEN, "delete from storage.objects where name like $1 returning id", [`${ASHA}/%`])).toEqual([]);
     const [bucket] = await as<{ public: boolean; file_size_limit: number; allowed_mime_types: string[] }>("postgres", "select public, file_size_limit, allowed_mime_types from storage.buckets where id = 'avatars'");
     expect(bucket).toEqual({ public: true, file_size_limit: 2097152, allowed_mime_types: ["image/png", "image/jpeg", "image/gif", "image/webp"] });
+  });
+
+  it("lets signed-in people add short-link files, and only the maker delete them", async () => {
+    await fails("anon", "insert into storage.objects (bucket_id, name) values ('shares', 'AAAAAAAAAAAAAAAA')");
+    await fails(ASHA, "insert into storage.objects (bucket_id, name) values ('shares', '../escape-attempt')");
+    await as(ASHA, "insert into storage.objects (bucket_id, name) values ('shares', 'abcdEFGH1234-_xy')");
+    expect(await as(BEN, "delete from storage.objects where bucket_id = 'shares' returning id", [])).toEqual([]);
+    expect(await as(ASHA, "delete from storage.objects where bucket_id = 'shares' returning name", [])).toEqual([{ name: "abcdEFGH1234-_xy" }]);
   });
 
   it("deletes an account with its profile and feedback, and only your own", async () => {

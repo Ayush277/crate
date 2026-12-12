@@ -19,11 +19,17 @@ import {
   SpellCheck,
   StickyNote,
   WifiOff,
+  Link2,
+  UserRound,
+  Star,
+  Gauge,
 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { RevealOnScroll } from "@/components/marketing/reveal";
 import { FormatMarquee, NewsPill, Ticker } from "@/components/marketing/hero-fx";
+import { LighterSection } from "@/components/marketing/lighter";
+import { AccountSection } from "@/components/marketing/account-section";
 import { LivePreview } from "@/components/marketing/live-preview";
 import { Wordmark } from "@/components/wordmark";
 import { FeedbackWall } from "@/components/account/feedback-wall";
@@ -48,14 +54,15 @@ const formats: { family: FileFamily; ext: string }[] = [
 
 const faq = [
   { q: "Is Crate free?", a: "Yes, while it's in beta: no subscription or paid service, and no account needed. Paid plans are coming soon; their prices haven't been set." },
-  { q: "Do I need an account?", a: accountsEnabled ? "No. Everything works without one. Signing in with Google is optional: it gives you a profile (name, what you do, organisation, a picture or GIF) shown beside your feedback and your cursor when you edit together, and lets you rate Crate. Your files are never uploaded to your account, and AI keys stay on each device. You can delete the account any time." : "No. Everything works without one, and nothing is uploaded. Optional sign-in with Google, for a profile and to rate Crate, is coming soon." },
+  { q: "Do I need an account?", a: accountsEnabled ? "You can open two files without one. Signing up is free with one Google button and unlocks everything: every file, live editing, short links, PDF tools, convert, Ask, Extract and Team, plus a profile (name, what you do, organisation, a picture or GIF) and feedback. Your files are never uploaded to your account, and AI keys stay on each device. You can delete the account any time." : "No. Everything works without one, and nothing is uploaded. Optional sign-in with Google, for a profile and to rate Crate, is coming soon." },
+  { q: "How much memory does Crate use?", a: "Little. Crate runs in a browser tab or as a 9 MB Mac app; right after launch the Mac app used about 0.2 GB on a MacBook Air. Microsoft 365 lists 4 GB of memory as its minimum, WPS Office and ONLYOFFICE 2 GB, LibreOffice 512 MB. Like any app, Crate uses more with big files open." },
   { q: "Where are my files stored?", a: "In your browser's own storage on this device, or on your Mac's disk in the desktop app. Nothing is uploaded. Clearing this site's data in your browser deletes what Crate stored." },
   { q: "Can I edit Word, Excel and PowerPoint files?", a: "Yes, with honest limits. Spreadsheets keep values, formulas, formats, merged cells, widths and notes, and Crate recalculates common functions. Word files can be edited in place; the first save rebuilds the file, so Word-only layout such as headers and page setup is lost, and Crate says so before you start. In PowerPoint decks you edit the words on slides and in speaker notes, and everything else in the file stays as it was." },
   { q: "Do my PDF marks stay in Crate or go into the PDF?", a: "Both are possible. Marks are kept beside the PDF while you work; “Save to this PDF” writes them into the file itself so any PDF reader shows them. You can also save a marked-up copy instead." },
   { q: "Is there a Mac app?", a: "Yes, built from the same code, with native Open and Save dialogs, Finder drag-in and connected folders. There's no signed download yet: for now it's built from source, and Apple's notarisation is a paid step that hasn't been taken." },
   { q: "Does Crate use AI?", a: "Only if you choose one. Search inside files and reading scans (OCR) run on your device with no AI. Ask your files and Extract to spreadsheet need an AI you pick in Settings: Claude with your own Anthropic API key, which sends the question and the passages shown under the answer (or, for Extract, each chosen file's text) to Anthropic; or a model on your own computer with Ollama, where nothing leaves the device. Crate runs no AI service and sees none of it. The Assistant pane also puts the AI chat you already use beside your file; you sign in to it yourself." },
-  { q: "Can I share a file?", a: "Yes, as a read-only link. The file is compressed into the link itself (the part after #, which browsers never send to a server), so nothing is uploaded and anyone with the link can open it. Links suit files up to a few megabytes; very long links can be cut by some chat apps." },
-  { q: "Can my team edit together?", a: "Yes, for documents, Markdown and text files. Choose Live on a file and send an edit or view-only link; everyone sees changes and cursors as they happen. Changes are encrypted on each device before they reach the relay that passes them on, so the relay can't read them. You run the relay yourself (it's one command) or use one your team runs. There are no accounts yet, so anyone holding a link can join until you stop sharing." },
+  { q: "Can I share a file?", a: accountsEnabled ? "Yes, read-only, two ways. A long link carries the file inside it (the part after #, which browsers never send to a server), so nothing is uploaded. With an account you can also make a short link of about 60 characters: the file is encrypted on your device first and the key is only in the link, so Crate's account service stores bytes it can't read. You can delete a short link any time." : "Yes, as a read-only link. The file is compressed into the link itself (the part after #, which browsers never send to a server), so nothing is uploaded and anyone with the link can open it." },
+  { q: "Can my team edit together?", a: "Yes: Crate documents, Word files, spreadsheets (Excel, CSV, TSV), PDFs (everyone's marks), Markdown, text and code. Choose Live on a file and send an edit or view-only link; everyone sees changes and cursors as they happen. Changes are encrypted on each device before they reach the relay, which can't read them. Your team runs the relay (one command), and each person keeps their own copy of the file." },
   { q: "Is Crate available in my language?", a: "Menus, navigation, the library and settings are in English, Hindi, Spanish and French (Settings → Appearance → Language). Longer messages are still in English for now. Spell check uses your browser's own dictionaries, so it follows the languages your browser has." },
   { q: "Does Crate track me?", a: "The website counts page visits with Vercel Web Analytics, which uses no cookies and records only the page's path, never your files, their names or what's in them. The Mac app sends nothing." },
 ];
@@ -147,7 +154,22 @@ function LiveFragment() {
           ))}
         </span>
       </div>
-      <p className="px-3 pb-3 pt-5 leading-6 text-white/75">
+      <div className="flex gap-1 px-3 pt-3">
+        {["Doc", "Sheet", "PDF", "Word", "Code"].map((k, i) => (
+          <span key={k} className="crate-live-chip rounded-[5px] border border-white/10 px-1.5 py-0.5 text-[10px] text-white/60" style={{ animationDelay: `${i * 1.2}s` }}>
+            {k}
+          </span>
+        ))}
+      </div>
+      <div className="mx-3 mt-3 grid grid-cols-[1fr_1fr_1fr] overflow-hidden rounded-[6px] border border-white/10 font-mono text-[10px] text-white/60">
+        {["Item", "Qty", "Total", "Paper", "12", "=B2*4"].map((c, i) => (
+          <span key={i} className={`relative border-b border-r border-white/[0.06] px-2 py-1 ${i === 4 ? "crate-live-cell" : ""}`}>
+            {c}
+            {i === 4 ? <span className="absolute -top-[13px] right-1 rounded-[3px] bg-[#2b8a3e] px-1 text-[8px] leading-3 text-white">Mia</span> : null}
+          </span>
+        ))}
+      </div>
+      <p className="px-3 pb-3 pt-4 leading-6 text-white/75">
         Launch checklist for the beta.
         <br />
         Ben: I&apos;ll write the release notes
@@ -296,7 +318,7 @@ export default function HomePage() {
               See every format
             </Link>
           </div>
-          <p className={`mt-4 text-[13px] ${INK2}`}>Free · No account needed · Works offline</p>
+          <p className={`mt-4 text-[13px] ${INK2}`}>{accountsEnabled ? "Free · Try 2 files without signing up · Works offline" : "Free · No account needed · Works offline"}</p>
         </section>
 
         <section aria-label="A working preview of Crate" style={{ animationDelay: "320ms" }} className="crate-enter mx-auto max-w-[1180px] px-3 md:px-8">
@@ -344,7 +366,7 @@ export default function HomePage() {
               <Bento delay={120} className="md:col-span-2" title="Tabs, split view and a tidy library" body="Open files in tabs or side by side, pin what you use to the sidebar, colour your folders, and gather scattered files into a new folder in one step.">
                 <TabsFragment />
               </Bento>
-              <Bento delay={200} title="Edit together, live" body="Send an edit or view-only link to a document or note and see everyone's changes and cursors as they type. Each person keeps their own copy.">
+              <Bento delay={200} title="Edit together, live, on anything" body="Documents, Word files, spreadsheets, PDFs (everyone's marks), Markdown and code. Send an edit or view-only link and see changes and cursors as people type.">
                 <LiveFragment />
               </Bento>
             </div>
@@ -358,7 +380,11 @@ export default function HomePage() {
                 [<Printer key="pr" size={18} />, "Print or save as PDF", "From documents, notes and spreadsheets, through your browser's own print dialog."],
                 [<Languages key="la" size={18} />, "Your language", "Menus and settings in English, Hindi, Spanish or French."],
                 [<SpellCheck key="sc" size={18} />, "Spell check", "Underlines typos in documents, notes and cells, never in code or formulas."],
-                [<Laptop key="l" size={18} />, "Web and Mac", "The same workspace in the browser or as a Mac app."],
+                [<Laptop key="l" size={18} />, "Web and Mac", "The same workspace in the browser or as a 9 MB Mac app."],
+                [<Link2 key="sl" size={18} />, "Short share links", "A 60-character link for chat and email. The file is encrypted before it's stored; the key is only in the link."],
+                [<UserRound key="pr" size={18} />, "Your profile", "Sign up with Google: your picture (GIFs too), role and organisation, beside your cursor and feedback."],
+                [<Star key="st" size={18} />, "Rate what you like", "Stars and the features you love, in about ten seconds. Shown on this page."],
+                [<Gauge key="ga" size={18} />, "Light on memory", "No gigabytes to install. Runs in a browser tab you already have open."],
               ].map(([icon, title, body]) => (
                 <li key={String(title)}>
                   <span className="grid size-9 place-items-center rounded-[10px] border border-white/10 bg-white/[0.04] text-white/80">{icon}</span>
@@ -370,6 +396,10 @@ export default function HomePage() {
           </div>
           </div>
         </section>
+
+        <LighterSection />
+
+        {accountsEnabled ? <AccountSection /> : null}
 
         <section data-reveal id="how">
           <div className="mx-auto grid max-w-[1180px] gap-12 px-5 py-24 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:px-8">
@@ -460,7 +490,7 @@ export default function HomePage() {
               <Wordmark compact animate size={30} className="!text-white" />
             </span>
             <h2 className="mx-auto mt-5 max-w-[16ch] text-[clamp(34px,4.6vw,56px)] font-semibold leading-[1] tracking-[-0.04em]">Open your first file in seconds</h2>
-            <p className="mx-auto mt-4 max-w-[44ch] text-[17px] text-white/55">No sign-up, no install. Drop a file on the window and start.</p>
+            <p className="mx-auto mt-4 max-w-[44ch] text-[17px] text-white/55">{accountsEnabled ? "No install. Try two files right away, then sign up free with Google for everything." : "No sign-up, no install. Drop a file on the window and start."}</p>
             <Link href="/app/" data-magnet="0.25" className="crate-shine mt-8 inline-flex h-11 items-center gap-2 rounded-[12px] bg-white px-5 text-[15px] font-medium text-[#0A0A0A] hover:bg-white/90">
               Open Crate <ArrowRight size={15} aria-hidden />
             </Link>

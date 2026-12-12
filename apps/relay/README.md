@@ -22,4 +22,4 @@ For a team, run it on any host that supports Node 22.18+ and WebSockets, behind 
 | `RELAY_DATA` | Folder to keep rooms in across restarts (default: memory only) |
 | `RELAY_ORIGINS` | Comma-separated web origins allowed to connect, for example `https://crate-eight-phi.vercel.app` (default: any) |
 
-Rooms nobody opens for 30 days are removed. Limits: 4 MB per message, 64 MB per room, about 50 messages a second per connection.
+Rooms nobody opens for 30 days are removed. Limits: 32 MB per message (live PDFs up to 20 MB fit), 256 MB per room, about 50 messages a second per connection.

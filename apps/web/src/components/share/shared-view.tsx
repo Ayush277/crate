@@ -10,6 +10,7 @@ import { canView, ReadOnlyViewer } from "@/components/viewers/viewer";
 import { formatBytes } from "@/lib/pdf/forms";
 import { fileHref } from "@/lib/places";
 import { decodeShare, ShareError } from "@/lib/share";
+import { openShortLink, SHORT_PREFIX } from "@/lib/account/short-links";
 
 type Shared = { file: FileRecord; blob: Blob } | { error: string };
 
@@ -18,11 +19,11 @@ let last: { fragment: string; shared: Shared } | null = null;
 /** The # as the page was opened: the app's tab routing drops it from the address soon after. */
 const atLoad = typeof window === "undefined" ? "" : window.location.hash.slice(1);
 
-function open(fragment: string): Shared {
+async function open(fragment: string): Promise<Shared> {
   if (last?.fragment === fragment) return last.shared;
   let shared: Shared;
   try {
-    const { name, bytes } = decodeShare(fragment);
+    const { name, bytes } = fragment.startsWith(SHORT_PREFIX) ? await openShortLink(fragment) : decodeShare(fragment);
     const detected = detectFormat(name, bytes.subarray(0, 4096));
     const t = Date.now();
     const file: FileRecord = {
@@ -54,17 +55,32 @@ export function SharedView() {
   const lib = useLibrary();
   const [shared, setShared] = useState<Shared | null>(null);
   const [saved, setSaved] = useState<FileRecord | null>(null);
+  const [opening, setOpening] = useState(false);
 
   useEffect(() => {
+    let current = 0;
     const read = () => {
       const h = window.location.hash.slice(1) || atLoad;
-      setShared(h ? open(h) : (last?.shared ?? null));
+      const n = ++current;
+      if (!h) return setShared(last?.shared ?? null);
+      setOpening(true);
+      void open(h).then((s) => {
+        if (n !== current) return;
+        setShared(s);
+        setOpening(false);
+      });
     };
     read();
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
   }, []);
 
+  if (!shared && opening)
+    return (
+      <p className="p-6 text-sm text-ink-3" role="status">
+        Opening the shared file…
+      </p>
+    );
   if (!shared)
     return (
       <EmptyState icon={<Link2Off size={18} aria-hidden />} title="No shared file here">
@@ -87,6 +103,7 @@ export function SharedView() {
     );
 
   const { file, blob } = shared;
+  const short = (window.location.hash.slice(1) || atLoad).startsWith(SHORT_PREFIX);
   const save = async () => {
     const made = await lib.createFile(file.name, null, blob);
     setSaved(made);
@@ -107,7 +124,7 @@ export function SharedView() {
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-lg font-semibold text-ink">{file.name}</h1>
           <p className="text-xs text-ink-2">
-            Shared with a link · {formatBytes(file.size)} · read-only. The file came inside the link; it wasn&apos;t downloaded from a server.
+            Shared with a link · {formatBytes(file.size)} · read-only. {short ? "It was stored encrypted and unlocked here with the key in the link." : <>The file came inside the link; it wasn&apos;t downloaded from a server.</>}
           </p>
         </div>
         {saved ? (

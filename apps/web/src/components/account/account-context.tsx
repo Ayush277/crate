@@ -7,8 +7,10 @@ import { supabase } from "@/lib/account/client";
 import { accountsEnabled } from "@/lib/account/config";
 import * as api from "@/lib/account/api";
 import type { Profile, ProfileEdit } from "@/lib/account/profile";
+import type { LockedFeature } from "@/lib/account/guest";
 
 const FeedbackDialog = lazy(() => import("./feedback-dialog"));
+const SignUpWall = lazy(() => import("./sign-up-wall"));
 
 /**
  * off: this build has no account service (or it's the Mac app, which can't finish Google's
@@ -34,6 +36,10 @@ interface AccountValue {
   removePicture: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   openFeedback: () => void;
+  /** Signed out on a copy with accounts: two files, and the rest needs a free account (0073). */
+  guest: boolean;
+  /** True when the feature can be used; otherwise shows the sign-up prompt and returns false. */
+  requireAccount: (feature: LockedFeature) => boolean;
 }
 
 const AccountContext = createContext<AccountValue | null>(null);
@@ -51,6 +57,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [admin, setAdmin] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [wall, setWall] = useState<LockedFeature | null>(null);
 
   useEffect(() => {
     if (!accountsEnabled) return;
@@ -140,6 +147,12 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         await api.deleteAccount(sb, id);
       },
       openFeedback: () => setFeedbackOpen(true),
+      guest: status === "signed-out",
+      requireAccount: (feature) => {
+        if (status !== "signed-out") return true;
+        setWall(feature);
+        return false;
+      },
     };
   }, [status, offReason, user, profile, admin, need]);
 
@@ -149,6 +162,11 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       {feedbackOpen ? (
         <Suspense fallback={null}>
           <FeedbackDialog onClose={() => setFeedbackOpen(false)} />
+        </Suspense>
+      ) : null}
+      {wall ? (
+        <Suspense fallback={null}>
+          <SignUpWall feature={wall} onClose={() => setWall(null)} />
         </Suspense>
       ) : null}
     </AccountContext.Provider>

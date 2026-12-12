@@ -7,7 +7,7 @@
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
 import * as Y from "yjs";
-import { inviteLink, type Invite, type Meta, type Role } from "./keys";
+import { inviteLink, LIVE_KINDS, type Invite, type Meta, type Role } from "./keys";
 import { forgetLocalCopy, LiveProvider, type CreateRoom } from "./provider";
 
 const KEY = "crate.live";
@@ -21,7 +21,7 @@ const recordSchema = z.object({
   role: z.enum(["owner", "editor", "viewer"]),
   ownerToken: z.string().optional(),
   name: z.string(),
-  kind: z.enum(["doc", "md", "txt"]),
+  kind: z.enum(LIVE_KINDS),
   since: z.number(),
 });
 export type LiveFile = z.infer<typeof recordSchema>;

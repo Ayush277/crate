@@ -8,15 +8,16 @@ import { accountsEnabled } from "@/lib/account/config";
 export const metadata: Metadata = { title: "Pricing" };
 
 const today = [
-  ...(accountsEnabled ? ["Sign in with Google: a profile with your picture (GIFs too) and public feedback"] : []),
+  ...(accountsEnabled ? ["Try 2 files without an account; sign up free with Google for everything below", "A profile with your picture (GIFs too), and public feedback"] : []),
   "Open PDFs, Word, Excel, PowerPoint, data, images, audio and video",
   "Edit spreadsheets, documents, slide text and plain files",
   "Mark up PDFs, then save the marks into the file",
   "Convert between formats on your device, PDF to Word included",
   "Print or save documents, notes and sheets as PDF",
   "Search inside files, scanned pages included",
-  "Edit together live, encrypted, through a relay you run",
+  "Edit together live on documents, Word, sheets, PDFs and code, encrypted, through a relay you run",
   "Share read-only links with nothing uploaded",
+  ...(accountsEnabled ? ["Short share links of about 60 characters, encrypted before they're stored"] : []),
   "Menus in English, Hindi, Spanish and French",
   "Tabs, split view, pins, folders and colours",
   "ChatGPT, Gemini and others docked beside your files",
