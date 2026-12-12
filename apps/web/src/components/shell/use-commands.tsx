@@ -253,9 +253,11 @@ export function useContentResults(): (query: string) => PaletteItem[] {
     (query: string) => {
       if (query.trim().length < 2) return [];
       const byId = new Map(snapshot.files.map((f) => [f.id, f]));
+      const words = query.toLowerCase().split(/\s+/).filter(Boolean);
       return index.search(query, 20).flatMap((hit) => {
         const f = byId.get(hit.fileId);
-        if (!f) return [];
+        // A file whose name already matches is listed by name; don't show it twice.
+        if (!f || words.every((w) => f.name.toLowerCase().includes(w))) return [];
         return [
           {
             id: `text-${f.id}`,
