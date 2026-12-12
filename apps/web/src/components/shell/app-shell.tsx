@@ -13,6 +13,7 @@ import { LibraryUIProvider } from "@/components/library/library-ui";
 import { ConnectionsProvider } from "@/components/connections/connections-context";
 import { TextIndexProvider } from "@/components/search/text-index";
 import { ShellProvider, useShell } from "./shell-context";
+import { AccountProvider } from "@/components/account/account-context";
 import { Sidebar } from "./sidebar";
 import { TabStrip } from "./tab-strip";
 import { TitleBar } from "./title-bar";
@@ -24,6 +25,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <ToastProvider>
         <LibraryProvider>
           <ShellProvider>
+            <AccountProvider>
             <TextIndexProvider>
               <LibraryUIProvider>
                 <ConnectionsProvider>
@@ -31,6 +33,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </ConnectionsProvider>
               </LibraryUIProvider>
             </TextIndexProvider>
+            </AccountProvider>
           </ShellProvider>
         </LibraryProvider>
       </ToastProvider>

@@ -1,4 +1,5 @@
 import { FormatGlyph, Kbd } from "@crate/ui";
+import { accountsEnabled } from "@/lib/account/config";
 import type { FileFamily } from "@crate/design-system";
 import {
   ArrowRight,
@@ -25,6 +26,7 @@ import { RevealOnScroll } from "@/components/marketing/reveal";
 import { FormatMarquee, NewsPill, Ticker } from "@/components/marketing/hero-fx";
 import { LivePreview } from "@/components/marketing/live-preview";
 import { Wordmark } from "@/components/wordmark";
+import { FeedbackWall } from "@/components/account/feedback-wall";
 
 /* Fixed colours: the page is designed as light and dark bands regardless of the app's theme. */
 const INK = "text-[#0A0A0A]";
@@ -45,7 +47,8 @@ const formats: { family: FileFamily; ext: string }[] = [
 ];
 
 const faq = [
-  { q: "Is Crate free?", a: "Yes, while it's in beta: no account, subscription or paid service. Paid plans with sign-in are coming soon; their prices haven't been set." },
+  { q: "Is Crate free?", a: "Yes, while it's in beta: no subscription or paid service, and no account needed. Paid plans are coming soon; their prices haven't been set." },
+  { q: "Do I need an account?", a: accountsEnabled ? "No. Everything works without one. Signing in with Google is optional: it gives you a profile (name, what you do, organisation, a picture or GIF) shown beside your feedback and your cursor when you edit together, and lets you rate Crate. Your files are never uploaded to your account, and AI keys stay on each device. You can delete the account any time." : "No. Everything works without one, and nothing is uploaded. Optional sign-in with Google, for a profile and to rate Crate, is coming soon." },
   { q: "Where are my files stored?", a: "In your browser's own storage on this device, or on your Mac's disk in the desktop app. Nothing is uploaded. Clearing this site's data in your browser deletes what Crate stored." },
   { q: "Can I edit Word, Excel and PowerPoint files?", a: "Yes, with honest limits. Spreadsheets keep values, formulas, formats, merged cells, widths and notes, and Crate recalculates common functions. Word files can be edited in place; the first save rebuilds the file, so Word-only layout such as headers and page setup is lost, and Crate says so before you start. In PowerPoint decks you edit the words on slides and in speaker notes, and everything else in the file stays as it was." },
   { q: "Do my PDF marks stay in Crate or go into the PDF?", a: "Both are possible. Marks are kept beside the PDF while you work; “Save to this PDF” writes them into the file itself so any PDF reader shows them. You can also save a marked-up copy instead." },
@@ -293,7 +296,7 @@ export default function HomePage() {
               See every format
             </Link>
           </div>
-          <p className={`mt-4 text-[13px] ${INK2}`}>Free · No account · Works offline</p>
+          <p className={`mt-4 text-[13px] ${INK2}`}>Free · No account needed · Works offline</p>
         </section>
 
         <section aria-label="A working preview of Crate" style={{ animationDelay: "320ms" }} className="crate-enter mx-auto max-w-[1180px] px-3 md:px-8">
@@ -328,7 +331,7 @@ export default function HomePage() {
               <Bento delay={160} tone="accent" title="Local-first by default" body="Crate is a workspace on your device, not a cloud drive.">
                 <ul className="mt-5 grid gap-2 text-[13px]">
                   {[
-                    [<ShieldCheck key="a" size={14} />, "No account, ever"],
+                    [<ShieldCheck key="a" size={14} />, "No account needed"],
                     [<HardDrive key="b" size={14} />, "Nothing uploaded"],
                     [<WifiOff key="c" size={14} />, "Works offline"],
                   ].map(([icon, text]) => (
@@ -422,6 +425,8 @@ export default function HomePage() {
             </p>
           </div>
         </section>
+
+        <FeedbackWall />
 
         <section data-reveal id="faq">
           <div className="mx-auto grid max-w-[1180px] gap-10 px-5 py-24 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:px-8">

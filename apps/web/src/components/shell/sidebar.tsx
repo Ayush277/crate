@@ -10,6 +10,7 @@ import { useConnections } from "@/components/connections/connections-context";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import { useShell } from "./shell-context";
 import { useOnDesktop } from "@/lib/desktop/native";
+import { SidebarAccount } from "@/components/account/sidebar-account";
 import { placeIcons } from "./use-commands";
 import { Wordmark } from "../wordmark";
 import { useLibrary } from "@/components/library/library-context";
@@ -83,6 +84,7 @@ export function Sidebar({ variant }: { variant: "auto" | "drawer" }) {
       <PinnedLinks rail={rail} variant={variant} />
       <ConnectedLinks rail={rail} variant={variant} />
       <div className="mt-auto flex flex-col gap-2">
+        <SidebarAccount labelHidden={labelHidden} center={cx(rail ? "justify-center" : "max-lg:justify-center", variant === "drawer" && "!justify-start")} />
         <ul>{item(settings)}</ul>
         <Link
           href="/app/settings/storage/"

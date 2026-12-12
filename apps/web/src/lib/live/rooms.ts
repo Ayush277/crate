@@ -102,7 +102,7 @@ const active = new Map<string, { p: LiveProvider; refs: number; timer: ReturnTyp
  * The connection for a room, started if needed. `create` and `seed` matter only when starting a
  * room: seed fills the shared document with the file's current contents before it is sent.
  */
-export function acquire(inv: Invite, opts: { create?: CreateRoom; seed?: (doc: Y.Doc) => void; user?: { name: string; color: string } } = {}): LiveProvider {
+export function acquire(inv: Invite, opts: { create?: CreateRoom; seed?: (doc: Y.Doc) => void; user?: { name: string; color: string; picture?: string | null } } = {}): LiveProvider {
   const have = active.get(inv.room);
   if (have) {
     have.refs++;
@@ -113,7 +113,7 @@ export function acquire(inv: Invite, opts: { create?: CreateRoom; seed?: (doc: Y
   const doc = new Y.Doc();
   opts.seed?.(doc);
   const p = new LiveProvider(inv, { persist: true, ...(opts.create ? { create: opts.create } : {}) }, doc);
-  if (opts.user) p.setUser(opts.user.name, opts.user.color);
+  if (opts.user) p.setUser(opts.user.name, opts.user.color, opts.user.picture ?? null);
   active.set(inv.room, { p, refs: 1, timer: null });
   void p.start();
   return p;

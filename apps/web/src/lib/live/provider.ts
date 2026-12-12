@@ -13,6 +13,8 @@ export interface Person {
   id: number;
   name: string;
   color: string;
+  /** Their profile picture, when they're signed in and have one. */
+  picture: string | null;
   me: boolean;
 }
 
@@ -110,14 +112,22 @@ export class LiveProvider {
   people(): Person[] {
     const out: Person[] = [];
     for (const [id, s] of this.awareness.getStates()) {
-      const u = (s as { user?: { name?: unknown; color?: unknown } }).user;
-      if (u && typeof u.name === "string") out.push({ id, name: u.name.slice(0, 60), color: typeof u.color === "string" && /^#[0-9a-f]{6}$/i.test(u.color) ? u.color : "#888888", me: id === this.doc.clientID });
+      const u = (s as { user?: { name?: unknown; color?: unknown; picture?: unknown } }).user;
+      if (u && typeof u.name === "string")
+        out.push({
+          id,
+          name: u.name.slice(0, 60),
+          color: typeof u.color === "string" && /^#[0-9a-f]{6}$/i.test(u.color) ? u.color : "#888888",
+          // Shown only if it's a profile picture address (checked again where it's drawn).
+          picture: typeof u.picture === "string" && u.picture.length <= 500 && u.picture.startsWith("http") ? u.picture : null,
+          me: id === this.doc.clientID,
+        });
     }
     return out.sort((a, b) => Number(b.me) - Number(a.me) || a.name.localeCompare(b.name));
   }
 
-  setUser(name: string, color: string): void {
-    this.awareness.setLocalStateField("user", { name, color });
+  setUser(name: string, color: string, picture: string | null = null): void {
+    this.awareness.setLocalStateField("user", picture ? { name, color, picture } : { name, color });
   }
 
   private set(status: LiveStatus, error: string | null = null) {

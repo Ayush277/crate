@@ -27,6 +27,8 @@ import {
   X,
   TextSearch,
   MessageSquareText,
+  MessageSquareHeart,
+  UserRound,
 } from "lucide-react";
 import { useCallback, useEffect, useEffectEvent, useMemo } from "react";
 import { translate } from "@/lib/i18n";
@@ -40,6 +42,7 @@ import { listenDesktop } from "@/lib/desktop/native";
 import { createMatcher, getShortcut, shortcutKeys, shortcuts, type ShortcutId } from "@/lib/shortcuts";
 import { activeTab } from "@/lib/tabs";
 import { useShell } from "./shell-context";
+import { useAccount } from "@/components/account/account-context";
 
 export const placeIcons: Record<PlaceId, typeof Home> = {
   home: Home,
@@ -135,6 +138,7 @@ export function usePaletteItems(): PaletteItem[] {
   const { snapshot } = useLibrary();
   const ui = useLibraryUI();
   const titleFor = useHrefTitle();
+  const account = useAccount();
   return useMemo(() => {
     const keys = (id: ShortcutId) => shortcutKeys(getShortcut(id), mac);
     const fm = folderMap(snapshot.folders);
@@ -247,8 +251,14 @@ export function usePaletteItems(): PaletteItem[] {
       { id: "inspector", group: "View", label: "Show or hide details panel", icon: <PanelRight size={16} aria-hidden />, shortcut: keys("toggleInspector"), run: actions.toggleInspector },
       { id: "shortcuts", group: "Help", label: "Keyboard shortcuts", icon: <Keyboard size={16} aria-hidden />, shortcut: keys("shortcuts"), run: actions.shortcuts },
     );
+    if (account.status === "signed-in")
+      items.push({ id: "account", group: "Help", label: translate(prefs.language, "Profile"), keywords: ["account", "profile", "picture", "avatar", "sign out"], icon: <UserRound size={16} aria-hidden />, run: () => navigate("/app/account/") });
+    else if (account.status === "signed-out")
+      items.push({ id: "account", group: "Help", label: translate(prefs.language, "Sign in"), keywords: ["account", "sign up", "google", "login"], icon: <UserRound size={16} aria-hidden />, run: () => navigate("/app/account/") });
+    if (account.canGiveFeedback)
+      items.push({ id: "feedback", group: "Help", label: translate(prefs.language, "Give feedback"), keywords: ["review", "stars", "rate", "comment"], icon: <MessageSquareHeart size={16} aria-hidden />, run: account.openFeedback });
     return [...items, ...folderItems, ...fileItems];
-  }, [mac, prefs.theme, prefs.density, prefs.language, setPrefs, navigate, tabs, dispatchTabs, actions, snapshot, titleFor, ui]);
+  }, [mac, prefs.theme, prefs.density, prefs.language, setPrefs, navigate, tabs, dispatchTabs, actions, snapshot, titleFor, ui, account.status, account.canGiveFeedback, account.openFeedback]);
 }
 
 /** ⌘K results for words found inside files, with where they were found. */

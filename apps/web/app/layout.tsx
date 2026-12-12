@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { SiteAnalytics } from "@/components/site-analytics";
 import { themeBootScript } from "@/lib/prefs";
 import "./globals.css";
+import { readAccountConfig } from "@/lib/account/config";
 
 export const metadata: Metadata = {
   title: { default: "Crate — Everything in one workspace", template: "%s · Crate" },
@@ -25,18 +26,23 @@ export const viewport: Viewport = {
  * person chose (Anthropic's API or Ollama on this computer). Inline scripts are allowed because Next.js inlines its boot data; the Mac app's header
  * policy (tauri.conf.json) additionally pins them by hash. Not in development, where hot reload needs eval.
  */
+/** The optional account service (decision 0072), when this build has one. */
+const ACCOUNTS = readAccountConfig()?.url ?? "";
+
 const CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  // Profile pictures: from the account service's bucket, or Google's own profile pictures.
+  `img-src 'self' data: blob:${ACCOUNTS ? ` ${ACCOUNTS} https://lh3.googleusercontent.com` : ""}`,
   "font-src 'self' data:",
   "media-src 'self' blob:",
   // The only other places Crate may talk to: the person's own AI (decision 0065), Anthropic's API with
   // their own key or Ollama on their own computer; and a live-editing relay the person chooses
   // (decision 0069), which only ever receives end-to-end encrypted data. wss: has to be open because
   // the relay's address is theirs to pick; plain ws: only to this computer.
-  "connect-src 'self' blob: data: ipc: http://ipc.localhost https://api.anthropic.com http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:* wss:",
+  // The account service, when there is one, for sign-in, profiles and feedback.
+  `connect-src 'self' blob: data: ipc: http://ipc.localhost https://api.anthropic.com http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:* wss:${ACCOUNTS ? ` ${ACCOUNTS}` : ""}`,
   "worker-src 'self' blob:",
   "frame-src 'self' blob: data:",
   "object-src 'none'",

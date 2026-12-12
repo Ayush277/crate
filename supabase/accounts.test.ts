@@ -1,0 +1,160 @@
+// @vitest-environment node
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync } from "node:fs";
+import { beforeAll, describe, expect, it } from "vitest";
+
+/**
+ * Runs the real migration on Postgres (PGlite) with small stand-ins for the parts of Supabase it
+ * relies on: the auth.users table and auth.uid(), the anon and authenticated roles, and the
+ * storage schema. Then checks every rule as a visitor, as signed-in people and as an admin.
+ */
+const SUPABASE_STANDIN = `
+  create role anon nologin;
+  create role authenticated nologin;
+  create schema auth;
+  create table auth.users (id uuid primary key, raw_user_meta_data jsonb not null default '{}');
+  create function auth.uid() returns uuid language sql stable as $$
+    select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+  $$;
+  grant usage on schema auth to anon, authenticated;
+  grant execute on function auth.uid() to anon, authenticated;
+  create schema storage;
+  create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+  create table storage.objects (id bigserial primary key, bucket_id text, name text, owner uuid);
+  create function storage.foldername(name text) returns text[] language sql immutable as $$
+    select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1]
+  $$;
+  alter table storage.objects enable row level security;
+  grant usage on schema storage to anon, authenticated;
+  grant select, insert, update, delete on storage.objects to anon, authenticated;
+  grant usage, select on sequence storage.objects_id_seq to authenticated;
+  grant usage on schema public to anon, authenticated;
+  grant execute on function storage.foldername(text) to anon, authenticated;
+`;
+
+const ASHA = "11111111-1111-4111-8111-111111111111";
+const BEN = "22222222-2222-4222-8222-222222222222";
+const ADMIN = "33333333-3333-4333-8333-333333333333";
+const PIC = (id: string) => `https://abcd1234.supabase.co/storage/v1/object/public/avatars/${id}/me.gif`;
+const GOOGLE_PIC = "https://lh3.googleusercontent.com/a/ACg8ocK_x-y=s96-c";
+
+let db: PGlite;
+
+/** Runs SQL as a role ("anon", or a user id for "authenticated"), as Supabase's API would. */
+async function as<T = Record<string, unknown>>(who: "anon" | "postgres" | string, sql: string, params: unknown[] = []): Promise<T[]> {
+  return db.transaction(async (tx) => {
+    if (who === "anon") await tx.exec("set local role anon");
+    else if (who !== "postgres") {
+      await tx.query("select set_config('request.jwt.claim.sub', $1, true)", [who]);
+      await tx.exec("set local role authenticated");
+    }
+    return (await tx.query<T>(sql, params)).rows;
+  });
+}
+
+async function fails(who: string, sql: string, params: unknown[] = []) {
+  await expect(as(who, sql, params)).rejects.toThrow();
+}
+
+beforeAll(async () => {
+  db = new PGlite();
+  await db.exec(SUPABASE_STANDIN);
+  await db.exec(readFileSync(new URL("./migrations/20261212000000_accounts.sql", import.meta.url), "utf8"));
+  // Three Google sign-ups: Asha with a Google picture, Ben without, and an admin.
+  await db.query("insert into auth.users (id, raw_user_meta_data) values ($1, $2), ($3, $4), ($5, $6)", [
+    ASHA, { full_name: "Asha Rao", picture: GOOGLE_PIC },
+    BEN, { name: "Ben Ito", avatar_url: "https://evil.example/pixel.gif" },
+    ADMIN, { full_name: "Crate admin", picture: GOOGLE_PIC },
+  ]);
+  await db.query("insert into public.admins (user_id) values ($1)", [ADMIN]);
+});
+
+describe("accounts schema", () => {
+  it("creates a profile on first sign-in, keeping only a Google picture", async () => {
+    const rows = await as<{ id: string; display_name: string; avatar_url: string | null }>("anon", "select id, display_name, avatar_url from public.profiles order by display_name");
+    expect(rows).toEqual([
+      { id: ASHA, display_name: "Asha Rao", avatar_url: GOOGLE_PIC },
+      { id: BEN, display_name: "Ben Ito", avatar_url: null },
+      { id: ADMIN, display_name: "Crate admin", avatar_url: GOOGLE_PIC },
+    ]);
+  });
+
+  it("lets people edit only their own profile, within limits", async () => {
+    await as(ASHA, "update public.profiles set role = 'Designer', organization = 'Northwind', website = 'https://asha.example' where id = $1", [ASHA]);
+    const changed = await as(ASHA, "update public.profiles set role = 'Hacker' where id = $1 returning id", [BEN]);
+    expect(changed).toEqual([]);
+    expect((await as<{ role: string }>("anon", "select role from public.profiles where id = $1", [BEN]))[0]!.role).toBe("");
+    await fails(ASHA, "update public.profiles set display_name = repeat('x', 61) where id = $1", [ASHA]);
+    await fails(ASHA, "update public.profiles set website = 'javascript:alert(1)' where id = $1", [ASHA]);
+    await fails(ASHA, "update public.profiles set avatar_url = 'https://evil.example/pixel.gif' where id = $1", [ASHA]);
+    await fails(ASHA, "update public.profiles set avatar_url = 'https://abcd1234.supabase.co/storage/v1/object/public/avatars/../x' where id = $1", [ASHA]);
+    await as(ASHA, "update public.profiles set avatar_url = $2 where id = $1", [ASHA, PIC(ASHA)]);
+    await fails("anon", "update public.profiles set role = 'x' where id = $1", [ASHA]);
+    await fails(BEN, "insert into public.profiles (id) values ($1)", [ASHA]);
+  });
+
+  it("only lets people with a name and a picture give feedback, once each", async () => {
+    await fails(BEN, "insert into public.feedback (user_id, stars) values ($1, 5)", [BEN]);
+    await fails("anon", "insert into public.feedback (user_id, stars) values ($1, 5)", [ASHA]);
+    await fails(ASHA, "insert into public.feedback (user_id, stars) values ($1, 5)", [BEN]);
+    await as(ASHA, "insert into public.feedback (user_id, stars, features, comment) values ($1, 5, '{live,pdf}', 'Love the live editing')", [ASHA]);
+    await fails(ASHA, "insert into public.feedback (user_id, stars) values ($1, 4)", [ASHA]);
+    await fails(ASHA, "update public.feedback set stars = 6 where user_id = $1", [ASHA]);
+    await fails(ASHA, "update public.feedback set features = '{rockets}' where user_id = $1", [ASHA]);
+    await fails(ASHA, "update public.feedback set comment = repeat('x', 501) where user_id = $1", [ASHA]);
+    // An upsert, as the app sends it, updates the same row.
+    await as(ASHA, "insert into public.feedback (user_id, stars, features) values ($1, 4, '{live,search}') on conflict (user_id) do update set stars = excluded.stars, features = excluded.features", [ASHA]);
+    const mine = await as<{ stars: number; features: string[] }>("anon", "select stars, features from public.feedback");
+    expect(mine).toEqual([{ stars: 4, features: ["live", "search"] }]);
+  });
+
+  it("lets Ben give feedback once he adds a picture, and counts it publicly", async () => {
+    await as(BEN, "update public.profiles set avatar_url = $2 where id = $1", [BEN, PIC(BEN)]);
+    await as(BEN, "insert into public.feedback (user_id, stars, features) values ($1, 3, '{live,sheets}')", [BEN]);
+    const [{ s }] = await as<{ s: { count: number; average: number; features: Record<string, number> } }>("anon", "select public.feedback_summary() as s");
+    expect(s).toEqual({ count: 2, average: 3.5, features: { live: 2, search: 1, sheets: 1 } });
+  });
+
+  it("lets only admins hide feedback, and hidden feedback leaves the public view", async () => {
+    await as(BEN, "update public.feedback set hidden = true where user_id = $1", [BEN]);
+    expect((await as<{ hidden: boolean }>(BEN, "select hidden from public.feedback where user_id = $1", [BEN]))[0]!.hidden).toBe(false);
+    const hidden = await as(ASHA, "update public.feedback set hidden = true where user_id = $1 returning id", [BEN]);
+    expect(hidden).toEqual([]);
+    await as(ADMIN, "update public.feedback set hidden = true where user_id = $1", [BEN]);
+    expect(await as("anon", "select user_id from public.feedback")).toEqual([{ user_id: ASHA }]);
+    // Ben still sees his own, and editing it doesn't unhide it.
+    await as(BEN, "update public.feedback set comment = 'please show me' where user_id = $1", [BEN]);
+    expect((await as<{ hidden: boolean }>(BEN, "select hidden from public.feedback where user_id = $1", [BEN]))[0]!.hidden).toBe(true);
+    const [{ s }] = await as<{ s: { count: number } }>("anon", "select public.feedback_summary() as s");
+    expect(s.count).toBe(1);
+    await as(ADMIN, "update public.feedback set hidden = false where user_id = $1", [BEN]);
+  });
+
+  it("keeps the admin list private and unchangeable from the app", async () => {
+    expect(await as(ASHA, "select * from public.admins")).toEqual([]);
+    expect(await as(ADMIN, "select user_id from public.admins")).toEqual([{ user_id: ADMIN }]);
+    await fails(ASHA, "insert into public.admins (user_id) values ($1)", [ASHA]);
+    expect((await as<{ a: boolean }>(ASHA, "select public.is_admin() as a"))[0]!.a).toBe(false);
+  });
+
+  it("lets admins delete any feedback and people only their own", async () => {
+    expect(await as(ASHA, "delete from public.feedback where user_id = $1 returning id", [BEN])).toEqual([]);
+    expect(await as(ADMIN, "delete from public.feedback where user_id = $1 returning user_id", [BEN])).toEqual([{ user_id: BEN }]);
+  });
+
+  it("keeps each person's pictures in their own folder", async () => {
+    await as(ASHA, "insert into storage.objects (bucket_id, name) values ('avatars', $1)", [`${ASHA}/me.gif`]);
+    await fails(ASHA, "insert into storage.objects (bucket_id, name) values ('avatars', $1)", [`${BEN}/me.gif`]);
+    expect(await as(BEN, "delete from storage.objects where name like $1 returning id", [`${ASHA}/%`])).toEqual([]);
+    const [bucket] = await as<{ public: boolean; file_size_limit: number; allowed_mime_types: string[] }>("postgres", "select public, file_size_limit, allowed_mime_types from storage.buckets where id = 'avatars'");
+    expect(bucket).toEqual({ public: true, file_size_limit: 2097152, allowed_mime_types: ["image/png", "image/jpeg", "image/gif", "image/webp"] });
+  });
+
+  it("deletes an account with its profile and feedback, and only your own", async () => {
+    await fails("anon", "select public.delete_my_account()");
+    await as(ASHA, "select public.delete_my_account()");
+    expect(await as("anon", "select id from public.profiles where id = $1", [ASHA])).toEqual([]);
+    expect(await as("anon", "select id from public.feedback where user_id = $1", [ASHA])).toEqual([]);
+    expect(await as("anon", "select id from public.profiles where id = $1", [BEN])).toHaveLength(1);
+  });
+});

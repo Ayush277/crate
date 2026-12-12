@@ -4,6 +4,7 @@ import { Button, cx } from "@crate/ui";
 import { Radio } from "lucide-react";
 import type { LiveProvider } from "@/lib/live/provider";
 import { forgetLive, roleLabel, type LiveFile } from "@/lib/live/rooms";
+import { Avatar } from "@/components/account/avatar";
 
 /** Above a live file: whether it's connected, who's here, and a way to invite more people. */
 export function LiveBar({ rec, room, onInvite }: { rec: LiveFile; room: LiveProvider; onInvite: () => void }) {
@@ -30,8 +31,8 @@ export function LiveBar({ rec, room, onInvite }: { rec: LiveFile; room: LiveProv
       {room.error && !ended ? <span className="text-danger">{room.error}</span> : null}
       <ul aria-label="People here" className="flex items-center gap-1">
         {people.map((u) => (
-          <li key={u.id} title={u.me ? `${u.name} (you)` : u.name} className="flex size-6 items-center justify-center rounded-full text-[10px] font-semibold text-white ring-2 ring-surface" style={{ background: u.color }}>
-            <span aria-hidden>{initials(u.name)}</span>
+          <li key={u.id} title={u.me ? `${u.name} (you)` : u.name} className="flex rounded-full ring-2" style={{ ["--tw-ring-color" as string]: u.color }}>
+            <Avatar name={u.name} url={u.picture} size={24} color={u.color} />
             <span className="sr-only">{u.me ? `${u.name} (you)` : u.name}</span>
           </li>
         ))}
@@ -49,11 +50,3 @@ export function LiveBar({ rec, room, onInvite }: { rec: LiveFile; room: LiveProv
     </div>
   );
 }
-
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => [...w][0]!.toUpperCase())
-    .join("") || "?";

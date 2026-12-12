@@ -49,6 +49,7 @@ export const licences: readonly LicenceEntry[] = [
   { name: "@tiptap/extension-collaboration-caret", licence: "MIT", url: "https://github.com/ueberdosis/tiptap", use: "Other people's cursors in live documents" },
   { name: "@tiptap/y-tiptap", licence: "MIT", url: "https://github.com/ueberdosis/y-tiptap", use: "Connects documents to the shared live copy" },
   { name: "y-codemirror.next", licence: "MIT", url: "https://github.com/yjs/y-codemirror.next", use: "Live editing in Markdown and text files" },
+  { name: "@supabase/supabase-js", licence: "MIT", url: "https://github.com/supabase/supabase-js", use: "Optional sign-in with Google, profiles and feedback, only in builds with an account service" },
   { name: "lenis", licence: "MIT", url: "https://github.com/darkroomengineering/lenis", use: "Smooth scrolling on the website" },
   { name: "@vercel/analytics", licence: "MIT", url: "https://github.com/vercel/analytics", use: "Counting page visits on the website (no cookies; paths only)" },
   { name: "@tauri-apps/api", licence: "MIT or Apache-2.0", url: "https://github.com/tauri-apps/tauri", use: "Mac app: talking to the native side" },

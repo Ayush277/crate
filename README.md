@@ -79,6 +79,10 @@ npm run relay        # ws://localhost:8787
 
 Then in Crate open **Team**, put `ws://localhost:8787` in Relay and choose **Check and save**. For a team, host `apps/relay` anywhere that runs Node 22.18+ with WebSockets behind HTTPS, and use its `wss://` address. Settings are in [apps/relay/README.md](apps/relay/README.md).
 
+## Accounts (optional)
+
+Everything works without an account. A copy of Crate with an account service adds **Sign in with Google**: a profile (name, what you do, organisation, bio, website and a picture or animated GIF) shown in the title bar, sidebar, website header, feedback and live editing, plus public star-and-comment feedback for people with a picture. Files are never uploaded to the account and AI keys stay on each device. It runs on Supabase's free plan; [docs/setup/accounts.md](docs/setup/accounts.md) walks through the setup, and the database rules in [supabase/migrations](supabase/migrations) are tested with `npx vitest run supabase`.
+
 ## Check it
 
 ```bash
@@ -97,14 +101,17 @@ apps/web                 Next.js app, static export (out/) for web and the Mac a
   src/components/shell   App shell: sidebar, title bar, tabs, palette, shortcuts
   src/components/library Library state, import, file list, details panel, dialogs, views
   src/components/live    Live editing: start and join, live bar, Team page
+  src/components/account Sign-in, profile page, avatars, feedback dialog and website feedback
   src/lib                Prefs, shortcut registry, tabs reducer, places, licences, print
   src/lib/live           Live editing: keys and invite links, encrypted Yjs provider, rooms
+  src/lib/account        Account service config, profile and feedback rules, Supabase calls
   src/lib/i18n           App languages: Hindi, Spanish, French
   src/lib/search         Text reading and OCR for search inside files
   src/lib/library        Storage (IndexedDB/OPFS), import pipeline, pure library operations
   e2e/                   Playwright tests (run against the static export)
 apps/relay               Relay for live editing (Node + ws): stores and forwards encrypted changes
 apps/desktop             Tauri 2 Mac app around the web build
+supabase/                Optional account service: database migration and its tests
 packages/file-core       Format registry, content sniffing, naming rules, record schemas (no DOM)
 packages/design-system   Tokens (src/tokens.ts → generated tokens.css), Tailwind v4 theme
 packages/ui              Primitives: Button, Menu, Dialog, Tooltip, Segmented, Toast, CommandPalette…
@@ -117,7 +124,7 @@ every text/background pair is checked for WCAG AA contrast in both themes.
 
 ## Project status
 
-**Latest:** live team editing with an end-to-end encrypted relay, app languages (Hindi, Spanish, French), print or save as PDF, PDF to Word with OCR, spell check, search inside files with OCR, Ask and Extract, PDF forms and compression, cross-sheet formulas and share links. See the [changelog](CHANGELOG.md). Accounts, team spaces and a hosted relay are not built: they need a hosted service and the Phase 7 cost plan.
+**Latest:** optional Google sign-in with profiles (GIF pictures too) and public feedback, live team editing with an end-to-end encrypted relay, app languages (Hindi, Spanish, French), print or save as PDF, PDF to Word with OCR, spell check, search inside files with OCR, Ask and Extract, PDF forms and compression, cross-sheet formulas and share links. See the [changelog](CHANGELOG.md). Accounts, team spaces and a hosted relay are not built: they need a hosted service and the Phase 7 cost plan.
 
 **Status:** Phase 8 (quality and release) done, except the [release checklist](docs/release/release-checklist.md) sign-off: tested in Chromium and WebKit, with a [security review](docs/release/security-review.md), an [accessibility audit](docs/release/accessibility-audit.md) and a [release process](docs/release/release-process.md). Phase 7 (optional cloud) is a [cost plan](docs/architecture/phase-7-cloud-plan.md) waiting for approval. Phase 6 (macOS app) built: a Tauri app around the same web build, with the library in SQLite and files on disk, native Open and Save dialogs, Finder drops and a menu bar (not yet checked end to end by hand; see the Phase 6 notes). Phase 5 (more formats) complete: approximate PowerPoint slide preview with thumbnails, present mode and an exact text outline; ZIP listing with safe extraction; audio and video in the browser's own player; a large-file performance pass. Phase 4 (local editing) complete: edit text, CSV and Crate documents with autosave, crash recovery and conflict protection; edit copies of workbooks; convert and export Word, Markdown and Excel files. Import files by picker, drop or paste; organise them in folders;
 search, sort, filter, star, rename, move, duplicate, download, trash and restore. Open PDFs, images, SVG,

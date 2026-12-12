@@ -2,6 +2,8 @@
 
 ## Unreleased (upgrades)
 
+- Accounts (optional): sign in or create an account with Google. Your profile has your name, what you do, organisation, a short bio, website and a picture, animated GIFs included, or your Google picture. It shows in the title bar, sidebar, Settings, the website header, beside your feedback and as your cursor when you edit live. Delete the account any time. Files are never uploaded to it, and AI keys stay on each device. Needs the site's account service set up (docs/setup/accounts.md); the Mac app can't sign in yet.
+- Feedback: people with a name and a picture can rate Crate in about ten seconds: stars (keys 1–5), tap the features they like, an optional comment (⌘↵ sends). The website shows the average, likes per feature and recent comments. Admins can hide or delete feedback.
 - Team: edit Crate documents, Markdown and text files together in real time, with everyone's cursor and name. Start from the file's Live button; share an edit link or a view-only link. Changes are encrypted on each device, so the relay that passes them on can't read them, and the relay refuses changes from view links. Everyone keeps their own copy, offline edits merge on reconnecting, and the owner can stop sharing for everyone. Run a relay with `npm run relay`.
 - Languages: Crate's menus, navigation and settings in Hindi, Spanish or French (Settings → Appearance → Language).
 - Print or save as PDF from documents, Markdown notes and spreadsheets.

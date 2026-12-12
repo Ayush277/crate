@@ -7,6 +7,7 @@ import type { ThemePref } from "@/lib/prefs";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import { useShell } from "./shell-context";
 import { useT } from "@/lib/i18n";
+import { AccountButton } from "@/components/account/account-button";
 
 const themeIcon = { light: Sun, dark: Moon, system: Monitor } as const;
 
@@ -79,6 +80,7 @@ export function TitleBar() {
           />
         </MenuContent>
       </Menu>
+      <AccountButton />
     </header>
   );
 }

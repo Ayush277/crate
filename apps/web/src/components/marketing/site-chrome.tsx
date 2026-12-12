@@ -8,6 +8,8 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { Wordmark } from "../wordmark";
 import { CreatorCard, SocialIcons } from "../creator-card";
+import { SiteAccount } from "../account/site-account";
+import { accountsEnabled } from "@/lib/account/config";
 
 const nav = [
   { href: "/#features", label: "Features" },
@@ -56,7 +58,7 @@ export function SiteHeader() {
       <div
         className={cx(
           "mx-auto flex h-12 items-center gap-4 rounded-[14px] border border-white/10 bg-[#111113]/95 pl-4 pr-1.5 text-white shadow-[0_8px_24px_rgb(0_0_0/0.18)] backdrop-blur-md transition-[max-width] duration-300 ease-out",
-          compact ? "max-w-[760px]" : "max-w-[1180px]",
+          compact ? (accountsEnabled ? "max-w-[820px]" : "max-w-[760px]") : "max-w-[1180px]",
         )}
       >
         <Link href="/" aria-label="Crate home" className="rounded-xs outline-none focus-visible:shadow-focus">
@@ -64,12 +66,13 @@ export function SiteHeader() {
         </Link>
         <nav aria-label="Site" className="mx-auto flex gap-0.5 max-md:hidden">
           {nav.map((n) => (
-            <Link key={n.href} href={n.href} className="relative inline-flex items-center gap-1.5 rounded-[9px] px-2.5 py-1.5 text-[13px] text-white/70 outline-none transition-colors after:absolute after:inset-x-2.5 after:bottom-0.5 after:h-px after:origin-left after:scale-x-0 after:bg-white/60 after:transition-transform after:duration-300 hover:text-white hover:after:scale-x-100 focus-visible:shadow-focus">
+            <Link key={n.href} href={n.href} className="relative inline-flex items-center gap-1.5 whitespace-nowrap rounded-[9px] px-2.5 py-1.5 text-[13px] text-white/70 outline-none transition-colors after:absolute after:inset-x-2.5 after:bottom-0.5 after:h-px after:origin-left after:scale-x-0 after:bg-white/60 after:transition-transform after:duration-300 hover:text-white hover:after:scale-x-100 focus-visible:shadow-focus">
               {n.label}
               {n.soon ? <Soon /> : null}
             </Link>
           ))}
         </nav>
+        {accountsEnabled ? <SiteAccount compact={compact} /> : (
         <span className={cx("group/signin relative ml-auto md:ml-0", compact ? "hidden" : "hidden lg:block")}>
           <button type="button" aria-disabled="true" aria-describedby="signin-soon" onClick={(e) => e.preventDefault()} className="inline-flex h-9 cursor-not-allowed items-center gap-1.5 rounded-[10px] px-2.5 text-[13px] text-white/60 outline-none focus-visible:shadow-focus">
             Sign in <Soon />
@@ -78,7 +81,8 @@ export function SiteHeader() {
             Sign-in is coming soon. Crate works fully without an account today.
           </span>
         </span>
-        <Link href="/app/" data-magnet="0.2" className="crate-shine ml-auto inline-flex h-9 items-center rounded-[10px] bg-[#2747D9] px-3.5 text-[13px] font-medium text-white outline-none hover:bg-[#3657F0] focus-visible:shadow-focus md:ml-0">
+        )}
+        <Link href="/app/" data-magnet="0.2" className="crate-shine ml-auto inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-[10px] bg-[#2747D9] px-3.5 text-[13px] font-medium text-white outline-none hover:bg-[#3657F0] focus-visible:shadow-focus md:ml-0">
           Open Crate
         </Link>
         <button

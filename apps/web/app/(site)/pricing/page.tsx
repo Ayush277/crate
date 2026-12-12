@@ -3,10 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SitePage } from "@/components/marketing/site-chrome";
 import { RevealOnScroll } from "@/components/marketing/reveal";
+import { accountsEnabled } from "@/lib/account/config";
 
 export const metadata: Metadata = { title: "Pricing" };
 
 const today = [
+  ...(accountsEnabled ? ["Sign in with Google: a profile with your picture (GIFs too) and public feedback"] : []),
   "Open PDFs, Word, Excel, PowerPoint, data, images, audio and video",
   "Edit spreadsheets, documents, slide text and plain files",
   "Mark up PDFs, then save the marks into the file",
@@ -20,13 +22,13 @@ const today = [
   "ChatGPT, Gemini and others docked beside your files",
 ];
 
-const planned = ["Sign in to Crate", "Sync your library between devices", "Optional cloud backup of chosen files", "Team spaces with named members", "Live editing without running your own relay"];
+const planned = [...(accountsEnabled ? [] : ["Sign in to Crate"]), "Sync your library between devices", "Optional cloud backup of chosen files", "Team spaces with named members", "Live editing without running your own relay"];
 
 export default function PricingPage() {
   return (
     <SitePage
       title="Pricing"
-      lead="Crate is free while it's in beta, with no account and nothing to pay. Paid plans are coming soon, once Crate is fully deployed. Prices haven't been set yet."
+      lead="Crate is free while it's in beta, with no account needed and nothing to pay. Paid plans are coming soon, once Crate is fully deployed. Prices haven't been set yet."
     >
       <RevealOnScroll />
       <div className="grid max-w-[920px] gap-5 md:grid-cols-2">
@@ -63,9 +65,15 @@ export default function PricingPage() {
             ))}
           </ul>
           <p className="mt-6 text-[13px] text-[#737373]">Accounts will be optional.</p>
-          <span aria-disabled="true" className="mt-7 inline-flex h-11 cursor-not-allowed items-center rounded-[12px] border border-black/10 px-5 text-[15px] font-medium text-[#A3A3A3]">
-            Sign in · Coming soon
-          </span>
+          {accountsEnabled ? (
+            <Link href="/app/account/" className="mt-7 inline-flex h-11 items-center rounded-[12px] border border-black/10 bg-white px-5 text-[15px] font-medium text-[#0A0A0A] hover:bg-[#FAFAFA]">
+              Sign in free with Google
+            </Link>
+          ) : (
+            <span aria-disabled="true" className="mt-7 inline-flex h-11 cursor-not-allowed items-center rounded-[12px] border border-black/10 px-5 text-[15px] font-medium text-[#A3A3A3]">
+              Sign in · Coming soon
+            </span>
+          )}
         </section>
       </div>
     </SitePage>

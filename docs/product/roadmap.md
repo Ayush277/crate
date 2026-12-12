@@ -25,7 +25,7 @@ paid service. Items that would cost money are marked 💰 and need explicit appr
 | **P1** | Convert… (see decision 0038) | ✅ built; browser E2E pending |
 | **P1** | AI split pane (manual copy and paste; see decision 0039) | ✅ built; browser E2E pending |
 | **P2** | Connected folders, read-only, including cloud drives' synced folders and external drives (decision 0040) | ✅ built; browser E2E and Mac hand check pending |
-| **P2** | Direct Google Drive / Dropbox / OneDrive sign-in; optional login and sync | Not built: needs provider registration and the Phase 7 cost plan approved (decisions 0040, 0041) |
+| **P2** | Direct Google Drive / Dropbox / OneDrive sign-in; optional login and sync | Optional Google sign-in with profiles and feedback is built on Supabase's free plan (decision 0072). Drive access and sync are not built: they need provider registration and the Phase 7 cost plan approved (decisions 0040, 0041) |
 | **Team** | Live editing of Crate documents, Markdown and text through an end-to-end encrypted relay; edit and view links; Team page (decision 0069) | ✅ built and checked in the browser with three people. No hosted relay: teams run `npm run relay` or host it. Spreadsheets not live yet |
 | **Team, next** | Accounts, team spaces with named members, a hosted relay, comments and version history | Not built: needs accounts and a hosted service, so the Phase 7 cost plan first |
 | **P1** | App languages: Hindi, Spanish, French (decision 0070) | ✅ built for navigation, menus, Library and Settings; longer messages still English |

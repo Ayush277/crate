@@ -6,6 +6,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { AppPage } from "@/components/shell/page";
 import { useShell } from "@/components/shell/shell-context";
+import { useAccount } from "@/components/account/account-context";
 import { parseInvite, type Invite } from "@/lib/live/keys";
 import type { LiveProvider } from "@/lib/live/provider";
 import { acquire, FIELD, liveByRoom, release, saveLive } from "@/lib/live/rooms";
@@ -21,6 +22,7 @@ const EXT = { doc: ".cratedoc", md: ".md", txt: ".txt" } as const;
 /** Opened from an invite link: shows what you're joining, then adds your own copy to the library. */
 export function JoinView() {
   const { prefs, setPrefs, navigate } = useShell();
+  const { profile } = useAccount();
   const lib = useLibrary();
   // Undefined until the link has been read, which happens in the browser only.
   const [invite, setInvite] = useState<Invite | null | undefined>(undefined);
@@ -45,7 +47,7 @@ export function JoinView() {
 
   useEffect(() => {
     if (!invite || have) return;
-    const provider = acquire(invite, { user: { name: displayName(prefs.liveName), color: prefs.liveColor } });
+    const provider = acquire(invite, { user: { name: displayName(prefs.liveName || profile?.display_name || ""), color: prefs.liveColor, picture: profile?.avatar_url ?? null } });
     setP(provider); // eslint-disable-line react-hooks/set-state-in-effect
     return () => release(invite.room);
     // Connect once per link.

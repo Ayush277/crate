@@ -7,6 +7,7 @@ import { useState } from "react";
 import type { Doc as YDoc } from "yjs";
 import { useLibrary } from "@/components/library/library-context";
 import { useShell } from "@/components/shell/shell-context";
+import { useAccount } from "@/components/account/account-context";
 import { newRoom, normaliseRelay } from "@/lib/live/keys";
 import { acquire, FIELD, forgetLive, linksFor, liveFor, release, roleLabel, saveLive, useLiveFiles, type LiveFile } from "@/lib/live/rooms";
 import { liveKind } from "./live-kind";
@@ -49,6 +50,7 @@ export default function LiveDialog({ file, onClose }: { file: FileRecord; onClos
 
 function Start({ file, onClose }: { file: FileRecord; onClose: () => void }) {
   const { prefs, setPrefs } = useShell();
+  const { profile } = useAccount();
   const { getBytes } = useLibrary();
   const toast = useToast();
   // Null until edited: saved preferences may load after the first render.
@@ -94,7 +96,7 @@ function Start({ file, onClose }: { file: FileRecord; onClose: () => void }) {
         const schema = getSchema(docExtensions());
         seed = (doc) => void prosemirrorJSONToYXmlFragment(schema, parsed.doc.content, doc.getXmlFragment(FIELD.doc));
       } else seed = (doc) => doc.getText(FIELD.text).insert(0, seedText);
-      const p = acquire(r.invite, { create: { verify: r.verify, ownerHash: r.ownerHash, meta: { name: file.name, kind } }, seed, user: { name: displayName(name), color: prefs.liveColor } });
+      const p = acquire(r.invite, { create: { verify: r.verify, ownerHash: r.ownerHash, meta: { name: file.name, kind } }, seed, user: { name: displayName(name || profile?.display_name || ""), color: prefs.liveColor, picture: profile?.avatar_url ?? null } });
       // Wait until the relay has the room, so the links work the moment they're shared.
       const ok = await new Promise<boolean>((resolve) => {
         const t = setTimeout(() => resolve(false), 8000);

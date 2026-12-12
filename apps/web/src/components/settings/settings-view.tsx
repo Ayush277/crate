@@ -22,6 +22,8 @@ import { useLibrary } from "@/components/library/library-context";
 import { libraryUsage, placeWords, revealLibrary, useOnDesktop } from "@/lib/desktop/native";
 import { useConnections } from "@/components/connections/connections-context";
 import { connectedHref } from "@/lib/connections/connections";
+import { useAccount } from "@/components/account/account-context";
+import { Avatar } from "@/components/account/avatar";
 
 export function SettingsView({ section }: { section: SettingsSectionId }) {
   const t = useT();
@@ -260,8 +262,8 @@ function Storage() {
     <Section title="Storage">
       <p className="mb-4 max-w-[62ch] text-sm text-ink-2">
         {desktop
-          ? "Crate keeps your library in a folder on this Mac. Nothing is uploaded and there is no account."
-          : "Crate keeps everything in this browser. Nothing is uploaded and there is no account. Clearing this site's data in your browser deletes what Crate has stored."}
+          ? "Crate keeps your library in a folder on this Mac. Nothing is uploaded and no account is needed."
+          : "Crate keeps everything in this browser. Nothing is uploaded and no account is needed. If you sign in, this browser also keeps your sign-in (not your files) so you stay signed in. Clearing this site's data in your browser deletes what Crate has stored."}
       </p>
       <Row label="Your files" hint="Counted from Crate's own records.">
         <span className="font-mono text-xs text-ink-2" data-testid="library-usage">
@@ -545,11 +547,7 @@ function Account() {
   const t = useT();
   return (
     <Section title="Account & sync">
-      <Row label="Account" hint="Sign-in is coming soon. Until then everything works without an account: your library, editing, annotations, conversion and exports all stay on this device.">
-        <Button size="sm" disabled title="Sign-in is coming soon">
-          Sign in · Coming soon
-        </Button>
-      </Row>
+      <AccountRow />
       <Row
         label="Sync and cloud backup"
         hint="Not available. Syncing between devices needs a server, and none has been approved yet; a plan with costs is written. If sync is added, it will be optional, and nothing will be uploaded until you turn it on for specific files."
@@ -568,6 +566,47 @@ function Account() {
         <span />
       </Row>
     </Section>
+  );
+}
+
+/** Sign-in exists only in builds with an account service (decision 0072); files never need it. */
+function AccountRow() {
+  const t = useT();
+  const { status, offReason, profile } = useAccount();
+  const { navigate } = useShell();
+  if (status === "off")
+    return (
+      <Row
+        label="Account"
+        hint={
+          offReason === "desktop"
+            ? "Sign in on Crate's website for now; the Mac app can't finish Google's sign-in yet. Everything here works without an account."
+            : "Accounts aren't set up on this copy of Crate. Everything works without one: your library, editing, annotations, conversion and exports all stay on this device."
+        }
+      >
+        <span className="text-xs text-ink-3">Not available</span>
+      </Row>
+    );
+  return (
+    <Row
+      label="Account"
+      hint={
+        profile
+          ? `Signed in as ${profile.display_name || "you"}. Your profile is shown beside your feedback and your cursor in live files. Your files still stay on this device.`
+          : "Optional. Sign in or create an account with Google for a profile and to give feedback. Your files stay on this device either way."
+      }
+    >
+      {profile ? (
+        <button type="button" onClick={() => navigate("/app/account/")} className="inline-flex items-center gap-2 rounded-md border border-line px-2 py-1 text-sm outline-none hover:bg-hover focus-visible:shadow-focus">
+          <Avatar name={profile.display_name} url={profile.avatar_url} size={22} />
+          {t("Profile")}
+        </button>
+      ) : (
+        <Button size="sm" variant="primary" disabled={status === "loading"} onClick={() => navigate("/app/account/")}>
+          {t("Sign in")}
+        </Button>
+      )}
+    </Row>
   );
 }
 

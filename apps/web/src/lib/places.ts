@@ -67,6 +67,7 @@ export function titleForPath(path: string): string {
   if (p === "/app/connected/") return "Connected folders";
   if (p === "/app/shared/") return "Shared file";
   if (p === "/app/live/") return "Join a live file";
+  if (p === "/app/account/") return "Account";
   if (p.startsWith("/app/settings/")) {
     const section = p.split("/")[3];
     const s = settingsSections.find((x) => x.id === section);
