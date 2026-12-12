@@ -15,6 +15,8 @@ export const fr: Record<string, string> = {
   Formats: "Formats",
   Connections: "Connexions",
   "Account & sync": "Compte et synchronisation",
+  "Working together": "Travailler ensemble",
+  "Open Team": "Ouvrir Équipe",
   "About & licences": "À propos et licences",
   Workspace: "Espace de travail",
   "Crate website": "Site web de Crate",

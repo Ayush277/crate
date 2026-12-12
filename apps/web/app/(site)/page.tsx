@@ -6,11 +6,16 @@ import {
   Command,
   FolderPlus,
   HardDrive,
+  Languages,
   Laptop,
+  Lock,
   PanelsTopLeft,
   PenLine,
+  Printer,
   Repeat2,
+  Search,
   ShieldCheck,
+  SpellCheck,
   StickyNote,
   WifiOff,
 } from "lucide-react";
@@ -48,6 +53,7 @@ const faq = [
   { q: "Does Crate use AI?", a: "Only if you choose one. Search inside files and reading scans (OCR) run on your device with no AI. Ask your files and Extract to spreadsheet need an AI you pick in Settings: Claude with your own Anthropic API key, which sends the question and the passages shown under the answer (or, for Extract, each chosen file's text) to Anthropic; or a model on your own computer with Ollama, where nothing leaves the device. Crate runs no AI service and sees none of it. The Assistant pane also puts the AI chat you already use beside your file; you sign in to it yourself." },
   { q: "Can I share a file?", a: "Yes, as a read-only link. The file is compressed into the link itself (the part after #, which browsers never send to a server), so nothing is uploaded and anyone with the link can open it. Links suit files up to a few megabytes; very long links can be cut by some chat apps." },
   { q: "Can my team edit together?", a: "Yes, for documents, Markdown and text files. Choose Live on a file and send an edit or view-only link; everyone sees changes and cursors as they happen. Changes are encrypted on each device before they reach the relay that passes them on, so the relay can't read them. You run the relay yourself (it's one command) or use one your team runs. There are no accounts yet, so anyone holding a link can join until you stop sharing." },
+  { q: "Is Crate available in my language?", a: "Menus, navigation, the library and settings are in English, Hindi, Spanish and French (Settings → Appearance → Language). Longer messages are still in English for now. Spell check uses your browser's own dictionaries, so it follows the languages your browser has." },
   { q: "Does Crate track me?", a: "The website counts page visits with Vercel Web Analytics, which uses no cookies and records only the page's path, never your files, their names or what's in them. The Mac app sends nothing." },
 ];
 
@@ -116,6 +122,38 @@ function TabsFragment() {
       </div>
       <div className="mt-2 flex items-center gap-2 rounded-[8px] border border-dashed border-white/15 px-3 py-2 text-white/55">
         <FolderPlus size={13} /> New folder with these 3 files…
+      </div>
+    </div>
+  );
+}
+
+function LiveFragment() {
+  return (
+    <div aria-hidden className="mt-5 rounded-[10px] border border-white/10 bg-[#131315] text-[11px]">
+      <div className="flex items-center gap-2 border-b border-white/[0.07] px-3 py-2 text-white/60">
+        <span className="size-2 rounded-full bg-[#3FCF8E]" /> Live · 3 connected
+        <span className="ml-auto flex -space-x-1.5">
+          {[
+            ["A", "#2f6fdb"],
+            ["B", "#d9480f"],
+            ["M", "#2b8a3e"],
+          ].map(([l, c]) => (
+            <span key={l} style={{ background: c }} className="grid size-5 place-items-center rounded-full text-[10px] font-semibold text-white ring-2 ring-[#131315]">
+              {l}
+            </span>
+          ))}
+        </span>
+      </div>
+      <p className="px-3 pb-3 pt-5 leading-6 text-white/75">
+        Launch checklist for the beta.
+        <br />
+        Ben: I&apos;ll write the release notes
+        <span className="relative mx-px inline-block h-4 w-[2px] translate-y-0.5 bg-[#d9480f]">
+          <span className="absolute -top-4 left-0 whitespace-nowrap rounded-[4px] bg-[#d9480f] px-1 text-[9px] leading-4 text-white">Ben</span>
+        </span>
+      </p>
+      <div className="flex items-center gap-1.5 border-t border-white/[0.07] px-3 py-2 text-white/45">
+        <Lock size={11} /> Encrypted before it leaves each device
       </div>
     </div>
   );
@@ -204,15 +242,16 @@ const story: { icon: ReactNode; title: string; body: string; shot: ReactNode }[]
   {
     icon: <Repeat2 size={16} />,
     title: "Save it the way you need",
-    body: "Save back into the same file, or export: PDF pages to images, workbooks to CSV, documents to Word or Markdown. Crate lists what a format can't keep before you export.",
+    body: "Save back into the same file, or export: PDFs to Word, PDF pages to images, workbooks to CSV, documents to Word, Markdown or a printed PDF. Crate lists what a format can't keep before you export.",
     shot: (
       <div className="grid gap-2 text-[12px]">
         {[
           ["xlsx", "csv", "One CSV per sheet"],
+          ["pdf", "docx", "The text, scans read with OCR"],
           ["pdf", "png", "Every page as an image"],
           ["md", "docx", "Headings, lists, tables, links"],
         ].map(([a, b, note]) => (
-          <div key={a} className="flex items-center gap-3 rounded-[10px] border border-black/[0.06] bg-white px-3 py-2.5">
+          <div key={`${a}-${b}`} className="flex items-center gap-3 rounded-[10px] border border-black/[0.06] bg-white px-3 py-2.5">
             <span className="rounded-[6px] bg-[#F1F0EC] px-2 py-0.5 font-mono text-[11px] uppercase text-[#404040]">{a}</span>
             <ArrowRight size={13} className="text-[#A1A1A1]" />
             <span className="rounded-[6px] bg-[#2747D9]/10 px-2 py-0.5 font-mono text-[11px] uppercase text-[#2747D9]">{b}</span>
@@ -283,7 +322,7 @@ export default function HomePage() {
               <Bento className="md:col-span-2 md:row-span-2" title="Mark up PDFs, then save into the file" body="Pen, highlighter, shapes, text and sticky notes you can drag anywhere. Bookmark pages, then save the marks into the same PDF, or keep a copy.">
                 <PdfFragment />
               </Bento>
-              <Bento delay={80} title="Spreadsheets that calculate" body="A formula bar with 70+ functions including VLOOKUP, XLOOKUP and SUMIFS, recalculated as you type. Charts, fill down and cell notes.">
+              <Bento delay={80} title="Spreadsheets that calculate" body="A formula bar with 140+ functions including VLOOKUP, XLOOKUP and SUMIFS, and references across sheets, recalculated as you type. Charts, fill down and cell notes.">
                 <FormulaFragment />
               </Bento>
               <Bento delay={160} tone="accent" title="Local-first by default" body="Crate is a workspace on your device, not a cloud drive.">
@@ -299,8 +338,11 @@ export default function HomePage() {
                   ))}
                 </ul>
               </Bento>
-              <Bento delay={120} className="md:col-span-3" title="Tabs, split view and a tidy library" body="Open files in tabs or side by side, pin what you use to the sidebar, colour your folders, and gather scattered files into a new folder in one step.">
+              <Bento delay={120} className="md:col-span-2" title="Tabs, split view and a tidy library" body="Open files in tabs or side by side, pin what you use to the sidebar, colour your folders, and gather scattered files into a new folder in one step.">
                 <TabsFragment />
+              </Bento>
+              <Bento delay={200} title="Edit together, live" body="Send an edit or view-only link to a document or note and see everyone's changes and cursors as they type. Each person keeps their own copy.">
+                <LiveFragment />
               </Bento>
             </div>
 
@@ -308,7 +350,11 @@ export default function HomePage() {
               {[
                 [<Command key="k" size={18} />, "Keyboard first", "Every action is one palette away."],
                 [<PanelsTopLeft key="p" size={18} />, "Details on demand", "Show or hide the details panel when you need the space."],
+                [<Search key="s" size={18} />, "Search inside files", "Find the words in PDFs, Word files, sheets and slides, scanned pages included. Read on your device."],
                 [<Bot key="b" size={18} />, "Ask your files", "Answers with the passages they came from, using your own Claude key or a model on your computer."],
+                [<Printer key="pr" size={18} />, "Print or save as PDF", "From documents, notes and spreadsheets, through your browser's own print dialog."],
+                [<Languages key="la" size={18} />, "Your language", "Menus and settings in English, Hindi, Spanish or French."],
+                [<SpellCheck key="sc" size={18} />, "Spell check", "Underlines typos in documents, notes and cells, never in code or formulas."],
                 [<Laptop key="l" size={18} />, "Web and Mac", "The same workspace in the browser or as a Mac app."],
               ].map(([icon, title, body]) => (
                 <li key={String(title)}>
@@ -358,10 +404,10 @@ export default function HomePage() {
             <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {[
                 ["sheet", "xlsx", "Spreadsheets", "Excel, ODS, CSV and TSV. Formulas, fill handle, find and replace, sorting, filters."],
-                ["doc", "docx", "Documents", "Word files and Crate documents. Fonts, line spacing, tables, page breaks, contents, notes."],
+                ["doc", "docx", "Documents", "Word files and Crate documents. Fonts, line spacing, tables, page breaks, contents, notes, spell check, print to PDF, and live editing with your team."],
                 ["slide", "pptx", "Presentations", "PowerPoint preview, present mode, and editing of slide text and speaker notes."],
-                ["pdf", "pdf", "PDFs", "Read, search, select text, annotate, rotate, split, merge and extract pages."],
-                ["code", "json", "Data and code", "JSON, YAML, XML, Markdown and code. Query JSON and save it as CSV, YAML or TypeScript. Never executed."],
+                ["pdf", "pdf", "PDFs", "Read, search, select text, annotate, sign, fill forms, compress, split, merge, and turn into Word or text."],
+                ["code", "json", "Data and code", "JSON, YAML, XML, Markdown and code. Query JSON and save it as CSV, YAML or TypeScript. Markdown and text files can be edited live together. Never executed."],
                 ["media", "mp4", "Images and media", "Images, audio and video your browser can play; ZIP archives listed and extracted safely."],
               ].map(([fam, ext, title, body]) => (
                 <div key={title} className="rounded-[16px] border border-black/[0.07] bg-[#FAFAF8] p-5">

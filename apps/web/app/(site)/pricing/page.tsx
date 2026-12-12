@@ -10,12 +10,17 @@ const today = [
   "Open PDFs, Word, Excel, PowerPoint, data, images, audio and video",
   "Edit spreadsheets, documents, slide text and plain files",
   "Mark up PDFs, then save the marks into the file",
-  "Convert between formats on your device",
+  "Convert between formats on your device, PDF to Word included",
+  "Print or save documents, notes and sheets as PDF",
+  "Search inside files, scanned pages included",
+  "Edit together live, encrypted, through a relay you run",
+  "Share read-only links with nothing uploaded",
+  "Menus in English, Hindi, Spanish and French",
   "Tabs, split view, pins, folders and colours",
   "ChatGPT, Gemini and others docked beside your files",
 ];
 
-const planned = ["Sign in to Crate", "Sync your library between devices", "Optional cloud backup of chosen files"];
+const planned = ["Sign in to Crate", "Sync your library between devices", "Optional cloud backup of chosen files", "Team spaces with named members", "Live editing without running your own relay"];
 
 export default function PricingPage() {
   return (

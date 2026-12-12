@@ -15,6 +15,8 @@ export const hi: Record<string, string> = {
   Formats: "फ़ॉर्मैट",
   Connections: "कनेक्शन",
   "Account & sync": "खाता और सिंक",
+  "Working together": "साथ मिलकर काम",
+  "Open Team": "टीम खोलें",
   "About & licences": "परिचय और लाइसेंस",
   Workspace: "वर्कस्पेस",
   "Crate website": "Crate वेबसाइट",

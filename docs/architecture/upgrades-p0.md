@@ -38,9 +38,9 @@ From the Feature Upgrade and PDF Reader Annotation addenda. Phases are not renum
 | Markdown | Crate document, HTML |
 | Text | Crate document |
 | PNG, JPEG, GIF, WebP | PDF, PNG, JPEG, WebP (where the browser can write WebP); several images can become one PDF |
-| PDF | PNG or JPEG image of each page (144 dpi, up to 300 pages), text |
+| PDF | Word, Crate document or text (scanned pages read with OCR, up to 30), PNG or JPEG image of each page (144 dpi, up to 300 pages) |
 
-CSV values that look like plain numbers or TRUE/FALSE become real values in a workbook; IDs with leading zeros and text starting with "=" stay text. Not offered: documents to PDF (needs a layout engine), SVG, PowerPoint and OpenDocument text sources, OCR.
+CSV values that look like plain numbers or TRUE/FALSE become real values in a workbook; IDs with leading zeros and text starting with "=" stay text. Not offered: SVG, PowerPoint and OpenDocument text sources. Documents, Markdown and sheets become PDFs through Print or save as PDF (the browser's print dialog) rather than Convert.
 
 **Assistant pane** (P1; `components/assistant/assistant-pane.tsx`) — the Assistant button on a file's page opens a resizable pane (drag the edge, or focus it and use the arrow keys) beside the file; the file view isn't remounted, so its page, scroll and edits stay put. Sessions are tabs, kept in this browser's local storage. "Add selection" takes text selected in the preview; "Add file text" takes up to 20,000 characters of a text file or Crate document. The prompt shows exactly what would be shared. Provider links (ChatGPT, Gemini, Claude) open in the browser and say they aren't connected. On narrow windows the pane covers the file and closes with its X.
 
@@ -56,6 +56,14 @@ CSV values that look like plain numbers or TRUE/FALSE become real values in a wo
 - PowerPoint (`lib/slides/edit.ts`): `readEditable` lists text boxes and notes paragraphs per slide; `applyTextEdits` rewrites only those paragraphs, keeps the first run's `a:rPr`, and leaves every other part untouched (tested).
 - Library and tabs: `closeOthers` / `closeRight` in the tabs reducer (both reopenable); New folder dialog with a file checklist; Details toggle defaults to hidden.
 
+**Team, languages, print and spell check (decision 0069–0071)**
+
+- Live editing (`apps/relay`, `lib/live/`, `components/live/`): a file's Live button starts a room on the relay chosen in Team; edit and view links carry the room's AES-GCM key (and, for edit links, an ECDSA signing key) in the `#fragment`. Documents share a Yjs XML fragment through Tiptap's Collaboration and CollaborationCaret; Markdown and text share a Y.Text through `y-codemirror.next`. The relay checks signatures and epochs, rate-limits, compacts long logs, and keeps rooms in memory or `RELAY_DATA`. Each member's copy autosaves into their own library; the shared state is kept in IndexedDB `crate-live`, so editing works offline and merges later. Joining is `/app/live/#…`; Team is `/app/team/`.
+- Languages (`lib/i18n/`): `t("English text")` with Hindi, Spanish and French dictionaries; `<html lang>` follows the setting.
+- Print (`lib/print.ts`): a hidden iframe with HTML Crate builds itself, scripts and embeds removed.
+- PDF to Word (`lib/convert/convert.ts` `pdfText`, `pageParagraphs`): the search text reader with OCR, one page break per page, joining only lines that look wrapped.
+- Spell check: the browser's own checker via `spellcheck`, in prose only; Settings → Appearance → Check spelling.
+
 ## Limits
 
 - PDF highlights from a selection are rectangles over the text, not text-anchored annotations; they don't follow reflowed text (PDFs don't reflow).
@@ -67,6 +75,9 @@ CSV values that look like plain numbers or TRUE/FALSE become real values in a wo
 - The Mac app's new annotation, full-screen and connected-folder commands haven't been checked in a rebuilt app yet (their Rust tests pass).
 - Convert: the spreadsheet, JSON/YAML and document conversions have unit tests; image and PDF conversions use the browser canvas and haven't been run in a browser yet.
 - Tests: unit tests for the model, storage (web and Mac) and export pass. `e2e/annotations.spec.ts` exists; its last run passed 2 of 4 (the two failures were in the test's own selectors, one since fixed). Browser end-to-end runs were paused at the user's request.
+
+- Live editing: anyone with a link can join until the owner stops sharing (no accounts); links can't be narrowed to named people; spreadsheets, PDFs and slides aren't live; no relay is hosted for users.
+- Translations cover navigation, menus, Library and Settings; editors' toolbars, dialogs and longer messages are still English.
 
 ## Not built (needs decisions)
 

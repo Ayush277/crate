@@ -9,7 +9,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "Crate — Everything in one workspace", template: "%s · Crate" },
   description:
-    "Crate is a local-first workspace for your files on the web and macOS. In development: see the format plan for what each release supports.",
+    "Crate is a local-first workspace for your files on the web and macOS: open, edit, mark up, convert and search spreadsheets, documents, slides and PDFs, and edit together live with end-to-end encryption.",
 };
 
 export const viewport: Viewport = {

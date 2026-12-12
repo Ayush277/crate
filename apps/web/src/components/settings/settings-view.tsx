@@ -542,6 +542,7 @@ function Connections() {
 }
 
 function Account() {
+  const t = useT();
   return (
     <Section title="Account & sync">
       <Row label="Account" hint="Sign-in is coming soon. Until then everything works without an account: your library, editing, annotations, conversion and exports all stay on this device.">
@@ -554,6 +555,14 @@ function Account() {
         hint="Not available. Syncing between devices needs a server, and none has been approved yet; a plan with costs is written. If sync is added, it will be optional, and nothing will be uploaded until you turn it on for specific files."
       >
         <span className="text-xs text-ink-3">Not available</span>
+      </Row>
+      <Row
+        label="Working together"
+        hint="Live editing works without an account: share an edit or view-only link to a document, Markdown or text file. Changes are encrypted on each device and passed on by a relay your team runs. Choose it in Team."
+      >
+        <Link href="/app/team/" className="inline-flex h-8 items-center rounded-md border border-line px-3 text-sm text-ink outline-none hover:bg-hover focus-visible:shadow-focus">
+          {t("Open Team")}
+        </Link>
       </Row>
       <Row label="What's stored where" hint={<StoredWhere />}>
         <span />
