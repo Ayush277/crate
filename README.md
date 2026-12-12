@@ -5,12 +5,13 @@
 <p align="center">
   <b>All your files, opened and edited in one place.</b><br>
   Spreadsheets, documents, slides, PDFs and data files in one calm workspace.<br>
-  Your files stay on your device: nothing is uploaded, and no account is needed.
+  Your files stay on your device: nothing is uploaded. Free: try two files with no account, or sign up free with Google for everything.<br>
+  <b><a href="https://crate-eight-phi.vercel.app">Try it at crate-eight-phi.vercel.app</a></b>
 </p>
 
 <p align="center">
   <img alt="Local-first" src="https://img.shields.io/badge/local--first-no%20uploads-2747D9?style=flat-square">
-  <img alt="No account" src="https://img.shields.io/badge/account-not%20needed-111113?style=flat-square">
+  <img alt="Account optional, Google sign-in" src="https://img.shields.io/badge/account-optional%20(Google)-111113?style=flat-square">
   <img alt="Web and macOS" src="https://img.shields.io/badge/web%20%2B%20macOS-Next.js%20%C2%B7%20Tauri-111113?style=flat-square">
   <img alt="Live editing, end-to-end encrypted" src="https://img.shields.io/badge/live%20editing-end--to--end%20encrypted-2747D9?style=flat-square">
   <img alt="English, Hindi, Spanish, French" src="https://img.shields.io/badge/languages-EN%20%C2%B7%20HI%20%C2%B7%20ES%20%C2%B7%20FR-111113?style=flat-square">
@@ -18,10 +19,12 @@
 </p>
 
 <p align="center">
+  <a href="https://crate-eight-phi.vercel.app">Live site</a> ·
   <a href="#run-it">Run it</a> ·
   <a href="docs/product/master-brief.md">Master brief</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
-  <a href="docs/decisions/README.md">Decisions</a>
+  <a href="docs/decisions/README.md">Decisions</a> ·
+  <a href="https://crate-eight-phi.vercel.app/privacy/">Privacy</a>
 </p>
 
 ---
@@ -40,7 +43,7 @@
 
 - **Search inside files.** ⌘K and Library search find the words in PDFs, Word files, sheets, slides, notes and data files, with a snippet and the page. Scanned pages and photos are read with OCR, on your device.
 - **Ask your files.** Answers with the passages they came from, and Extract to spreadsheet, using your own Claude API key or a model on your own computer (Ollama). Off until you choose one.
-- **Share a link.** A read-only copy of a file packed into the link itself (the part after `#`), so nothing is uploaded.
+- **Share a link.** A read-only copy of a file packed into the link itself (the part after `#`), so nothing is uploaded. Signed in, you can make a short link instead: the file is encrypted on your device first, the key stays in the link, and you can delete it any time.
 - **Edit together, live.** Crate documents, Markdown and text files can be edited by several people at once, with everyone's cursor and name. Send an edit link or a view-only link from the file's **Live** button. Changes are encrypted on each device with a key that only travels in the link, so the relay that passes them on can't read them, and it refuses changes from view-only links. Everyone keeps their own copy, offline edits merge on reconnecting, and the owner can stop sharing for everyone. See [the relay](apps/relay/README.md).
 - **Your language.** Menus, navigation, the library and settings in English, हिन्दी (Hindi), Español or Français. Settings → Appearance → Language.
 
@@ -80,6 +83,8 @@ npm run relay        # ws://localhost:8787
 Then in Crate open **Team**, put `ws://localhost:8787` in Relay and choose **Check and save**. For a team, host `apps/relay` anywhere that runs Node 22.18+ with WebSockets behind HTTPS, and use its `wss://` address. Settings are in [apps/relay/README.md](apps/relay/README.md).
 
 ## Accounts (optional)
+
+The [live site](https://crate-eight-phi.vercel.app) has accounts turned on: **Continue with Google** on the Account page signs you up or in, and without an account you can open two files. Deleting your account removes your profile, pictures, feedback and short links. What's stored, and where, is in the [privacy policy](https://crate-eight-phi.vercel.app/privacy/).
 
 A copy of Crate without an account service works fully with no account. A copy with one adds **Sign in with Google** and a guest mode: two files without signing up, everything after a free sign-up (and a nudge to star the repo). Signed-in people also get **short share links**, encrypted before they are stored. Accounts give a profile (name, what you do, organisation, bio, website and a picture or animated GIF) shown in the title bar, sidebar, website header, feedback and live editing, plus public star-and-comment feedback for people with a picture. Files are never uploaded to the account and AI keys stay on each device. It runs on Supabase's free plan; [docs/setup/accounts.md](docs/setup/accounts.md) walks through the setup, and the database rules in [supabase/migrations](supabase/migrations) are tested with `npx vitest run supabase`.
 
@@ -124,7 +129,7 @@ every text/background pair is checked for WCAG AA contrast in both themes.
 
 ## Project status
 
-**Latest:** live editing on Word, spreadsheets, PDFs and code, encrypted short share links, guest mode (two files, then sign up free), optional Google sign-in with profiles (GIF pictures too) and public feedback, live team editing with an end-to-end encrypted relay, app languages (Hindi, Spanish, French), print or save as PDF, PDF to Word with OCR, spell check, search inside files with OCR, Ask and Extract, PDF forms and compression, cross-sheet formulas and share links. See the [changelog](CHANGELOG.md). Accounts, team spaces and a hosted relay are not built: they need a hosted service and the Phase 7 cost plan.
+**Latest:** live editing on Word, spreadsheets, PDFs and code, encrypted short share links, guest mode (two files, then sign up free), optional Google sign-in with profiles (GIF pictures too) and public feedback, live team editing with an end-to-end encrypted relay, app languages (Hindi, Spanish, French), print or save as PDF, PDF to Word with OCR, spell check, search inside files with OCR, Ask and Extract, PDF forms and compression, cross-sheet formulas and share links. See the [changelog](CHANGELOG.md). Accounts are live on the website (Google sign-in through Supabase's free plan), with a [privacy policy](https://crate-eight-phi.vercel.app/privacy/). Team spaces, sync and a hosted relay are not built: they need hosted services and the Phase 7 cost plan.
 
 **Status:** Phase 8 (quality and release) done, except the [release checklist](docs/release/release-checklist.md) sign-off: tested in Chromium and WebKit, with a [security review](docs/release/security-review.md), an [accessibility audit](docs/release/accessibility-audit.md) and a [release process](docs/release/release-process.md). Phase 7 (optional cloud) is a [cost plan](docs/architecture/phase-7-cloud-plan.md) waiting for approval. Phase 6 (macOS app) built: a Tauri app around the same web build, with the library in SQLite and files on disk, native Open and Save dialogs, Finder drops and a menu bar (not yet checked end to end by hand; see the Phase 6 notes). Phase 5 (more formats) complete: approximate PowerPoint slide preview with thumbnails, present mode and an exact text outline; ZIP listing with safe extraction; audio and video in the browser's own player; a large-file performance pass. Phase 4 (local editing) complete: edit text, CSV and Crate documents with autosave, crash recovery and conflict protection; edit copies of workbooks; convert and export Word, Markdown and Excel files. Import files by picker, drop or paste; organise them in folders;
 search, sort, filter, star, rename, move, duplicate, download, trash and restore. Open PDFs, images, SVG,
