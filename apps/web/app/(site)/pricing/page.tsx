@@ -1,3 +1,4 @@
+import { defaultRelay } from "@/lib/live/default-relay";
 import { Check, Clock3 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -23,7 +24,7 @@ const today = [
   "ChatGPT, Gemini and others docked beside your files",
 ];
 
-const planned = [...(accountsEnabled ? [] : ["Sign in to Crate"]), "Sync your library between devices", "Optional cloud backup of chosen files", "Team spaces with named members", "Live editing without running your own relay"];
+const planned = [...(accountsEnabled ? [] : ["Sign in to Crate"]), "Sync your library between devices", "Optional cloud backup of chosen files", "Team spaces with named members", ...(defaultRelay ? [] : ["Live editing without running your own relay"])];
 
 export default function PricingPage() {
   return (

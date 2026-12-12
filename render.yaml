@@ -1,0 +1,22 @@
+# Render blueprint for Crate's shared live-editing relay (apps/relay), on Render's free plan.
+# Render → New → Blueprint → this repository. The relay only forwards encrypted edits; it can't read them.
+services:
+  - type: web
+    name: crate-relay
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: apps/relay
+    # Only the relay's own dependency (ws), not the whole workspace.
+    buildCommand: npm install --omit=dev --workspaces=false --no-audit --no-fund
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - apps/relay/**
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: RELAY_ORIGINS
+        value: https://crate-eight-phi.vercel.app

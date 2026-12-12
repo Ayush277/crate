@@ -2,6 +2,7 @@
 
 ## Unreleased (upgrades)
 
+- Live editing works on the website without running your own relay: a shared relay (free plan, `render.yaml`) is filled in for you, and Crate wakes it before connecting. You can still use your own on the Team page.
 - Privacy policy page (/privacy/), linked from the footer and the sign-in card. Deleting an account now also deletes the person's short links.
 - Live editing everywhere: Word files, spreadsheets (Excel, CSV, TSV; edits to different cells merge), PDFs (everyone's marks appear live) and text formats like JSON, YAML, XML, SQL and code, alongside documents and Markdown. The relay now accepts PDFs up to 20 MB.
 - Short share links: about 60 characters instead of thousands. The file is encrypted on your device before it's stored, the key is only in the link, and you can delete a short link any time. Needs an account; the long link still works without one.

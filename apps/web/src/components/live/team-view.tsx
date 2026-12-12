@@ -10,6 +10,7 @@ import { AppPage } from "@/components/shell/page";
 import { useShell } from "@/components/shell/shell-context";
 import { useT } from "@/lib/i18n";
 import { normaliseRelay } from "@/lib/live/keys";
+import { defaultRelay, relayOrDefault } from "@/lib/live/default-relay";
 import { roleLabel, useLiveFiles } from "@/lib/live/rooms";
 import { fileHref } from "@/lib/places";
 import { testRelay } from "./live-dialog";
@@ -24,7 +25,7 @@ export function TeamView() {
   const ui = useLibraryUI();
   const rooms = useLiveFiles();
   const [typedRelay, setRelay] = useState<string | null>(null);
-  const relay = typedRelay ?? prefs.relayUrl;
+  const relay = typedRelay ?? relayOrDefault(prefs.relayUrl);
   const [check, setCheck] = useState<null | "checking" | "ok" | "bad" | "invalid">(null);
 
   const saveRelay = async () => {
@@ -167,7 +168,13 @@ export function TeamView() {
               </div>
             </form>
             <div className="space-y-1.5 text-xs text-ink-2">
-              <p>Crate doesn&apos;t run a relay for you yet. To try it on this computer, run this in the Crate folder, then use ws://localhost:8787:</p>
+              {defaultRelay ? (
+                <p>
+                  Crate&apos;s shared relay is filled in for you. It runs on a free plan, so after a quiet spell the first connection can take up to a minute. It can&apos;t read your files. To use your own instead, run this in the Crate folder and use ws://localhost:8787, or host it and use its wss:// address:
+                </p>
+              ) : (
+                <p>Crate doesn&apos;t run a relay for you yet. To try it on this computer, run this in the Crate folder, then use ws://localhost:8787:</p>
+              )}
               <pre className="rounded-sm bg-sunken px-2 py-1.5 font-mono text-2xs text-ink">npm run relay</pre>
               <p>For a team, run the same relay on any host that supports Node and WebSockets and use its wss:// address. It needs no database; set RELAY_DATA to a folder to keep files across restarts.</p>
             </div>

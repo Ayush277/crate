@@ -9,12 +9,15 @@ import { useLibrary } from "@/components/library/library-context";
 import { useShell } from "@/components/shell/shell-context";
 import { useAccount } from "@/components/account/account-context";
 import { newRoom, normaliseRelay } from "@/lib/live/keys";
+import { defaultRelay, relayOrDefault, wakeRelay } from "@/lib/live/default-relay";
 import { acquire, FIELD, forgetLive, linksFor, liveFor, release, roleLabel, saveLive, useLiveFiles, type LiveFile } from "@/lib/live/rooms";
 import { liveKind } from "./live-kind";
 import { displayName, useRoom } from "./use-room";
 
 /** Checks that a relay answers: opens a connection and closes it. */
-export function testRelay(url: string, ms = 5000): Promise<boolean> {
+/** Wakes a sleeping relay (free hosts), then checks it accepts a WebSocket. */
+export async function testRelay(url: string, ms = 8000): Promise<boolean> {
+  await wakeRelay(url);
   return new Promise((resolve) => {
     let ws: WebSocket;
     try {
@@ -56,7 +59,7 @@ function Start({ file, onClose }: { file: FileRecord; onClose: () => void }) {
   // Null until edited: saved preferences may load after the first render.
   const [typedRelay, setRelay] = useState<string | null>(null);
   const [typedName, setName] = useState<string | null>(null);
-  const relay = typedRelay ?? prefs.relayUrl;
+  const relay = typedRelay ?? relayOrDefault(prefs.relayUrl);
   const name = typedName ?? prefs.liveName;
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -77,7 +80,7 @@ function Start({ file, onClose }: { file: FileRecord; onClose: () => void }) {
     setError(null);
     const url = normaliseRelay(relay);
     if (!url) return setError("Enter the relay's address, like wss://relay.example.com. Plain ws:// works only for a relay on this computer.");
-    setBusy("Checking the relay…");
+    setBusy(url === defaultRelay ? "Connecting… The first time in a while can take up to a minute." : "Checking the relay…");
     if (!(await testRelay(url))) {
       setBusy(null);
       return setError("The relay didn't answer. Check the address, or that it's running.");
@@ -153,7 +156,7 @@ function Start({ file, onClose }: { file: FileRecord; onClose: () => void }) {
       <TextField label="Your name" hint="Shown to others beside your cursor." value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Guest" />
       <TextField
         label="Relay address"
-        hint="A Crate relay passes the encrypted edits between people. Run your own with npm run relay, or use one your team runs."
+        hint={defaultRelay && relay === defaultRelay ? "Crate's shared relay passes the encrypted edits between people and can't read them. You can use your own instead." : "A Crate relay passes the encrypted edits between people. Run your own with npm run relay, or use one your team runs."}
         value={relay}
         spellCheck={false}
         onChange={(e) => setRelay(e.target.value)}
