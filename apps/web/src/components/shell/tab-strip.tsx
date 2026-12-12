@@ -8,9 +8,11 @@ import { useHrefTitle } from "@/components/library/use-href-title";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import { useShell } from "./shell-context";
 import { placeIcons } from "./use-commands";
+import { useT } from "@/lib/i18n";
 
 /** Open workspaces. Arrow keys move between tabs (roving focus); Delete closes the focused tab. */
 export function TabStrip() {
+  const t = useT();
   const { tabs, dispatchTabs, mac } = useShell();
   const listRef = useRef<HTMLDivElement>(null);
   const titleFor = useHrefTitle();
@@ -39,8 +41,8 @@ export function TabStrip() {
   const [menuFor, setMenuFor] = useState<{ id: string; x: number; y: number } | null>(null);
   const many = tabs.tabs.length > 1;
   const newTab = (
-    <Tooltip content="New tab" shortcut={shortcutKeys(getShortcut("newTab"), mac)}>
-      <IconButton label="New tab" size="xs" className="mb-[3px] shrink-0" onClick={() => dispatchTabs({ type: "open", href: "/app/" })}>
+    <Tooltip content={t("New tab")} shortcut={shortcutKeys(getShortcut("newTab"), mac)}>
+      <IconButton label={t("New tab")} size="xs" className="mb-[3px] shrink-0" onClick={() => dispatchTabs({ type: "open", href: "/app/" })}>
         <Plus size={14} aria-hidden />
       </IconButton>
     </Tooltip>
@@ -50,7 +52,7 @@ export function TabStrip() {
     <div className="flex h-[var(--tabstrip-h)] items-end gap-1 border-b border-line-subtle px-2">
       <div className="flex min-w-0 flex-1 items-end gap-1">
       {newTab}
-      <div ref={listRef} role="tablist" aria-label="Open tabs" className="flex min-w-0 items-end gap-0.5 overflow-x-auto [scrollbar-width:none]">
+      <div ref={listRef} role="tablist" aria-label={t("Open tabs")} className="flex min-w-0 items-end gap-0.5 overflow-x-auto [scrollbar-width:none]">
         {tabs.tabs.map((t, i) => {
           const active = t.id === tabs.activeId;
           const place = placeForPath(t.href);
@@ -106,8 +108,8 @@ export function TabStrip() {
       </div>
       </div>
       {many ? (
-        <Tooltip content="Close other tabs: keep only this one">
-          <IconButton label="Close other tabs" size="xs" className="mb-[3px] shrink-0" onClick={() => dispatchTabs({ type: "closeOthers", id: tabs.activeId })}>
+        <Tooltip content={t("Close other tabs: keep only this one")}>
+          <IconButton label={t("Close other tabs")} size="xs" className="mb-[3px] shrink-0" onClick={() => dispatchTabs({ type: "closeOthers", id: tabs.activeId })}>
             <SquareX size={14} aria-hidden />
           </IconButton>
         </Tooltip>
@@ -116,8 +118,8 @@ export function TabStrip() {
         <MenuTrigger asChild>
           <span aria-hidden className="pointer-events-none fixed size-0" style={{ left: menuFor?.x ?? 0, top: menuFor?.y ?? 0 }} />
         </MenuTrigger>
-        <MenuContent label="Tab">
-          <MenuItem onSelect={() => menuFor && dispatchTabs({ type: "close", id: menuFor.id })}>Close tab</MenuItem>
+        <MenuContent label={t("Tab")}>
+          <MenuItem onSelect={() => menuFor && dispatchTabs({ type: "close", id: menuFor.id })}>{t("Close tab")}</MenuItem>
           <MenuItem disabled={!many} onSelect={() => menuFor && dispatchTabs({ type: "closeOthers", id: menuFor.id })}>
             Close other tabs
           </MenuItem>
@@ -125,7 +127,7 @@ export function TabStrip() {
             Close tabs to the right
           </MenuItem>
           <MenuSeparator />
-          <MenuItem onSelect={() => dispatchTabs({ type: "open", href: "/app/" })}>New tab</MenuItem>
+          <MenuItem onSelect={() => dispatchTabs({ type: "open", href: "/app/" })}>{t("New tab")}</MenuItem>
         </MenuContent>
       </Menu>
     </div>

@@ -296,3 +296,26 @@
 .crate-doc .crate-page-break { position: relative; margin: 1.5em 0; border-top: 1px dashed var(--border-strong); height: 0; text-align: center; user-select: none; }
 .crate-doc .crate-page-break > span { position: relative; top: -0.75em; padding: 0 0.6em; background: var(--bg-surface); color: var(--text-3); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
 .crate-doc .crate-page-break.ProseMirror-selectednode { border-top-color: var(--accent); }
+
+/* Live editing (decision 0069): other people's cursors and selections in documents and notes. */
+.collaboration-carets__caret {
+  position: relative;
+  margin-inline: -1px;
+  border-inline: 1px solid currentColor;
+  word-break: normal;
+  pointer-events: none;
+}
+.collaboration-carets__label {
+  position: absolute;
+  top: -1.35em;
+  left: -1px;
+  padding: 0 4px;
+  border-radius: 3px 3px 3px 0;
+  font: 600 11px/1.4 var(--font-sans, system-ui), sans-serif;
+  color: #fff;
+  white-space: nowrap;
+  user-select: none;
+}
+.cm-ySelectionInfo {
+  font: 600 11px/1.4 var(--font-sans, system-ui), sans-serif !important;
+}

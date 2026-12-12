@@ -16,12 +16,14 @@ import { useLibrary } from "@/components/library/library-context";
 import { FolderGlyph } from "@/components/library/file-list";
 import { getFormat } from "@crate/file-core";
 import { fileHref, folderHref } from "@/lib/places";
+import { useT } from "@/lib/i18n";
 
 /**
  * Places navigation. Three layouts from one component:
  * full (≥1024 and not collapsed), rail (768–1023, or collapsed), drawer content (<768).
  */
 export function Sidebar({ variant }: { variant: "auto" | "drawer" }) {
+  const t = useT();
   const { path, prefs, mac, navigate } = useShell();
   const current = placeForPath(path);
   const desktop = useOnDesktop();
@@ -51,14 +53,14 @@ export function Sidebar({ variant }: { variant: "auto" | "drawer" }) {
         )}
       >
         <Icon size={16} aria-hidden className={cx("transition-transform duration-200 ease-out group-hover:-rotate-6 group-hover:scale-110", active && "text-accent")} />
-        <span className={cx(rail && "sr-only", variant === "auto" && !rail && "max-lg:sr-only")}>{p.label}</span>
+        <span className={cx(rail && "sr-only", variant === "auto" && !rail && "max-lg:sr-only")}>{t(p.label)}</span>
       </Link>
     );
     const showTip = variant === "auto";
     return (
       <li key={p.id}>
         {showTip ? (
-          <Tooltip content={p.label} shortcut={shortcutKeys(getShortcut(p.shortcut), mac)} side="right">
+          <Tooltip content={t(p.label)} shortcut={shortcutKeys(getShortcut(p.shortcut), mac)} side="right">
             {link}
           </Tooltip>
         ) : (
@@ -71,9 +73,9 @@ export function Sidebar({ variant }: { variant: "auto" | "drawer" }) {
   const labelHidden = cx(rail && "sr-only", variant === "auto" && !rail && "max-lg:sr-only");
 
   return (
-    <nav aria-label="Workspace" className="flex h-full flex-col gap-1 px-2 pb-3">
+    <nav aria-label={t("Workspace")} className="flex h-full flex-col gap-1 px-2 pb-3">
       <div className={cx("flex h-[var(--titlebar-h)] items-center px-2", rail ? "justify-center" : "max-lg:justify-center", variant === "drawer" && "!justify-start")}>
-        <Link href="/" className="rounded-xs outline-none focus-visible:shadow-focus" aria-label="Crate website">
+        <Link href="/" className="rounded-xs outline-none focus-visible:shadow-focus" aria-label={t("Crate website")}>
           <Wordmark compact={rail || undefined} nameClassName={variant === "auto" ? "max-lg:hidden" : undefined} animate />
         </Link>
       </div>
@@ -110,6 +112,7 @@ export function Sidebar({ variant }: { variant: "auto" | "drawer" }) {
 
 /** "Connected" and, when there's room, each connected folder by name. */
 function ConnectedLinks({ rail, variant }: { rail: boolean; variant: "auto" | "drawer" }) {
+  const t = useT();
   const { path, href, navigate } = useShell();
   const { connections, backend } = useConnections();
   if (backend?.unsupported && !connections.length) return null;
@@ -130,11 +133,11 @@ function ConnectedLinks({ rail, variant }: { rail: boolean; variant: "auto" | "d
     );
   const hide = cx(compact && "sr-only", variant === "auto" && !rail && "max-lg:sr-only");
   return (
-    <ul className="mt-3 flex flex-col gap-0.5 border-t border-line-subtle pt-3" aria-label="Connected folders">
+    <ul className="mt-3 flex flex-col gap-0.5 border-t border-line-subtle pt-3" aria-label={t("Connected folders")}>
       <li>
         <Link href="/app/connected/" onClick={go("/app/connected/")} aria-current={onConnected && !active ? "page" : undefined} className={cls(onConnected && !active)}>
           <FolderSync size={16} aria-hidden />
-          <span className={hide}>Connected</span>
+          <span className={hide}>{t("Connected")}</span>
         </Link>
       </li>
       {rail
@@ -156,6 +159,7 @@ function ConnectedLinks({ rail, variant }: { rail: boolean; variant: "auto" | "d
 
 /** Files and folders pinned from the Library (right-click → Pin to sidebar). */
 function PinnedLinks({ rail, variant }: { rail: boolean; variant: "auto" | "drawer" }) {
+  const t = useT();
   const { href, navigate, prefs, setPrefs } = useShell();
   const { snapshot } = useLibrary();
   const items = prefs.pinned
@@ -169,7 +173,7 @@ function PinnedLinks({ rail, variant }: { rail: boolean; variant: "auto" | "draw
   if (!items.length) return null;
   const compact = rail || variant === "auto";
   return (
-    <section aria-label="Pinned" className="mt-3 border-t border-line-subtle pt-3">
+    <section aria-label={t("Pinned")} className="mt-3 border-t border-line-subtle pt-3">
       <h2 className={cx("mb-1 flex items-center gap-1.5 px-2 text-2xs font-medium uppercase tracking-wider text-ink-3", rail && "sr-only", variant === "auto" && !rail && "max-lg:sr-only")}>
         <Pin size={11} aria-hidden /> Pinned
       </h2>

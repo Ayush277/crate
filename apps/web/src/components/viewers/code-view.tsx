@@ -16,6 +16,9 @@ import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { Decoration, drawSelection, EditorView, highlightActiveLine, keymap, lineNumbers } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
 import { useEffect, useRef } from "react";
+import { yCollab, yUndoManagerKeymap } from "y-codemirror.next";
+import type { Awareness } from "y-protocols/awareness";
+import * as Y from "yjs";
 
 export type CodeLanguage = "plain" | "json" | "xml" | "yaml" | "markdown" | "javascript" | "typescript" | "jsx" | "tsx" | "python" | "css" | "html" | "sql";
 
@@ -148,6 +151,10 @@ export interface CodeEditorProps {
   lineSeparator?: "\n" | "\r\n";
   /** Receives the CodeMirror view once it exists (and null when it goes), for toolbars that edit the text. */
   onReady?: (view: EditorView | null) => void;
+  /** The browser's spell check: for prose (Markdown, plain text), never for code or data. */
+  spellcheck?: boolean;
+  /** Live editing: the text comes from, and goes to, a shared document; undo is per person. */
+  collab?: { text: Y.Text; awareness: Awareness; readOnly: boolean };
 }
 
 /**
@@ -155,7 +162,7 @@ export interface CodeEditorProps {
  * can always move on (CodeMirror's own accessibility guidance). The document is created once;
  * the parent receives every change and never pushes text back in.
  */
-export function CodeEditor({ initial, language, label, wrap, onChange, lineSeparator = "\n", onReady }: CodeEditorProps) {
+export function CodeEditor({ initial, language, label, wrap, onChange, lineSeparator = "\n", onReady, spellcheck = false, collab }: CodeEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const wrapping = useRef(new Compartment());
@@ -170,17 +177,19 @@ export function CodeEditor({ initial, language, label, wrap, onChange, lineSepar
     if (!host.current) return;
     const v = new EditorView({
       state: EditorState.create({
-        doc: initial,
+        doc: collab ? collab.text.toString() : initial,
         extensions: [
           lineNumbers(),
           highlightActiveLine(),
           drawSelection(),
-          history(),
+          collab
+            ? [yCollab(collab.text, collab.awareness, { undoManager: new Y.UndoManager(collab.text) }), keymap.of(yUndoManagerKeymap), ...(collab.readOnly ? [EditorState.readOnly.of(true), EditorView.editable.of(false)] : [])]
+            : history(),
           EditorState.lineSeparator.of(lineSeparator),
           search({ top: true }),
           highlightSelectionMatches(),
-          keymap.of([...searchKeymap, ...historyKeymap, ...defaultKeymap]),
-          EditorView.contentAttributes.of({ "aria-label": label }),
+          keymap.of([...searchKeymap, ...(collab ? [] : historyKeymap), ...defaultKeymap]),
+          EditorView.contentAttributes.of({ "aria-label": label, spellcheck: spellcheck ? "true" : "false", autocorrect: "off", autocapitalize: "off" }),
           languages[language](),
           syntaxHighlighting(highlight),
           theme,

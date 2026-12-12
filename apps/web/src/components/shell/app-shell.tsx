@@ -40,6 +40,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 function ShellFrame({ children }: { children: ReactNode }) {
   const { prefs, overlay, setOverlay, tabs, focus, setFocus, path, href } = useShell();
+  // Screen readers and the browser's spell check follow the page's language.
+  useEffect(() => {
+    document.documentElement.lang = prefs.language;
+  }, [prefs.language]);
   const mainRef = useRef<HTMLElement>(null);
   // A different page (or another file or folder): start at the top and let it rise in, instead of
   // keeping the last page's scroll position and snapping.

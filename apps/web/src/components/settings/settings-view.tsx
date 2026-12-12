@@ -14,6 +14,7 @@ import { APP_VERSION } from "@/lib/version";
 import { formatBytes } from "@crate/file-core";
 import { licences } from "@/lib/licences";
 import { settingsSections, type SettingsSectionId } from "@/lib/places";
+import { LANGS, useT, type Lang } from "@/lib/i18n";
 import { defaultPrefs, PREFS_KEY, type DensityPref, type ThemePref } from "@/lib/prefs";
 import { shortcuts } from "@/lib/shortcuts";
 import { TABS_KEY } from "@/lib/tabs";
@@ -23,6 +24,7 @@ import { useConnections } from "@/components/connections/connections-context";
 import { connectedHref } from "@/lib/connections/connections";
 
 export function SettingsView({ section }: { section: SettingsSectionId }) {
+  const t = useT();
   const { navigate } = useShell();
   const body: Record<SettingsSectionId, ReactNode> = {
     appearance: <Appearance />,
@@ -35,7 +37,7 @@ export function SettingsView({ section }: { section: SettingsSectionId }) {
     about: <About />,
   };
   return (
-    <AppPage title="Settings">
+    <AppPage title={t("Settings")}>
       <div className="grid gap-6 md:grid-cols-[180px_minmax(0,1fr)] md:gap-10">
         <nav aria-label="Settings sections" className="max-md:-mx-4 max-md:overflow-x-auto max-md:px-4">
           <ul className="flex gap-1 md:flex-col">
@@ -57,7 +59,7 @@ export function SettingsView({ section }: { section: SettingsSectionId }) {
                       active ? "bg-selected font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink",
                     )}
                   >
-                    {s.label}
+                    {t(s.label)}
                   </Link>
                 </li>
               );
@@ -71,11 +73,12 @@ export function SettingsView({ section }: { section: SettingsSectionId }) {
 }
 
 function Row({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
+  const t = useT();
   return (
     <div className="flex flex-col gap-2 border-b border-line-subtle py-4 first:pt-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
       <div>
-        <div className="text-sm font-medium text-ink">{label}</div>
-        {hint ? <div className="mt-0.5 max-w-[52ch] text-xs text-ink-2">{hint}</div> : null}
+        <div className="text-sm font-medium text-ink">{t(label)}</div>
+        {hint ? <div className="mt-0.5 max-w-[52ch] text-xs text-ink-2">{typeof hint === "string" ? t(hint) : hint}</div> : null}
       </div>
       <div className="shrink-0">{children}</div>
     </div>
@@ -83,9 +86,10 @@ function Row({ label, hint, children }: { label: string; hint?: ReactNode; child
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
+  const t = useT();
   return (
-    <section aria-label={title}>
-      <h3 className="mb-4 text-md font-semibold text-ink">{title}</h3>
+    <section aria-label={t(title)}>
+      <h3 className="mb-4 text-md font-semibold text-ink">{t(title)}</h3>
       {children}
     </section>
   );
@@ -93,17 +97,32 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Appearance() {
   const { prefs, setPrefs, prefsPersisted } = useShell();
+  const t = useT();
   return (
     <Section title="Appearance">
+      <Row label="Language" hint="Crate's menus, navigation and settings. Some longer messages are still in English, and your files are never translated.">
+        <select
+          aria-label={t("Language")}
+          value={prefs.language}
+          onChange={(e) => setPrefs({ language: e.target.value as Lang })}
+          className="h-8 rounded-sm border border-line bg-surface px-2 text-sm text-ink outline-none focus-visible:shadow-focus"
+        >
+          {LANGS.map((l) => (
+            <option key={l.id} value={l.id} lang={l.id}>
+              {l.id === "en" ? l.label : `${l.label} (${l.english})`}
+            </option>
+          ))}
+        </select>
+      </Row>
       <Row label="Theme" hint="Match system follows your operating system as it changes.">
         <Segmented<ThemePref>
           label="Theme"
           value={prefs.theme}
           onValueChange={(theme) => setPrefs({ theme })}
           options={[
-            { value: "light", label: "Light", icon: <Sun size={14} aria-hidden /> },
-            { value: "dark", label: "Dark", icon: <Moon size={14} aria-hidden /> },
-            { value: "system", label: "System", icon: <Monitor size={14} aria-hidden /> },
+            { value: "light", label: t("Light"), icon: <Sun size={14} aria-hidden /> },
+            { value: "dark", label: t("Dark"), icon: <Moon size={14} aria-hidden /> },
+            { value: "system", label: t("System"), icon: <Monitor size={14} aria-hidden /> },
           ]}
         />
       </Row>
@@ -113,9 +132,9 @@ function Appearance() {
           value={prefs.density}
           onValueChange={(density) => setPrefs({ density })}
           options={[
-            { value: "compact", label: "Compact" },
-            { value: "default", label: "Default" },
-            { value: "comfortable", label: "Comfortable" },
+            { value: "compact", label: t("Compact") },
+            { value: "default", label: t("Default") },
+            { value: "comfortable", label: t("Comfortable") },
           ]}
         />
       </Row>
@@ -126,8 +145,8 @@ function Appearance() {
             value={prefs.fileHeader ? "shown" : "hidden"}
             onValueChange={(v) => setPrefs({ fileHeader: v === "shown" })}
             options={[
-              { value: "shown", label: "File bar" },
-              { value: "hidden", label: "Name only" },
+              { value: "shown", label: t("File bar") },
+              { value: "hidden", label: t("Name only") },
             ]}
           />
           <Segmented<"shown" | "hidden">
@@ -135,8 +154,8 @@ function Appearance() {
             value={prefs.fileTips ? "shown" : "hidden"}
             onValueChange={(v) => setPrefs({ fileTips: v === "shown" })}
             options={[
-              { value: "shown", label: "Show notes" },
-              { value: "hidden", label: "Warnings only" },
+              { value: "shown", label: t("Show notes") },
+              { value: "hidden", label: t("Warnings only") },
             ]}
           />
         </div>
@@ -152,6 +171,17 @@ function Appearance() {
           ))}
         </ul>
       </div>
+      <Row label="Check spelling" hint="Underlines misspelt words in documents, Markdown notes, text files and sheet cells, using your browser's or Mac's own dictionary. Right-click a word for suggestions (Shift+right-click in documents). Code, data and formulas aren't checked.">
+        <Segmented<"on" | "off">
+          label="Check spelling"
+          value={prefs.spellcheck ? "on" : "off"}
+          onValueChange={(v) => setPrefs({ spellcheck: v === "on" })}
+          options={[
+            { value: "on", label: t("On") },
+            { value: "off", label: t("Off") },
+          ]}
+        />
+      </Row>
       {!prefsPersisted ? (
         <p role="alert" className="mt-4 text-xs text-warn">
           This browser is blocking storage, so these choices will reset when you reload.
@@ -537,7 +567,7 @@ function StoredWhere() {
   const place = placeWords(desktop);
   return (
     <>
-      Files, folders, annotations and unsaved changes are kept in {place.storage}. Settings, assistant sessions and any AI key you add are kept in this {desktop ? "app" : "browser"}&apos;s local storage. Crate never sends your files, their names or contents anywhere by itself. They leave only when you choose: Ask and Extract with Claude send passages or file text to Anthropic (Settings → Search & AI), and a share link carries the file to whoever you give it to. The text Crate reads from files for search is kept in this {desktop ? "app" : "browser"} too.
+      Files, folders, annotations and unsaved changes are kept in {place.storage}. Settings, assistant sessions and any AI key you add are kept in this {desktop ? "app" : "browser"}&apos;s local storage. Crate never sends your files, their names or contents anywhere by itself. They leave only when you choose: Ask and Extract with Claude send passages or file text to Anthropic (Settings → Search & AI), a share link carries the file to whoever you give it to, and a file you make live sends its changes, encrypted on this device, to the relay you chose. The keys for live files are kept in local storage. The text Crate reads from files for search is kept in this {desktop ? "app" : "browser"} too.
       {desktop ? null : " The website counts page visits with Vercel Web Analytics: no cookies, and only the page's path (such as /app/library/), never a file's details."}
     </>
   );

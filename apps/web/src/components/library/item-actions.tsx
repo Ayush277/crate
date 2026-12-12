@@ -23,8 +23,7 @@ import {
   Pin,
   PinOff,
   TableProperties,
-  Link2,
-} from "lucide-react";
+  Link2, Radio } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { fileHref, folderHref } from "@/lib/places";
 import type { Item } from "@/lib/library/ops";
@@ -36,6 +35,8 @@ import { targetsFor } from "@/lib/convert/convert";
 import { canView } from "@/components/viewers/viewer";
 import { splitHref } from "./split-view";
 import { FOLDER_COLOURS, togglePin } from "@/lib/pins";
+import { useT } from "@/lib/i18n";
+import { liveKind } from "@/components/live/live-kind";
 
 /** Whether the files share at least one conversion (checked by format, so it's cheap). */
 function convertible(files: { formatId: string }[]): boolean {
@@ -68,6 +69,7 @@ export interface Action {
 
 /** The actions available for a selection, in menu order. One list drives menus, toolbars and keys. */
 export function useItemActions(context: ListContext) {
+  const t = useT();
   const lib = useLibrary();
   const ui = useLibraryUI();
   const { dispatchTabs, navigate, prefs, setPrefs } = useShell();
@@ -79,8 +81,8 @@ export function useItemActions(context: ListContext) {
     const single = items.length === 1 ? items[0]! : null;
     const a: Action[] = [];
     if (context === "trash") {
-      a.push({ id: "restore", label: "Restore", icon: <RotateCcw size={14} aria-hidden />, run: () => void lib.restore(items) });
-      a.push({ id: "deleteForever", label: "Delete forever…", icon: <XCircle size={14} aria-hidden />, danger: true, separatorBefore: true, run: () => ui.confirmDeleteForever(items) });
+      a.push({ id: "restore", label: t("Restore"), icon: <RotateCcw size={14} aria-hidden />, run: () => void lib.restore(items) });
+      a.push({ id: "deleteForever", label: t("Delete forever…"), icon: <XCircle size={14} aria-hidden />, danger: true, separatorBefore: true, run: () => ui.confirmDeleteForever(items) });
       return a;
     }
     if (single) {
@@ -90,9 +92,9 @@ export function useItemActions(context: ListContext) {
         icon: single.type === "folder" ? <FolderOpen size={14} aria-hidden /> : <FileText size={14} aria-hidden />,
         run: () => open(single),
       });
-      a.push({ id: "openTab", label: "Open in new tab", icon: <ExternalLink size={14} aria-hidden />, run: () => dispatchTabs({ type: "open", href: hrefFor(single) }) });
+      a.push({ id: "openTab", label: t("Open in new tab"), icon: <ExternalLink size={14} aria-hidden />, run: () => dispatchTabs({ type: "open", href: hrefFor(single) }) });
       if (context !== "library" && single.type === "file") {
-        a.push({ id: "reveal", label: "Show in folder", icon: <FolderOpen size={14} aria-hidden />, run: () => navigate(folderHref(single.file.folderId)) });
+        a.push({ id: "reveal", label: t("Show in folder"), icon: <FolderOpen size={14} aria-hidden />, run: () => navigate(folderHref(single.file.folderId)) });
       }
       const id = single.type === "folder" ? single.folder.id : single.file.id;
       const pinned = prefs.pinned.includes(id);
@@ -101,7 +103,7 @@ export function useItemActions(context: ListContext) {
         const fid = single.folder.id;
         a.push({
           id: "folderColour",
-          label: "Folder colour",
+          label: t("Folder colour"),
           icon: <Palette size={14} aria-hidden />,
           run: () => undefined,
           swatches: {
@@ -115,29 +117,30 @@ export function useItemActions(context: ListContext) {
           },
         });
       }
-      a.push({ id: "rename", label: "Rename…", icon: <Pencil size={14} aria-hidden />, separatorBefore: true, run: () => ui.openRename(single) });
+      a.push({ id: "rename", label: t("Rename…"), icon: <Pencil size={14} aria-hidden />, separatorBefore: true, run: () => ui.openRename(single) });
     }
     const shown = files.filter((f) => canView(f));
     if (!single && shown.length >= 2) a.push({ id: "sideBySide", label: `Open ${Math.min(shown.length, 4)} side by side`, icon: <Columns2 size={14} aria-hidden />, run: () => navigate(splitHref(shown[0]!.id, shown.slice(1).map((f) => f.id))) });
     if (context === "library" && files.length >= 1 && files.length === items.length && !single) {
       a.push({ id: "newFolderWith", label: `New folder with these ${files.length}…`, icon: <FolderPlus size={14} aria-hidden />, separatorBefore: true, run: () => ui.openNewFolder(undefined, files.map((f) => f.id)) });
     }
-    a.push({ id: "move", label: "Move to…", icon: <FolderInput size={14} aria-hidden />, separatorBefore: !single, run: () => ui.openMove(items) });
+    a.push({ id: "move", label: t("Move to…"), icon: <FolderInput size={14} aria-hidden />, separatorBefore: !single, run: () => ui.openMove(items) });
     if (files.length && files.length === items.length && files.length <= 50 && convertible(files)) {
-      a.push({ id: "convert", label: "Convert…", icon: <ArrowRightLeft size={14} aria-hidden />, run: () => ui.openConvert(files) });
+      a.push({ id: "convert", label: t("Convert…"), icon: <ArrowRightLeft size={14} aria-hidden />, run: () => ui.openConvert(files) });
     }
     if (files.length && files.length === items.length && files.length <= 100 && files.every((f) => extractable(f))) {
-      a.push({ id: "extract", label: "Extract to spreadsheet…", icon: <TableProperties size={14} aria-hidden />, run: () => ui.openExtract(files) });
+      a.push({ id: "extract", label: t("Extract to spreadsheet…"), icon: <TableProperties size={14} aria-hidden />, run: () => ui.openExtract(files) });
     }
     if (single?.type === "file" && single.file.formatId === "pdf") {
-      a.push({ id: "pdfTools", label: "PDF tools…", icon: <Layers size={14} aria-hidden />, run: () => ui.openPdfTools(single.file) });
+      a.push({ id: "pdfTools", label: t("PDF tools…"), icon: <Layers size={14} aria-hidden />, run: () => ui.openPdfTools(single.file) });
     }
     if (files.length >= 2 && files.length === items.length && files.every((f) => f.formatId === "pdf")) {
       a.push({ id: "mergePdfs", label: `Merge ${files.length} PDFs…`, icon: <Combine size={14} aria-hidden />, run: () => ui.openMerge(files) });
     }
     if (single?.type === "file") {
-      a.push({ id: "share", label: "Share link…", icon: <Link2 size={14} aria-hidden />, run: () => ui.openShare(single.file) });
-      a.push({ id: "duplicate", label: "Duplicate", icon: <Copy size={14} aria-hidden />, run: () => void lib.duplicate(single.file) });
+      a.push({ id: "share", label: t("Share link…"), icon: <Link2 size={14} aria-hidden />, run: () => ui.openShare(single.file) });
+      if (liveKind(single.file)) a.push({ id: "live", label: t("Collaborate live…"), icon: <Radio size={14} aria-hidden />, run: () => ui.openLive(single.file) });
+      a.push({ id: "duplicate", label: t("Duplicate"), icon: <Copy size={14} aria-hidden />, run: () => void lib.duplicate(single.file) });
     }
     if (files.length) {
       const allStarred = files.every((f) => f.starred);
@@ -149,9 +152,9 @@ export function useItemActions(context: ListContext) {
       });
     }
     if (single?.type === "file") {
-      a.push({ id: "download", label: "Download", icon: <Download size={14} aria-hidden />, run: () => void lib.download(single.file) });
+      a.push({ id: "download", label: t("Download"), icon: <Download size={14} aria-hidden />, run: () => void lib.download(single.file) });
     }
-    a.push({ id: "trash", label: "Move to Trash", icon: <Trash2 size={14} aria-hidden />, danger: true, separatorBefore: true, run: () => void lib.trash(items) });
+    a.push({ id: "trash", label: t("Move to Trash"), icon: <Trash2 size={14} aria-hidden />, danger: true, separatorBefore: true, run: () => void lib.trash(items) });
     return a;
   };
 }

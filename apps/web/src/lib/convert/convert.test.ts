@@ -1,7 +1,7 @@
 import type { FileRecord } from "@crate/file-core";
 import { describe, expect, it } from "vitest";
 import * as XLSX from "xlsx";
-import { convert, ConvertError, targetsFor } from "./convert";
+import { convert, ConvertError, targetsFor, pageParagraphs } from "./convert";
 
 const rec = (name: string, formatId: string): FileRecord => ({ id: name, name, formatId, mime: "", size: 0, sha256: null, folderId: null, createdAt: 0, modifiedAt: 0, originalModifiedAt: null, openedAt: null, starred: false, trashedAt: null, storage: "idb", origin: "crate" });
 const blob = (s: string) => new Blob([s]);
@@ -10,7 +10,7 @@ const read = (b: Blob) => b.text();
 describe("conversion", () => {
   it("offers only real targets, never the source's own format", () => {
     expect(targetsFor("xlsx").map((t) => t.id)).toEqual(["ods", "csv", "tsv", "json"]);
-    expect(targetsFor("pdf").map((t) => t.id)).toEqual(["png-pages", "jpeg-pages", "txt"]);
+    expect(targetsFor("pdf").map((t) => t.id)).toEqual(["docx", "cratedoc", "txt", "png-pages", "jpeg-pages"]);
     expect(targetsFor("pptx")).toEqual([]);
     expect(targetsFor("svg")).toEqual([]);
   });
@@ -50,5 +50,15 @@ describe("conversion", () => {
     const txt = await convert(rec("a.txt", "txt"), blob("one\ntwo\n\nthree"), "cratedoc");
     const plain = await read((await convert(rec("a.cratedoc", "cratedoc"), txt.outputs[0]!.blob, "txt")).outputs[0]!.blob);
     expect(plain.trim()).toBe("one\ntwo\n\nthree");
+  });
+});
+
+describe("PDF text to paragraphs", () => {
+  it("joins wrapped lines, mends hyphenation, keeps short lines and blank-line breaks", () => {
+    const wrapped = "Payment is due within thirty days of the date on this in-\nvoice, by bank transfer to the account shown at the foot\nof the page.\n\n  Late fees apply.\n";
+    expect(pageParagraphs(wrapped)).toEqual(["Payment is due within thirty days of the date on this invoice, by bank transfer to the account shown at the foot of the page.", "Late fees apply."]);
+    // Short lines (table rows, headings) stay apart.
+    expect(pageParagraphs("Invoice INV-2041\nReam paper A4 x 40   1,600.00\nVAT 15%   240.00")).toEqual(["Invoice INV-2041", "Ream paper A4 x 40   1,600.00", "VAT 15%   240.00"]);
+    expect(pageParagraphs("   \n\n")).toEqual([]);
   });
 });

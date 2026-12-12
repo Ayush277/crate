@@ -3,7 +3,7 @@
 import { splitName, uniqueName, type FileRecord } from "@crate/file-core";
 import { Button, cx, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, TextField, useToast } from "@crate/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowDownAZ, ArrowDownToLine, ArrowRightToLine, ArrowUpZA, ChartColumn, Check, ChevronDown, Copy, Database, DecimalsArrowLeft, DecimalsArrowRight, Download, Filter, Plus, Redo2, Replace, Rows3, Search, Sigma, SquareFunction, StickyNote, Undo2 } from "lucide-react";
+import { ArrowDownAZ, ArrowDownToLine, ArrowRightToLine, ArrowUpZA, ChartColumn, Check, ChevronDown, Copy, Database, DecimalsArrowLeft, DecimalsArrowRight, Download, Filter, Plus, Redo2, Replace, Rows3, Search, Sigma, SquareFunction, StickyNote, Undo2, Printer } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { useLibrary } from "@/components/library/library-context";
@@ -41,6 +41,7 @@ import {
   type SheetModel,
 } from "@/lib/sheets/book";
 import type { Scalar } from "@/lib/sheets/formula";
+import { printHtml, sheetTableHtml } from "@/lib/print";
 import { buildPivot, type PivotSpec } from "@/lib/sheets/pivot";
 import { blockRects, cellCss, conditional, describeValidation, isValid, listOptions, newId, rowHeight, shiftRects, styleBlock, validationAt, withBorders, type BorderKind, type CellStyle, type CfRule, type Validation } from "@/lib/sheets/styles";
 import { FormatBar, PivotDialog, RulesDialog, ValidationDialog } from "./sheet-format";
@@ -48,6 +49,7 @@ import { ConflictNotice, RecoveryPrompt, SaveStatus, useEditorSession, type Sess
 import { blockStats, blockText, bumpDecimals, clearBlock, fillDown, fillRight, fillSeries, formatBlock, NUMBER_FORMATS, removeDuplicates, splitToColumns, trimBlock, type Block } from "@/lib/sheets/range";
 import { chartData } from "@/lib/sheets/chart";
 import { ChartDialog } from "./sheet-chart";
+import { useShell } from "@/components/shell/shell-context";
 
 /** Functions offered in the Functions menu, grouped as in Sheets' function list. */
 const FUNCTION_GROUPS: { label: string; fns: string[] }[] = [
@@ -133,6 +135,7 @@ interface Active {
 }
 
 function Workspace({ file, blob, loaded, initial, editable, session, onReload }: { file: FileRecord; blob: Blob; loaded: LoadedBook; initial: BookModel; editable: boolean; session: Session<BookModel>; onReload: () => void }) {
+  const { prefs } = useShell();
   const [book, setBook] = useState(initial);
   const [past, setPast] = useState<BookModel[]>([]);
   const [future, setFuture] = useState<BookModel[]>([]);
@@ -1054,6 +1057,9 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload }:
             <MenuContent label="Export" align="end">
               <MenuItem onSelect={() => exportAs("csv")}>{book.sheets.length > 1 ? "This sheet as CSV" : "CSV (.csv)"}</MenuItem>
               <MenuItem onSelect={() => exportAs("xlsx")}>Excel workbook (.xlsx)</MenuItem>
+              <MenuItem icon={<Printer size={14} aria-hidden />} onSelect={() => printHtml(sheetTableHtml(book.sheets.length > 1 ? `${file.name} · ${sheet.name}` : file.name, rows.map((r) => r.map((c) => (c ? (typeof c.v === "number" ? c.v : display(c)) : null)))), file.name, "sheet")}>
+                Print or save as PDF…
+              </MenuItem>
             </MenuContent>
           </Menu>
         </>
@@ -1348,6 +1354,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload }:
                           <input
                             autoFocus
                             data-cell-editor=""
+                            spellCheck={prefs.spellcheck && !editing.startsWith("=")}
                             aria-label={`Edit cell ${address}`}
                             value={editing}
                             onChange={(e) => setEditing(e.target.value)}

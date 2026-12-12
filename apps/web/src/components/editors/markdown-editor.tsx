@@ -2,15 +2,19 @@
 
 import { Button, cx, IconButton, Menu, MenuContent, MenuItem, MenuTrigger } from "@crate/ui";
 import type { EditorView } from "@codemirror/view";
-import { Bold, Code, Eye, Heading, Italic, Link2, List, ListChecks, ListOrdered, ListTree, Minus, PenLine, Quote, SquareCode, Strikethrough, Table, WrapText } from "lucide-react";
+import { Bold, Code, Eye, Heading, Italic, Link2, List, ListChecks, ListOrdered, ListTree, Minus, PenLine, Quote, SquareCode, Strikethrough, Table, WrapText, Printer } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { CodeEditor } from "@/components/viewers/code-view";
 import { Meta, Sep, ToolbarToggle, ViewerError, ViewerFrame, ViewerNotice, ViewSwitch, type ViewerProps } from "@/components/viewers/frame";
 import { MarkdownOutline, previewBase, useDecoded } from "@/components/viewers/text-viewer";
+import { printMarkdown } from "@/lib/print";
 import { CODE_BLOCK, DIVIDER, insertBlock, makeLink, outline, stats, TABLE, toggleLines, toggleTask, toggleWrap, type Edit, type Heading as Head, type LineKind } from "@/lib/markdown/edit";
 import { ConflictNotice, RecoveryPrompt, SaveStatus, useEditorSession } from "./session";
+import { useShell } from "@/components/shell/shell-context";
+import type { LiveProvider } from "@/lib/live/provider";
+import { FIELD } from "@/lib/live/rooms";
 
 type Layout = "write" | "split" | "preview";
 
@@ -19,7 +23,8 @@ type Layout = "write" | "split" | "preview";
 
 
 /** Markdown notes: a formatting toolbar, live preview beside the text, an outline and word count. Saved in place. */
-export default function MarkdownEditor({ file, blob, onReload }: ViewerProps & { onReload: () => void }) {
+export default function MarkdownEditor({ file, blob, onReload, room = null }: ViewerProps & { onReload: () => void; room?: LiveProvider | null }) {
+  const { prefs } = useShell();
   const d = useDecoded(blob);
   const session = useEditorSession<string>({ file, kind: "text", serialize: (t) => new Blob([t], { type: "text/markdown;charset=utf-8" }) });
   const [initial, setInitial] = useState<string | null>(null);
@@ -33,11 +38,11 @@ export default function MarkdownEditor({ file, blob, onReload }: ViewerProps & {
 
   const decoded = d && !("error" in d) ? d : null;
   useEffect(() => {
-    if (decoded && session.recovery === null && initial === null) {
-      setInitial(decoded.text); // eslint-disable-line react-hooks/set-state-in-effect
+    if (decoded && (room || session.recovery === null) && initial === null) {
+      setInitial(room ? room.doc.getText(FIELD.text).toString() : decoded.text); // eslint-disable-line react-hooks/set-state-in-effect
       setText(decoded.text);
     }
-  }, [decoded, session.recovery, initial]);
+  }, [decoded, session.recovery, initial, room]);
 
   const heads = useMemo(() => outline(shown), [shown]);
   const count = useMemo(() => stats(shown), [shown]);
@@ -116,7 +121,7 @@ export default function MarkdownEditor({ file, blob, onReload }: ViewerProps & {
   if (d === null || session.recovery === undefined) return <p className="p-6 text-sm text-ink-3" role="status">Reading…</p>;
   if ("error" in d) return <ViewerError file={file} title="Couldn't read this file">{d.error}</ViewerError>;
   if (d.truncated) return <ViewerError file={file} title="This file is too large to edit here">Crate edits text files up to 10 MB. You can still view the first 10 MB or download it.</ViewerError>;
-  if (session.recovery) {
+  if (session.recovery && !room) {
     return (
       <RecoveryPrompt
         draft={session.recovery}
@@ -196,6 +201,9 @@ export default function MarkdownEditor({ file, blob, onReload }: ViewerProps & {
           <ToolbarToggle pressed={wrap} onClick={() => setWrap(!wrap)} label="Wrap lines">
             <WrapText size={14} aria-hidden />
           </ToolbarToggle>
+          <IconButton label="Print or save as PDF" size="sm" onClick={() => void printMarkdown(text, file.name)}>
+            <Printer size={14} aria-hidden />
+          </IconButton>
         </>
       }
     >
@@ -210,12 +218,15 @@ export default function MarkdownEditor({ file, blob, onReload }: ViewerProps & {
               initial={initial}
               language="markdown"
               label={`Edit ${file.name}`}
+              spellcheck={prefs.spellcheck}
               wrap={wrap}
               lineSeparator={initial.includes("\r\n") ? "\r\n" : "\n"}
+              collab={room ? { text: room.doc.getText(FIELD.text), awareness: room.awareness, readOnly: !room.canEdit } : undefined}
               onReady={setView}
               onChange={(t) => {
                 setText(t);
-                session.change(t);
+                if (room && !room.synced && !t) return; // the blank text shown before the shared copy arrives
+              session.change(t);
               }}
             />
           </div>

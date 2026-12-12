@@ -82,9 +82,42 @@ export function targetsFor(formatId: string): Target[] {
   else if (formatId === "md") ids.push("cratedoc", "html");
   else if (formatId === "txt") ids.push("cratedoc");
   else if (IMAGES.has(formatId)) ids.push("pdf", "png", "jpeg", ...(canWriteWebp() ? (["webp"] as const) : []));
-  else if (formatId === "pdf") ids.push("png-pages", "jpeg-pages", "txt");
+  else if (formatId === "pdf") ids.push("docx", "cratedoc", "txt", "png-pages", "jpeg-pages");
   const own: Record<string, TargetId> = { xlsx: "xlsx", ods: "ods", csv: "csv", tsv: "tsv", png: "png", jpeg: "jpeg", webp: "webp", cratedoc: "cratedoc" };
-  return ids.filter((id) => id !== own[formatId]).map((id) => (formatId === "pdf" && id === "txt" ? { ...T.txt, note: "The PDF's text, page by page, without layout. Scanned pages have no text to take; Crate doesn't do OCR." } : formatId === "csv" || formatId === "tsv" ? sheetNoteForText(T[id]) : T[id]));
+  return ids.filter((id) => id !== own[formatId]).map((id) => (formatId === "pdf" && PDF_TEXT_NOTES[id] ? { ...T[id], note: PDF_TEXT_NOTES[id] } : formatId === "csv" || formatId === "tsv" ? sheetNoteForText(T[id]) : T[id]));
+}
+
+/** From a PDF, Crate takes the text (reading scanned pages with OCR); the layout can't come along. */
+const PDF_TEXT_NOTES: Partial<Record<TargetId, string>> = {
+  docx: "The text, paragraph by paragraph, with a page break for each PDF page. Fonts, columns, tables and images aren't kept. Scanned pages are read with OCR (English), up to 30 pages.",
+  cratedoc: "An editable document of the PDF's text, a page break for each page. Fonts, columns, tables and images aren't kept. Scanned pages are read with OCR (English), up to 30 pages.",
+  txt: "The PDF's text, page by page, without layout. Scanned pages are read with OCR (English), up to 30 pages.",
+};
+
+/**
+ * A PDF page's text as paragraphs. Blank lines always split. A line break inside a block is joined
+ * only when the line looks wrapped (long, close to the page's widest line); short lines such as
+ * table rows, addresses and headings stay on their own.
+ */
+export function pageParagraphs(text: string): string[] {
+  const out: string[] = [];
+  for (const block of text.split(/\n\s*\n/)) {
+    const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
+    if (!lines.length) continue;
+    const wide = Math.max(...lines.map((l) => l.length));
+    const wrapAt = Math.max(wide * 0.6, 40);
+    let cur = lines[0]!;
+    for (let i = 1; i < lines.length; i++) {
+      const prev = lines[i - 1]!;
+      if (prev.length >= wrapAt && !/[:.!?]$/.test(prev)) cur = cur.endsWith("-") && /^[a-z]/.test(lines[i]!) ? cur.slice(0, -1) + lines[i] : `${cur} ${lines[i]}`;
+      else {
+        out.push(cur);
+        cur = lines[i]!;
+      }
+    }
+    out.push(cur);
+  }
+  return out;
 }
 
 /** From CSV or TSV there are no formulas or formatting to lose. */
@@ -317,7 +350,38 @@ async function image(file: FileRecord, blob: Blob, t: Target): Promise<Result> {
 
 /* ---------- PDF ---------- */
 
+async function pdfText(file: FileRecord, blob: Blob, t: Target, onProgress?: Progress): Promise<Result> {
+  const name = splitName(file.name).base;
+  const { extractText } = await import("@/lib/search/extract");
+  let read;
+  try {
+    read = await extractText(file, blob, { ocr: true, onProgress });
+  } catch {
+    throw new ConvertError("This PDF couldn't be opened. It may be damaged or password-protected.");
+  }
+  const { pages, ocrPages, skippedPages } = read;
+  if (!pages.some((p) => p.trim())) throw new ConvertError("No text could be read from this PDF, even with OCR.");
+  const notes: string[] = [];
+  if (ocrPages) notes.push(`${ocrPages} scanned page${ocrPages === 1 ? " was" : "s were"} read with OCR; check names and numbers.`);
+  if (skippedPages) notes.push(`${skippedPages} scanned page${skippedPages === 1 ? " is" : "s are"} beyond the OCR limit and empty in the result.`);
+  if (t.id === "txt") return { outputs: [out(name, t, pages.map((p) => p.trim()).join("\n\n\f\n\n") + "\n", "text/plain")], notes };
+  const content: JSONContent[] = [];
+  pages.forEach((p, i) => {
+    if (i > 0) content.push({ type: "pageBreak" });
+    const paras = pageParagraphs(p);
+    for (const para of paras.length ? paras : [""]) content.push(para ? { type: "paragraph", content: [{ type: "text", text: para }] } : { type: "paragraph" });
+  });
+  const docJson: JSONContent = { type: "doc", content };
+  if (t.id === "cratedoc") {
+    const { serializeDoc } = await import("@/lib/docs/schema");
+    return { outputs: [{ name: `${name}.cratedoc`, blob: serializeDoc(docJson) }], notes };
+  }
+  const { exportDocx } = await import("@/lib/docs/word");
+  return { outputs: [{ name: `${name}.docx`, blob: (await exportDocx(docJson, name)).blob }], notes };
+}
+
 async function pdf(file: FileRecord, blob: Blob, t: Target, onProgress?: Progress): Promise<Result> {
+  if (t.id === "txt" || t.id === "docx" || t.id === "cratedoc") return pdfText(file, blob, t, onProgress);
   const name = splitName(file.name).base;
   const pdfjs = await import("pdfjs-dist");
   const ASSETS = "/vendor/pdfjs";
@@ -332,17 +396,6 @@ async function pdf(file: FileRecord, blob: Blob, t: Target, onProgress?: Progres
       throw new ConvertError("This PDF couldn't be opened. It may be damaged or password-protected.");
     }
     const n = doc.numPages;
-    if (t.id === "txt") {
-      const pages: string[] = [];
-      for (let i = 1; i <= n; i++) {
-        const content = await (await doc.getPage(i)).getTextContent();
-        pages.push(content.items.map((it) => ("str" in it ? it.str + (it.hasEOL ? "\n" : "") : "")).join("").trim());
-        onProgress?.(i, n);
-      }
-      if (!pages.some(Boolean)) throw new ConvertError("This PDF has no text to take out; it may be scanned pages. Crate doesn't do OCR.");
-      const empty = pages.filter((p) => !p).length;
-      return { outputs: [out(name, t, pages.join("\n\n\f\n\n") + "\n", "text/plain")], notes: empty ? [`${empty} page${empty === 1 ? " has" : "s have"} no text (likely scanned) and ${empty === 1 ? "is" : "are"} empty in the result.`] : [] };
-    }
     if (n > MAX_PDF_PAGES) throw new ConvertError(`This PDF has ${n} pages; Crate makes images of at most ${MAX_PDF_PAGES} at once. Extract fewer pages with PDF tools first.`);
     const type = t.id === "png-pages" ? "image/png" : "image/jpeg";
     const outputs: Output[] = [];

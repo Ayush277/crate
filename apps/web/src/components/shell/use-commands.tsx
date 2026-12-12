@@ -3,6 +3,7 @@
 import type { PaletteItem } from "@crate/ui";
 import { getFormat } from "@crate/file-core";
 import {
+  Users,
   Clock,
   FilePlus2,
   FileText,
@@ -28,6 +29,7 @@ import {
   MessageSquareText,
 } from "lucide-react";
 import { useCallback, useEffect, useEffectEvent, useMemo } from "react";
+import { translate } from "@/lib/i18n";
 import { fileHref, folderHref, markPage, places, settingsSections, type PlaceId } from "@/lib/places";
 import { useTextIndex } from "@/components/search/text-index";
 import { fileLive, folderHidden, folderMap, folderPath } from "@/lib/library/ops";
@@ -45,6 +47,7 @@ export const placeIcons: Record<PlaceId, typeof Home> = {
   starred: Star,
   library: Library,
   ask: MessageSquareText,
+  team: Users,
   trash: Trash2,
   settings: Settings,
 };
@@ -79,6 +82,7 @@ export function useShortcutActions(): Record<ShortcutId, () => void> {
       goLibrary: go("library"),
       goTrash: go("trash"),
       goAsk: go("ask"),
+    goTeam: go("team"),
       goSettings: go("settings"),
       addFiles: () => ui.pickFiles(),
       newFolder: () => {
@@ -175,7 +179,9 @@ export function usePaletteItems(): PaletteItem[] {
       return {
         id: `go-${p.id}`,
         group: "Go to",
-        label: p.label,
+        // Translated, with the English name kept as a keyword so typing either finds it.
+        label: translate(prefs.language, p.label),
+        keywords: [p.label],
         icon: <Icon size={16} aria-hidden />,
         shortcut: keys(p.shortcut),
         run: () => navigate(p.href),
@@ -186,7 +192,8 @@ export function usePaletteItems(): PaletteItem[] {
       items.push({
         id: `settings-${s.id}`,
         group: "Settings",
-        label: `Settings: ${s.label}`,
+        label: `${translate(prefs.language, "Settings")}: ${translate(prefs.language, s.label)}`,
+        keywords: [s.label],
         icon: <Settings size={16} aria-hidden />,
         run: () => navigate(`/app/settings/${s.id}/`),
       });
@@ -241,7 +248,7 @@ export function usePaletteItems(): PaletteItem[] {
       { id: "shortcuts", group: "Help", label: "Keyboard shortcuts", icon: <Keyboard size={16} aria-hidden />, shortcut: keys("shortcuts"), run: actions.shortcuts },
     );
     return [...items, ...folderItems, ...fileItems];
-  }, [mac, prefs.theme, prefs.density, setPrefs, navigate, tabs, dispatchTabs, actions, snapshot, titleFor, ui]);
+  }, [mac, prefs.theme, prefs.density, prefs.language, setPrefs, navigate, tabs, dispatchTabs, actions, snapshot, titleFor, ui]);
 }
 
 /** ⌘K results for words found inside files, with where they were found. */

@@ -22,6 +22,14 @@ export const prefsSchema = z.object({
   folderColours: z.record(z.string(), z.string().max(16)).catch({}),
   /** Read the text inside files on this device so search finds words in them. */
   readText: z.boolean().catch(true),
+  /** The browser's own spell check in documents, notes, plain text and sheet cells. */
+  spellcheck: z.boolean().catch(true),
+  /** The language of Crate's own menus and messages (decision 0070). */
+  language: z.enum(["en", "hi", "es", "fr"]).catch("en"),
+  /** Live editing (decision 0069): the name and colour others see, and the relay to use for new live files. */
+  liveName: z.string().max(60).catch(""),
+  liveColor: z.string().regex(/^#[0-9a-f]{6}$/i).catch("#2f6fdb"),
+  relayUrl: z.string().max(300).catch(""),
   /** Read scanned PDF pages and pictures with OCR (slower; also on this device). */
   ocr: z.boolean().catch(true),
   /** Which AI answers "Ask your files" and extraction. "none" until the person picks one. */
@@ -50,6 +58,11 @@ export const defaultPrefs: Prefs = {
   pinned: [],
   folderColours: {},
   readText: true,
+  spellcheck: true,
+  language: "en",
+  liveName: "",
+  liveColor: "#2f6fdb",
+  relayUrl: "",
   ocr: true,
   aiProvider: "none",
   claudeModel: "claude-opus-5-5",

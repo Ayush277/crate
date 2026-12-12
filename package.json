@@ -13,7 +13,7 @@
     "dev": "npm run dev -w @crate/web",
     "build": "npm run build -w @crate/web",
     "lint": "eslint .",
-    "typecheck": "tsc -p packages/design-system --noEmit && tsc -p packages/file-core --noEmit && tsc -p packages/ui --noEmit && tsc -p apps/web --noEmit",
+    "typecheck": "tsc -p packages/design-system --noEmit && tsc -p packages/file-core --noEmit && tsc -p packages/ui --noEmit && tsc -p apps/web --noEmit && tsc -p apps/relay --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "npm run e2e -w @crate/web",
@@ -21,7 +21,8 @@
     "check": "npm run lint && npm run typecheck && npm run test && npm run build && npm run e2e",
     "desktop:dev": "npm run dev -w @crate/desktop",
     "desktop:build": "npm run build -w @crate/desktop",
-    "desktop:test": "npm run test -w @crate/desktop"
+    "desktop:test": "npm run test -w @crate/desktop",
+    "relay": "npm start -w @crate/relay"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

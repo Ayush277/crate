@@ -50,12 +50,19 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Meta, Sep, ViewerError, ViewerFrame, type ViewerProps } from "@/components/viewers/frame";
 import { docText, docExtensions, isSafeHref, LINE_SPACINGS, parseDoc, serializeDoc } from "@/lib/docs/schema";
 import { downloadBlob } from "@/lib/download";
+import { printHtml } from "@/lib/print";
+import { useShell } from "@/components/shell/shell-context";
+import Collaboration from "@tiptap/extension-collaboration";
+import CollaborationCaret from "@tiptap/extension-collaboration-caret";
+import { displayName } from "@/components/live/use-room";
+import type { LiveProvider } from "@/lib/live/provider";
+import { FIELD } from "@/lib/live/rooms";
 import { ConflictNotice, RecoveryPrompt, SaveStatus, useEditorSession, type Session } from "./session";
 
 const IMAGE_LIMIT = 5 * 1024 * 1024;
 
 /** Crate documents: rich text, autosaved, exportable to Word, Markdown and plain text. */
-export default function DocEditor({ file, blob, onReload, readOnly = false, format = "cratedoc" }: ViewerProps & { onReload: () => void; readOnly?: boolean; format?: "cratedoc" | "docx" }) {
+export default function DocEditor({ file, blob, onReload, readOnly = false, format = "cratedoc", room = null }: ViewerProps & { onReload: () => void; readOnly?: boolean; format?: "cratedoc" | "docx"; room?: LiveProvider | null }) {
   const [parsed, setParsed] = useState<ReturnType<typeof parseDoc> | null>(null);
   // A Word file is saved back as Word: rebuilt from the document, so Word-only layout isn't kept (the person agreed to that first).
   const serialize = format === "docx" ? async (c: JSONContent) => (await (await import("@/lib/docs/word")).exportDocx(c, splitName(file.name).base)).blob : serializeDoc;
@@ -85,6 +92,8 @@ export default function DocEditor({ file, blob, onReload, readOnly = false, form
     if (parsed?.ok && (readOnly || session.recovery === null) && initial === null) setInitial(parsed.doc.content); // eslint-disable-line react-hooks/set-state-in-effect
   }, [parsed, session.recovery, initial, readOnly]);
 
+  // Live: the shared document is the source; the file here is this person's copy of it, kept up to date.
+  if (room) return <DocWorkspace file={file} initial={EMPTY_DOC} session={session} onReload={onReload} readOnly={readOnly || !room.canEdit} room={room} />;
   if (parsed === null || session.recovery === undefined) return <p className="p-6 text-sm text-ink-3" role="status">Reading…</p>;
   if (!parsed.ok) return <ViewerError file={file} title="This document couldn't be opened">{parsed.message}</ViewerError>;
   if (session.recovery && !readOnly) {
@@ -94,17 +103,31 @@ export default function DocEditor({ file, blob, onReload, readOnly = false, form
   return <DocWorkspace file={file} initial={initial} session={session} onReload={onReload} readOnly={readOnly} />;
 }
 
-function DocWorkspace({ file, initial, session, onReload, readOnly }: { file: FileRecord; initial: JSONContent; session: Session<JSONContent>; onReload: () => void; readOnly: boolean }) {
+const EMPTY_DOC: JSONContent = { type: "doc", content: [{ type: "paragraph" }] };
+
+function DocWorkspace({ file, initial, session, onReload, readOnly, room = null }: { file: FileRecord; initial: JSONContent; session: Session<JSONContent>; onReload: () => void; readOnly: boolean; room?: LiveProvider | null }) {
+  const { prefs } = useShell();
   const editor = useEditor({
     editable: !readOnly,
-    extensions: [...docExtensions(), Placeholder.configure({ placeholder: "Start writing…" })],
-    content: initial,
+    extensions: room
+      ? [
+          ...docExtensions({ history: false }),
+          Placeholder.configure({ placeholder: readOnly ? "" : "Start writing…" }),
+          Collaboration.configure({ document: room.doc, field: FIELD.doc }),
+          CollaborationCaret.configure({ provider: room, user: { name: displayName(prefs.liveName), color: prefs.liveColor } }),
+        ]
+      : [...docExtensions(), Placeholder.configure({ placeholder: "Start writing…" })],
+    ...(room ? {} : { content: initial }),
     immediatelyRender: false,
     editorProps: {
-      attributes: { class: "crate-md crate-doc mx-auto min-h-full max-w-[72ch] px-6 py-8 outline-none", role: "textbox", "aria-multiline": "true", "aria-label": `Document ${file.name}` },
+      attributes: { class: "crate-md crate-doc mx-auto min-h-full max-w-[72ch] px-6 py-8 outline-none", role: "textbox", "aria-multiline": "true", "aria-label": `Document ${file.name}`, spellcheck: prefs.spellcheck ? "true" : "false" },
     },
     onUpdate: ({ editor: e }) => {
-      if (!readOnly) session.change(e.getJSON());
+      // Live, everyone's copy follows the shared document, viewers' too; but never save the blank
+      // document shown before this browser's copy or the relay's has arrived.
+      if (room) {
+        if (room.synced || room.doc.getXmlFragment(FIELD.doc).length > 0) session.change(e.getJSON());
+      } else if (!readOnly) session.change(e.getJSON());
     },
   });
   const [finding, setFinding] = useState(false);
@@ -279,31 +302,7 @@ function insertContents(editor: Editor) {
 }
 
 /** Opens the browser's print dialog for just the document; "Save as PDF" is one of its printers. */
-function printDoc(editor: Editor, title: string) {
-  const frame = document.createElement("iframe");
-  frame.setAttribute("aria-hidden", "true");
-  frame.style.cssText = "position:fixed;width:0;height:0;border:0;right:0;bottom:0";
-  document.body.appendChild(frame);
-  const doc = frame.contentDocument!;
-  doc.open();
-  doc.write("<!doctype html><html><head><meta charset=utf-8><title></title></head><body></body></html>");
-  doc.close();
-  doc.title = title.replace(/\.[^.]+$/, "");
-  const style = doc.createElement("style");
-  style.textContent =
-    "body{font:12pt/1.5 Georgia,'Times New Roman',serif;color:#111;margin:0}main{max-width:none}h1{font-size:22pt}h2{font-size:17pt}h3{font-size:14pt}img{max-width:100%}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px;vertical-align:top}blockquote{border-left:3px solid #bbb;margin-left:0;padding-left:12px;color:#444}pre{background:#f3f1ec;padding:8px;white-space:pre-wrap}ul[data-type=taskList]{list-style:none;padding-left:4px}ul[data-type=taskList] li{display:flex;gap:6px}ul[data-type=taskList] p{margin:0}.crate-note{background:#fff3c4}.crate-page-break{break-after:page;height:0;overflow:hidden}@page{margin:2cm}";
-  doc.head.appendChild(style);
-  const main = doc.createElement("main");
-  // The editor's own HTML, already limited to safe links and inline images.
-  main.innerHTML = editor.getHTML();
-  doc.body.appendChild(main);
-  const done = () => setTimeout(() => frame.remove(), 1000);
-  frame.contentWindow!.addEventListener("afterprint", done);
-  setTimeout(() => {
-    frame.contentWindow!.focus();
-    frame.contentWindow!.print();
-  }, 50);
-}
+const printDoc = (editor: Editor, title: string) => printHtml(editor.getHTML(), title);
 
 function DocToolbar({
   editor,

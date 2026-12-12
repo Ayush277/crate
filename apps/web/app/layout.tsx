@@ -32,9 +32,11 @@ const CSP = [
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
   "media-src 'self' blob:",
-  // The only other places Crate may talk to: the person's own AI (decision 0065). Anthropic's API with
-  // their own key, and Ollama running on their own computer.
-  "connect-src 'self' blob: data: ipc: http://ipc.localhost https://api.anthropic.com http://localhost:* http://127.0.0.1:*",
+  // The only other places Crate may talk to: the person's own AI (decision 0065), Anthropic's API with
+  // their own key or Ollama on their own computer; and a live-editing relay the person chooses
+  // (decision 0069), which only ever receives end-to-end encrypted data. wss: has to be open because
+  // the relay's address is theirs to pick; plain ws: only to this computer.
+  "connect-src 'self' blob: data: ipc: http://ipc.localhost https://api.anthropic.com http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:* wss:",
   "worker-src 'self' blob:",
   "frame-src 'self' blob: data:",
   "object-src 'none'",

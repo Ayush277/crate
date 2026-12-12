@@ -3,7 +3,7 @@
 import { getFormat, isAvailable, type FileRecord } from "@crate/file-core";
 import { Button, cx, EmptyState, IconButton, Kbd, Segmented, Tooltip } from "@crate/ui";
 import { canAnnotate, canToggleEdit, canView, FileViewer, viewOnly } from "@/components/viewers/viewer";
-import { ArrowRightLeft, ChevronDown, ChevronRight, ChevronUp, Columns2, Download, Expand, Eye, FileQuestion, Highlighter, Layers, Loader2, Maximize2, Link2, MessagesSquare, MessageSquareText, Minimize2, PanelRight, Pencil, RotateCcw, Star } from "lucide-react";
+import { ArrowRightLeft, ChevronDown, ChevronRight, ChevronUp, Columns2, Download, Expand, Eye, FileQuestion, Highlighter, Layers, Loader2, Maximize2, Link2, MessagesSquare, MessageSquareText, Minimize2, PanelRight, Pencil, RotateCcw, Star, Radio } from "lucide-react";
 import { canFullscreen, isFullscreen, toggleFullscreen } from "@/lib/fullscreen";
 import { extractable } from "@/lib/search/extract";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
@@ -16,6 +16,10 @@ import { ComingLater } from "@/components/shell/page";
 import { Inspector } from "./inspector";
 import { useLibrary } from "./library-context";
 import { useLibraryUI } from "./library-ui";
+import { LiveBar } from "@/components/live/live-bar";
+import { liveKind } from "@/components/live/live-kind";
+import { useRoom } from "@/components/live/use-room";
+import { useLiveFiles } from "@/lib/live/rooms";
 import { AssistantPane } from "@/components/assistant/assistant-pane";
 import { canConvert } from "@/lib/convert/convert";
 import { placeWords, useOnDesktop } from "@/lib/desktop/native";
@@ -37,6 +41,8 @@ export function FileView() {
   const ui = useLibraryUI();
   const id = hrefParam(href, "id");
   const file = snapshot.files.find((f) => f.id === id);
+  const liveRec = useLiveFiles().find((r) => r.fileId === id && file?.trashedAt === null);
+  const room = useRoom(liveRec);
   const fm = useMemo(() => folderMap(snapshot.folders), [snapshot.folders]);
   // Edit mode belongs to one file; opening another file starts in view mode.
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -189,6 +195,13 @@ export function FileView() {
                         </Button>
                       </Tooltip>
                     ) : null}
+                    {liveKind(file) ? (
+                      <Tooltip content="Edit together in real time. Changes are encrypted before they leave this device.">
+                        <Button size="sm" variant="ghost" aria-pressed={Boolean(liveRec)} icon={<Radio size={14} aria-hidden />} onClick={() => ui.openLive(file)}>
+                          Live
+                        </Button>
+                      </Tooltip>
+                    ) : null}
                     <Tooltip content="Send a read-only copy as a link. The file travels inside the link; nothing is uploaded.">
                       <Button size="sm" variant="ghost" icon={<Link2 size={14} aria-hidden />} onClick={() => ui.openShare(file)}>
                         Share
@@ -266,7 +279,8 @@ export function FileView() {
         {viewable ? (
           <div className={cx("flex min-h-0 flex-1", header ? "mx-4 mb-4 gap-3 md:mx-8" : "gap-px bg-line-subtle", layout === "rows" || beside.length === 0 ? "flex-col" : "max-md:flex-col")}>
             <section aria-label="Preview" className={cx("flex min-h-[420px] min-w-0 flex-1 flex-col overflow-hidden bg-surface", header && "rounded-lg border border-line-subtle")}>
-              <FileViewer key={`${file.id}:${file.storage}`} file={file} editing={editingId === file.id} live={live} />
+              {liveRec && room ? <LiveBar rec={liveRec} room={room} onInvite={() => ui.openLive(file)} /> : null}
+              <FileViewer key={`${file.id}:${file.storage}`} file={file} editing={editingId === file.id} live={live} room={room} />
             </section>
             {beside.map((f, i) => (
               <SplitPane

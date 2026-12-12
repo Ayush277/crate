@@ -8,7 +8,7 @@ export default defineConfig({
     alias: { "@": fileURLToPath(new URL("./apps/web/src", import.meta.url)) },
   },
   test: {
-    include: ["packages/**/src/**/*.test.{ts,tsx}", "apps/web/src/**/*.test.{ts,tsx}"],
+    include: ["packages/**/src/**/*.test.{ts,tsx}", "apps/web/src/**/*.test.{ts,tsx}", "apps/relay/src/**/*.test.ts"],
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
     css: false,

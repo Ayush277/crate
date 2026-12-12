@@ -1,6 +1,6 @@
 import type { ShortcutId } from "./shortcuts.ts";
 
-export type PlaceId = "home" | "recent" | "starred" | "library" | "ask" | "trash" | "settings";
+export type PlaceId = "home" | "recent" | "starred" | "library" | "ask" | "team" | "trash" | "settings";
 
 export interface Place {
   id: PlaceId;
@@ -15,6 +15,7 @@ export const places: readonly Place[] = [
   { id: "starred", label: "Starred", href: "/app/starred/", shortcut: "goStarred" },
   { id: "library", label: "Library", href: "/app/library/", shortcut: "goLibrary" },
   { id: "ask", label: "Ask", href: "/app/ask/", shortcut: "goAsk" },
+  { id: "team", label: "Team", href: "/app/team/", shortcut: "goTeam" },
   { id: "trash", label: "Trash", href: "/app/trash/", shortcut: "goTrash" },
   { id: "settings", label: "Settings", href: "/app/settings/", shortcut: "goSettings" },
 ];
@@ -65,6 +66,7 @@ export function titleForPath(path: string): string {
   if (p === "/app/file/") return "File";
   if (p === "/app/connected/") return "Connected folders";
   if (p === "/app/shared/") return "Shared file";
+  if (p === "/app/live/") return "Join a live file";
   if (p.startsWith("/app/settings/")) {
     const section = p.split("/")[3];
     const s = settingsSections.find((x) => x.id === section);

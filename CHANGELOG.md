@@ -2,6 +2,12 @@
 
 ## Unreleased (upgrades)
 
+- Team: edit Crate documents, Markdown and text files together in real time, with everyone's cursor and name. Start from the file's Live button; share an edit link or a view-only link. Changes are encrypted on each device, so the relay that passes them on can't read them, and the relay refuses changes from view links. Everyone keeps their own copy, offline edits merge on reconnecting, and the owner can stop sharing for everyone. Run a relay with `npm run relay`.
+- Languages: Crate's menus, navigation and settings in Hindi, Spanish or French (Settings → Appearance → Language).
+- Print or save as PDF from documents, Markdown notes and spreadsheets.
+- Convert a PDF to Word, a Crate document or text, reading scanned pages with OCR.
+- Spell check in documents, notes, text files and sheet cells, using the browser's dictionary; it can be turned off in Settings.
+- Fixed: Word files showed no preview, only a download button.
 - Search inside files: ⌘K and Library search now find files by the words in them (PDFs, Word, sheets, slides, notes, text and data files), with a snippet and the page. Picking a PDF result opens it on that page. The text is read on this device.
 - Reads scanned PDF pages and photos of receipts or notes (OCR, English), on this device, so they can be searched too. Settings → Search & AI shows progress and can turn either off.
 - Ask your files: questions answered only from your files, with numbered sources that open the right page. Ask about everything or one file (Ask on any file page). Uses an AI you choose in Settings: Claude with your own Anthropic API key, or a free model on your computer with Ollama. Crate runs no AI service.

@@ -94,9 +94,11 @@ export const PageBreak = Node.create({
   renderHTML: ({ HTMLAttributes }) => ["div", mergeAttributes(HTMLAttributes, { "data-page-break": "", class: "crate-page-break", contenteditable: "false" }), ["span", {}, "Page break"]],
 });
 
-export function docExtensions(): Extensions {
+/** Without history when editing live: the shared document brings its own undo, per person. */
+export function docExtensions(opts: { history?: boolean } = {}): Extensions {
   return [
     StarterKit.configure({
+      ...(opts.history === false ? { undoRedo: false as const } : {}),
       heading: { levels: [1, 2, 3, 4] },
       link: {
         openOnClick: false,

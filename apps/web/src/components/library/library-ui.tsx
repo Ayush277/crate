@@ -19,6 +19,7 @@ const MergeDialog = lazy(() => import("@/components/pdf-tools/merge-dialog"));
 const ConvertDialog = lazy(() => import("@/components/convert/convert-dialog"));
 const ExtractDialog = lazy(() => import("@/components/ask/extract-dialog"));
 const ShareDialog = lazy(() => import("@/components/share/share-dialog"));
+const LiveDialog = lazy(() => import("@/components/live/live-dialog"));
 
 type DialogState =
   | { kind: "rename"; item: Item }
@@ -30,6 +31,7 @@ type DialogState =
   | { kind: "convert"; files: FileRecord[] }
   | { kind: "extract"; files: FileRecord[] }
   | { kind: "share"; file: FileRecord }
+  | { kind: "live"; file: FileRecord }
   | { kind: "deleteForever"; items: Item[] }
   | { kind: "emptyTrash" }
   | null;
@@ -55,6 +57,7 @@ interface LibraryUIValue {
   openExtract: (files: FileRecord[]) => void;
   /** Pack a file into a read-only link. */
   openShare: (file: FileRecord) => void;
+  openLive: (file: FileRecord) => void;
   confirmDeleteForever: (items: Item[]) => void;
   confirmEmptyTrash: () => void;
 }
@@ -217,6 +220,7 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       openConvert: (files: FileRecord[]) => setDialog({ kind: "convert", files }),
       openExtract: (files: FileRecord[]) => setDialog({ kind: "extract", files }),
       openShare: (file: FileRecord) => setDialog({ kind: "share", file }),
+      openLive: (file: FileRecord) => setDialog({ kind: "live", file }),
       openRename: (item) => setDialog({ kind: "rename", item }),
       openMove: (items) => setDialog({ kind: "move", items }),
       openNewFolder: (parentId, files) => setDialog({ kind: "newFolder", parentId: parentId === undefined ? currentFolder : parentId, ...(files ? { files } : {}) }),
@@ -258,9 +262,9 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       {dialog?.kind === "move" ? <MoveDialog items={dialog.items} onClose={close} /> : null}
       {dialog?.kind === "newFolder" ? <NewFolderDialog parentId={dialog.parentId} preselected={dialog.files ?? []} onClose={close} /> : null}
       {dialog?.kind === "newFile" ? <NewFileDialog kind={dialog.fileKind} folderId={dialog.folderId} onClose={close} /> : null}
-      {dialog?.kind === "pdfTools" || dialog?.kind === "mergePdfs" || dialog?.kind === "convert" || dialog?.kind === "extract" || dialog?.kind === "share" ? (
+      {dialog?.kind === "pdfTools" || dialog?.kind === "mergePdfs" || dialog?.kind === "convert" || dialog?.kind === "extract" || dialog?.kind === "share" || dialog?.kind === "live" ? (
         <Suspense fallback={null}>
-          {dialog.kind === "pdfTools" ? <PdfToolsDialog file={dialog.file} mode={dialog.mode} onClose={close} /> : dialog.kind === "mergePdfs" ? <MergeDialog files={dialog.files} onClose={close} /> : dialog.kind === "extract" ? <ExtractDialog files={dialog.files} onClose={close} /> : dialog.kind === "share" ? <ShareDialog file={dialog.file} onClose={close} /> : <ConvertDialog files={dialog.files} onClose={close} />}
+          {dialog.kind === "pdfTools" ? <PdfToolsDialog file={dialog.file} mode={dialog.mode} onClose={close} /> : dialog.kind === "mergePdfs" ? <MergeDialog files={dialog.files} onClose={close} /> : dialog.kind === "extract" ? <ExtractDialog files={dialog.files} onClose={close} /> : dialog.kind === "share" ? <ShareDialog file={dialog.file} onClose={close} /> : dialog.kind === "live" ? <LiveDialog file={dialog.file} onClose={close} /> : <ConvertDialog files={dialog.files} onClose={close} />}
         </Suspense>
       ) : null}
       {dialog?.kind === "deleteForever" ? (

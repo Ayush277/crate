@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useState, type ComponentType } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { ViewerError, type ViewerProps } from "./frame";
+import type { LiveProvider } from "@/lib/live/provider";
 
 const loading = () => (
   <p className="p-6 text-sm text-ink-3" role="status">
@@ -62,7 +63,7 @@ const has = (file: FileRecord, c: "view" | "edit") => isAvailable(getFormat(file
 
 /** True when this build has a tested viewer or editor for the file's format. */
 export function canView(file: FileRecord): boolean {
-  return has(file, "view") && (file.formatId in viewers || WORKBOOKS.has(file.formatId) || file.formatId === "cratedoc");
+  return has(file, "view") && (file.formatId in viewers || WORKBOOKS.has(file.formatId) || file.formatId === "cratedoc" || file.formatId === "docx");
 }
 
 /** Formats with a separate Edit mode (the page shows Edit / Done). For PDFs that mode is Annotate. */
@@ -80,7 +81,7 @@ export function canAnnotate(file: FileRecord): boolean {
   return file.formatId === "pdf";
 }
 
-export function FileViewer({ file, editing, live }: { file: FileRecord; editing: boolean; live: boolean }) {
+export function FileViewer({ file, editing, live, room = null }: { file: FileRecord; editing: boolean; live: boolean; room?: LiveProvider | null }) {
   const { getBytes } = useLibrary();
   const [blob, setBlob] = useState<Blob | null | "missing">(null);
   const [generation, setGeneration] = useState(0);
@@ -91,7 +92,9 @@ export function FileViewer({ file, editing, live }: { file: FileRecord; editing:
 
   // Editors own their content once open; viewers re-read after a save so they show the latest.
   // Annotating a PDF doesn't touch its bytes, so it doesn't count: re-reading would reload the PDF.
-  const inEditor = file.formatId === "cratedoc" || WORKBOOKS.has(file.formatId) || (editing && live && !canAnnotate(file));
+  // Going live or back re-reads the bytes: the copy read earlier is stale once the file has been saved since.
+  const isLive = room !== null;
+  const inEditor = isLive || file.formatId === "cratedoc" || WORKBOOKS.has(file.formatId) || (editing && live && !canAnnotate(file));
   const version = inEditor ? -1 : file.modifiedAt;
 
   useEffect(() => {
@@ -102,7 +105,7 @@ export function FileViewer({ file, editing, live }: { file: FileRecord; editing:
     };
     // Re-read only when the stored bytes could differ, not on renames or stars.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [file.id, file.storage, getBytes, generation, version]);
+  }, [file.id, file.storage, getBytes, generation, version, isLive]);
 
   if (blob === null) return loading();
   if (blob === "missing") {
@@ -114,6 +117,10 @@ export function FileViewer({ file, editing, live }: { file: FileRecord; editing:
   }
   const props = { file, blob };
   const id = file.formatId;
+  // A live file opens straight into its editor, joined to the shared document.
+  if (room && id === "cratedoc") return <DocEditor key={`live${generation}`} {...props} onReload={reload} readOnly={!live} room={room} />;
+  if (room && id === "md") return <MarkdownEditor key={`live${generation}`} {...props} onReload={reload} room={room} />;
+  if (room && id === "txt") return <TextEditor key={`live${generation}`} {...props} onReload={reload} room={room} />;
   if (id === "cratedoc") return <DocEditor key={generation} {...props} onReload={reload} readOnly={!live} />;
   if (id === "pptx") return <Slides key={generation} {...props} editable={live} />;
   if (id === "docx") return <Docx key={generation} {...props} onReload={reload} editable={live} />;

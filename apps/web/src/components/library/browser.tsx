@@ -31,6 +31,7 @@ import { useItemActions, type ListContext } from "./item-actions";
 import { useLibrary } from "./library-context";
 import { useLibraryUI } from "./library-ui";
 import { placeWords, useOnDesktop } from "@/lib/desktop/native";
+import { useT } from "@/lib/i18n";
 
 export interface Crumb {
   label: string;
@@ -58,11 +59,12 @@ interface BrowserProps {
  * more are selected. Shared by the Library, Recent, Starred, Trash and Home.
  */
 export function SelectionBar({ items, context, onClear, min = 2 }: { items: Item[]; context: ListContext; onClear: () => void; min?: number }) {
+  const t = useT();
   const actionsFor = useItemActions(context);
   if (items.length < min) return null;
   const bulk = actionsFor(items).filter((a) => !["open", "openTab", "rename", "duplicate", "download", "reveal", "pin", "folderColour"].includes(a.id));
   return (
-    <div role="toolbar" aria-label="Selection" className="crate-enter sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-1 rounded-md bg-selected px-2 py-1 shadow-1 backdrop-blur">
+    <div role="toolbar" aria-label={t("Selection")} className="crate-enter sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-1 rounded-md bg-selected px-2 py-1 shadow-1 backdrop-blur">
       <span className="mr-2 text-sm font-medium" aria-live="polite">
         {items.length} selected
       </span>
@@ -71,7 +73,7 @@ export function SelectionBar({ items, context, onClear, min = 2 }: { items: Item
           {a.label.replace("…", "")}
         </Button>
       ))}
-      <IconButton label="Clear selection" size="sm" className="ml-auto" onClick={onClear}>
+      <IconButton label={t("Clear selection")} size="sm" className="ml-auto" onClick={onClear}>
         <X size={14} aria-hidden />
       </IconButton>
     </div>
@@ -80,6 +82,7 @@ export function SelectionBar({ items, context, onClear, min = 2 }: { items: Item
 
 /** Shared page frame for Library, Recent, Starred and Trash: toolbar, list or grid, details panel. */
 export function Browser({ title, crumbs, description, items, context, sortable, searchable, searchFn, empty, headerActions }: BrowserProps) {
+  const t = useT();
   const { status } = useLibrary();
   const { prefs, setPrefs, mac } = useShell();
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -110,7 +113,7 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div className="min-w-0">
               {crumbs && crumbs.length ? (
-                <nav aria-label="Folder path" className="mb-1">
+                <nav aria-label={t("Folder path")} className="mb-1">
                   <ol className="flex flex-wrap items-center gap-1 text-xs text-ink-3">
                     {crumbs.map((c) => (
                       <li key={c.href} className="flex items-center gap-1">
@@ -135,8 +138,8 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
                 <Search size={14} aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-3" />
                 <input
                   type="search"
-                  aria-label="Search all files"
-                  placeholder="Search all files"
+                  aria-label={t("Search all files")}
+                  placeholder={t("Search all files")}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(e) => {
@@ -157,8 +160,8 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
                       {families.size ? `Type · ${families.size}` : "Type"}
                     </Button>
                   </MenuTrigger>
-                  <MenuContent label="Filter by type">
-                    <MenuLabel>Show only</MenuLabel>
+                  <MenuContent label={t("Filter by type")}>
+                    <MenuLabel>{t("Show only")}</MenuLabel>
                     {familyLabels.map(([f, label]) => (
                       <MenuCheckboxItem
                         key={f}
@@ -191,16 +194,16 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
                       Sort
                     </Button>
                   </MenuTrigger>
-                  <MenuContent label="Sort">
-                    <MenuLabel>Sort by</MenuLabel>
+                  <MenuContent label={t("Sort")}>
+                    <MenuLabel>{t("Sort by")}</MenuLabel>
                     <MenuRadioGroup<SortKey>
                       value={prefs.sortKey}
                       onValueChange={(k) => setPrefs({ sortKey: k })}
                       options={[
-                        { value: "name", label: "Name" },
-                        { value: "modified", label: "Date modified" },
-                        { value: "size", label: "Size" },
-                        { value: "kind", label: "Kind" },
+                        { value: "name", label: t("Name") },
+                        { value: "modified", label: t("Date modified") },
+                        { value: "size", label: t("Size") },
+                        { value: "kind", label: t("Kind") },
                       ]}
                     />
                     <MenuSeparator />
@@ -208,8 +211,8 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
                       value={prefs.sortDir}
                       onValueChange={(d) => setPrefs({ sortDir: d })}
                       options={[
-                        { value: "asc", label: "Ascending" },
-                        { value: "desc", label: "Descending" },
+                        { value: "asc", label: t("Ascending") },
+                        { value: "desc", label: t("Descending") },
                       ]}
                     />
                   </MenuContent>
@@ -234,7 +237,7 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
               Opening your library…
             </p>
           ) : status.state === "error" ? (
-            <EmptyState title="Crate couldn't open its storage" icon={<X size={18} aria-hidden />}>
+            <EmptyState title={t("Crate couldn't open its storage")} icon={<X size={18} aria-hidden />}>
               {status.message} Private browsing or blocked site data can prevent Crate from saving files.
             </EmptyState>
           ) : shown.length === 0 ? (
@@ -243,7 +246,7 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
                 Search looks at file and folder names across your whole library.
               </EmptyState>
             ) : families.size && items.length ? (
-              <EmptyState title="Nothing of that type here" icon={<Filter size={18} aria-hidden />} actions={<Button size="sm" onClick={() => setFamilies(new Set())}>Clear filter</Button>}>
+              <EmptyState title={t("Nothing of that type here")} icon={<Filter size={18} aria-hidden />} actions={<Button size="sm" onClick={() => setFamilies(new Set())}>{t("Clear filter")}</Button>}>
                 Try another type or clear the filter.
               </EmptyState>
             ) : (
@@ -274,9 +277,10 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
 
 /** List, Compact, Grid or Gallery: one choice, saved, used by the Library, folders and Home. */
 export function ViewSwitch() {
+  const t = useT();
   const { prefs, setPrefs } = useShell();
   return (
-      <div role="group" aria-label="View" className="flex rounded-sm bg-sunken p-0.5">
+      <div role="group" aria-label={t("View")} className="flex rounded-sm bg-sunken p-0.5">
         {(
           [
             ["list", "List view", <List key="i" size={14} aria-hidden />],
@@ -295,12 +299,13 @@ export function ViewSwitch() {
 
 /** Buttons for adding content, shared by Library and Home. */
 export function AddButtons({ folderId, showFolder = true }: { folderId: string | null; showFolder?: boolean }) {
+  const t = useT();
   const ui = useLibraryUI();
   const { mac } = useShell();
   return (
     <>
       {showFolder ? (
-        <Tooltip content="New folder" shortcut={shortcutKeys(getShortcut("newFolder"), mac)}>
+        <Tooltip content={t("New folder")} shortcut={shortcutKeys(getShortcut("newFolder"), mac)}>
           <Button size="sm" icon={<FolderPlus size={14} aria-hidden />} onClick={() => ui.openNewFolder(folderId)}>
             New folder
           </Button>
@@ -312,7 +317,7 @@ export function AddButtons({ folderId, showFolder = true }: { folderId: string |
             New <ChevronDown size={12} aria-hidden />
           </Button>
         </MenuTrigger>
-        <MenuContent label="New">
+        <MenuContent label={t("New")}>
           <MenuItem icon={<FileText size={14} aria-hidden />} shortcut={shortcutKeys(getShortcut("newDocument"), mac)} onSelect={() => ui.createNew("document", folderId)}>
             Document
           </MenuItem>
@@ -331,7 +336,7 @@ export function AddButtons({ folderId, showFolder = true }: { folderId: string |
           </MenuItem>
         </MenuContent>
       </Menu>
-      <Tooltip content="Add files" shortcut={shortcutKeys(getShortcut("addFiles"), mac)}>
+      <Tooltip content={t("Add files")} shortcut={shortcutKeys(getShortcut("addFiles"), mac)}>
         <Button size="sm" variant="primary" icon={<Upload size={14} aria-hidden />} onClick={() => ui.pickFiles(folderId)}>
           Add files
         </Button>

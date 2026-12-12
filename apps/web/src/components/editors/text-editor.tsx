@@ -11,9 +11,13 @@ import { CodeEditor, languageFor } from "@/components/viewers/code-view";
 import { Meta, Sep, ToolbarToggle, ViewerError, ViewerFrame, ViewerNotice, type ViewerProps } from "@/components/viewers/frame";
 import { useDecoded } from "@/components/viewers/text-viewer";
 import { ConflictNotice, RecoveryPrompt, SaveStatus, useEditorSession } from "./session";
+import { useShell } from "@/components/shell/shell-context";
+import type { LiveProvider } from "@/lib/live/provider";
+import { FIELD } from "@/lib/live/rooms";
 
 /** Text, code, Markdown and data files, edited as text and saved in place as UTF-8. */
-export default function TextEditor({ file, blob, onReload }: ViewerProps & { onReload: () => void }) {
+export default function TextEditor({ file, blob, onReload, room = null }: ViewerProps & { onReload: () => void; room?: LiveProvider | null }) {
+  const { prefs } = useShell();
   const d = useDecoded(blob);
   const session = useEditorSession<string>({ file, kind: "text", serialize: (t) => new Blob([t], { type: "text/plain;charset=utf-8" }) });
   const [initial, setInitial] = useState<string | null>(null);
@@ -39,17 +43,17 @@ export default function TextEditor({ file, blob, onReload }: ViewerProps & { onR
 
   const decoded = d && !("error" in d) ? d : null;
   useEffect(() => {
-    if (decoded && session.recovery === null && initial === null) {
-      setInitial(decoded.text); // eslint-disable-line react-hooks/set-state-in-effect
+    if (decoded && (room || session.recovery === null) && initial === null) {
+      setInitial(room ? room.doc.getText(FIELD.text).toString() : decoded.text); // eslint-disable-line react-hooks/set-state-in-effect
       setLines(countLines(decoded.text));
       setCurrent(decoded.text);
     }
-  }, [decoded, session.recovery, initial]);
+  }, [decoded, session.recovery, initial, room]);
 
   if (d === null || session.recovery === undefined) return <p className="p-6 text-sm text-ink-3" role="status">Reading…</p>;
   if ("error" in d) return <ViewerError file={file} title="Couldn't read this file">{d.error}</ViewerError>;
   if (d.truncated) return <ViewerError file={file} title="This file is too large to edit here">Crate edits text files up to 10 MB. You can still view the first 10 MB or download it.</ViewerError>;
-  if (session.recovery) {
+  if (session.recovery && !room) {
     return (
       <RecoveryPrompt
         draft={session.recovery}
@@ -121,12 +125,15 @@ export default function TextEditor({ file, blob, onReload }: ViewerProps & { onR
             initial={initial}
             language={languageFor(splitName(file.name).ext)}
             label={`Edit ${file.name}`}
+            spellcheck={prefs.spellcheck && languageFor(splitName(file.name).ext) === "plain" && file.formatId === "txt"}
             wrap={wrap}
             lineSeparator={initial.includes("\r\n") ? "\r\n" : "\n"}
+            collab={room ? { text: room.doc.getText(FIELD.text), awareness: room.awareness, readOnly: !room.canEdit } : undefined}
             onReady={setView}
             onChange={(t) => {
               setLines(countLines(t));
               if (isJson) setCurrent(t);
+              if (room && !room.synced && !t) return; // the blank text shown before the shared copy arrives
               session.change(t);
             }}
           />
