@@ -105,7 +105,7 @@ describe("Word import", () => {
     expect(r.html).toContain("<h2>Section</h2>");
     expect(r.html).toContain("<s>Struck</s>");
     expect(r.html).toContain("<td><p>cell</p></td>");
-    expect(r.notKept).toContain("Fonts, colours, page size and margins");
+    expect(r.notKept).toContain("Fonts and colours. Page size and margins are matched to the nearest standard size");
   });
 });
 

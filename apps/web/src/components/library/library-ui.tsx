@@ -631,6 +631,7 @@ export const importLimitsText = `Up to ${MAX_FILES_PER_IMPORT} files at a time. 
 export const NEW_FILE_KINDS = {
   document: { label: "Document", ext: "cratedoc", base: "Untitled document", note: "A Crate document: Crate's own format. Export it to Word or Markdown to share it." },
   spreadsheet: { label: "Spreadsheet", ext: "xlsx", base: "Untitled spreadsheet", note: "An Excel workbook (.xlsx) that opens in Excel, Numbers and other spreadsheet apps." },
+  presentation: { label: "Presentation", ext: "pptx", base: "Untitled presentation", note: "A PowerPoint file (.pptx) with a title slide. Edit its text, speaker notes and slide order in Crate, or open it in PowerPoint, Keynote or Google Slides." },
   text: { label: "Text file", ext: "txt", base: "Untitled", note: "Plain text, saved as UTF-8." },
   markdown: { label: "Markdown file", ext: "md", base: "Untitled", note: "Markdown text, shown formatted in View and edited as text." },
   json: { label: "JSON file", ext: "json", base: "data", note: "JSON data, starting as an empty object." },
@@ -641,6 +642,8 @@ async function starter(kind: NewFileKind, base: string): Promise<Blob> {
   // The editors' libraries load on demand; they aren't part of the shell.
   if (kind === "document") return import("@/lib/docs/schema").then((m) => m.serializeDoc(m.emptyDoc().content));
   if (kind === "spreadsheet") return import("@/lib/sheets/book").then((m) => new Blob([m.emptyBook()], { type: m.mimeFor.xlsx }));
+  if (kind === "presentation")
+    return import("@/lib/docs/to-pptx").then(async (m) => (await m.docToPptx({ type: "doc", content: [{ type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: base }] }, { type: "paragraph", content: [{ type: "text", text: "Subtitle" }] }] }, base)).blob);
   if (kind === "markdown") return new Blob([`# ${base}\n`], { type: "text/markdown" });
   if (kind === "json") return new Blob(["{}\n"], { type: "application/json" });
   return new Blob([""], { type: "text/plain" });

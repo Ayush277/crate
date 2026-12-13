@@ -2,13 +2,14 @@
 
 import { formatBytes } from "@crate/file-core";
 import { Button, cx, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, useToast } from "@crate/ui";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, EyeOff, GalleryVertical, Pencil, Play, Save, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, EyeOff, FileText, GalleryVertical, Pencil, Play, Save, Trash2 } from "lucide-react";
 import { useLibrary } from "@/components/library/library-context";
 import { applyTextEdits, changeSlides, readEditable, type EditSlide, type SlideOp } from "@/lib/slides/edit";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { downloadBlob } from "@/lib/download";
 import { DeckError, outlineMarkdown, readDeck, type Deck, type SlideOutline } from "@/lib/slides/outline";
 import { PREVIEW_LIMIT_BYTES, renderSlides, slideDocument } from "@/lib/slides/preview";
+import { OpenChoiceDialog, PdfCopyDialog, shouldAskHowToOpen, usePdfCopy } from "./slides-pdf";
 import { Meta, Sep, ViewerError, ViewerFrame, ViewerNotice, ViewSwitch, type ViewerProps } from "./frame";
 
 type Previews = { state: "ready"; html: string[] } | { state: "off"; reason: "large" } | { state: "failed"; message: string } | { state: "loading" };
@@ -171,6 +172,9 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
   const bytesRef = useRef<ArrayBuffer | null>(null);
   const [slideMenu, setSlideMenu] = useState<{ x: number; y: number; index: number } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{ op: SlideOp; then: number } | null>(null);
+  const [asking, setAsking] = useState(() => shouldAskHowToOpen(file.id));
+  const [pdfDialog, setPdfDialog] = useState(false);
+  const pdfCopy = usePdfCopy(file);
 
   const draw = useCallback(async (deck: Deck) => {
     setPreviews({ state: "loading" });
@@ -341,6 +345,9 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
           <Sep />
           <Button size="sm" variant="ghost" icon={<Play size={14} aria-hidden />} disabled={!html} onClick={() => void present()}>
             Present
+          </Button>
+          <Button size="sm" variant="ghost" icon={<FileText size={14} aria-hidden />} disabled={previews.state === "loading" || pdfCopy.busy} onClick={() => setPdfDialog(true)}>
+            PDF copy
           </Button>
           <Button size="sm" variant="ghost" icon={<Download size={14} aria-hidden />} onClick={() => downloadBlob(file.name.replace(/\.pptx$/i, "") + " outline.md", new Blob([outlineMarkdown(deck, file.name)], { type: "text/markdown" }))}>
             Save outline
@@ -541,6 +548,24 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
       >
         {presenting && html?.[current] !== undefined ? <SlideFrame html={html[current]!} deck={deck} width={fit(window.innerWidth, window.innerHeight)} /> : null}
       </div>
+      {asking ? (
+        <OpenChoiceDialog
+          file={file}
+          editable={editable}
+          ready={previews.state !== "loading"}
+          busy={pdfCopy.busy}
+          onEditor={() => setAsking(false)}
+          onPdf={() => void pdfCopy.run(deck, html).then(() => setAsking(false))}
+        />
+      ) : null}
+      {pdfDialog ? (
+        <PdfCopyDialog
+          file={file}
+          busy={pdfCopy.busy}
+          onClose={() => setPdfDialog(false)}
+          onConfirm={() => void pdfCopy.run(deck, html).then(() => setPdfDialog(false))}
+        />
+      ) : null}
     </ViewerFrame>
   );
 }

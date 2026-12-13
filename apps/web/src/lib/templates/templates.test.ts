@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseDoc } from "@/lib/docs/schema";
 import { readBook } from "@/lib/sheets/book";
+import { readDeck } from "@/lib/slides/outline";
 import { searchTemplates, TEMPLATES } from "./catalog";
 
 describe("template studio", () => {
@@ -17,6 +18,7 @@ describe("template studio", () => {
       expect(blob.size, t.id).toBeGreaterThan(0);
       if (t.kind === "document") expect(parseDoc(await blob.text()).ok, t.id).toBe(true);
       if (t.kind === "markdown") expect(await blob.text(), t.id).toMatch(/^# /);
+      if (t.kind === "presentation") expect((await readDeck(new Uint8Array(await blob.arrayBuffer()))).slides.length, t.id).toBeGreaterThan(4);
     }
   });
 

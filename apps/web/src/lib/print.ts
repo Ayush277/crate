@@ -11,7 +11,7 @@ const SHEET_CSS = "body{font:9pt/1.35 system-ui,-apple-system,Segoe UI,sans-seri
 
 export const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-export function printHtml(html: string, title: string, kind: "doc" | "sheet" = "doc"): void {
+export function printHtml(html: string, title: string, kind: "doc" | "sheet" = "doc", pageRules = ""): void {
   const frame = document.createElement("iframe");
   frame.setAttribute("aria-hidden", "true");
   frame.style.cssText = "position:fixed;width:0;height:0;border:0;right:0;bottom:0";
@@ -23,7 +23,8 @@ export function printHtml(html: string, title: string, kind: "doc" | "sheet" = "
   // The title becomes the PDF's suggested file name.
   doc.title = title.replace(/\.[^.]+$/, "");
   const style = doc.createElement("style");
-  style.textContent = kind === "sheet" ? CSS + SHEET_CSS : CSS;
+  // Later @page rules win, so a document's own page setup replaces the default margin.
+  style.textContent = (kind === "sheet" ? CSS + SHEET_CSS : CSS) + pageRules;
   doc.head.appendChild(style);
   const main = doc.createElement("main");
   main.innerHTML = html;

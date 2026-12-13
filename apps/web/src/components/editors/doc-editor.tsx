@@ -1,8 +1,10 @@
 "use client";
 
+import { PresentDocument } from "./doc-present";
+import { DEFAULT_PAGE, MARGINS, PAGE_SIZES, pageCss, pageDims, readPage, type PageSetup } from "@/lib/docs/page";
 import { DoodlePad } from "@/components/planner/doodle-pad";
 import { splitName, type FileRecord } from "@crate/file-core";
-import { Button, cx, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, TextField, useToast } from "@crate/ui";
+import { Button, cx, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Segmented, TextField, useToast } from "@crate/ui";
 import type { JSONContent } from "@tiptap/core";
 import type { Transaction } from "@tiptap/pm/state";
 import { Placeholder } from "@tiptap/extensions";
@@ -24,6 +26,9 @@ import {
   Code,
   Download,
   ImagePlus,
+  Presentation,
+  FileText,
+  Ruler,
   PenLine,
   Italic,
   Link2,
@@ -48,7 +53,7 @@ import {
   Subscript as SubIcon,
   UnfoldVertical,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Meta, Sep, ViewerError, ViewerFrame, type ViewerProps } from "@/components/viewers/frame";
 import { docText, docExtensions, isSafeHref, LINE_SPACINGS, parseDoc, serializeDoc } from "@/lib/docs/schema";
 import { downloadBlob } from "@/lib/download";
@@ -78,7 +83,9 @@ export default function DocEditor({ file, blob, onReload, readOnly = false, form
         ? blob.arrayBuffer().then(async (b) => {
             const [{ importDocx }, { generateJSON }] = await Promise.all([import("@/lib/docs/word"), import("@tiptap/core")]);
             const r = await importDocx(new Uint8Array(b));
-            return { ok: true as const, doc: { format: "crate-doc" as const, version: 1 as const, content: generateJSON(r.html, docExtensions()) } };
+            const content = generateJSON(r.html, docExtensions());
+            if (r.page) content.attrs = { ...content.attrs, page: r.page };
+            return { ok: true as const, doc: { format: "crate-doc" as const, version: 1 as const, content } };
           })
         : blob.text().then((t) => parseDoc(t));
     read.then(
@@ -137,6 +144,24 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null 
   const [noteOpen, setNoteOpen] = useState(false);
   const [outline, setOutline] = useState(false);
   const [zoom, setZoom] = useState(100);
+  const [pageView, setPageView] = useState(() => {
+    try {
+      return localStorage.getItem(PAGE_VIEW_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [pageSetup, setPageSetup] = useState(false);
+  const [presenting, setPresenting] = useState<JSONContent | null>(null);
+  const togglePageView = () =>
+    setPageView((v) => {
+      try {
+        localStorage.setItem(PAGE_VIEW_KEY, v ? "0" : "1");
+      } catch {
+        /* private mode */
+      }
+      return !v;
+    });
   if (!editor) return <p className="p-6 text-sm text-ink-3" role="status">Starting editor…</p>;
 
   const onContextMenu = (e: React.MouseEvent) => {
@@ -150,19 +175,25 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null 
   };
 
   return (
-    <ViewerFrame toolbar={<DocToolbar editor={editor} file={file} session={session} readOnly={readOnly} onFind={() => setFinding((f) => !f)} onNote={() => setNoteOpen(true)} outline={outline} onOutline={() => setOutline((o) => !o)} zoom={zoom} onZoom={setZoom} />}>
+    <ViewerFrame toolbar={<DocToolbar editor={editor} file={file} session={session} readOnly={readOnly} onFind={() => setFinding((f) => !f)} onNote={() => setNoteOpen(true)} outline={outline} onOutline={() => setOutline((o) => !o)} zoom={zoom} onZoom={setZoom} pageView={pageView} onPageView={togglePageView} onPageSetup={() => setPageSetup(true)} onPresent={() => setPresenting(editor.getJSON())} />}>
       <div className="flex h-full min-h-0 flex-col">
         <ConflictNotice session={session} onReload={onReload} />
         {finding ? <FindBar editor={editor} readOnly={readOnly} onClose={() => setFinding(false)} /> : null}
         <DocContextMenu editor={editor} at={menu} onClose={() => setMenu(null)} onNote={() => setNoteOpen(true)} />
         {noteOpen ? <DocNoteDialog editor={editor} onClose={() => setNoteOpen(false)} /> : null}
+        {presenting ? <PresentDocument doc={presenting} file={file} title={splitName(file.name).base} onClose={() => setPresenting(null)} /> : null}
+        {pageSetup ? <PageSetupDialog editor={editor} readOnly={readOnly} onClose={() => setPageSetup(false)} /> : null}
         <div className="flex min-h-0 flex-1">
           {outline ? <DocOutline editor={editor} onClose={() => setOutline(false)} /> : null}
           <div className="min-h-0 flex-1 overflow-auto bg-sunken/60 px-3 py-4 md:px-6" onContextMenu={onContextMenu} onClick={(e) => e.target === e.currentTarget && editor.commands.focus("end")}>
-            {/* A page, as in Google Docs: the document sits on paper with a little shadow. */}
-            <div className="crate-enter mx-auto min-h-full max-w-[860px] rounded-sm bg-surface shadow-2 ring-1 ring-line-subtle" style={{ zoom: zoom / 100 }}>
-              <EditorContent editor={editor} className="min-h-full" />
-            </div>
+            {pageView ? (
+              <PagedSheet editor={editor} zoom={zoom} onSetup={() => setPageSetup(true)} />
+            ) : (
+              /* A page, as in Google Docs: the document sits on paper with a little shadow. */
+              <div className="crate-enter mx-auto min-h-full max-w-[860px] rounded-sm bg-surface shadow-2 ring-1 ring-line-subtle" style={{ zoom: zoom / 100 }}>
+                <EditorContent editor={editor} className="min-h-full" />
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -304,7 +335,7 @@ function insertContents(editor: Editor) {
 }
 
 /** Opens the browser's print dialog for just the document; "Save as PDF" is one of its printers. */
-const printDoc = (editor: Editor, title: string) => printHtml(editor.getHTML(), title);
+const printDoc = (editor: Editor, title: string) => printHtml(editor.getHTML(), title, "doc", pageCss(readPage(editor.state.doc.attrs.page)));
 
 function DocToolbar({
   editor,
@@ -317,6 +348,10 @@ function DocToolbar({
   onOutline,
   zoom,
   onZoom,
+  pageView,
+  onPageView,
+  onPageSetup,
+  onPresent,
 }: {
   editor: Editor;
   file: FileRecord;
@@ -328,6 +363,10 @@ function DocToolbar({
   onOutline: () => void;
   zoom: number;
   onZoom: (z: number) => void;
+  pageView: boolean;
+  onPageView: () => void;
+  onPageSetup: () => void;
+  onPresent: () => void;
 }) {
   const toast = useToast();
   const [linkOpen, setLinkOpen] = useState(false);
@@ -369,7 +408,7 @@ function DocToolbar({
     else chain().toggleHeading({ level: Number(v.slice(1)) as 1 | 2 | 3 }).run();
   };
 
-  const exportAs = async (kind: "docx" | "md" | "txt") => {
+  const exportAs = async (kind: "docx" | "md" | "txt" | "pptx") => {
     const { base } = splitName(file.name);
     const json = editor.getJSON();
     let skipped: string[] = [];
@@ -379,6 +418,11 @@ function DocToolbar({
         const r = await exportDocx(json, base);
         skipped = r.skipped;
         downloadBlob(`${base}.docx`, r.blob);
+      } else if (kind === "pptx") {
+        const { docToPptx } = await import("@/lib/docs/to-pptx");
+        const r = await docToPptx(json, base);
+        skipped = r.skipped;
+        downloadBlob(`${base}.pptx`, r.blob);
       } else if (kind === "md") {
         const { exportMarkdown } = await import("@/lib/docs/markdown");
         const r = exportMarkdown(json);
@@ -628,6 +672,12 @@ function DocToolbar({
       <Tool label={outline ? "Hide document outline" : "Show document outline"} on={outline} onClick={onOutline}>
         <ListTree size={14} aria-hidden />
       </Tool>
+      <Tool label="Present as slides (each --- divider starts a slide)" onClick={onPresent}>
+        <Presentation size={14} aria-hidden />
+      </Tool>
+      <Tool label={pageView ? "Hide pages" : "Show pages (page size, margins and where each page ends)"} on={pageView} onClick={onPageView}>
+        <FileText size={14} aria-hidden />
+      </Tool>
       <span className="flex-1" />
       <label className="sr-only" htmlFor="doc-zoom">
         Zoom
@@ -648,9 +698,13 @@ function DocToolbar({
         </MenuTrigger>
         <MenuContent label="Export" align="end">
           <MenuItem onSelect={() => void exportAs("docx")}>Word document (.docx)</MenuItem>
+          <MenuItem onSelect={() => void exportAs("pptx")}>PowerPoint slides (.pptx)</MenuItem>
           <MenuItem onSelect={() => void exportAs("md")}>Markdown (.md)</MenuItem>
           <MenuItem onSelect={() => void exportAs("txt")}>Plain text (.txt)</MenuItem>
           <MenuSeparator />
+          <MenuItem icon={<Ruler size={14} aria-hidden />} onSelect={onPageSetup}>
+            Page setup…
+          </MenuItem>
           <MenuItem icon={<Printer size={14} aria-hidden />} onSelect={() => printDoc(editor, file.name)}>
             Print or save as PDF…
           </MenuItem>
@@ -690,6 +744,150 @@ function DrawingDialog({ onClose, onInsert }: { onClose: () => void; onInsert: (
       }
     >
       <DoodlePad image={null} onChange={setPng} height={320} label="Drawing" />
+    </Dialog>
+  );
+}
+
+const PAGE_VIEW_KEY = "crate.doc.pageView.v1";
+const MM = 96 / 25.4;
+
+/** The document laid on sheets of its paper size, with its margins, header, footer and a line where each page ends. */
+function PagedSheet({ editor, zoom, onSetup }: { editor: Editor; zoom: number; onSetup: () => void }) {
+  const raw = useEditorState({ editor, selector: ({ editor: e }) => e.state.doc.attrs.page as unknown });
+  const page = readPage(raw) ?? DEFAULT_PAGE;
+  const { w, h, m } = pageDims(page);
+  const ref = useRef<HTMLDivElement>(null);
+  const [pages, setPages] = useState(1);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setPages(Math.max(1, Math.ceil(el.scrollHeight / (h * MM) - 0.001))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [h]);
+  const hint = "text-[11px] leading-none text-ink-3";
+  return (
+    <div className="mx-auto w-fit" style={{ zoom: zoom / 100 }}>
+      <div className="mb-2 flex items-center justify-between gap-3 text-xs text-ink-3">
+        <span>
+          {PAGE_SIZES[page.size].label} {page.orientation} · {MARGINS[page.margin].label.toLowerCase()} margins · {pages} {pages === 1 ? "page" : "pages"}
+          {raw ? "" : " (default)"}
+        </span>
+        <button type="button" className="font-medium text-accent hover:underline" onClick={onSetup}>
+          Page setup
+        </button>
+      </div>
+      <div
+        ref={ref}
+        className="crate-enter relative bg-surface shadow-2 ring-1 ring-line-subtle [&_.crate-doc]:!max-w-none [&_.crate-doc]:!p-0"
+        style={{
+          width: `${w}mm`,
+          minHeight: `${h * pages}mm`,
+          padding: `${m}mm`,
+          backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent calc(${h}mm - 1px), var(--border-strong) calc(${h}mm - 1px), var(--border-strong) ${h}mm)`,
+        }}
+      >
+        {Array.from({ length: pages }, (_, i) => (
+          <Fragment key={i}>
+            {page.header ? (
+              <div aria-hidden className={cx("pointer-events-none absolute inset-x-0 text-center", hint)} style={{ top: `calc(${i * h}mm + ${m / 2}mm)` }}>
+                {page.header}
+              </div>
+            ) : null}
+            {page.footer || page.numbers ? (
+              <div aria-hidden className={cx("pointer-events-none absolute flex justify-between", hint)} style={{ top: `calc(${(i + 1) * h}mm - ${m / 2}mm)`, left: `${m}mm`, right: `${m}mm` }}>
+                <span>{page.footer}</span>
+                <span>{page.numbers ? `Page ${i + 1} of ${pages}` : ""}</span>
+              </div>
+            ) : null}
+            {i > 0 ? (
+              <span aria-hidden className={cx("pointer-events-none absolute -right-14 w-12", hint)} style={{ top: `calc(${i * h}mm - 0.5em)` }}>
+                Page {i + 1}
+              </span>
+            ) : null}
+          </Fragment>
+        ))}
+        <EditorContent editor={editor} className="relative min-h-full" />
+      </div>
+      <p className="mt-2 max-w-[60ch] text-2xs text-ink-3">The lines show roughly where pages end; printing, Save as PDF and Word export lay out the exact pages with this size, margins, header and footer.</p>
+    </div>
+  );
+}
+
+function PageSetupDialog({ editor, readOnly, onClose }: { editor: Editor; readOnly: boolean; onClose: () => void }) {
+  const [p, setP] = useState<PageSetup>(() => readPage(editor.state.doc.attrs.page) ?? DEFAULT_PAGE);
+  const set = (patch: Partial<PageSetup>) => setP((x) => ({ ...x, ...patch }));
+  const select = "h-9 w-full rounded-sm border border-line bg-surface px-2 text-sm text-ink outline-none focus-visible:shadow-focus";
+  const apply = (value: PageSetup | null) => {
+    editor
+      .chain()
+      .command(({ tr }) => {
+        tr.setDocAttribute("page", value);
+        return true;
+      })
+      .run();
+    onClose();
+  };
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title="Page setup"
+      description="Used when printing, saving as PDF and exporting to Word, and in the page view."
+      footer={
+        <>
+          <Button variant="ghost" className="mr-auto" disabled={readOnly} onClick={() => apply(null)}>
+            Reset
+          </Button>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" disabled={readOnly} onClick={() => apply(p)}>
+            Apply
+          </Button>
+        </>
+      }
+    >
+      <div className="grid grid-cols-2 gap-3">
+        <label className="flex flex-col gap-1.5 text-xs font-medium text-ink-2">
+          Paper size
+          <select value={p.size} onChange={(e) => set({ size: e.target.value as PageSetup["size"] })} className={select}>
+            {(Object.keys(PAGE_SIZES) as PageSetup["size"][]).map((k) => (
+              <option key={k} value={k}>
+                {PAGE_SIZES[k].label} ({PAGE_SIZES[k].w} × {PAGE_SIZES[k].h} mm)
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1.5 text-xs font-medium text-ink-2">
+          Margins
+          <select value={p.margin} onChange={(e) => set({ margin: e.target.value as PageSetup["margin"] })} className={select}>
+            {(Object.keys(MARGINS) as PageSetup["margin"][]).map((k) => (
+              <option key={k} value={k}>
+                {MARGINS[k].label} ({MARGINS[k].mm} mm)
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="col-span-2">
+          <Segmented<PageSetup["orientation"]>
+            label="Orientation"
+            value={p.orientation}
+            onValueChange={(orientation) => set({ orientation })}
+            options={[
+              { value: "portrait", label: "Portrait" },
+              { value: "landscape", label: "Landscape" },
+            ]}
+          />
+        </div>
+        <TextField className="col-span-2" label="Header" placeholder="Shown at the top of every page" value={p.header} maxLength={200} onChange={(e) => set({ header: e.target.value })} />
+        <TextField className="col-span-2" label="Footer" placeholder="Shown at the bottom of every page" value={p.footer} maxLength={200} onChange={(e) => set({ footer: e.target.value })} />
+        <label className="col-span-2 flex items-center gap-2 text-sm text-ink">
+          <input type="checkbox" checked={p.numbers} onChange={(e) => set({ numbers: e.target.checked })} className="size-4 accent-[var(--accent)]" />
+          Page numbers (“Page 2 of 5”) in the footer
+        </label>
+      </div>
+      <p className="mt-3 text-xs text-ink-3">Printed headers and footers need a recent Chrome, Edge or Brave; Word export always includes them.</p>
     </Dialog>
   );
 }

@@ -7,11 +7,15 @@ import {
   CommentReference,
   Document,
   ExternalHyperlink,
+  Footer,
+  Header,
   HeadingLevel,
   ImageRun,
   LevelFormat,
   Packer,
   PageBreak,
+  PageNumber,
+  PageOrientation,
   Paragraph,
   ShadingType,
   Table,
@@ -23,6 +27,7 @@ import {
 } from "docx";
 import JSZip from "jszip";
 import { isSafeHref } from "./schema";
+import { mmToTwips, pageDims, pageFromWord, readPage, type PageSetup } from "./page";
 
 /* ---------- Export: Crate document → .docx ---------- */
 
@@ -273,9 +278,56 @@ export async function exportDocx(doc: JSONContent, title: string): Promise<Expor
         },
       ],
     },
-    sections: [{ children: body }],
+    sections: [{ ...sectionLayout(readPage(doc.attrs?.page)), children: body }],
   });
   return { blob: await Packer.toBlob(document), skipped };
+}
+
+/** Page size, margins, header, footer and page numbers for the Word section. */
+function sectionLayout(p: PageSetup | null) {
+  if (!p) return {};
+  const { m } = pageDims(p);
+  const small = { size: 18, color: "555555" };
+  const portrait = { w: Math.min(pageDims(p).w, pageDims(p).h), h: Math.max(pageDims(p).w, pageDims(p).h) };
+  const footerRuns = [
+    ...(p.footer ? [new TextRun({ text: p.footer, ...small })] : []),
+    ...(p.footer && p.numbers ? [new TextRun({ text: "    ", ...small })] : []),
+    ...(p.numbers ? [new TextRun({ children: ["Page ", PageNumber.CURRENT, " of ", PageNumber.TOTAL_PAGES], ...small })] : []),
+  ];
+  return {
+    properties: {
+      page: {
+        size: { width: mmToTwips(portrait.w), height: mmToTwips(portrait.h), orientation: p.orientation === "landscape" ? PageOrientation.LANDSCAPE : PageOrientation.PORTRAIT },
+        margin: { top: mmToTwips(m), right: mmToTwips(m), bottom: mmToTwips(m), left: mmToTwips(m) },
+      },
+    },
+    ...(p.header ? { headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: p.header, ...small })] })] }) } } : {}),
+    ...(footerRuns.length ? { footers: { default: new Footer({ children: [new Paragraph({ children: footerRuns })] }) } } : {}),
+  };
+}
+
+/** The page layout of a Word file's last section, mapped to the nearest Crate presets. */
+async function readWordPage(zip: JSZip): Promise<PageSetup | null> {
+  const body = (await zip.file("word/document.xml")?.async("string")) ?? "";
+  const sects = body.match(/<w:sectPr\b[\s\S]*?<\/w:sectPr>/g);
+  const sect = sects?.[sects.length - 1];
+  if (!sect) return null;
+  const attr = (tag: string, name: string) => Number(sect.match(new RegExp(`<w:${tag}\\b[^>]*\\bw:${name}="(\\d+)"`))?.[1] ?? NaN);
+  const w = attr("pgSz", "w");
+  const h = attr("pgSz", "h");
+  if (!w || !h) return null;
+  const landscape = /<w:pgSz\b[^>]*w:orient="landscape"/.test(sect) || w > h;
+  const margin = attr("pgMar", "left") || 1440;
+  const text = async (re: RegExp) => {
+    const name = Object.keys(zip.files).find((n) => re.test(n));
+    const xml = name ? ((await zip.file(name)?.async("string")) ?? "") : "";
+    return { xml, text: [...xml.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g)].map((m) => m[1]).join("").trim() };
+  };
+  const header = await text(/^word\/header1\.xml$/i);
+  const footer = await text(/^word\/footer1\.xml$/i);
+  const numbers = /\bPAGE\b/.test(footer.xml);
+  const footerText = numbers ? footer.text.replace(/\b(page|of)\b/gi, "").replace(/\s+/g, " ").trim() : footer.text;
+  return pageFromWord(w, h, landscape, margin, header.text, footerText, numbers);
 }
 
 /* ---------- Import: .docx → HTML (then the editor's schema) ---------- */
@@ -286,6 +338,8 @@ export interface WordImport {
   notKept: string[];
   /** Mammoth's own warnings, deduplicated. */
   warnings: string[];
+  /** Page size, margins, header and footer, if the file has them. */
+  page: PageSetup | null;
 }
 
 /** Inspects the .docx package for content the conversion can't carry over. */
@@ -301,7 +355,7 @@ async function inspect(bytes: Uint8Array): Promise<string[]> {
   const has = (re: RegExp) => names.some((n) => re.test(n));
   const body = (await zip.file("word/document.xml")?.async("string")) ?? "";
   const count = (re: RegExp) => (body.match(re) ?? []).length;
-  if (has(/^word\/(header|footer)\d*\.xml$/)) notKept.push("Headers and footers");
+  if (has(/^word\/(header|footer)\d*\.xml$/)) notKept.push("Header and footer formatting (their text and page numbers are kept)");
   const comments = (await zip.file("word/comments.xml")?.async("string"))?.match(/<w:comment\b/g)?.length ?? 0;
   if (comments) notKept.push(comments === 1 ? "1 comment" : `${comments} comments`);
   if (count(/<w:(ins|del)\b/g)) notKept.push("Tracked changes (the document is converted as if all changes were accepted)");
@@ -310,7 +364,7 @@ async function inspect(bytes: Uint8Array): Promise<string[]> {
   if (count(/<m:oMath\b/g)) notKept.push("Equations");
   if (count(/<w:txbxContent\b/g)) notKept.push("Text boxes");
   if (count(/<w:sectPr\b/g) > 1) notKept.push("Section and column layout");
-  notKept.push("Fonts, colours, page size and margins");
+  notKept.push("Fonts and colours. Page size and margins are matched to the nearest standard size");
   return notKept;
 }
 
@@ -319,10 +373,11 @@ export async function importDocx(bytes: Uint8Array): Promise<WordImport> {
   const mod = await import("mammoth/mammoth.browser.js");
   // The bundle is CommonJS; bundlers expose it as the default export, some also as the namespace.
   const lib = (mod.default ?? mod) as typeof mod.default;
-  const [result, notKept] = await Promise.all([
+  const [result, notKept, page] = await Promise.all([
     lib.convertToHtml({ arrayBuffer: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer }, { styleMap: ["u => u", "strike => s"] }),
     inspect(bytes),
+    JSZip.loadAsync(bytes).then(readWordPage, () => null),
   ]);
   const warnings = [...new Set(result.messages.filter((m) => m.type === "warning" || m.type === "error").map((m) => m.message))].slice(0, 20);
-  return { html: result.value, notKept, warnings };
+  return { html: result.value, notKept, warnings, page };
 }

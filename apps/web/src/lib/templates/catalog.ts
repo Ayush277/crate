@@ -5,9 +5,9 @@ import type { JSONContent } from "@tiptap/core";
  * create (a Crate document, an Excel workbook or Markdown); nothing here is preview-only.
  */
 
-export type TemplateKind = "document" | "spreadsheet" | "markdown";
+export type TemplateKind = "document" | "spreadsheet" | "markdown" | "presentation";
 
-export const TEMPLATE_CATEGORIES = ["Planning", "Notes", "Work", "Money", "Study", "Personal"] as const;
+export const TEMPLATE_CATEGORIES = ["Planning", "Notes", "Work", "Presentations", "Money", "Study", "Personal"] as const;
 export type TemplateCategory = (typeof TEMPLATE_CATEGORIES)[number];
 
 export interface Template {
@@ -27,6 +27,7 @@ export const KIND_INFO: Record<TemplateKind, { label: string; ext: string }> = {
   document: { label: "Crate document", ext: "cratedoc" },
   spreadsheet: { label: "Excel workbook", ext: "xlsx" },
   markdown: { label: "Markdown", ext: "md" },
+  presentation: { label: "PowerPoint", ext: "pptx" },
 };
 
 // ---- Document building blocks -------------------------------------------------------------
@@ -174,6 +175,13 @@ function dashboard() {
   ]);
 }
 
+/** Slides from document blocks: each array is one slide, its first block the title. */
+async function deck(title: string, slides: JSONContent[][]): Promise<Blob> {
+  const { docToPptx } = await import("@/lib/docs/to-pptx");
+  const content = slides.flatMap((s, i) => (i ? [{ type: "horizontalRule" }, ...s] : s));
+  return (await docToPptx({ type: "doc", content }, title)).blob;
+}
+
 function md(lines: string[]): Promise<Blob> {
   return Promise.resolve(new Blob([lines.join("\n") + "\n"], { type: "text/markdown" }));
 }
@@ -181,6 +189,66 @@ function md(lines: string[]): Promise<Blob> {
 // ---- The catalogue ------------------------------------------------------------------------
 
 export const TEMPLATES: Template[] = [
+  {
+    id: "pitch-deck",
+    name: "Pitch deck",
+    category: "Presentations",
+    kind: "presentation",
+    description: "Ten slides for pitching an idea: problem, solution, market, product, traction, team and the ask.",
+    structure: ["Title", "Problem", "Solution", "Market", "Product", "Business model", "Traction table", "Competition", "Team", "The ask"],
+    preview: ["Your company", "Problem · Solution", "Market · Traction", "The ask"],
+    build: () =>
+      deck("Pitch deck", [
+        [h(1, "Your company"), p("One line on what you do and for whom.")],
+        [h(2, "The problem"), bullets(["Who has it", "How they deal with it today", "Why that falls short"])],
+        [h(2, "Our solution"), bullets(["What it does", "Why it's better", "What makes it hard to copy"])],
+        [h(2, "Market"), bullets(["Who buys", "How many there are", "What they spend"])],
+        [h(2, "Product"), p("A screenshot or short demo goes here.")],
+        [h(2, "Business model"), bullets(["How you charge", "Typical customer value", "How you reach customers"])],
+        [h(2, "Traction"), table(["Month", "Customers", "Revenue"], [["Jan", "", ""], ["Feb", "", ""], ["Mar", "", ""]])],
+        [h(2, "Competition"), table(["", "Us", "Them"], [["Price", "", ""], ["Speed", "", ""], ["Ease", "", ""]])],
+        [h(2, "Team"), bullets(["Name, role, why you", "Name, role, why you"])],
+        [h(2, "The ask"), bullets(["How much", "What it pays for", "Milestones it reaches"])],
+      ]),
+  },
+  {
+    id: "project-update",
+    name: "Project update",
+    category: "Presentations",
+    kind: "presentation",
+    description: "A short status deck: where things stand, what's done, risks and next steps.",
+    structure: ["Title", "Summary", "Done since last time", "Timeline table", "Risks and help needed", "Next steps"],
+    preview: ["Project update", "Summary · Done", "Timeline", "Next steps"],
+    build: () =>
+      deck("Project update", [
+        [h(1, "Project update"), p("Team · Date")],
+        [h(2, "Summary"), bullets(["Overall status: on track / at risk / off track", "The one thing to know"])],
+        [h(2, "Done since last time"), tasks(["", "", ""])],
+        [h(2, "Timeline"), table(["Milestone", "Date", "Status"], [["", "", ""], ["", "", ""], ["", "", ""]])],
+        [h(2, "Risks and help needed"), bullets(["Risk, and what we're doing about it", "Where we need a decision"])],
+        [h(2, "Next steps"), tasks(["", "", ""])],
+      ]),
+  },
+  {
+    id: "lesson",
+    name: "Lesson",
+    category: "Presentations",
+    kind: "presentation",
+    description: "Teach a topic: goals, key ideas, an example, a quick check and a recap.",
+    structure: ["Title", "Learning goals", "Three key ideas", "Worked example", "Quick check", "Recap"],
+    preview: ["Lesson title", "Goals", "Key ideas", "Recap"],
+    build: () =>
+      deck("Lesson", [
+        [h(1, "Lesson title"), p("Course · Week")],
+        [h(2, "By the end you'll be able to"), bullets(["", "", ""])],
+        [h(2, "Key idea 1"), p("")],
+        [h(2, "Key idea 2"), p("")],
+        [h(2, "Key idea 3"), p("")],
+        [h(2, "Worked example"), p("")],
+        [h(2, "Quick check"), bullets(["Question 1", "Question 2"])],
+        [h(2, "Recap"), bullets(["", "", ""])],
+      ]),
+  },
   {
     id: "todo",
     name: "To-do list",

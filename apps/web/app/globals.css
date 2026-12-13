@@ -329,3 +329,12 @@
 @keyframes crate-ring { to { transform: rotate(360deg); } }
 .crate-ring { animation: crate-ring 6s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .crate-live-chip, .crate-live-cell, .crate-ring { animation: none; } }
+
+/* Documents presented as slides (doc-present.tsx): big, roomy type on a 1280×720 slide. */
+.crate-slide { font-size: 30px; line-height: 1.45; }
+.crate-slide h1 { font-size: 64px; margin-top: 0; }
+.crate-slide h2 { font-size: 48px; margin-top: 0; }
+.crate-slide h3 { font-size: 38px; }
+.crate-slide > :first-child { margin-top: 0; }
+.crate-slide img { max-height: 420px; width: auto; margin-inline: auto; }
+.crate-slide table { font-size: 24px; }

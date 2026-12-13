@@ -1,4 +1,5 @@
 import { Extension, Mark, mergeAttributes, Node, type Extensions, type JSONContent } from "@tiptap/core";
+import { PageAttribute } from "./page";
 import Highlight from "@tiptap/extension-highlight";
 import Image from "@tiptap/extension-image";
 import TextAlign from "@tiptap/extension-text-align";
@@ -124,6 +125,7 @@ export function docExtensions(opts: { history?: boolean } = {}): Extensions {
     Subscript,
     LineSpacing,
     PageBreak,
+    PageAttribute,
   ];
 }
 

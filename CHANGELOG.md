@@ -2,6 +2,11 @@
 
 ## Unreleased (upgrades)
 
+- Documents: a page view shows your document as pages, and Page setup sets the size (A4, Letter, Legal, A5), margins, orientation, a header, a footer and page numbers. These are kept when you print, save as PDF or export to Word, and are read from Word files you import.
+- Present a document as slides: each divider (---) starts a slide, or each main heading if there are no dividers. See all slides first, then present full screen with the arrow keys or by swiping. Your document isn't changed.
+- Save a document as a PowerPoint file (.pptx), from the Export menu or the Present window. Headings become slide titles; text, lists, a table and a picture come along.
+- New presentations from the New menu, Home or the command palette, and three presentation templates: pitch deck, project update and lesson.
+- PowerPoint files: the first time you open one, choose the PowerPoint editor or a PDF copy (you can turn the question off). “PDF copy” in the toolbar makes a PDF next to the .pptx, one page per slide; the .pptx isn't changed.
 - Planner (sidebar, or G then D): plan by day, week or month. Type tasks naturally (“Call Sam tomorrow 3pm !high”, “Gym every weekday 7:00”, “Read someday”), drag them onto an hour or a day, and give them notes, priority, status, a length, repeats, reminders and linked files. Start a day from a planner template or save your own, and sketch in the day's doodle pad. Everything stays on this device; reminders show while Crate is open.
 - Notes: “Add a drawing” in documents, and “Notebook copy” for plain .txt files, which makes a rich-text Crate document next to the text file without changing it.
 - PDFs: once you use a pen or Apple Pencil, fingers scroll and only the pen draws, so your palm doesn't leave marks.

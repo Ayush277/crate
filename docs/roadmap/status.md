@@ -77,7 +77,7 @@ Audited 13 December 2026 by reading the code (`apps/web`, `packages`) and runnin
 |---|---|---|
 | 8.1 Fonts, sizes, bold, italic, underline, strike, sub and superscript, colours, alignment, line spacing, indents | ✅ | |
 | 8.1 Styles, spell check, find and replace | ✅ | No Format Painter or custom styles |
-| 8.2 Pagination, page sizes, margins, headers and footers, sections, TOC, footnotes, citations | ⬜ | Print and save as PDF work; the editor has no page view |
+| 8.2 Pagination, page sizes, margins, headers and footers, sections, TOC, footnotes, citations | 🟡 | Page view (A4, Letter, Legal, A5; margins; portrait/landscape; header, footer, page numbers), kept in print, PDF and Word export and read from Word files. Page breaks in the editor are estimated from height. No sections, TOC, footnotes or citations |
 | 8.3 Lists, checklists, tables, images, links | 🟡 | No merged cells, image wrapping, equations or mail merge |
 | 8.4 Live co-editing with cursors | ✅ | Encrypted, through the relay |
 | 8.4 Track changes, comments, comparing, version history | 🟡 | Version history added (see below). No track changes, comments or compare yet |
@@ -96,10 +96,10 @@ Audited 13 December 2026 by reading the code (`apps/web`, `packages`) and runnin
 
 | Item | Status | Notes |
 |---|---|---|
-| 10.1 PowerPoint preview, thumbnails, present mode, text edits | 🟡 | Approximate layout; text edits are saved into the .pptx. No layouts, animations, layers or design tools |
+| 10.1 PowerPoint preview, thumbnails, present mode, text edits | 🟡 | Approximate layout. Text and speaker-note edits, slide duplicate, delete and reorder are saved into the .pptx. New presentations and three presentation templates. No layouts, animations, layers or design tools |
 | 10.2 Canva-style design tools | ⬜ | |
-| 10.3 Present a document, using `---` as slide breaks | ⬜ | |
-| 10.4 Choice between PowerPoint and PDF when opening | ⬜ | |
+| 10.3 Present a document, using `---` as slide breaks | ✅ | Splits at dividers, or else at top-level headings. Slide overview, full screen, keys and swipes. Save as PowerPoint (.pptx) with titles, bullets, one table and one picture per slide. The document isn't changed |
+| 10.4 Choice between PowerPoint and PDF when opening | ✅ | Asked once per file (can be turned off), plus a PDF copy button. The PDF is a new file; slides are pictures from the preview where the browser allows (not Safari), else text-only pages. No animations or notes |
 
 ## 11. PDF
 
@@ -147,4 +147,4 @@ Audited 13 December 2026 by reading the code (`apps/web`, `packages`) and runnin
 
 ## What's next
 
-Phase 2 is done. Next: Phase 3 (Word pages, document-to-slides, PowerPoint editing and the PowerPoint/PDF choice). The 15 end-to-end tests that were already failing still need fixing.
+Phases 2 and 3 are done (Phase 3 without browser testing, as asked). Next: Phase 4. The 15 end-to-end tests that were already failing still need fixing.

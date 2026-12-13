@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@crate/ui";
-import { Braces, FileText, Keyboard, NotebookPen, Palette, Sheet } from "lucide-react";
+import { Braces, FileText, Keyboard, NotebookPen, Palette, Presentation, Sheet } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { AddButtons, DropZone, SelectionBar, ViewSwitch } from "@/components/library/browser";
@@ -35,6 +35,7 @@ function Section({ id, title, href, items, context, selected, onSelect }: { id: 
 const STARTERS = [
   { kind: "spreadsheet", label: "Spreadsheet", hint: "Formulas, formatting, charts", icon: Sheet, tint: "text-[#1f9d55] bg-[#1f9d55]/10" },
   { kind: "document", label: "Document", hint: "Write with headings and lists", icon: FileText, tint: "text-[#2747D9] bg-[#2747D9]/10" },
+  { kind: "presentation", label: "Presentation", hint: "PowerPoint slides", icon: Presentation, tint: "text-[#D2602A] bg-[#D2602A]/10" },
   { kind: "markdown", label: "Markdown note", hint: "Write with a live preview", icon: NotebookPen, tint: "text-[#8e4ec6] bg-[#8e4ec6]/10" },
   { kind: "json", label: "JSON file", hint: "Query, format, convert", icon: Braces, tint: "text-[#d97706] bg-[#d97706]/10" },
 ] as const;
@@ -52,7 +53,7 @@ function StartNew() {
           Browse templates
         </Link>
       </div>
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
         {STARTERS.map(({ kind, label, hint, icon: Icon, tint }) => (
           <button
             key={kind}

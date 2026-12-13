@@ -23,6 +23,7 @@ export const licences: readonly LicenceEntry[] = [
   { name: "@radix-ui/react-tooltip", licence: "MIT", url: "https://github.com/radix-ui/primitives", use: "Tooltips" },
   { name: "@radix-ui/react-visually-hidden", licence: "MIT", url: "https://github.com/radix-ui/primitives", use: "Screen-reader labels" },
   { name: "pdfjs-dist", licence: "Apache-2.0", url: "https://github.com/mozilla/pdf.js", use: "PDF viewing" },
+  { name: "pptxgenjs", licence: "MIT", url: "https://github.com/gitbrent/PptxGenJS", use: "Making PowerPoint files from documents and templates" },
   { name: "@cantoo/pdf-lib", licence: "MIT", url: "https://github.com/cantoo-scribe/pdf-lib", use: "Exporting annotated PDF copies, filling PDF forms, making PDFs smaller" },
   { name: "@codemirror/*", licence: "MIT", url: "https://github.com/codemirror", use: "Text and code viewing" },
   { name: "@lezer/highlight", licence: "MIT", url: "https://github.com/lezer-parser/highlight", use: "Syntax highlighting" },

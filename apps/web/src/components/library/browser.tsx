@@ -18,7 +18,7 @@ import {
   MenuTrigger,
   Tooltip,
 } from "@crate/ui";
-import { ArrowDownUp, Braces, ChevronDown, ChevronRight, FilePlus2, FileText, FileType, Filter, FolderPlus, GalleryVerticalEnd, LayoutGrid, List, Loader2, PanelRight, Rows4, Search, Sheet, Upload, X } from "lucide-react";
+import { ArrowDownUp, Braces, ChevronDown, ChevronRight, FilePlus2, FileText, FileType, Filter, FolderPlus, GalleryVerticalEnd, LayoutGrid, List, Loader2, PanelRight, Rows4, Search, Sheet, Upload, X, Presentation } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { filterByFamily, itemId, sortItems, type Item, type SortKey } from "@/lib/library/ops";
@@ -323,6 +323,9 @@ export function AddButtons({ folderId, showFolder = true }: { folderId: string |
           </MenuItem>
           <MenuItem icon={<Sheet size={14} aria-hidden />} onSelect={() => ui.createNew("spreadsheet", folderId)}>
             Spreadsheet
+          </MenuItem>
+          <MenuItem icon={<Presentation size={14} aria-hidden />} onSelect={() => ui.createNew("presentation", folderId)}>
+            Presentation
           </MenuItem>
           <MenuSeparator />
           <MenuItem icon={<FileType size={14} aria-hidden />} onSelect={() => ui.createNew("text", folderId)}>

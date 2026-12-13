@@ -2,7 +2,7 @@
 
 import { getFormat, uniqueName, type FileRecord } from "@crate/file-core";
 import { Button, cx, Dialog, EmptyState } from "@crate/ui";
-import { FileText, LayoutTemplate, NotebookPen, Search, Sheet, Trash2 } from "lucide-react";
+import { FileText, LayoutTemplate, NotebookPen, Presentation, Search, Sheet, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { useLibrary } from "@/components/library/library-context";
@@ -15,6 +15,7 @@ const KIND_STYLE: Record<TemplateKind, { icon: typeof FileText; tint: string }> 
   document: { icon: FileText, tint: "text-[#2747D9] bg-[#2747D9]/10" },
   spreadsheet: { icon: Sheet, tint: "text-[#1f9d55] bg-[#1f9d55]/10" },
   markdown: { icon: NotebookPen, tint: "text-[#8e4ec6] bg-[#8e4ec6]/10" },
+  presentation: { icon: Presentation, tint: "text-[#D2602A] bg-[#D2602A]/10" },
 };
 
 type Filter = TemplateCategory | "All" | "Yours";
@@ -85,7 +86,7 @@ export function TemplateStudio() {
   const filters: Filter[] = ["All", ...TEMPLATE_CATEGORIES, "Yours"];
 
   return (
-    <AppPage title="Templates" description="Start from a ready-made document, spreadsheet or note. Each template makes a normal file you can edit, export and share.">
+    <AppPage title="Templates" description="Start from a ready-made document, spreadsheet, presentation or note. Each template makes a normal file you can edit, export and share.">
       <div className="flex flex-wrap items-center gap-2">
         <label className="relative min-w-[220px] flex-1 sm:max-w-xs">
           <span className="sr-only">Search templates</span>
