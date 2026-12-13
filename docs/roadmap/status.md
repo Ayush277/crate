@@ -57,7 +57,7 @@ Audited 13 December 2026 by reading the code (`apps/web`, `packages`) and runnin
 
 | Item | Status | Notes |
 |---|---|---|
-| 4.1 Reusable Skills, `@skill` | ⬜ | Ask and Extract exist, using your own Claude key or Ollama |
+| 4.1 Reusable Skills, `@skill` | ✅ | Saved instructions with `{{inputs}}`, five starters, import/export. Type `@name` in Ask (confirm before it runs) or in a document (opens a Run window; nothing changes until Insert or Replace). Private to this device: no shared or team skills, as there is no server |
 | 4.2 Assistant panel | 🟡 | ChatGPT, Gemini, Claude, Perplexity and Copilot. In the Mac app they open inside the panel; in a browser, in a window docked over it |
 | 4.2 Assistant inside the page | ⛔ | These sites refuse to be shown inside another site's page. The roadmap says not to work around that, so the docked window is the supported fallback |
 
@@ -80,7 +80,7 @@ Audited 13 December 2026 by reading the code (`apps/web`, `packages`) and runnin
 | 8.2 Pagination, page sizes, margins, headers and footers, sections, TOC, footnotes, citations | 🟡 | Page view (A4, Letter, Legal, A5; margins; portrait/landscape; header, footer, page numbers), kept in print, PDF and Word export and read from Word files. Page breaks in the editor are estimated from height. No sections, TOC, footnotes or citations |
 | 8.3 Lists, checklists, tables, images, links | 🟡 | No merged cells, image wrapping, equations or mail merge |
 | 8.4 Live co-editing with cursors | ✅ | Encrypted, through the relay |
-| 8.4 Track changes, comments, comparing, version history | 🟡 | Version history added (see below). No track changes, comments or compare yet |
+| 8.4 Track changes, comments, comparing, version history | 🟡 | Version history, Compare with now (paragraph and word changes for documents and text, cell changes for spreadsheets), threaded comments. No tracked changes (suggesting mode) yet |
 
 ## 9. Excel-style editor
 
@@ -90,7 +90,7 @@ Audited 13 December 2026 by reading the code (`apps/web`, `packages`) and runnin
 | 9.2 Formula engine | ✅ | 141 functions, including references across sheets. Parsed formulas are cached: recalculating 20,000 formulas takes about 16 ms in tests. No formula autocomplete, LAMBDA or a dependency graph for incremental recalculation |
 | 9.3 Number formats, fonts, fills, borders, alignment, merge, conditional formatting | ✅ | No Format Painter, gradients, data bars or icon sets |
 | 9.4 Sort, filter, validation, charts, pivot summaries | ✅ | Charts: column, bar, line, area, pie, doughnut; live in dashboards. The dashboard filter works like a slicer. No Goal Seek, scatter/combo/waterfall/treemap charts or data connectors |
-| 9.5 Macros, plugins, comments, live co-editing | ⬜ | Live editing covers documents, Markdown and text so far |
+| 9.5 Macros, plugins, comments, live co-editing | 🟡 | Sheet macros in JavaScript, sandboxed with a 5-second limit, one undo step per run; web only (the Mac app blocks scripts in frames). Comments are in documents, not sheet cells (sheets keep cell notes). No plugins, and no live editing of spreadsheets yet |
 
 ## 10. Slides
 
@@ -117,7 +117,7 @@ Audited 13 December 2026 by reading the code (`apps/web`, `packages`) and runnin
 | Autosave with recoverable drafts | ✅ | Drafts are written as you type and offered back after a crash |
 | Conflict detection | ✅ | Between tabs and windows |
 | Version history and restore | ✅ | **Added.** A restore point at most every 5 minutes while editing, the last 20 per file, on this device (files over 25 MB skipped). Restore or download any version from Details; restoring keeps the current contents as a version first |
-| Human and AI attribution | ⬜ | Versions have an author field; Crate records every edit as yours until AI edits can be told apart reliably |
+| Human and AI attribution | 🟡 | Text a skill inserts is marked “written by AI” until you accept it, and a restore point labelled “Before AI: skill” is kept. Only AI edits made through Crate are known; text pasted from elsewhere counts as yours |
 
 ## 14–16. Look, onboarding, devices
 
@@ -142,9 +142,11 @@ Audited 13 December 2026 by reading the code (`apps/web`, `packages`) and runnin
 | Item | Status | Notes |
 |---|---|---|
 | Live editing with presence | ✅ | Documents, Markdown and text |
-| Comments and @mentions | ⬜ | |
+| Comments and @mentions | 🟡 | Comment threads on document text with replies, resolve/reopen, @mentions of people in the document or live session, saved in the file and exported to Word as comments. Nobody is notified: there is no server |
+| Activity log | ✅ | Settings → Storage. Deletions, restores, moves, AI edits, macros and block permissions, hash-chained with SHA-256 so Verify finds changed or missing entries. Device-local, so it can't prove anything against someone who rewrites the whole log |
+| Data connectors for macros and blocks | ⛔ | Sandboxed code has no network on purpose, and reaching other services from the browser needs a server to hold keys and pass requests. Needs the Phase 7 hosted plan |
 | Server-side permissions per workspace, file and column | ⛔ | Crate keeps files on the device, so there is no server copy to protect. This needs the Phase 7 hosted plan |
 
 ## What's next
 
-Phases 2 to 5 are done (3 to 5 without browser testing, as asked). Next: Phase 6. The 15 end-to-end tests that were already failing still need fixing.
+Phases 2 to 6 are done (3 to 6 without browser testing, as asked). Phase 6 left out data connectors, shared skills and mention notifications, which all need a server. Next: Phase 7. The 15 end-to-end tests that were already failing still need fixing.

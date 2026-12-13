@@ -1,5 +1,6 @@
 "use client";
 
+import { logActivity } from "@/lib/library/audit";
 import { Button, cx, Dialog, IconButton } from "@crate/ui";
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { Code2, RotateCw, ShieldCheck, Shapes, Trash2 } from "lucide-react";
@@ -81,7 +82,7 @@ export function AppBlockView({ node, updateAttributes, deleteNode, editor, selec
         <div className="flex flex-wrap items-center gap-2 border-b border-line-subtle bg-selected/50 px-3 py-2 text-xs text-ink" contentEditable={false}>
           <span className="flex-1">This block asks to read the tables in this document (a read-only copy). It can&apos;t change them, reach the internet or see anything else.</span>
           {editable ? (
-            <Button size="sm" onClick={() => updateAttributes({ granted: true })}>
+            <Button size="sm" onClick={() => (updateAttributes({ granted: true }), void logActivity("block-access", name || "Interactive block", "read the document's tables"))}>
               Allow
             </Button>
           ) : null}

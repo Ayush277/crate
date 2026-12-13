@@ -2,6 +2,12 @@
 
 ## Unreleased (upgrades)
 
+- Skills: save AI instructions you reuse, with fill-in values such as {{language}}. Five come ready (summarise, action items, friendlier, translate, fix grammar). Type @ in Ask or in a document to pick one; Crate shows what it will tell the AI and runs nothing until you press Run. Results go in only when you choose Insert or Replace. Manage, import and export skills from Ask or the document's Skills menu. Skills stay on this device.
+- AI attribution: text inserted by a skill is tinted and marked “written by AI” until you accept it (Skills → Accept AI text). Crate keeps a restore point just before, labelled with the skill, in version history.
+- Compare versions: in version history, compare any earlier version with the file as it is now. Documents and text show changed, added and removed paragraphs with the changed words; spreadsheets list changed cells and formulas.
+- Comments: notes on document text are now comment threads, with your name, replies, resolve and reopen, and @mentions of people in the document or live session. A Comments panel lists open and resolved threads. Comments are saved in the document, sync live, and go to Word as comments with their replies. Nobody is notified, as Crate has no server.
+- Activity log (Settings → Storage): a record of deletions, restores, moves, AI edits, macros and the access you give interactive blocks, with Verify (each entry is hash-chained to the last) and Export.
+- Spreadsheet macros: small JavaScript programs that change a sheet's values, run in a sandbox with no network or storage and a 5-second limit. Each run is one undo step; formulas and styles are kept where values don't change. Five starter macros. Web only.
 - Documents: fold and unfold the section under any Heading 1–3 (hover the heading and click the arrow), or fold everything at once. Turn on “Show Heading 1 sections as tabs” to read and edit a long document one tab at a time. Find opens folded sections and tabs to show what it found.
 - Summary tiles: up to three tiles above a document showing checklist progress, days to a date, word count, a count of headings, tables, pictures or links, or a number you choose.
 - Interactive blocks: add small apps to a document: a time-boxer, a bill splitter, a tally counter, table totals, or your own HTML and JavaScript. They run sandboxed with no internet access, keep their own data in the document, and ask before reading the document's tables. They work in Crate on the web; the Mac app doesn't run them.

@@ -19,6 +19,10 @@ import {
   type Plan,
 } from "@/lib/library/ops";
 import { deleteVersions, eraseVersions, getVersion, keepVersion } from "@/lib/library/versions";
+import { logActivity } from "@/lib/library/audit";
+
+/** Up to five names for the activity log. */
+const listNames = (items: Item[]) => items.slice(0, 5).map(itemName).join(", ") + (items.length > 5 ? ` and ${items.length - 5} more` : "");
 import { DB_NAME, LibraryStore, type Draft, type LibraryBackend, type Snapshot } from "@/lib/library/store";
 import { DesktopStore } from "@/lib/desktop/desktop-store";
 import { onDesktop, placeWords, saveFile } from "@/lib/desktop/native";
@@ -64,6 +68,8 @@ interface LibraryValue {
   createFile: (name: string, folderId: string | null, data: Blob) => Promise<FileRecord>;
   /** Replaces a file's contents. Throws ConflictError if it changed since `baseModifiedAt`. */
   saveContent: (file: FileRecord, data: Blob, baseModifiedAt: number) => Promise<FileRecord>;
+  /** Keeps `data` (the editor's current contents) as a restore point now, with a note, before Crate changes the file itself (an AI skill). */
+  checkpoint: (file: FileRecord, data: Blob, note: string, by: "person" | "ai") => Promise<boolean>;
   /** Puts an earlier version back. The current contents become a version first, so this can be undone. */
   restoreVersion: (file: FileRecord, versionId: string) => Promise<void>;
   drafts: {
@@ -240,7 +246,10 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         flush();
         setJob({ progress: { done: files.length, total: files.length, current: null }, results, folderId });
         const added = results.filter((r) => r.status === "added").length;
-        if (added) announce();
+        if (added) {
+          announce();
+          void logActivity("import", results.filter((r) => r.status === "added").slice(0, 5).map((r) => r.name).join(", "), `${added} file${added === 1 ? "" : "s"}`);
+        }
         // Ask once for durable storage so the browser doesn't evict files under pressure.
         if (added && !onDesktop() && navigator.storage?.persist) void navigator.storage.persisted().then((p) => (p ? null : navigator.storage.persist()));
       } finally {
@@ -276,6 +285,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         item.type === "file"
           ? await apply({ files: [{ ...item.file, name, modifiedAt: Date.now() }], folders: [] })
           : await apply({ files: [], folders: [{ ...item.folder, name }] });
+      if (ok) void logActivity("rename", itemName(item), `to “${name}”`);
       return ok ? null : "Couldn't rename.";
     },
     [apply],
@@ -287,6 +297,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       if ("error" in plan) return plan.error;
       if (!(await apply(plan))) return "Couldn't move.";
       const dest = target ? (snapRef.current.folders.find((f) => f.id === target)?.name ?? "folder") : "Library";
+      void logActivity("move", listNames(items), `to ${dest}`);
       toast.show({ message: [`Moved ${plural(items.length, "item")} to ${dest}.`, ...plan.notes].join(" ") });
       return null;
     },
@@ -355,7 +366,10 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         return { type: "folder", folder: snapRef.current.folders.find((f) => f.id === i.folder.id) ?? i.folder };
       });
       const plan = planRestore(snapRef.current, fresh);
-      if (await apply(plan)) toast.show({ message: [`Restored ${plural(items.length, "item")}.`, ...plan.notes].join(" ") });
+      if (await apply(plan)) {
+        void logActivity("restore", listNames(items));
+        toast.show({ message: [`Restored ${plural(items.length, "item")}.`, ...plan.notes].join(" ") });
+      }
     },
     [apply, toast],
   );
@@ -365,6 +379,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       if (items.length === 0) return;
       const plan = planTrash(items, Date.now());
       if (!(await apply(plan))) return;
+      void logActivity("trash", listNames(items));
       const trashed: Item[] = [...plan.files.map((file) => ({ type: "file" as const, file })), ...plan.folders.map((folder) => ({ type: "folder" as const, folder }))];
       toast.show({
         message: items.length === 1 ? `Moved “${itemName(items[0]!)}” to Trash.` : `Moved ${items.length} items to Trash.`,
@@ -393,6 +408,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       if (items.length === 0) return;
       const plan = planArchive(items, Date.now());
       if (!(await apply(plan))) return;
+      void logActivity("archive", listNames(items));
       const archived: Item[] = [...plan.files.map((file) => ({ type: "file" as const, file })), ...plan.folders.map((folder) => ({ type: "folder" as const, folder }))];
       toast.show({
         message: items.length === 1 ? `Archived “${itemName(items[0]!)}”. Find it under Archived.` : `Archived ${items.length} items. Find them under Archived.`,
@@ -407,6 +423,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       try {
         await need().deleteForever(p.files, p.folderIds);
         await deleteVersions(p.files.map((f) => f.id));
+        void logActivity(message === "Trash emptied." ? "empty-trash" : "delete-forever", p.files.slice(0, 5).map((f) => f.name).join(", ") + (p.files.length > 5 ? ` and ${p.files.length - 5} more` : ""), `${p.files.length} file${p.files.length === 1 ? "" : "s"}, ${p.folderIds.length} folder${p.folderIds.length === 1 ? "" : "s"}`);
         const fileIds = new Set(p.files.map((f) => f.id));
         const folderIds = new Set(p.folderIds);
         commit({
@@ -530,6 +547,14 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     [need, commit, announce],
   );
 
+  const checkpoint = useCallback(
+    async (file: FileRecord, data: Blob, note: string, by: "person" | "ai") => {
+      if (by === "ai") void logActivity("ai-edit", file.name, note.replace(/^Before AI: /, "Skill: "));
+      return keepVersion({ fileId: file.id, name: file.name, size: data.size, savedAt: Date.now(), contentAt: Date.now(), data, note, by }, Number.MAX_SAFE_INTEGER);
+    },
+    [],
+  );
+
   const restoreVersion = useCallback(
     async (file: FileRecord, versionId: string) => {
       try {
@@ -543,6 +568,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         const next = await store.writeContent(current, v.data, current.modifiedAt, await hashOf(v.data));
         commit({ ...snapRef.current, files: snapRef.current.files.map((f) => (f.id === next.id ? next : f)) });
         announce();
+        void logActivity("restore-version", current.name, `from ${new Date(v.contentAt).toLocaleString()}`);
         toast.show({ message: `Restored the version from ${new Date(v.contentAt).toLocaleString()}. The one it replaced is in the history.` });
       } catch (e) {
         toast.show({ message: `Couldn't restore that version. ${describeError(e)}`, tone: "danger" });
@@ -598,10 +624,11 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       createFile,
       saveContent,
       restoreVersion,
+      checkpoint,
       drafts,
       annotations,
     }),
-    [status, snapshot, storageKind, job, doImport, createFolder, rename, move, duplicate, setStarred, setTemplate, setDashboard, trash, restore, archive, unarchive, deleteForever, emptyTrash, markOpened, getBytes, download, eraseAll, createFile, saveContent, restoreVersion, drafts, annotations],
+    [status, snapshot, storageKind, job, doImport, createFolder, rename, move, duplicate, setStarred, setTemplate, setDashboard, trash, restore, archive, unarchive, deleteForever, emptyTrash, markOpened, getBytes, download, eraseAll, createFile, saveContent, restoreVersion, checkpoint, drafts, annotations],
   );
 
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;

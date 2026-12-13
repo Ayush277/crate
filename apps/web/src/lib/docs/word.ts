@@ -1,4 +1,5 @@
 import type { JSONContent } from "@tiptap/core";
+import { commentForWord } from "./comments";
 import {
   AlignmentType,
   BorderStyle,
@@ -131,7 +132,7 @@ export async function exportDocx(doc: JSONContent, title: string): Promise<Expor
       });
       const href = marks.get("link")?.attrs?.href as string | undefined;
       const piece = href && isSafeHref(href) ? new ExternalHyperlink({ link: href, children: [run] }) : run;
-      const note = String(marks.get("note")?.attrs?.text ?? "").trim();
+      const note = marks.has("note") ? commentForWord(marks.get("note")!.attrs ?? {}) : "";
       if (note) {
         // Neighbouring runs with the same note share one Word comment.
         const last = comments.at(-1);

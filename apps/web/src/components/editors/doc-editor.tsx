@@ -53,12 +53,46 @@ import {
   Subscript as SubIcon,
   UnfoldVertical,
   PanelTop,
+  MessagesSquare,
+  Sparkles,
   Shapes,
   LayoutDashboard,
   ChevronsDownUp,
   ChevronsUpDown,
 } from "lucide-react";
 import { DocTabs } from "./doc-tabs";
+import { commentAttrs, CommentsPanel } from "./doc-comments";
+import { useLibrary } from "@/components/library/library-context";
+import { acceptAiText, insertAiText, SkillMentions } from "./doc-skills";
+import { SkillRunDialog, SkillsManager } from "@/components/skills/skills-ui";
+import { useSkills } from "@/components/skills/skills-store";
+import type { Skill } from "@/lib/ai/skills";
+
+/** The toolbar's Skills menu: run a saved skill on the selection or document, manage skills, accept AI text. */
+function DocSkillsMenu({ readOnly, onSkill, onManage, onAccept }: { readOnly: boolean; onSkill: (s: Skill) => void; onManage: () => void; onAccept: () => void }) {
+  const skills = useSkills();
+  return (
+    <Menu>
+      <MenuTrigger asChild>
+        <Button size="sm" variant="ghost" icon={<Sparkles size={14} aria-hidden />} onMouseDown={(e) => e.preventDefault()} aria-label="Skills" title="Skills: run saved AI instructions (or type @ in the document)">
+          <ChevronDown size={12} aria-hidden />
+        </Button>
+      </MenuTrigger>
+      <MenuContent label="Skills">
+        {skills.slice(0, 12).map((s) => (
+          <MenuItem key={s.id} disabled={readOnly} onSelect={() => onSkill(s)}>
+            {s.title} <span className="ml-auto pl-3 font-mono text-xs text-ink-3">@{s.name}</span>
+          </MenuItem>
+        ))}
+        {skills.length ? <MenuSeparator /> : null}
+        <MenuItem onSelect={onManage}>Manage skills…</MenuItem>
+        <MenuItem disabled={readOnly} onSelect={onAccept}>
+          Accept AI text
+        </MenuItem>
+      </MenuContent>
+    </Menu>
+  );
+}
 import { AppBlockPicker, AppBlockView } from "./app-block-view";
 import { AppBlock } from "@/lib/docs/app-block";
 import { ReactNodeViewRenderer } from "@tiptap/react";
@@ -157,8 +191,29 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null 
     },
   });
   const [finding, setFinding] = useState(false);
+  const { checkpoint } = useLibrary();
+  const toast = useToast();
+  const [skillRun, setSkillRun] = useState<{ skill: Skill; at: number | null; selection: string; document: string } | null>(null);
+  const [skillsOpen, setSkillsOpen] = useState(false);
+  const openSkill = (skill: Skill, at: number | null) => {
+    if (!editor) return;
+    const { from, to } = editor.state.selection;
+    setSkillRun({ skill, at, selection: at === null ? editor.state.doc.textBetween(from, to, "\n\n", " ") : "", document: docText(editor.getJSON()) });
+  };
+  const applySkillResult = async (text: string, mode: "insert" | "replace") => {
+    if (!editor || !skillRun) return;
+    const { skill, at } = skillRun;
+    setSkillRun(null);
+    // A restore point of exactly what was there before the AI changed it.
+    const json = editor.getJSON();
+    const before = file.formatId === "docx" ? (await (await import("@/lib/docs/word")).exportDocx(json, splitName(file.name).base)).blob : serializeDoc(json);
+    await checkpoint(file, before, `Before AI: ${skill.title}`, "ai");
+    insertAiText(editor, text, skill.name, mode, at);
+  };
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [noteOpen, setNoteOpen] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const me = displayName(prefs.liveName);
   const [outline, setOutline] = useState(false);
   const [zoom, setZoom] = useState(100);
   const [pageView, setPageView] = useState(() => {
@@ -193,13 +248,19 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null 
   };
 
   return (
-    <ViewerFrame toolbar={<DocToolbar editor={editor} file={file} session={session} readOnly={readOnly} onFind={() => setFinding((f) => !f)} onNote={() => setNoteOpen(true)} outline={outline} onOutline={() => setOutline((o) => !o)} zoom={zoom} onZoom={setZoom} pageView={pageView} onPageView={togglePageView} onPageSetup={() => setPageSetup(true)} onSummary={() => setSummaryOpen(true)} onPresent={() => setPresenting(editor.getJSON())} />}>
+    <ViewerFrame toolbar={<DocToolbar editor={editor} file={file} session={session} readOnly={readOnly} onFind={() => setFinding((f) => !f)} onNote={() => setNoteOpen(true)} comments={commentsOpen} onComments={() => setCommentsOpen((c) => !c)} outline={outline} onOutline={() => setOutline((o) => !o)} zoom={zoom} onZoom={setZoom} pageView={pageView} onPageView={togglePageView} onPageSetup={() => setPageSetup(true)} onSummary={() => setSummaryOpen(true)} onPresent={() => setPresenting(editor.getJSON())} onSkill={(s) => openSkill(s, null)} onManageSkills={() => setSkillsOpen(true)} onAcceptAi={() => {
+            const n = acceptAiText(editor);
+            toast.show({ message: n ? "AI text accepted: it's now ordinary text." : "There's no AI-written text here." });
+          }} />}>
       <div className="flex h-full min-h-0 flex-col">
         <ConflictNotice session={session} onReload={onReload} />
         {finding ? <FindBar editor={editor} readOnly={readOnly} onClose={() => setFinding(false)} /> : null}
         <DocContextMenu editor={editor} at={menu} onClose={() => setMenu(null)} onNote={() => setNoteOpen(true)} />
-        {noteOpen ? <DocNoteDialog editor={editor} onClose={() => setNoteOpen(false)} /> : null}
+        {noteOpen ? <DocNoteDialog editor={editor} me={me} onClose={() => setNoteOpen(false)} onAdded={() => setCommentsOpen(true)} /> : null}
         {presenting ? <PresentDocument doc={presenting} file={file} title={splitName(file.name).base} onClose={() => setPresenting(null)} /> : null}
+        {!readOnly ? <SkillMentions editor={editor} onPick={openSkill} /> : null}
+        {skillRun ? <SkillRunDialog skill={skillRun.skill} context={{ selection: skillRun.selection, document: skillRun.document }} onClose={() => setSkillRun(null)} onUse={readOnly ? undefined : (t, m) => void applySkillResult(t, m)} /> : null}
+        {skillsOpen ? <SkillsManager onClose={() => setSkillsOpen(false)} /> : null}
         {summaryOpen ? <SummaryDialog editor={editor} onClose={() => setSummaryOpen(false)} /> : null}
         {pageSetup ? <PageSetupDialog editor={editor} readOnly={readOnly} onClose={() => setPageSetup(false)} /> : null}
         <div className="flex min-h-0 flex-1">
@@ -216,6 +277,7 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null 
               </div>
             )}
           </div>
+          {commentsOpen ? <CommentsPanel editor={editor} me={me} room={room} readOnly={readOnly} onNew={() => setNoteOpen(true)} onClose={() => setCommentsOpen(false)} /> : null}
         </div>
       </div>
     </ViewerFrame>
@@ -367,6 +429,8 @@ function DocToolbar({
   onNote,
   outline,
   onOutline,
+  comments,
+  onComments,
   zoom,
   onZoom,
   pageView,
@@ -374,6 +438,9 @@ function DocToolbar({
   onPageSetup,
   onSummary,
   onPresent,
+  onSkill,
+  onManageSkills,
+  onAcceptAi,
 }: {
   editor: Editor;
   file: FileRecord;
@@ -383,6 +450,8 @@ function DocToolbar({
   onNote: () => void;
   outline: boolean;
   onOutline: () => void;
+  comments: boolean;
+  onComments: () => void;
   zoom: number;
   onZoom: (z: number) => void;
   pageView: boolean;
@@ -390,6 +459,9 @@ function DocToolbar({
   onPageSetup: () => void;
   onSummary: () => void;
   onPresent: () => void;
+  onSkill: (s: Skill) => void;
+  onManageSkills: () => void;
+  onAcceptAi: () => void;
 }) {
   const toast = useToast();
   const [linkOpen, setLinkOpen] = useState(false);
@@ -651,8 +723,11 @@ function DocToolbar({
         </MenuContent>
       </Menu>
       <Sep />
-      <Tool label={s.note ? "Edit note" : "Add a note to the selected text"} on={s.note} onClick={onNote}>
+      <Tool label={s.note ? "Edit comment" : "Comment on the selected text"} on={s.note} disabled={readOnly} onClick={onNote}>
         <StickyNote size={14} aria-hidden />
+      </Tool>
+      <Tool label={comments ? "Hide comments" : "Show comments, replies and mentions"} on={comments} onClick={onComments}>
+        <MessagesSquare size={14} aria-hidden />
       </Tool>
       <Tool label="Clear formatting" onClick={() => chain().unsetAllMarks().unsetTextAlign().run()}>
         <RemoveFormatting size={14} aria-hidden />
@@ -700,6 +775,7 @@ function DocToolbar({
       <Tool label={outline ? "Hide document outline" : "Show document outline"} on={outline} onClick={onOutline}>
         <ListTree size={14} aria-hidden />
       </Tool>
+      <DocSkillsMenu readOnly={readOnly} onSkill={onSkill} onManage={onManageSkills} onAccept={onAcceptAi} />
       <Tool label="Present as slides (each --- divider starts a slide)" onClick={onPresent}>
         <Presentation size={14} aria-hidden />
       </Tool>
@@ -1123,7 +1199,7 @@ function DocContextMenu({ editor, at, onClose, onNote }: { editor: Editor; at: {
       </MenuTrigger>
       <MenuContent label="Document">
         <MenuItem icon={<StickyNote size={14} aria-hidden />} disabled={!hasNote && !word} onSelect={onNote}>
-          {hasNote ? "Edit note…" : empty ? "Add note to this word…" : "Add note to selection…"}
+          {hasNote ? "Edit comment…" : empty ? "Comment on this word…" : "Comment on selection…"}
         </MenuItem>
         {hasNote ? <MenuItem onSelect={() => editor.chain().focus().extendMarkRange("note").unsetMark("note").run()}>Remove note</MenuItem> : null}
         <MenuSeparator />
@@ -1152,7 +1228,7 @@ function DocContextMenu({ editor, at, onClose, onNote }: { editor: Editor; at: {
   );
 }
 
-function DocNoteDialog({ editor, onClose }: { editor: Editor; onClose: () => void }) {
+function DocNoteDialog({ editor, me, onClose, onAdded }: { editor: Editor; me: string; onClose: () => void; onAdded: () => void }) {
   const existing = editor.isActive("note") ? String(editor.getAttributes("note").text ?? "") : "";
   const [range] = useState(() => (existing ? null : wordAround(editor)));
   const [text, setText] = useState(existing);
@@ -1160,14 +1236,17 @@ function DocNoteDialog({ editor, onClose }: { editor: Editor; onClose: () => voi
     const t = text.trim();
     const c = editor.chain().focus();
     if (existing) (t ? c.extendMarkRange("note").updateAttributes("note", { text: t }) : c.extendMarkRange("note").unsetMark("note")).run();
-    else if (t && range) c.setTextSelection(range).setMark("note", { text: t }).run();
+    else if (t && range) {
+      c.setTextSelection(range).setMark("note", commentAttrs(t, me)).run();
+      onAdded();
+    }
     onClose();
   };
   return (
     <Dialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title={existing ? "Edit note" : "Add a note"}
+      title={existing ? "Edit comment" : "Add a comment"}
       description={existing ? undefined : range ? `On “${editor.state.doc.textBetween(range.from, range.to, " ").slice(0, 60)}”. Exported to Word as a comment.` : "Select some text first."}
       footer={
         <>
@@ -1175,14 +1254,15 @@ function DocNoteDialog({ editor, onClose }: { editor: Editor; onClose: () => voi
             Cancel
           </Button>
           <Button variant="primary" disabled={!existing && !range} onClick={save}>
-            {existing && !text.trim() ? "Remove note" : "Save note"}
+            {existing && !text.trim() ? "Remove comment" : "Save comment"}
           </Button>
         </>
       }
     >
       <textarea
         autoFocus
-        aria-label="Note text"
+        aria-label="Comment"
+        placeholder="Type @ and a name to mention someone"
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {

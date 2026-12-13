@@ -15,7 +15,10 @@ export const MAX_VERSIONS_PER_FILE = 20;
 /** Files bigger than this don't get versions; copying them on every save would fill the disk. */
 export const MAX_VERSION_BYTES = 25 * 1024 * 1024;
 
-/** Who made the change that a version precedes. Only "person" is recorded today: Crate can't yet tell an AI edit apart reliably. */
+/**
+ * Who made the change that a version precedes. Crate marks "ai" only for changes it made itself
+ * through a skill (it keeps a restore point just before, noted "Before AI: …"); every other edit is "person".
+ */
 export type VersionAuthor = "person" | "ai";
 
 export interface FileVersion {
@@ -28,6 +31,8 @@ export interface FileVersion {
   name: string;
   size: number;
   by: VersionAuthor;
+  /** Why this restore point was kept, when it wasn't an ordinary save ("Before AI: Summarise"). */
+  note?: string;
   data: Blob;
 }
 

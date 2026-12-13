@@ -10,6 +10,9 @@ import { useLibrary } from "@/components/library/library-context";
 import { useTextIndex } from "@/components/search/text-index";
 import { aiReady, chat, providerLabel, type ChatTurn } from "@/lib/ai/ai";
 import { ASK_SYSTEM, askMessage, pickSources, splitCitations, type Source } from "@/lib/ai/ask";
+import { askWithSkills, fillInstructions, findMentions, searchSkills, stripMentions, type Skill } from "@/lib/ai/skills";
+import { SkillsManager, SkillSuggestions } from "@/components/skills/skills-ui";
+import { useSkills } from "@/components/skills/skills-store";
 import { fileActive, folderMap } from "@/lib/library/ops";
 import { fileHref, hrefParam, markPage } from "@/lib/places";
 import type { TextDoc } from "@/lib/search/text";
@@ -20,6 +23,14 @@ interface Turn {
   answer: string;
   state: "asking" | "done" | "error" | "stopped";
   error?: string;
+  /** Skills applied to this answer, by name. */
+  skills?: string[];
+}
+
+interface Pending {
+  question: string;
+  skills: Skill[];
+  values: Record<string, Record<string, string>>;
 }
 
 const EXAMPLES = ["What is the total of all invoices?", "When is the deposit returned?", "Summarise the meeting notes", "Which files mention Northwind?"];
@@ -34,6 +45,16 @@ export function AskView() {
   const names = useMemo(() => new Map(snapshot.files.map((f) => [f.id, f.name])), [snapshot.files]);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
+  const skills = useSkills();
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [managing, setManaging] = useState(false);
+  const [pick, setPick] = useState(0);
+  const typing = draft.match(/(?:^|\s)@([a-z0-9-]{0,40})$/);
+  const suggestions = typing ? searchSkills(skills, typing[1]!) : [];
+  const complete = (s: Skill) => {
+    setDraft((d) => d.replace(/@([a-z0-9-]{0,40})$/, `@${s.name} `));
+    setPick(0);
+  };
   const stop = useRef<AbortController | null>(null);
   const ready = aiReady(prefs);
   const busy = turns.at(-1)?.state === "asking";
@@ -45,19 +66,28 @@ export function AskView() {
     return [...index.entries.values()].filter((e) => !e.error && live.has(e.fileId) && (!scopeFile || e.fileId === scopeFile.id));
   };
 
-  const ask = async (question: string) => {
+  /** Runs a question. Mentioned skills are shown for confirmation first; they never run silently. */
+  const ask = async (question: string, confirmed?: Pending) => {
     const q = question.trim();
     if (!q || busy) return;
+    const mentioned = confirmed ? confirmed.skills : findMentions(q, skills);
+    if (mentioned.length && !confirmed) {
+      setPending({ question: q, skills: mentioned, values: {} });
+      return;
+    }
+    setPending(null);
     setDraft("");
+    const plain = stripMentions(q, mentioned) || q;
+    const system = ASK_SYSTEM + askWithSkills(mentioned, confirmed?.values ?? {});
     let pool = docs();
     if (scopeFile && !pool.length) {
       const e = await index.ensure(scopeFile);
       pool = e && !e.error ? [e] : [];
     }
-    const sources = pickSources(pool, names, q);
+    const sources = pickSources(pool, names, plain);
     const at = turns.length;
     const put = (patch: Partial<Turn>) => setTurns((t) => t.map((x, i) => (i === at ? { ...x, ...patch } : x)));
-    setTurns((t) => [...t, { question: q, sources, answer: "", state: "asking" }]);
+    setTurns((t) => [...t, { question: q, sources, answer: "", state: "asking", skills: mentioned.map((s) => s.name) }]);
     if (!sources.length) {
       put({ state: "error", error: scopeFile ? "Crate couldn't find any text in this file to answer from." : "None of your files mention these words. Try other words, or check Settings → Search & AI that files have been read." });
       return;
@@ -70,7 +100,7 @@ export function AskView() {
     const ctrl = new AbortController();
     stop.current = ctrl;
     try {
-      const answer = await chat(prefs, ASK_SYSTEM, [...history, { role: "user", content: askMessage(q, sources) }], (all) => put({ answer: all }), ctrl.signal);
+      const answer = await chat(prefs, system, [...history, { role: "user", content: askMessage(plain, sources) }], (all) => put({ answer: all }), ctrl.signal);
       put({ answer, state: "done" });
     } catch (e) {
       put({ state: ctrl.signal.aborted ? "stopped" : "error", error: e instanceof Error ? e.message : String(e) });
@@ -93,6 +123,11 @@ export function AskView() {
           <Link href="/app/settings/ai/" className="text-accent hover:underline">
             Settings
           </Link>
+          {" · "}
+          <button type="button" onClick={() => setManaging(true)} className="text-accent hover:underline">
+            Skills
+          </button>{" "}
+          (type @ to use one)
         </>
       }
     >
@@ -142,6 +177,7 @@ export function AskView() {
             {turns.map((t, i) => (
               <li key={i} className="flex flex-col gap-3">
                 <p className="self-end rounded-lg bg-[linear-gradient(var(--bg-selected),var(--bg-selected))] px-3 py-2 text-sm text-ink">{t.question}</p>
+                {t.skills?.length ? <p className="-mt-1 self-end text-[11px] text-ink-3">With {t.skills.map((n) => `@${n}`).join(", ")}</p> : null}
                 <div className="text-sm leading-6 text-ink">
                   {t.state === "asking" && !t.answer ? (
                     <span className="flex items-center gap-2 text-ink-2">
@@ -193,6 +229,8 @@ export function AskView() {
             ))}
           </ol>
 
+          {pending ? <SkillConfirm pending={pending} onChange={setPending} onRun={(p) => void ask(p.question, p)} onWithout={() => void ask(stripMentions(pending.question, pending.skills) || pending.question, { ...pending, skills: [] })} onCancel={() => setPending(null)} /> : null}
+          {suggestions.length && !pending ? <SkillSuggestions items={suggestions} active={Math.min(pick, suggestions.length - 1)} onPick={complete} className="sticky bottom-24 self-start" /> : null}
           <form
             className="sticky bottom-4 flex items-end gap-2 rounded-lg border border-line bg-raised p-2 shadow-2"
             onSubmit={(e) => {
@@ -208,6 +246,17 @@ export function AskView() {
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
+                if (suggestions.length && !pending) {
+                  const at = Math.min(pick, suggestions.length - 1);
+                  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                    e.preventDefault();
+                    return setPick((at + (e.key === "ArrowDown" ? 1 : suggestions.length - 1)) % suggestions.length);
+                  }
+                  if (e.key === "Enter" || e.key === "Tab") {
+                    e.preventDefault();
+                    return complete(suggestions[at]!);
+                  }
+                }
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   void ask(draft);
@@ -235,6 +284,49 @@ export function AskView() {
           ) : null}
         </div>
       )}
+      {managing ? <SkillsManager onClose={() => setManaging(false)} /> : null}
     </AppPage>
+  );
+}
+
+/** Shown before a question that mentions skills: what each skill will tell the AI, and its inputs. */
+function SkillConfirm({ pending, onChange, onRun, onWithout, onCancel }: { pending: Pending; onChange: (p: Pending) => void; onRun: (p: Pending) => void; onWithout: () => void; onCancel: () => void }) {
+  const missing = pending.skills.some((s) => s.inputs.some((i) => !pending.values[s.id]?.[i.key]?.trim()));
+  return (
+    <section aria-label="Confirm skills" className="rounded-lg border border-accent/40 bg-surface p-3 shadow-1">
+      <p className="text-sm font-medium text-ink">Use {pending.skills.length === 1 ? "this skill" : "these skills"} for the answer?</p>
+      <ul className="mt-2 flex flex-col gap-2">
+        {pending.skills.map((s) => (
+          <li key={s.id} className="rounded-md bg-sunken/60 px-3 py-2">
+            <p className="text-xs text-ink">
+              <span className="font-mono text-accent">@{s.name}</span> {s.title}
+            </p>
+            <p className="mt-1 whitespace-pre-wrap text-xs text-ink-2">{fillInstructions(s.instructions, pending.values[s.id] ?? {})}</p>
+            {s.inputs.map((i) => (
+              <label key={i.key} className="mt-1.5 flex items-center gap-2 text-xs">
+                <span className="text-ink-2">{i.label}</span>
+                <input
+                  value={pending.values[s.id]?.[i.key] ?? ""}
+                  placeholder={i.placeholder}
+                  onChange={(e) => onChange({ ...pending, values: { ...pending.values, [s.id]: { ...pending.values[s.id], [i.key]: e.target.value } } })}
+                  className="h-7 min-w-0 flex-1 rounded-sm border border-line bg-surface px-2 text-xs outline-none focus-visible:shadow-focus"
+                />
+              </label>
+            ))}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 flex flex-wrap justify-end gap-2">
+        <Button size="sm" variant="ghost" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button size="sm" onClick={onWithout}>
+          Ask without skills
+        </Button>
+        <Button size="sm" variant="primary" disabled={missing} onClick={() => onRun(pending)}>
+          Ask with {pending.skills.length === 1 ? "skill" : "skills"}
+        </Button>
+      </div>
+    </section>
   );
 }

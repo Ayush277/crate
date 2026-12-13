@@ -1,4 +1,5 @@
 import { Extension, Mark, mergeAttributes, Node, type Extensions, type JSONContent } from "@tiptap/core";
+import { readReplies } from "./comments";
 import { PageAttribute } from "./page";
 import { Folding } from "./fold";
 import { SummaryAttribute } from "./summary";
@@ -39,8 +40,14 @@ export const NoteMark = Mark.create({
       text: {
         default: "",
         parseHTML: (el) => el.getAttribute("data-note") ?? "",
-        renderHTML: (a) => ({ "data-note": String(a.text ?? ""), title: `Note: ${String(a.text ?? "")}` }),
+        renderHTML: (a) => ({ "data-note": String(a.text ?? ""), title: `${a.by ? `${String(a.by)}: ` : "Comment: "}${String(a.text ?? "")}` }),
       },
+      // A comment's thread (lib/docs/comments.ts). Older notes have none of these.
+      id: { default: null, parseHTML: (el) => el.getAttribute("data-comment") || null, renderHTML: (a) => (a.id ? { "data-comment": String(a.id) } : {}) },
+      by: { default: "", parseHTML: (el) => el.getAttribute("data-by") ?? "", renderHTML: (a) => (a.by ? { "data-by": String(a.by) } : {}) },
+      at: { default: 0, parseHTML: (el) => Number(el.getAttribute("data-at")) || 0, renderHTML: (a) => (a.at ? { "data-at": String(a.at) } : {}) },
+      resolved: { default: false, parseHTML: (el) => el.hasAttribute("data-resolved"), renderHTML: (a) => (a.resolved ? { "data-resolved": "" } : {}) },
+      replies: { default: [], parseHTML: (el) => readReplies(el.getAttribute("data-replies")), renderHTML: (a) => (Array.isArray(a.replies) && a.replies.length ? { "data-replies": JSON.stringify(a.replies) } : {}) },
     };
   },
   parseHTML() {
@@ -48,6 +55,31 @@ export const NoteMark = Mark.create({
   },
   renderHTML({ HTMLAttributes }) {
     return ["span", mergeAttributes(HTMLAttributes, { class: "crate-note" }), 0];
+  },
+});
+
+/**
+ * Text an AI skill wrote, inserted by Crate itself (never guessed from the text). Shown with a
+ * light tint and a tooltip until accepted, which turns it into ordinary text. Exports as plain text.
+ */
+export const AiMark = Mark.create({
+  name: "aiText",
+  inclusive: false,
+  excludes: "",
+  addAttributes() {
+    return {
+      skill: {
+        default: "",
+        parseHTML: (el) => el.getAttribute("data-ai") ?? "",
+        renderHTML: (a) => ({ "data-ai": String(a.skill ?? ""), title: `Written by AI with @${String(a.skill ?? "")}. Accept AI text to make it ordinary text.` }),
+      },
+    };
+  },
+  parseHTML() {
+    return [{ tag: "span[data-ai]" }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ["span", mergeAttributes(HTMLAttributes, { class: "crate-ai" }), 0];
   },
 });
 
@@ -124,6 +156,7 @@ export function docExtensions(opts: { history?: boolean } = {}): Extensions {
     TaskList,
     TaskItem.configure({ nested: true }),
     NoteMark,
+    AiMark,
     Superscript,
     Subscript,
     LineSpacing,

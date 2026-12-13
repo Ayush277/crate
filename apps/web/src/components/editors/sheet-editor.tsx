@@ -1,9 +1,10 @@
 "use client";
 
+import { MacroDialog } from "./sheet-macros";
 import { splitName, uniqueName, type FileRecord } from "@crate/file-core";
 import { Button, cx, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, TextField, useToast } from "@crate/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowDownAZ, ArrowDownToLine, ArrowRightToLine, ArrowUpZA, ChartColumn, Check, ChevronDown, Copy, Database, DecimalsArrowLeft, DecimalsArrowRight, Download, Filter, Plus, Redo2, Replace, Rows3, Search, Sigma, SquareFunction, StickyNote, Undo2, Printer } from "lucide-react";
+import { ArrowDownAZ, ArrowDownToLine, Braces, ArrowRightToLine, ArrowUpZA, ChartColumn, Check, ChevronDown, Copy, Database, DecimalsArrowLeft, DecimalsArrowRight, Download, Filter, Plus, Redo2, Replace, Rows3, Search, Sigma, SquareFunction, StickyNote, Undo2, Printer } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { useLibrary } from "@/components/library/library-context";
@@ -153,6 +154,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
   const lineDrag = useRef<{ axis: "row" | "col"; from: number } | null>(null);
   const [lineMenu, setLineMenu] = useState<{ x: number; y: number; axis: "row" | "col" } | null>(null);
   const [charting, setCharting] = useState(false);
+  const [macros, setMacros] = useState(false);
   const [splitting, setSplitting] = useState(false);
   const [editing, setEditingState] = useState<string | null>(null);
   // Mirrors `editing` synchronously so a blur right after a commit can't commit twice.
@@ -1101,6 +1103,9 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
           <IconButton label={multi ? `Chart from ${selLabel}` : "Chart: select the cells to chart first"} size="sm" onClick={() => (multi ? setCharting(true) : toast.show({ message: "Select the cells to chart first: drag across them, or hold Shift and use the arrow keys." }))}>
             <ChartColumn size={14} aria-hidden />
           </IconButton>
+          <IconButton label="Macros: run a small program on this sheet" size="sm" onClick={() => setMacros(true)}>
+            <Braces size={14} aria-hidden />
+          </IconButton>
           <span className="flex-1" />
           <Menu>
             <MenuTrigger asChild>
@@ -1634,6 +1639,19 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
           />
         ) : null}
         {charting && !chart ? <NoChart onClose={() => setCharting(false)} /> : null}
+        {macros ? (
+          <MacroDialog
+            rows={rows}
+            sheet={sheet.name}
+            active={{ r: activeRow, c: active.c }}
+            readOnly={!editable || !!sheet.merges}
+            onApply={(next, summary) => {
+              commitRows(next);
+              toast.show({ message: summary, action: { label: "Undo", onClick: () => travel("undo") } });
+            }}
+            onClose={() => setMacros(false)}
+          />
+        ) : null}
         {splitting ? (
           <SplitDialog
             column={columnName(active.c)}

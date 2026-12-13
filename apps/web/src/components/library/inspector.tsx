@@ -4,7 +4,7 @@ import { CopyButton } from "@/components/shell/copy-button";
 import { capabilityLabels, formatBytes, getFormat, isAvailable, statusLabel, type Capability } from "@crate/file-core";
 import { Button, cx, IconButton } from "@crate/ui";
 import { useShell } from "@/components/shell/shell-context";
-import { AlertTriangle, Download, FolderInput, FolderOpen, History, Pencil, RotateCcw, Star, Trash2, X } from "lucide-react";
+import { AlertTriangle, Download, FolderInput, FolderOpen, GitCompare, History, Pencil, RotateCcw, Star, Trash2, X } from "lucide-react";
 import type { FileRecord } from "@crate/file-core";
 import { getVersion, listVersions, MAX_VERSIONS_PER_FILE, type VersionInfo } from "@/lib/library/versions";
 import { downloadBlob } from "@/lib/download";
@@ -13,6 +13,7 @@ import { revealLibrary, useOnDesktop } from "@/lib/desktop/native";
 import { readFacts, type Fact } from "@/lib/library/facts";
 import { folderMap, folderPath, itemName, type Item } from "@/lib/library/ops";
 import { useLibrary } from "./library-context";
+import { CompareDialog, canCompare } from "./compare-dialog";
 import { useLibraryUI } from "./library-ui";
 import { formatDate, ItemGlyph, kindOf } from "./file-list";
 
@@ -230,6 +231,7 @@ function VersionHistory({ file }: { file: FileRecord }) {
   const { restoreVersion } = useLibrary();
   const [versions, setVersions] = useState<VersionInfo[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [comparing, setComparing] = useState<VersionInfo | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -270,10 +272,15 @@ function VersionHistory({ file }: { file: FileRecord }) {
               <span className="min-w-0 flex-1">
                 <span className="block text-ink">{fullDate.format(v.contentAt)}</span>
                 <span className="block text-ink-3">
-                  {formatBytes(v.size)} · {v.by === "ai" ? "changed by an AI tool" : "your edit"}
+                  {formatBytes(v.size)} · {v.note ?? (v.by === "ai" ? "changed by an AI skill" : "your edit")}
                   {v.name !== file.name ? ` · was “${v.name}”` : ""}
                 </span>
               </span>
+              {canCompare(file) ? (
+                <IconButton label={`Compare the version from ${fullDate.format(v.contentAt)} with now`} size="xs" onClick={() => setComparing(v)}>
+                  <GitCompare size={13} aria-hidden />
+                </IconButton>
+              ) : null}
               <IconButton label={`Download the version from ${fullDate.format(v.contentAt)}`} size="xs" onClick={() => void download(v)}>
                 <Download size={13} aria-hidden />
               </IconButton>
@@ -294,6 +301,7 @@ function VersionHistory({ file }: { file: FileRecord }) {
           ))}
         </ol>
       )}
+      {comparing ? <CompareDialog file={file} version={comparing} onClose={() => setComparing(null)} /> : null}
     </section>
   );
 }

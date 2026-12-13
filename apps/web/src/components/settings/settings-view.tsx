@@ -1,5 +1,6 @@
 "use client";
 
+import { ActivityLog } from "./activity-log";
 import { SearchAndAi } from "./search-ai";
 import { CreatorCard } from "@/components/creator-card";
 import { Button, cx, Dialog, FormatGlyph, Segmented, useToast } from "@crate/ui";
@@ -510,6 +511,7 @@ function Storage() {
           </>
         }
       />
+      <ActivityLog />
     </Section>
   );
 }

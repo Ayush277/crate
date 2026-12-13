@@ -357,3 +357,8 @@
 
 /* Long documents: skip layout and painting for off-screen blocks; they stay searchable and editable. */
 .ProseMirror.crate-long > * { content-visibility: auto; contain-intrinsic-size: auto 2.5em; }
+
+/* Text written by an AI skill, until accepted (lib/docs/schema.ts AiMark). */
+.crate-doc .crate-ai { background: color-mix(in srgb, var(--accent) 9%, transparent); text-decoration: underline dotted color-mix(in srgb, var(--accent) 60%, transparent); text-underline-offset: 3px; border-radius: 2px; }
+.crate-doc .crate-note[data-resolved] { background: transparent; border-bottom: 1px dashed rgb(245 165 36 / 0.6); }
+.crate-doc .crate-note.crate-note-focus { background: rgb(245 165 36 / 0.38); }
