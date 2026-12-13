@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, Dialog, Segmented, useToast } from "@crate/ui";
-import { BarChart3, ChartColumn, ChartLine, ChartPie, Download, FilePlus2 } from "lucide-react";
+import { BarChart3, ChartArea, ChartColumn, ChartLine, ChartPie, Donut, Download, FilePlus2 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { CHART_COLOURS, niceScale, type ChartData, type ChartKind } from "@/lib/sheets/chart";
 import { downloadBlob } from "@/lib/download";
@@ -11,9 +11,12 @@ const H = 380;
 const PAD = { l: 56, r: 16, t: 36, b: 64 };
 
 const fmt = (n: number) => (Math.abs(n) >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : Math.abs(n) >= 1e3 ? `${+(n / 1e3).toFixed(1)}k` : String(+n.toFixed(2)));
+const round = (k: ChartKind) => k === "pie" || k === "doughnut";
 const clip = (s: string, n = 14) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
-function ChartSvg({ data, kind, title, svgRef }: { data: ChartData; kind: ChartKind; title: string; svgRef: React.Ref<SVGSVGElement> }) {
+/** Draws a chart as SVG. Also used by spreadsheet dashboards (`bare` leaves out the title). */
+export function ChartSvg({ data, kind, title, svgRef, bare = false }: { data: ChartData; kind: ChartKind; title: string; svgRef?: React.Ref<SVGSVGElement>; bare?: boolean }) {
+  const isRound = round(kind);
   const all = data.series.flatMap((s) => s.values.filter((v): v is number => v !== null));
   const { lo, hi, step } = niceScale(Math.min(...all), Math.max(...all));
   const iw = W - PAD.l - PAD.r;
@@ -31,13 +34,14 @@ function ChartSvg({ data, kind, title, svgRef }: { data: ChartData; kind: ChartK
   );
 
   let body: React.ReactNode;
-  if (kind === "pie") {
+  if (isRound) {
     const s = data.series[0]!;
     const vals = s.values.map((v) => Math.max(0, v ?? 0));
     const total = vals.reduce((a, b) => a + b, 0) || 1;
     const cx = W / 2 - 90;
     const cy = PAD.t + ih / 2 + 10;
     const r = Math.min(iw, ih) / 2;
+    const ri = kind === "doughnut" ? r * 0.58 : 0;
     const starts = vals.map((_, i) => -Math.PI / 2 + (vals.slice(0, i).reduce((x, y) => x + y, 0) / total) * Math.PI * 2);
     body = (
       <g>
@@ -45,9 +49,15 @@ function ChartSvg({ data, kind, title, svgRef }: { data: ChartData; kind: ChartK
           const a0 = starts[i]!;
           const a1 = a0 + (v / total) * Math.PI * 2;
           const large = a1 - a0 > Math.PI ? 1 : 0;
-          const p = v === total ? `M${cx} ${cy - r}A${r} ${r} 0 1 1 ${cx - 0.01} ${cy - r}Z` : `M${cx} ${cy}L${cx + r * Math.cos(a0)} ${cy + r * Math.sin(a0)}A${r} ${r} 0 ${large} 1 ${cx + r * Math.cos(a1)} ${cy + r * Math.sin(a1)}Z`;
+          const pt = (rad: number, a: number) => `${cx + rad * Math.cos(a)} ${cy + rad * Math.sin(a)}`;
+          const p =
+            v === total
+              ? `M${cx} ${cy - r}A${r} ${r} 0 1 1 ${cx - 0.01} ${cy - r}Z${ri ? `M${cx} ${cy - ri}A${ri} ${ri} 0 1 0 ${cx - 0.01} ${cy - ri}Z` : ""}`
+              : ri
+                ? `M${pt(r, a0)}A${r} ${r} 0 ${large} 1 ${pt(r, a1)}L${pt(ri, a1)}A${ri} ${ri} 0 ${large} 0 ${pt(ri, a0)}Z`
+                : `M${cx} ${cy}L${pt(r, a0)}A${r} ${r} 0 ${large} 1 ${pt(r, a1)}Z`;
           return (
-            <path key={i} d={p} fill={CHART_COLOURS[i % 8]} stroke="var(--chart-bg, #fff)" strokeWidth={1.5}>
+            <path key={i} d={p} fill={CHART_COLOURS[i % 8]} fillRule="evenodd" stroke="var(--chart-bg, #fff)" strokeWidth={1.5}>
               <title>{`${data.labels[i]}: ${v} (${Math.round((v / total) * 100)}%)`}</title>
             </path>
           );
@@ -70,7 +80,8 @@ function ChartSvg({ data, kind, title, svgRef }: { data: ChartData; kind: ChartK
     for (let t = lo; t <= hi + step / 2; t += step) ticks.push(+t.toFixed(10));
     const band = (horizontal ? ih : iw) / Math.max(1, n);
     const groupW = band * 0.75;
-    const barW = groupW / (kind === "line" ? 1 : data.series.length);
+    const lined = kind === "line" || kind === "area";
+    const barW = groupW / (lined ? 1 : data.series.length);
     body = (
       <g transform={`translate(${PAD.l}, ${PAD.t})`} fontSize={10}>
         {ticks.map((t) =>
@@ -95,12 +106,13 @@ function ChartSvg({ data, kind, title, svgRef }: { data: ChartData; kind: ChartK
             )
           ) : null,
         )}
-        {kind === "line"
+        {lined
           ? data.series.map((s, si) => {
               const pts = s.values.map((v, i) => (v === null ? null : ([i * band + band / 2, ih - scale(v)] as const)));
               const d = pts.reduce((acc, p, i) => (p ? `${acc}${acc && pts[i - 1] ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}` : acc), "");
               return (
                 <g key={si}>
+                  {kind === "area" && pts.every((p) => p) && pts.length > 1 ? <path d={`${d}L${pts[pts.length - 1]![0].toFixed(1)} ${(ih - zero).toFixed(1)}L${pts[0]![0].toFixed(1)} ${(ih - zero).toFixed(1)}Z`} fill={CHART_COLOURS[si % 8]} fillOpacity={0.16} /> : null}
                   <path d={d} fill="none" stroke={CHART_COLOURS[si % 8]} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
                   {n <= 60 ? pts.map((p, i) => (p ? <circle key={i} cx={p[0]} cy={p[1]} r={3} fill={CHART_COLOURS[si % 8]}><title>{`${data.labels[i]}: ${s.values[i]}`}</title></circle> : null)) : null}
                 </g>
@@ -130,9 +142,9 @@ function ChartSvg({ data, kind, title, svgRef }: { data: ChartData; kind: ChartK
   return (
     <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}: ${kind} chart`} className="h-auto w-full text-ink" fontFamily="system-ui, -apple-system, Segoe UI, sans-serif">
       <rect width={W} height={H} fill="var(--chart-bg, transparent)" />
-      <text x={PAD.l} y={22} fontSize={14} fontWeight={600} fill="currentColor">{title}</text>
+      {bare ? null : <text x={PAD.l} y={22} fontSize={14} fontWeight={600} fill="currentColor">{title}</text>}
       {body}
-      {kind === "pie" ? null : legend}
+      {isRound ? null : legend}
     </svg>
   );
 }
@@ -203,7 +215,9 @@ export function ChartDialog({ data, open, onOpenChange, sheetName, onSaveImage }
             { value: "column", label: "Column", icon: <ChartColumn size={14} aria-hidden /> },
             { value: "bar", label: "Bar", icon: <BarChart3 size={14} aria-hidden className="rotate-90" /> },
             { value: "line", label: "Line", icon: <ChartLine size={14} aria-hidden /> },
+            { value: "area", label: "Area", icon: <ChartArea size={14} aria-hidden /> },
             { value: "pie", label: "Pie", icon: <ChartPie size={14} aria-hidden /> },
+            { value: "doughnut", label: "Doughnut", icon: <Donut size={14} aria-hidden /> },
           ]}
         />
         <label className="flex min-w-[200px] flex-1 items-center gap-2 text-sm">
@@ -211,7 +225,7 @@ export function ChartDialog({ data, open, onOpenChange, sheetName, onSaveImage }
           <input value={title} onChange={(e) => setTitle(e.target.value)} className="h-8 min-w-0 flex-1 rounded-sm border border-line bg-surface px-2 outline-none focus:shadow-focus" />
         </label>
       </div>
-      {kind === "pie" && many ? <p className="mb-2 text-xs text-ink-3">A pie shows one series: “{data.series[0]!.name}”.</p> : null}
+      {round(kind) && many ? <p className="mb-2 text-xs text-ink-3">A {kind} chart shows one series: “{data.series[0]!.name}”.</p> : null}
       <div className="crate-enter rounded-md border border-line-subtle bg-surface p-2" key={kind}>
         <ChartSvg data={data} kind={kind} title={title} svgRef={svg} />
       </div>

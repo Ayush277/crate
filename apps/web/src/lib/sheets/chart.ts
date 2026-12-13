@@ -1,7 +1,7 @@
 import { display, type Row } from "./book";
 import type { Block } from "./range";
 
-export type ChartKind = "column" | "bar" | "line" | "pie";
+export type ChartKind = "column" | "bar" | "line" | "area" | "pie" | "doughnut";
 
 export interface ChartData {
   labels: string[];

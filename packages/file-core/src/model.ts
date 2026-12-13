@@ -24,6 +24,8 @@ export const fileRecordSchema = z.object({
   starred: z.boolean(),
   /** Shown under Your templates in the Template Studio; using it makes a copy. */
   template: z.boolean().optional(),
+  /** A spreadsheet's dashboard (widgets and filter). Checked by the web app's dashboard module, not here. */
+  dashboard: z.unknown().optional(),
   trashedAt: z.number().nullable(),
   /** Archived: kept, but hidden from Home, Library, Recent, Starred and search until restored. */
   archivedAt: z.number().nullable().optional(),

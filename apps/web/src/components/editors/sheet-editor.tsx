@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { columnName } from "@/components/viewers/csv-viewer";
-import { Meta, Sep, ToolbarToggle, ViewerError, ViewerFrame, ViewerNotice, type ViewerProps } from "@/components/viewers/frame";
+import { Meta, Sep, ToolbarToggle, ViewerError, ViewerFrame, ViewerNotice, ViewSwitch, type ViewerProps } from "@/components/viewers/frame";
 import { downloadBlob } from "@/lib/download";
 import { takenNames } from "@/lib/library/ops";
 import { fileHref } from "@/lib/places";
@@ -49,6 +49,7 @@ import { ConflictNotice, RecoveryPrompt, SaveStatus, useEditorSession, type Sess
 import { blockStats, blockText, bumpDecimals, clearBlock, fillDown, fillRight, fillSeries, formatBlock, NUMBER_FORMATS, removeDuplicates, splitToColumns, trimBlock, type Block } from "@/lib/sheets/range";
 import { chartData } from "@/lib/sheets/chart";
 import { ChartDialog } from "./sheet-chart";
+import { SheetDashboard } from "./sheet-dashboard";
 import { useShell } from "@/components/shell/shell-context";
 import type { LiveProvider } from "@/lib/live/provider";
 import { bookFromDoc, LOCAL, pushBook } from "@/lib/live/content";
@@ -143,6 +144,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
   const [past, setPast] = useState<BookModel[]>([]);
   const [future, setFuture] = useState<BookModel[]>([]);
   const [sheetIndex, setSheetIndex] = useState(0);
+  const [view, setView] = useState<"grid" | "dashboard">("grid");
   const [active, setActive] = useState<Active>({ vr: 0, c: 0 });
   /** The other corner of a selected block; null when one cell is selected. */
   const [anchor, setAnchor] = useState<Active | null>(null);
@@ -888,10 +890,32 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
       ? [...new Set((multi ? block().rows : rows.map((_, i) => i).slice(header ? 1 : 0)).flatMap((r) => Array.from({ length: sel.c2 - sel.c1 + 1 }, (_, i) => display(rows[r]?.[sel.c1 + i] ?? null))).filter(Boolean))]
       : [];
 
+  const viewSwitch = <ViewSwitch value={view} onChange={setView} label="View" options={[["grid", "Grid"], ["dashboard", "Dashboard"]]} />;
+  if (view === "dashboard")
+    return (
+      <ViewerFrame
+        toolbar={
+          <>
+            {viewSwitch}
+            {editable ? (
+              <>
+                <Sep />
+                <SaveStatus session={session} />
+              </>
+            ) : null}
+          </>
+        }
+      >
+        <SheetDashboard file={file} book={book} onOpenGrid={() => setView("grid")} />
+      </ViewerFrame>
+    );
+
   return (
     <ViewerFrame
       toolbar={
         <>
+          {viewSwitch}
+          <Sep />
           {editable ? (
             <>
               <SaveStatus session={session} />

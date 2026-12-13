@@ -2,6 +2,9 @@
 
 ## Unreleased (upgrades)
 
+- Spreadsheet dashboards: switch a spreadsheet to Dashboard to see totals, averages and counts (with optional targets), live charts and sortable table views from its sheets, up to 12 widgets. Filter every widget at once by a column such as Region; widgets on sheets without that column say they aren't filtered. Start from a suggested dashboard, then add, edit, resize and drag widgets around. Dashboards are saved with the file in your Crate library, not inside the spreadsheet.
+- Charts: area and doughnut charts.
+- Big spreadsheets recalculate faster: each formula is read once and remembered.
 - Documents: a page view shows your document as pages, and Page setup sets the size (A4, Letter, Legal, A5), margins, orientation, a header, a footer and page numbers. These are kept when you print, save as PDF or export to Word, and are read from Word files you import.
 - Present a document as slides: each divider (---) starts a slide, or each main heading if there are no dividers. See all slides first, then present full screen with the arrow keys or by swiping. Your document isn't changed.
 - Save a document as a PowerPoint file (.pptx), from the Export menu or the Present window. Headings become slide titles; text, lists, a table and a picture come along.

@@ -1102,8 +1102,30 @@ function evaluateNode(n: Node, get: (r: number, c: number, sheet?: string) => Va
 }
 
 /** Evaluates one formula (without "="). Throws Unsupported for anything it can't calculate. */
+/**
+ * Parsed formulas, so recalculating a big sheet parses each distinct formula once rather than on
+ * every edit. Trees are never changed after parsing, so sharing them is safe. Failures are kept
+ * too, so a formula Crate can't read isn't re-tried every time.
+ */
+const PARSED = new Map<string, Node | Error>();
+const PARSED_LIMIT = 50_000;
+function parseCached(formula: string): Node {
+  let hit = PARSED.get(formula);
+  if (hit === undefined) {
+    try {
+      hit = parse(formula);
+    } catch (e) {
+      hit = e instanceof Error ? e : new Error(String(e));
+    }
+    if (PARSED.size >= PARSED_LIMIT) PARSED.clear();
+    PARSED.set(formula, hit);
+  }
+  if (hit instanceof Error) throw hit;
+  return hit;
+}
+
 export function evaluate(formula: string, get: Getter): Scalar | { err: ErrorCode } {
-  const out = scalar(evaluateNode(parse(formula), get));
+  const out = scalar(evaluateNode(parseCached(formula), get));
   return typeof out === "number" ? tidy(out) : out;
 }
 

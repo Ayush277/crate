@@ -47,6 +47,8 @@ interface LibraryValue {
   setStarred: (files: FileRecord[], starred: boolean) => Promise<void>;
   /** Adds the file to, or removes it from, Your templates in the Template Studio. */
   setTemplate: (file: FileRecord, on: boolean) => Promise<void>;
+  /** Stores a spreadsheet's dashboard on its file record (null removes it). Doesn't change the file's contents. */
+  setDashboard: (file: FileRecord, dashboard: unknown) => Promise<boolean>;
   trash: (items: Item[]) => Promise<void>;
   restore: (items: Item[]) => Promise<void>;
   /** Hides items from the usual views without deleting anything. */
@@ -336,6 +338,15 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     [apply, toast],
   );
 
+  const setDashboard = useCallback(
+    async (file: FileRecord, dashboard: unknown) => {
+      const current = snapRef.current.files.find((f) => f.id === file.id) ?? file;
+      const { dashboard: _old, ...rest } = current;
+      return apply({ files: [dashboard === null ? rest : { ...rest, dashboard }], folders: [] });
+    },
+    [apply],
+  );
+
   const restore = useCallback(
     async (items: Item[]) => {
       // Restore from the latest state so undo after other changes stays correct.
@@ -573,6 +584,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       duplicate,
       setStarred,
       setTemplate,
+      setDashboard,
       trash,
       restore,
       archive,
@@ -589,7 +601,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       drafts,
       annotations,
     }),
-    [status, snapshot, storageKind, job, doImport, createFolder, rename, move, duplicate, setStarred, setTemplate, trash, restore, archive, unarchive, deleteForever, emptyTrash, markOpened, getBytes, download, eraseAll, createFile, saveContent, restoreVersion, drafts, annotations],
+    [status, snapshot, storageKind, job, doImport, createFolder, rename, move, duplicate, setStarred, setTemplate, setDashboard, trash, restore, archive, unarchive, deleteForever, emptyTrash, markOpened, getBytes, download, eraseAll, createFile, saveContent, restoreVersion, drafts, annotations],
   );
 
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;

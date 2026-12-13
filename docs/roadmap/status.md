@@ -50,7 +50,7 @@ Audited 13 December 2026 by reading the code (`apps/web`, `packages`) and runnin
 | 3.1 Collapsible headings, inline tabs, synced blocks, page properties | ⬜ | |
 | 3.2 Block virtualisation | ⬜ | |
 | 3.3 Database tables, status chips, KPI tiles, copy buttons, column permissions | ⬜ | Column permissions need a server that holds the data. Crate's files stay on the device |
-| 3.4 Dashboards | ⬜ | |
+| 3.4 Dashboards | 🟡 | For spreadsheets: up to 12 widgets (number/KPI tiles with targets, live charts, sortable table views), 1–4 per row, one global filter with value counts that marks widgets it can't filter, add/edit/resize/reorder (drag or menu), suggested starter dashboard, responsive. Saved on the file's library entry on this device, not inside the .xlsx. Not yet for documents or tables of other kinds |
 | 3.5 Custom mini-app blocks | ⬜ | Needs a sandbox design first |
 
 ## 4. AI
@@ -87,9 +87,9 @@ Audited 13 December 2026 by reading the code (`apps/web`, `packages`) and runnin
 | Item | Status | Notes |
 |---|---|---|
 | 9.1 Virtual grid, multi-range selection, fill handle, freeze panes, hide, resize, undo, find | ✅ | No split panes, auto-fit or regex find |
-| 9.2 Formula engine | ✅ | 141 functions, including references across sheets. No formula autocomplete, LAMBDA or a dependency graph for incremental recalculation |
+| 9.2 Formula engine | ✅ | 141 functions, including references across sheets. Parsed formulas are cached: recalculating 20,000 formulas takes about 16 ms in tests. No formula autocomplete, LAMBDA or a dependency graph for incremental recalculation |
 | 9.3 Number formats, fonts, fills, borders, alignment, merge, conditional formatting | ✅ | No Format Painter, gradients, data bars or icon sets |
-| 9.4 Sort, filter, validation, charts, pivot summaries | ✅ | No slicers, Goal Seek or data connectors |
+| 9.4 Sort, filter, validation, charts, pivot summaries | ✅ | Charts: column, bar, line, area, pie, doughnut; live in dashboards. The dashboard filter works like a slicer. No Goal Seek, scatter/combo/waterfall/treemap charts or data connectors |
 | 9.5 Macros, plugins, comments, live co-editing | ⬜ | Live editing covers documents, Markdown and text so far |
 
 ## 10. Slides
@@ -147,4 +147,4 @@ Audited 13 December 2026 by reading the code (`apps/web`, `packages`) and runnin
 
 ## What's next
 
-Phases 2 and 3 are done (Phase 3 without browser testing, as asked). Next: Phase 4. The 15 end-to-end tests that were already failing still need fixing.
+Phases 2, 3 and 4 are done (3 and 4 without browser testing, as asked). Next: Phase 5. The 15 end-to-end tests that were already failing still need fixing.
