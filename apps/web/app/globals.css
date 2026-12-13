@@ -338,3 +338,22 @@
 .crate-slide > :first-child { margin-top: 0; }
 .crate-slide img { max-height: 420px; width: auto; margin-inline: auto; }
 .crate-slide table { font-size: 24px; }
+
+/* Collapsible headings and inline tabs (lib/docs/fold.ts). Hidden blocks stay in the document. */
+.ProseMirror .crate-hidden { display: none; }
+.ProseMirror h1, .ProseMirror h2, .ProseMirror h3 { position: relative; }
+.crate-fold-toggle {
+  position: absolute; left: -1.6rem; top: 50%; translate: 0 -50%;
+  display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 4px;
+  color: var(--ink-3); opacity: 0; cursor: pointer; transition: opacity 120ms, transform 120ms, background-color 120ms;
+}
+.crate-fold-toggle svg { transition: transform 150ms var(--ease-out, ease-out); }
+.crate-fold-toggle[data-folded="true"] svg { transform: rotate(-90deg); }
+.ProseMirror h1:hover > .crate-fold-toggle, .ProseMirror h2:hover > .crate-fold-toggle, .ProseMirror h3:hover > .crate-fold-toggle,
+.crate-fold-toggle[data-folded="true"], .crate-fold-toggle:focus-visible { opacity: 1; }
+.crate-fold-toggle:hover { background: var(--sunken); color: var(--ink); }
+@media (hover: none) { .crate-fold-toggle { opacity: 0.7; } }
+.ProseMirror .crate-folded::after { content: " …"; color: var(--ink-3); font-weight: 400; }
+
+/* Long documents: skip layout and painting for off-screen blocks; they stay searchable and editable. */
+.ProseMirror.crate-long > * { content-visibility: auto; contain-intrinsic-size: auto 2.5em; }

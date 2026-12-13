@@ -52,7 +52,24 @@ import {
   Superscript as SuperIcon,
   Subscript as SubIcon,
   UnfoldVertical,
+  PanelTop,
+  Shapes,
+  LayoutDashboard,
+  ChevronsDownUp,
+  ChevronsUpDown,
 } from "lucide-react";
+import { DocTabs } from "./doc-tabs";
+import { AppBlockPicker, AppBlockView } from "./app-block-view";
+import { AppBlock } from "@/lib/docs/app-block";
+import { ReactNodeViewRenderer } from "@tiptap/react";
+import type { Extensions } from "@tiptap/core";
+
+/** The editor's extensions with live views for blocks that have them (interactive blocks). */
+function withBlockViews(list: Extensions): Extensions {
+  return list.map((e) => (e.name === "appBlock" ? AppBlock.extend({ addNodeView: () => ReactNodeViewRenderer(AppBlockView) }) : e));
+}
+import { DocSummary, SummaryDialog } from "./doc-summary";
+import { foldAll } from "@/lib/docs/fold";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Meta, Sep, ViewerError, ViewerFrame, type ViewerProps } from "@/components/viewers/frame";
 import { docText, docExtensions, isSafeHref, LINE_SPACINGS, parseDoc, serializeDoc } from "@/lib/docs/schema";
@@ -120,12 +137,12 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null 
     editable: !readOnly,
     extensions: room
       ? [
-          ...docExtensions({ history: false }),
+          ...withBlockViews(docExtensions({ history: false })),
           Placeholder.configure({ placeholder: readOnly ? "" : "Start writing…" }),
           Collaboration.configure({ document: room.doc, field: FIELD.doc }),
           CollaborationCaret.configure({ provider: room, user: { name: displayName(prefs.liveName), color: prefs.liveColor } }),
         ]
-      : [...docExtensions(), Placeholder.configure({ placeholder: "Start writing…" })],
+      : [...withBlockViews(docExtensions()), Placeholder.configure({ placeholder: "Start writing…" })],
     ...(room ? {} : { content: initial }),
     immediatelyRender: false,
     editorProps: {
@@ -153,6 +170,7 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null 
   });
   const [pageSetup, setPageSetup] = useState(false);
   const [presenting, setPresenting] = useState<JSONContent | null>(null);
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const togglePageView = () =>
     setPageView((v) => {
       try {
@@ -175,17 +193,20 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null 
   };
 
   return (
-    <ViewerFrame toolbar={<DocToolbar editor={editor} file={file} session={session} readOnly={readOnly} onFind={() => setFinding((f) => !f)} onNote={() => setNoteOpen(true)} outline={outline} onOutline={() => setOutline((o) => !o)} zoom={zoom} onZoom={setZoom} pageView={pageView} onPageView={togglePageView} onPageSetup={() => setPageSetup(true)} onPresent={() => setPresenting(editor.getJSON())} />}>
+    <ViewerFrame toolbar={<DocToolbar editor={editor} file={file} session={session} readOnly={readOnly} onFind={() => setFinding((f) => !f)} onNote={() => setNoteOpen(true)} outline={outline} onOutline={() => setOutline((o) => !o)} zoom={zoom} onZoom={setZoom} pageView={pageView} onPageView={togglePageView} onPageSetup={() => setPageSetup(true)} onSummary={() => setSummaryOpen(true)} onPresent={() => setPresenting(editor.getJSON())} />}>
       <div className="flex h-full min-h-0 flex-col">
         <ConflictNotice session={session} onReload={onReload} />
         {finding ? <FindBar editor={editor} readOnly={readOnly} onClose={() => setFinding(false)} /> : null}
         <DocContextMenu editor={editor} at={menu} onClose={() => setMenu(null)} onNote={() => setNoteOpen(true)} />
         {noteOpen ? <DocNoteDialog editor={editor} onClose={() => setNoteOpen(false)} /> : null}
         {presenting ? <PresentDocument doc={presenting} file={file} title={splitName(file.name).base} onClose={() => setPresenting(null)} /> : null}
+        {summaryOpen ? <SummaryDialog editor={editor} onClose={() => setSummaryOpen(false)} /> : null}
         {pageSetup ? <PageSetupDialog editor={editor} readOnly={readOnly} onClose={() => setPageSetup(false)} /> : null}
         <div className="flex min-h-0 flex-1">
           {outline ? <DocOutline editor={editor} onClose={() => setOutline(false)} /> : null}
           <div className="min-h-0 flex-1 overflow-auto bg-sunken/60 px-3 py-4 md:px-6" onContextMenu={onContextMenu} onClick={(e) => e.target === e.currentTarget && editor.commands.focus("end")}>
+            <DocSummary editor={editor} readOnly={readOnly} onEdit={() => setSummaryOpen(true)} />
+            <DocTabs editor={editor} readOnly={readOnly} />
             {pageView ? (
               <PagedSheet editor={editor} zoom={zoom} onSetup={() => setPageSetup(true)} />
             ) : (
@@ -351,6 +372,7 @@ function DocToolbar({
   pageView,
   onPageView,
   onPageSetup,
+  onSummary,
   onPresent,
 }: {
   editor: Editor;
@@ -366,11 +388,13 @@ function DocToolbar({
   pageView: boolean;
   onPageView: () => void;
   onPageSetup: () => void;
+  onSummary: () => void;
   onPresent: () => void;
 }) {
   const toast = useToast();
   const [linkOpen, setLinkOpen] = useState(false);
   const [drawing, setDrawing] = useState(false);
+  const [pickingBlock, setPickingBlock] = useState(false);
   const imageInput = useRef<HTMLInputElement>(null);
   const s = useEditorState({
     editor,
@@ -591,6 +615,10 @@ function DocToolbar({
       <Tool label="Add a drawing" onClick={() => setDrawing(true)}>
         <PenLine size={14} aria-hidden />
       </Tool>
+      <Tool label="Add an interactive block" onClick={() => setPickingBlock(true)}>
+        <Shapes size={14} aria-hidden />
+      </Tool>
+      {pickingBlock ? <AppBlockPicker onClose={() => setPickingBlock(false)} onPick={(a) => (chain().insertContent({ type: "appBlock", attrs: { ...a, data: null, granted: false } }).run(), setPickingBlock(false))} /> : null}
       {drawing ? <DrawingDialog onClose={() => setDrawing(false)} onInsert={(src) => chain().setImage({ src, alt: "Drawing" }).run()} /> : null}
       <input ref={imageInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden onChange={(e) => (addImage(e.target.files?.[0]), (e.target.value = ""))} />
       <Menu>
@@ -704,6 +732,19 @@ function DocToolbar({
           <MenuSeparator />
           <MenuItem icon={<Ruler size={14} aria-hidden />} onSelect={onPageSetup}>
             Page setup…
+          </MenuItem>
+          <MenuSeparator />
+          <MenuItem icon={<LayoutDashboard size={14} aria-hidden />} disabled={readOnly} onSelect={onSummary}>
+            Summary tiles…
+          </MenuItem>
+          <MenuItem icon={<PanelTop size={14} aria-hidden />} disabled={readOnly} onSelect={() => editor.chain().command(({ tr }) => (tr.setDocAttribute("tabs", !editor.state.doc.attrs.tabs), true)).run()}>
+            {editor.state.doc.attrs.tabs ? "Stop showing sections as tabs" : "Show Heading 1 sections as tabs"}
+          </MenuItem>
+          <MenuItem icon={<ChevronsDownUp size={14} aria-hidden />} disabled={readOnly} onSelect={() => foldAll(editor.view, true)}>
+            Fold all headings
+          </MenuItem>
+          <MenuItem icon={<ChevronsUpDown size={14} aria-hidden />} disabled={readOnly} onSelect={() => foldAll(editor.view, false)}>
+            Unfold all headings
           </MenuItem>
           <MenuItem icon={<Printer size={14} aria-hidden />} onSelect={() => printDoc(editor, file.name)}>
             Print or save as PDF…

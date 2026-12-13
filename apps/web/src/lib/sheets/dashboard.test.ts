@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BookModel, Row } from "./book";
-import { bookTables, chartValue, filterColumns, filterOptions, kpiValue, moveWidget, readDashboard, suggestDashboard, tableValue, type ChartWidget, type KpiWidget, type TableWidget } from "./dashboard";
+import { bookTables, chartValue, chipCounts, filterColumns, filterOptions, kpiValue, moveWidget, readDashboard, suggestDashboard, tableValue, type ChartWidget, type KpiWidget, type TableWidget } from "./dashboard";
 
 const rows = (data: (string | number | null)[][]): Row[] => data.map((r) => r.map((v) => (v === null ? null : { v })));
 const book: BookModel = {
@@ -52,6 +52,14 @@ describe("dashboards", () => {
     const w: TableWidget = { id: "t", type: "table", title: "", sheet: "Sales", span: 2, columns: ["Rep", "Amount"], sortBy: "Amount", dir: -1, limit: 2 };
     const r = tableValue(tables, w, null);
     expect(r.ok && r.value).toEqual({ columns: ["Rep", "Amount"], rows: [["Ana", 100], ["Ben", 50]], total: 4 });
+  });
+
+  it("counts status chips and filters a table by one", () => {
+    const w: TableWidget = { id: "t", type: "table", title: "", sheet: "Sales", span: 2, columns: ["Rep"], sortBy: null, dir: 1, limit: 10, chips: "Region" };
+    expect(chipCounts(tables, w, null)).toEqual([{ value: "North", count: 2 }, { value: "South", count: 1 }, { value: "East", count: 1 }]);
+    const r = tableValue(tables, w, null, undefined, "north");
+    expect(r.ok && r.value.rows).toEqual([["Ana"], ["Cy"]]);
+    expect(chipCounts(tables, { ...w, chips: null }, null)).toBeNull();
   });
 
   it("suggests a starting dashboard, reorders widgets and survives bad stored data", () => {

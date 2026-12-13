@@ -11,6 +11,7 @@ import {
   AGGS,
   bookTables,
   chartValue,
+  chipCounts,
   EMPTY_DASHBOARD,
   filterApplies,
   filterColumns,
@@ -34,6 +35,7 @@ import {
 } from "@/lib/sheets/dashboard";
 import type { ChartKind } from "@/lib/sheets/chart";
 import { ChartSvg } from "./sheet-chart";
+import { CopyButton } from "@/components/shell/copy-button";
 
 /** Grid spans for each width; phones get one column, tablets two, wide screens four. */
 const SPAN: Record<number, string> = {
@@ -351,12 +353,34 @@ function ChartBody({ w, tables, dash, onEdit }: { w: ChartWidget; tables: Table[
 
 function TableBody({ w, tables, dash, onEdit }: { w: TableWidget; tables: Table[]; dash: Dashboard; onEdit: () => void }) {
   const [sort, setSort] = useState<{ by: string; dir: 1 | -1 } | undefined>(undefined);
-  const r = tableValue(tables, w, dash.filter, sort);
+  const [chip, setChip] = useState<string | null>(null);
+  const [hot, setHot] = useState(-1);
+  const chips = chipCounts(tables, w, dash.filter);
+  const activeChip = chip && chips?.some((c) => c.value.toLowerCase() === chip.toLowerCase()) ? chip : null;
+  const r = tableValue(tables, w, dash.filter, sort, activeChip);
   if (!r.ok) return <Problem text={r.problem} onEdit={onEdit} />;
   const active = sort ?? (w.sortBy ? { by: w.sortBy, dir: w.dir } : null);
   const show = (v: CellValue) => (v === null ? "" : typeof v === "number" ? v.toLocaleString(undefined, { maximumFractionDigits: 4 }) : String(v));
   return (
     <div className="flex h-full flex-col">
+      {chips ? (
+        <div role="group" aria-label={`Filter by ${w.chips}`} className="mb-2 flex flex-wrap gap-1">
+          {[{ value: null as string | null, label: "All", count: chips.reduce((a, c) => a + c.count, 0) }, ...chips.map((c) => ({ value: c.value as string | null, label: c.value, count: c.count }))].map((c) => {
+            const on = (activeChip?.toLowerCase() ?? null) === (c.value?.toLowerCase() ?? null);
+            return (
+              <button
+                key={c.value ?? "all"}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setChip(c.value)}
+                className={cx("h-6 rounded-full border px-2 text-[11px] outline-none transition-colors focus-visible:shadow-focus", on ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink-2 hover:bg-sunken")}
+              >
+                {c.label} <span className={cx("tabular-nums", on ? "opacity-80" : "text-ink-3")}>{c.count}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
       <div className="max-h-[360px] min-h-0 flex-1 overflow-auto rounded-sm border border-line-subtle">
         <table className="w-full border-collapse text-xs">
           <thead className="sticky top-0 bg-sunken">
@@ -376,10 +400,14 @@ function TableBody({ w, tables, dash, onEdit }: { w: TableWidget; tables: Table[
           </thead>
           <tbody>
             {r.value.rows.map((row, i) => (
-              <tr key={i} className="border-t border-line-subtle">
+              <tr key={i} className="border-t border-line-subtle" onMouseEnter={() => setHot(i)} onFocus={() => setHot(i)} onClick={() => setHot(i)}>
                 {row.map((v, j) => (
-                  <td key={j} className={cx("max-w-[220px] truncate px-2 py-1 text-ink", typeof v === "number" && "text-right tabular-nums")}>
-                    {show(v)}
+                  <td key={j} className={cx("group/copy max-w-[220px] px-2 py-1 text-ink", typeof v === "number" && "text-right tabular-nums")}>
+                    <span className="flex min-w-0 items-center gap-1">
+                      <span className="min-w-0 flex-1 truncate">{show(v)}</span>
+                      {/* Copy buttons are only drawn for the row in use, so big tables stay light; tapping a row shows them on touch screens. */}
+                      {hot === i && v !== null && v !== "" ? <CopyButton value={String(v)} label={`${r.value.columns[j]} value`} /> : null}
+                    </span>
                   </td>
                 ))}
               </tr>
@@ -424,6 +452,7 @@ function WidgetDialog({ initial, tables, onClose, onSave }: { initial: Widget | 
   const [sortBy, setSortBy] = useState(initial?.type === "table" ? (initial.sortBy ?? "") : "");
   const [dir, setDir] = useState<1 | -1>(initial?.type === "table" ? initial.dir : 1);
   const [limit, setLimit] = useState(initial?.type === "table" ? initial.limit : 25);
+  const [chips, setChips] = useState(initial?.type === "table" ? (initial.chips ?? "") : "");
 
   const changeSheet = (s: string) => {
     setSheet(s);
@@ -433,6 +462,7 @@ function WidgetDialog({ initial, tables, onClose, onSave }: { initial: Widget | 
     setValues(c[1] ? [c[1]] : []);
     setColumns([]);
     setSortBy("");
+    setChips("");
   };
   const toggle = (list: string[], set: (v: string[]) => void, c: string, max: number) => set(list.includes(c) ? list.filter((x) => x !== c) : list.length >= max ? list : [...list, c]);
   const targetNum = target.trim() === "" ? null : Number(target.replace(/[,\s]/g, ""));
@@ -443,7 +473,7 @@ function WidgetDialog({ initial, tables, onClose, onSave }: { initial: Widget | 
     const common = { id: initial?.id ?? widgetId(), title: title.trim(), sheet: t.sheet, span };
     if (type === "kpi") return { ...common, type, column: agg === "count" ? null : column || null, agg, target: targetBad ? null : targetNum, format };
     if (type === "chart") return { ...common, type, kind, label, values: agg === "count" ? [] : values, agg };
-    return { ...common, type, columns, sortBy: sortBy || null, dir, limit };
+    return { ...common, type, columns, sortBy: sortBy || null, dir, limit, chips: chips || null };
   };
   const w = build();
   const invalid = !w || (type === "kpi" && agg !== "count" && !column) || (type === "chart" && (!label || (agg !== "count" && !values.length))) || targetBad;
@@ -611,6 +641,18 @@ function WidgetDialog({ initial, tables, onClose, onSave }: { initial: Widget | 
                 </select>
               </label>
             </div>
+            <label className={field}>
+              <span className={lab}>Status chips (optional)</span>
+              <select className={selectCls} value={chips} onChange={(e) => setChips(e.target.value)}>
+                <option value="">None</option>
+                {cols.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <span className="text-xs text-ink-3">Chips above the table with a count for each value, like “Done 18”. Click one to show only those rows.</span>
+            </label>
           </>
         ) : null}
 

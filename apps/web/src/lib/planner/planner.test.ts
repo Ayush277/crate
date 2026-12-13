@@ -64,3 +64,15 @@ describe("quick add", () => {
     expect(ts.every((t) => t.date === today)).toBe(true);
   });
 });
+
+describe("status chips", () => {
+  it("counts each day's occurrences, with repeating tasks done per day", async () => {
+    const { newTask, statusCounts, toggleDone } = await import("./model");
+    const gym = newTask({ title: "Gym", date: "2026-12-14", repeat: "daily" });
+    const report = newTask({ title: "Report", date: "2026-12-14", status: "doing" });
+    const read = newTask({ title: "Read", date: null });
+    const tasks = [toggleDone(gym, "2026-12-14"), report, read];
+    expect(statusCounts(tasks, ["2026-12-14"], true)).toEqual({ all: 3, todo: 1, doing: 1, done: 1 });
+    expect(statusCounts(tasks, ["2026-12-14", "2026-12-15"], false)).toEqual({ all: 3, todo: 1, doing: 1, done: 1 });
+  });
+});

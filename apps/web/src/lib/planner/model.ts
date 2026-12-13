@@ -275,3 +275,18 @@ export const PLANNER_TEMPLATES: PlannerTemplate[] = [
     ],
   },
 ];
+
+/** A task's status on one day: repeating tasks are done per day. */
+export const occurrenceStatus = (t: Task, day: string | null): Status => (isDone(t, day) ? "done" : t.status === "doing" ? "doing" : "todo");
+
+/** Live counts for the status chips: task occurrences on the given days, plus undated tasks when asked. */
+export function statusCounts(tasks: readonly Task[], days: readonly string[], undated: boolean): Record<Status | "all", number> {
+  const out = { all: 0, todo: 0, doing: 0, done: 0 };
+  const add = (t: Task, d: string | null) => {
+    out.all++;
+    out[occurrenceStatus(t, d)]++;
+  };
+  for (const d of days) for (const t of tasksOn(tasks, d)) add(t, d);
+  if (undated) for (const t of tasks) if (!t.date) add(t, null);
+  return out;
+}

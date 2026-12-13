@@ -17,11 +17,13 @@ import {
   isDone,
   monthGrid,
   newTask,
+  occurrenceStatus,
   overdue,
   parseDay,
   parseQuickAdd,
   PLANNER_TEMPLATES,
   sameMonth,
+  statusCounts,
   tasksOn,
   templateFromDay,
   toggleDone,
@@ -29,6 +31,7 @@ import {
   type PlannerTemplate,
   type Priority,
   type Repeat,
+  type Status,
   type Task,
 } from "@/lib/planner/model";
 import { plannerStore } from "@/lib/planner/store";
@@ -64,7 +67,9 @@ export function PlannerView() {
   const [day, setDay] = useState(todayKey);
   const [editing, setEditing] = useState<{ task: Task; day: string | null } | null>(null);
   const [naming, setNaming] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<Status | "all">("all");
   const today = todayKey();
+  const keep: Keep = (t, d) => statusFilter === "all" || occurrenceStatus(t, d) === statusFilter;
 
   useEffect(() => {
     let live = true;
@@ -227,10 +232,19 @@ export function PlannerView() {
         }}
       />
 
+      {loaded ? (
+        <StatusChips
+          counts={statusCounts(tasks, view === "day" ? [day] : view === "week" ? weekDays(day) : monthGrid(day).filter((d) => sameMonth(d, day)), view === "day")}
+          value={statusFilter}
+          onChange={setStatusFilter}
+          period={view === "day" ? "this day and someday" : `this ${view}`}
+        />
+      ) : null}
+
       {!loaded ? (
         <p className="mt-6 text-sm text-ink-3">Loading…</p>
       ) : view === "day" ? (
-        <DayView tasks={tasks} day={day} today={today} onOpen={open} onSave={save} drop={drop} />
+        <DayView tasks={tasks} day={day} today={today} onOpen={open} onSave={save} drop={drop} keep={keep} />
       ) : view === "week" ? (
         <WeekView
           tasks={tasks}
@@ -239,6 +253,7 @@ export function PlannerView() {
           onOpen={open}
           onSave={save}
           drop={drop}
+          keep={keep}
           onPickDay={(d) => {
             setDay(d);
             setView("day");
@@ -250,6 +265,7 @@ export function PlannerView() {
           day={day}
           today={today}
           drop={drop}
+          keep={keep}
           onPickDay={(d) => {
             setDay(d);
             setView("day");
@@ -380,12 +396,43 @@ type Drop = (patch: Partial<Task>) => (e: DragEvent) => void;
 
 // ---- Day ----------------------------------------------------------------------------------
 
-function DayView({ tasks, day, today, onOpen, onSave, drop }: { tasks: Task[]; day: string; today: string; onOpen: (t: Task, d: string | null) => void; onSave: (t: Task) => void; drop: Drop }) {
-  const list = tasksOn(tasks, day);
+type Keep = (t: Task, day: string | null) => boolean;
+
+const STATUS_CHIPS: { value: Status | "all"; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "todo", label: "To do" },
+  { value: "doing", label: "In progress" },
+  { value: "done", label: "Done" },
+];
+
+/** Status chips with live counts; filtering happens at once, on tasks already loaded. */
+function StatusChips({ counts, value, onChange, period }: { counts: Record<Status | "all", number>; value: Status | "all"; onChange: (v: Status | "all") => void; period: string }) {
+  return (
+    <div role="group" aria-label={`Filter by status, counts for ${period}`} className="mt-3 flex flex-wrap gap-1.5">
+      {STATUS_CHIPS.map((c) => {
+        const on = value === c.value;
+        return (
+          <button
+            key={c.value}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(on && c.value !== "all" ? "all" : c.value)}
+            className={cx("h-7 rounded-full border px-3 text-xs outline-none transition-colors focus-visible:shadow-focus", on ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink-2 hover:bg-sunken")}
+          >
+            {c.label} <span className={cx("tabular-nums", on ? "opacity-80" : "text-ink-3")}>{counts[c.value]}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function DayView({ tasks, day, today, onOpen, onSave, drop, keep }: { tasks: Task[]; day: string; today: string; onOpen: (t: Task, d: string | null) => void; onSave: (t: Task) => void; drop: Drop; keep: Keep }) {
+  const list = tasksOn(tasks, day).filter((t) => keep(t, day));
   const timed = list.filter((t) => t.time);
   const anytime = list.filter((t) => !t.time);
-  const late = day === today ? overdue(tasks, today) : [];
-  const someday = inbox(tasks);
+  const late = day === today ? overdue(tasks, today).filter((t) => keep(t, t.date)) : [];
+  const someday = inbox(tasks).filter((t) => keep(t, null));
   const done = list.filter((t) => isDone(t, day)).length;
   const timelineRef = useRef<HTMLDivElement>(null);
 
@@ -488,11 +535,11 @@ function TaskList({ title, empty, tasks, day, onOpen, onSave, onDrop, tone }: { 
 
 // ---- Week ---------------------------------------------------------------------------------
 
-function WeekView({ tasks, day, today, onOpen, onSave, drop, onPickDay }: { tasks: Task[]; day: string; today: string; onOpen: (t: Task, d: string | null) => void; onSave: (t: Task) => void; drop: Drop; onPickDay: (d: string) => void }) {
+function WeekView({ tasks, day, today, onOpen, onSave, drop, onPickDay, keep }: { tasks: Task[]; day: string; today: string; onOpen: (t: Task, d: string | null) => void; onSave: (t: Task) => void; drop: Drop; onPickDay: (d: string) => void; keep: Keep }) {
   return (
     <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-7">
       {weekDays(day).map((d) => {
-        const list = tasksOn(tasks, d);
+        const list = tasksOn(tasks, d).filter((t) => keep(t, d));
         return (
           <DropZone key={d} label={longDate.format(parseDay(d))} onDrop={drop({ date: d })} className={cx("flex min-h-40 flex-col gap-1.5 rounded-lg border p-2 transition-colors", d === today ? "border-accent bg-selected/40" : "border-line-subtle bg-app")}>
             <button type="button" onClick={() => onPickDay(d)} className="mb-1 flex items-baseline gap-1.5 rounded-sm text-left outline-none hover:text-accent focus-visible:shadow-focus">
@@ -511,7 +558,7 @@ function WeekView({ tasks, day, today, onOpen, onSave, drop, onPickDay }: { task
 
 // ---- Month --------------------------------------------------------------------------------
 
-function MonthView({ tasks, day, today, drop, onPickDay }: { tasks: Task[]; day: string; today: string; drop: Drop; onPickDay: (d: string) => void }) {
+function MonthView({ tasks, day, today, drop, onPickDay, keep }: { tasks: Task[]; day: string; today: string; drop: Drop; onPickDay: (d: string) => void; keep: Keep }) {
   const grid = monthGrid(day);
   return (
     <div className="mt-4 overflow-x-auto">
@@ -522,7 +569,7 @@ function MonthView({ tasks, day, today, drop, onPickDay }: { tasks: Task[]; day:
           </div>
         ))}
         {grid.map((d) => {
-          const list = tasksOn(tasks, d);
+          const list = tasksOn(tasks, d).filter((t) => keep(t, d));
           const done = list.filter((t) => isDone(t, d)).length;
           return (
             <DropZone key={d} onDrop={drop({ date: d })} className={cx("min-h-24 bg-surface p-1.5 transition-colors", !sameMonth(d, day) && "bg-app text-ink-3")}>

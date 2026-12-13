@@ -2,6 +2,13 @@
 
 ## Unreleased (upgrades)
 
+- Documents: fold and unfold the section under any Heading 1–3 (hover the heading and click the arrow), or fold everything at once. Turn on “Show Heading 1 sections as tabs” to read and edit a long document one tab at a time. Find opens folded sections and tabs to show what it found.
+- Summary tiles: up to three tiles above a document showing checklist progress, days to a date, word count, a count of headings, tables, pictures or links, or a number you choose.
+- Interactive blocks: add small apps to a document: a time-boxer, a bill splitter, a tally counter, table totals, or your own HTML and JavaScript. They run sandboxed with no internet access, keep their own data in the document, and ask before reading the document's tables. They work in Crate on the web; the Mac app doesn't run them.
+- Planner: status chips (All, To do, In progress, Done) with live counts filter what you see.
+- Dashboard tables can show status chips for any column, with counts, and each cell has a copy button.
+- Details panel: copy buttons for the file ID, dates, location and SHA-256.
+- Very long documents (over 150 blocks) scroll more smoothly.
 - Spreadsheet dashboards: switch a spreadsheet to Dashboard to see totals, averages and counts (with optional targets), live charts and sortable table views from its sheets, up to 12 widgets. Filter every widget at once by a column such as Region; widgets on sheets without that column say they aren't filtered. Start from a suggested dashboard, then add, edit, resize and drag widgets around. Dashboards are saved with the file in your Crate library, not inside the spreadsheet.
 - Charts: area and doughnut charts.
 - Big spreadsheets recalculate faster: each formula is read once and remembered.

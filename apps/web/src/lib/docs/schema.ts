@@ -1,5 +1,8 @@
 import { Extension, Mark, mergeAttributes, Node, type Extensions, type JSONContent } from "@tiptap/core";
 import { PageAttribute } from "./page";
+import { Folding } from "./fold";
+import { SummaryAttribute } from "./summary";
+import { AppBlock } from "./app-block";
 import Highlight from "@tiptap/extension-highlight";
 import Image from "@tiptap/extension-image";
 import TextAlign from "@tiptap/extension-text-align";
@@ -126,6 +129,9 @@ export function docExtensions(opts: { history?: boolean } = {}): Extensions {
     LineSpacing,
     PageBreak,
     PageAttribute,
+    Folding,
+    SummaryAttribute,
+    AppBlock,
   ];
 }
 
@@ -189,6 +195,9 @@ export function docText(node: JSONContent): string {
         return;
       case "image":
         blocks.push(`[Image${n.attrs?.alt ? `: ${n.attrs.alt}` : ""}]`);
+        return;
+      case "appBlock":
+        blocks.push(`[Interactive block: ${String(n.attrs?.name ?? "")}]`);
         return;
       default:
         (n.content ?? []).forEach((c) => walk(c, prefix));

@@ -20,7 +20,7 @@ export const AGG_LABELS: Record<Agg, string> = { sum: "Sum", average: "Average",
 const base = { id: z.string(), title: z.string().max(120).catch(""), sheet: z.string(), span: z.number().int().min(1).max(MAX_PER_ROW).catch(1) };
 const kpi = z.object({ ...base, type: z.literal("kpi"), column: z.string().nullable().catch(null), agg: z.enum(AGGS).catch("count"), target: z.number().nullable().catch(null), format: z.enum(["number", "currency", "percent"]).catch("number") });
 const chart = z.object({ ...base, type: z.literal("chart"), kind: z.enum(["column", "bar", "line", "area", "pie", "doughnut"]).catch("column"), label: z.string(), values: z.array(z.string()).max(8).catch([]), agg: z.enum(AGGS).catch("sum") });
-const table = z.object({ ...base, type: z.literal("table"), columns: z.array(z.string()).max(30).catch([]), sortBy: z.string().nullable().catch(null), dir: z.union([z.literal(1), z.literal(-1)]).catch(1), limit: z.number().int().min(1).max(500).catch(25) });
+const table = z.object({ ...base, type: z.literal("table"), columns: z.array(z.string()).max(30).catch([]), sortBy: z.string().nullable().catch(null), dir: z.union([z.literal(1), z.literal(-1)]).catch(1), limit: z.number().int().min(1).max(500).catch(25), chips: z.string().nullable().optional().catch(null) });
 const widget = z.discriminatedUnion("type", [kpi, chart, table]);
 const filter = z.object({ column: z.string(), values: z.array(z.string()).max(200) });
 
@@ -174,13 +174,30 @@ export function chartValue(tables: Table[], w: ChartWidget, f: DashboardFilter |
   return { ok: true, value: { labels: list.map((g) => g.label), series }, filtered: filterApplies(t, f) };
 }
 
-export function tableValue(tables: Table[], w: TableWidget, f: DashboardFilter | null, sortOverride?: { by: string; dir: 1 | -1 }): Result<{ columns: string[]; rows: CellValue[][]; total: number }> {
+/** Status chips for a table widget: each value of the chips column with its row count, after the global filter. */
+export function chipCounts(tables: Table[], w: TableWidget, f: DashboardFilter | null): { value: string; count: number }[] | null {
+  const t = findTable(tables, w.sheet);
+  const c = t ? col(t, w.chips ?? null) : -1;
+  if (!t || c < 0) return null;
+  const counts = new Map<string, { value: string; count: number }>();
+  for (const r of filteredRows(t, f)) {
+    const v = key(r[c] ?? null) || "(blank)";
+    const hit = counts.get(v.toLowerCase());
+    if (hit) hit.count++;
+    else counts.set(v.toLowerCase(), { value: v, count: 1 });
+  }
+  return [...counts.values()].slice(0, 12);
+}
+
+export function tableValue(tables: Table[], w: TableWidget, f: DashboardFilter | null, sortOverride?: { by: string; dir: 1 | -1 }, chip?: string | null): Result<{ columns: string[]; rows: CellValue[][]; total: number }> {
   const t = findTable(tables, w.sheet);
   if (!t) return { ok: false, problem: `There's no sheet called “${w.sheet}” any more.` };
   const names = (w.columns.length ? w.columns : t.columns).filter((n) => col(t, n) >= 0);
   if (!names.length) return { ok: false, problem: `None of the chosen columns are in “${w.sheet}” now.` };
   const idx = names.map((n) => col(t, n));
   let rows = filteredRows(t, f);
+  const cc = col(t, w.chips ?? null);
+  if (chip && cc >= 0) rows = rows.filter((r) => (key(r[cc] ?? null) || "(blank)").toLowerCase() === chip.toLowerCase());
   const sort = sortOverride ?? (w.sortBy ? { by: w.sortBy, dir: w.dir } : null);
   const sc = sort ? col(t, sort.by) : -1;
   if (sort && sc >= 0)
@@ -216,7 +233,7 @@ export function suggestDashboard(book: BookModel): Dashboard {
   const widgets: Widget[] = [{ id: widgetId(), type: "kpi", title: "Rows", sheet: t.sheet, span: 1, column: null, agg: "count", target: null, format: "number" }];
   for (const n of nums.slice(0, 3)) widgets.push({ id: widgetId(), type: "kpi", title: `Total ${n}`, sheet: t.sheet, span: 1, column: n, agg: "sum", target: null, format: "number" });
   if (labels[0]) widgets.push({ id: widgetId(), type: "chart", title: nums[0] ? `${nums[0]} by ${labels[0]}` : `Rows by ${labels[0]}`, sheet: t.sheet, span: 2, kind: nums[0] ? "column" : "doughnut", label: labels[0], values: nums.slice(0, 1), agg: nums[0] ? "sum" : "count" });
-  widgets.push({ id: widgetId(), type: "table", title: t.sheet, sheet: t.sheet, span: labels[0] ? 2 : 4, columns: t.columns.slice(0, 6), sortBy: null, dir: 1, limit: 10 });
+  widgets.push({ id: widgetId(), type: "table", title: t.sheet, sheet: t.sheet, span: labels[0] ? 2 : 4, columns: t.columns.slice(0, 6), sortBy: null, dir: 1, limit: 10, chips: labels.find((l) => /status|stage|state/i.test(l)) ?? null });
   return { widgets: widgets.slice(0, MAX_WIDGETS), filter: null };
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { CopyButton } from "@/components/shell/copy-button";
 import { capabilityLabels, formatBytes, getFormat, isAvailable, statusLabel, type Capability } from "@crate/file-core";
 import { Button, cx, IconButton } from "@crate/ui";
 import { useShell } from "@/components/shell/shell-context";
@@ -17,11 +18,14 @@ import { formatDate, ItemGlyph, kindOf } from "./file-list";
 
 const fullDate = new Intl.DateTimeFormat(undefined, { dateStyle: "long", timeStyle: "short" });
 
-function Row({ label, children, mono }: { label: string; children: ReactNode; mono?: boolean }) {
+function Row({ label, children, mono, copy }: { label: string; children: ReactNode; mono?: boolean; copy?: string }) {
   return (
-    <div className="grid grid-cols-[88px_minmax(0,1fr)] gap-2 py-1.5">
+    <div className="group/copy grid grid-cols-[88px_minmax(0,1fr)] gap-2 py-1.5">
       <dt className="text-xs text-ink-3">{label}</dt>
-      <dd className={cx("min-w-0 break-words text-xs text-ink", mono && "font-mono")}>{children}</dd>
+      <dd className={cx("min-w-0 break-words text-xs text-ink", mono && "font-mono")}>
+        {children}
+        {copy ? <CopyButton value={copy} label={label.toLowerCase()} className="ml-1" /> : null}
+      </dd>
     </div>
   );
 }
@@ -93,7 +97,9 @@ export function Inspector({ items, context }: { items: Item[]; context: "library
           <Row label="Contains">
             {count} {count === 1 ? "file" : "files"}, {sub} {sub === 1 ? "folder" : "folders"}
           </Row>
-          <Row label="Location">{location}</Row>
+          <Row label="Location" copy={location}>
+          {location}
+        </Row>
           <Row label="Created">{fullDate.format(item.folder.createdAt)}</Row>
           {item.folder.trashedAt ? <Row label="Deleted">{fullDate.format(item.folder.trashedAt)}</Row> : null}
         </dl>
@@ -138,9 +144,15 @@ export function Inspector({ items, context }: { items: Item[]; context: "library
         <Row label="Size">
           {formatBytes(f.size)} <span className="text-ink-3">({f.size.toLocaleString()} bytes)</span>
         </Row>
-        <Row label="Location">{location}</Row>
-        <Row label="Added">{fullDate.format(f.createdAt)}</Row>
-        <Row label="Modified">{fullDate.format(f.modifiedAt)}</Row>
+        <Row label="Location" copy={location}>
+          {location}
+        </Row>
+        <Row label="Added" copy={new Date(f.createdAt).toISOString()}>
+          {fullDate.format(f.createdAt)}
+        </Row>
+        <Row label="Modified" copy={new Date(f.modifiedAt).toISOString()}>
+          {fullDate.format(f.modifiedAt)}
+        </Row>
         {f.originalModifiedAt ? <Row label="Original date">{fullDate.format(f.originalModifiedAt)}</Row> : null}
         {f.openedAt ? <Row label="Opened">{formatDate(f.openedAt)}</Row> : null}
         {f.trashedAt ? <Row label="Deleted">{fullDate.format(f.trashedAt)}</Row> : null}
@@ -152,7 +164,10 @@ export function Inspector({ items, context }: { items: Item[]; context: "library
             </Button>
           ) : null}
         </Row>
-        <Row label="SHA-256" mono>
+        <Row label="File ID" mono copy={f.id}>
+          {f.id}
+        </Row>
+        <Row label="SHA-256" mono copy={f.sha256 ?? undefined}>
           {f.sha256 ?? <span className="font-sans text-ink-3">Not computed (file over 256 MB)</span>}
         </Row>
       </dl>

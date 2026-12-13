@@ -47,11 +47,11 @@ Audited 13 December 2026 by reading the code (`apps/web`, `packages`) and runnin
 | Item | Status | Notes |
 |---|---|---|
 | 3.1 Block documents | 🟡 | The Crate document editor (TipTap) has headings, lists, tables, images, code, links, checklists and highlights. There are no callouts, embeds or chart blocks |
-| 3.1 Collapsible headings, inline tabs, synced blocks, page properties | ⬜ | |
-| 3.2 Block virtualisation | ⬜ | |
-| 3.3 Database tables, status chips, KPI tiles, copy buttons, column permissions | ⬜ | Column permissions need a server that holds the data. Crate's files stay on the device |
+| 3.1 Collapsible headings, inline tabs, synced blocks, page properties | 🟡 | Heading 1–3 fold and unfold (remembered in the document, dividers end a section, Fold all / Unfold all). "Show Heading 1 sections as tabs" gives clickable, keyboard-navigable tabs with an add-tab button. Up to three summary tiles per document. No synced blocks, covers, icons or page properties |
+| 3.2 Block virtualisation | 🟡 | Documents over 150 blocks let the browser skip layout and drawing of off-screen blocks (`content-visibility`); blocks stay in the page, so editing, selection and search are unaffected. Find searches the whole document and opens folded headings or tabs to show a match. Blocks aren't unmounted |
+| 3.3 Database tables, status chips, KPI tiles, copy buttons, column permissions | 🟡 | Status chips with live counts that filter at once: Planner (All, To do, In progress, Done) and dashboard tables (any column). KPI tiles in dashboards and summary tiles on documents. Copy buttons on details (ID, dates, location, hash) and dashboard table cells, shown on hover/focus and always on touch. Personal column visibility: choose columns in table widgets, hide columns in the grid. ⛔ Column permissions: Crate keeps files on the device with no server holding the data, so hiding a column can't be enforced; not built |
 | 3.4 Dashboards | 🟡 | For spreadsheets: up to 12 widgets (number/KPI tiles with targets, live charts, sortable table views), 1–4 per row, one global filter with value counts that marks widgets it can't filter, add/edit/resize/reorder (drag or menu), suggested starter dashboard, responsive. Saved on the file's library entry on this device, not inside the .xlsx. Not yet for documents or tables of other kinds |
-| 3.5 Custom mini-app blocks | ⬜ | Needs a sandbox design first |
+| 3.5 Custom mini-app blocks | 🟡 | Interactive blocks in documents: HTML/JS in a sandboxed frame (scripts only, opaque origin, no network), a three-message bridge, block-owned JSON data up to 100 KB, read-only access to the document's tables after the person allows it. Starters: time-boxer, bill splitter, tally, table totals, blank. Web only: the Mac app's security policy blocks scripts in documents, and the block says so. Blocks can't write to tables |
 
 ## 4. AI
 
@@ -147,4 +147,4 @@ Audited 13 December 2026 by reading the code (`apps/web`, `packages`) and runnin
 
 ## What's next
 
-Phases 2, 3 and 4 are done (3 and 4 without browser testing, as asked). Next: Phase 5. The 15 end-to-end tests that were already failing still need fixing.
+Phases 2 to 5 are done (3 to 5 without browser testing, as asked). Next: Phase 6. The 15 end-to-end tests that were already failing still need fixing.

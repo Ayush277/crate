@@ -179,6 +179,10 @@ export async function exportDocx(doc: JSONContent, title: string): Promise<Expor
         case "blockquote":
           out.push(...blocks(n.content, { ...ctx, quote: true }));
           break;
+        case "appBlock":
+          out.push(new Paragraph({ children: [new TextRun({ text: `[Interactive block: ${String(n.attrs?.name ?? "")}]`, italics: true })] }));
+          skipped.push("Interactive blocks (Word gets a note where each one was)");
+          break;
         case "horizontalRule":
           out.push(new Paragraph({ children: [], border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: "BBBBBB", space: 1 } } }));
           break;
