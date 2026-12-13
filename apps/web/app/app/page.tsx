@@ -10,17 +10,17 @@ import { useLibrary } from "@/components/library/library-context";
 import { useLibraryUI } from "@/components/library/library-ui";
 import { AppPage } from "@/components/shell/page";
 import { useShell } from "@/components/shell/shell-context";
-import { itemId, recentFiles, recentlyAdded, type Item } from "@/lib/library/ops";
+import { itemId, recentFiles, recentlyAdded, recentlyEdited, type Item } from "@/lib/library/ops";
 
 const asItems = (files: ReturnType<typeof recentFiles>): Item[] => files.map((file) => ({ type: "file", file }));
 
-function Section({ title, href, items, context, selected, onSelect }: { title: string; href: string; items: Item[]; context: "recent" | "home"; selected: Set<string>; onSelect: (ids: Set<string>) => void }) {
+function Section({ id, title, href, items, context, selected, onSelect }: { id: string; title: string; href: string; items: Item[]; context: "recent" | "home" | "library"; selected: Set<string>; onSelect: (ids: Set<string>) => void }) {
   const { prefs } = useShell();
   if (!items.length) return null;
   return (
-    <section className="mt-8" aria-labelledby={`${context}-heading`}>
+    <section className="mt-8" aria-labelledby={`${id}-heading`}>
       <div className="mb-2 flex items-baseline justify-between">
-        <h3 id={`${context}-heading`} className="text-sm font-semibold text-ink">
+        <h3 id={`${id}-heading`} className="text-sm font-semibold text-ink">
           {title}
         </h3>
         <Link href={href} className="text-xs font-medium text-accent hover:underline">
@@ -43,10 +43,15 @@ const STARTERS = [
 function StartNew() {
   const ui = useLibraryUI();
   return (
-    <section aria-labelledby="start-heading" className="mt-2">
-      <h3 id="start-heading" className="mb-2 text-sm font-semibold text-ink">
-        Start something new
-      </h3>
+    <section aria-labelledby="start-heading" data-tour="start" className="mt-2">
+      <div className="mb-2 flex items-baseline justify-between">
+        <h3 id="start-heading" className="text-sm font-semibold text-ink">
+          Start something new
+        </h3>
+        <Link href="/app/templates/" className="text-xs font-medium text-accent hover:underline">
+          Browse templates
+        </Link>
+      </div>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {STARTERS.map(({ kind, label, hint, icon: Icon, tint }) => (
           <button
@@ -75,14 +80,15 @@ export default function HomePage() {
   const { snapshot, status } = useLibrary();
   const recent = useMemo(() => asItems(recentFiles(snapshot, 6)), [snapshot]);
   const added = useMemo(() => asItems(recentlyAdded(snapshot, 6)), [snapshot]);
+  const edited = useMemo(() => asItems(recentlyEdited(snapshot, 6)), [snapshot]);
   const empty = status.state === "ready" && snapshot.files.every((f) => f.trashedAt !== null);
   // One selection across both lists (a file can be in both), so several can be deleted or starred at once.
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const chosen = useMemo(() => {
     const seen = new Map<string, Item>();
-    for (const i of [...recent, ...added]) if (selected.has(itemId(i))) seen.set(itemId(i), i);
+    for (const i of [...recent, ...edited, ...added]) if (selected.has(itemId(i))) seen.set(itemId(i), i);
     return [...seen.values()];
-  }, [recent, added, selected]);
+  }, [recent, edited, added, selected]);
 
   return (
     <AppPage
@@ -101,8 +107,9 @@ export default function HomePage() {
       <div className="mt-6">
         <SelectionBar items={chosen} context="home" onClear={() => setSelected(new Set())} />
       </div>
-      <Section title="Recently opened" href="/app/recent/" items={recent} context="recent" selected={selected} onSelect={setSelected} />
-      <Section title="Recently added" href="/app/library/" items={added} context="home" selected={selected} onSelect={setSelected} />
+      <Section id="recent" title="Recently opened" href="/app/recent/" items={recent} context="recent" selected={selected} onSelect={setSelected} />
+      <Section id="edited" title="Recently edited" href="/app/library/" items={edited} context="library" selected={selected} onSelect={setSelected} />
+      <Section id="added" title="Recently added" href="/app/library/" items={added} context="home" selected={selected} onSelect={setSelected} />
 
       {empty ? (
         <>

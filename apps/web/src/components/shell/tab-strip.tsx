@@ -129,7 +129,7 @@ export function TabStrip() {
     <div className="flex h-[var(--tabstrip-h)] items-end gap-1 border-b border-line-subtle px-2">
       <div className="flex min-w-0 flex-1 items-end gap-1">
         {newTab}
-        <div ref={listRef} role="tablist" aria-label={t("Open tabs")} className="flex min-w-0 items-end gap-0.5 overflow-x-auto [scrollbar-width:none]">
+        <div ref={listRef} data-tour="tabs" role="tablist" aria-label={t("Open tabs")} className="flex min-w-0 items-end gap-0.5 overflow-x-auto [scrollbar-width:none]">
           {tabs.tabs.map((tab) => {
             const group = tab.groupId ? tabs.groups.find((g) => g.id === tab.groupId) : undefined;
             const first = group && tabs.tabs.find((x) => x.groupId === group.id)?.id === tab.id;

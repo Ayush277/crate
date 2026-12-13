@@ -309,3 +309,16 @@ describe("saving edits", () => {
     expect(await store.getAnnotations(b.id)).toBeNull();
   });
 });
+
+describe("version history rules", async () => {
+  const { shouldKeep, overflow, VERSION_GAP_MS, MAX_VERSION_BYTES } = await import("./versions");
+  it("keeps the first version, then at most one per gap", () => {
+    expect(shouldKeep([], 1000, 10)).toBe(true);
+    expect(shouldKeep([{ savedAt: 1000 }], 1000 + VERSION_GAP_MS - 1, 10)).toBe(false);
+    expect(shouldKeep([{ savedAt: 1000 }], 1000 + VERSION_GAP_MS, 10)).toBe(true);
+  });
+  it("skips very large files and drops the oldest past the limit", () => {
+    expect(shouldKeep([], 0, MAX_VERSION_BYTES + 1)).toBe(false);
+    expect(overflow([1, 2, 3, 4], 2)).toEqual([3, 4]);
+  });
+});

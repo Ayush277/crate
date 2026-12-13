@@ -51,6 +51,7 @@ export function TitleBar() {
         <button
           type="button"
           onClick={() => setOverlay("palette")}
+          data-tour="search"
           className="flex h-8 w-full max-w-[420px] items-center gap-2 rounded-sm border border-line bg-sunken px-2.5 text-sm text-ink-3 outline-none transition-colors duration-[var(--motion-fast)] hover:border-line-strong hover:text-ink-2 focus-visible:shadow-focus max-sm:w-8 max-sm:justify-center max-sm:px-0"
         >
           <Search size={15} aria-hidden />

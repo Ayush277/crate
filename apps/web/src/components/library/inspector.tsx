@@ -3,7 +3,10 @@
 import { capabilityLabels, formatBytes, getFormat, isAvailable, statusLabel, type Capability } from "@crate/file-core";
 import { Button, cx, IconButton } from "@crate/ui";
 import { useShell } from "@/components/shell/shell-context";
-import { AlertTriangle, Download, FolderInput, FolderOpen, Pencil, Star, Trash2, X } from "lucide-react";
+import { AlertTriangle, Download, FolderInput, FolderOpen, History, Pencil, RotateCcw, Star, Trash2, X } from "lucide-react";
+import type { FileRecord } from "@crate/file-core";
+import { getVersion, listVersions, MAX_VERSIONS_PER_FILE, type VersionInfo } from "@/lib/library/versions";
+import { downloadBlob } from "@/lib/download";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { revealLibrary, useOnDesktop } from "@/lib/desktop/native";
 import { readFacts, type Fact } from "@/lib/library/facts";
@@ -153,6 +156,7 @@ export function Inspector({ items, context }: { items: Item[]; context: "library
           {f.sha256 ?? <span className="font-sans text-ink-3">Not computed (file over 256 MB)</span>}
         </Row>
       </dl>
+      {context !== "trash" ? <VersionHistory file={f} /> : null}
       <h3 className="mt-4 text-2xs font-medium text-ink-3">What Crate can do with it</h3>
       <dl className="mt-1 divide-y divide-line-subtle">
         {(["view", "edit", "export"] as Capability[]).map((c) => (
@@ -200,5 +204,81 @@ function Panel({ children }: { children: ReactNode }) {
       </IconButton>
       {children}
     </aside>
+  );
+}
+
+/**
+ * Earlier versions of the file, newest first. Crate keeps one restore point every few minutes
+ * while you edit, up to MAX_VERSIONS_PER_FILE, on this device only.
+ */
+function VersionHistory({ file }: { file: FileRecord }) {
+  const { restoreVersion } = useLibrary();
+  const [versions, setVersions] = useState<VersionInfo[] | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    listVersions(file.id)
+      .then((v) => live && setVersions(v))
+      .catch(() => live && setVersions([]));
+    return () => {
+      live = false;
+    };
+    // modifiedAt: a save or restore may have added a version.
+  }, [file.id, file.modifiedAt]);
+
+  const download = async (v: VersionInfo) => {
+    const full = await getVersion(v.id);
+    if (!full) return;
+    const dot = v.name.lastIndexOf(".");
+    const stamp = new Date(v.contentAt).toISOString().slice(0, 16).replace(/[:T]/g, "-");
+    const name = dot > 0 ? `${v.name.slice(0, dot)} (${stamp})${v.name.slice(dot)}` : `${v.name} (${stamp})`;
+    downloadBlob(name, full.data);
+  };
+
+  return (
+    <section aria-labelledby={`versions-${file.id}`} className="mt-4">
+      <h3 id={`versions-${file.id}`} className="flex items-center gap-1.5 text-2xs font-medium text-ink-3">
+        <History size={12} aria-hidden />
+        Version history
+      </h3>
+      {versions === null ? (
+        <p className="mt-1 text-xs text-ink-3">Loading…</p>
+      ) : versions.length === 0 ? (
+        <p className="mt-1 text-xs text-ink-3">
+          No earlier versions yet. When you edit this file in Crate, a restore point is kept every few minutes (the last {MAX_VERSIONS_PER_FILE}, on this device).
+        </p>
+      ) : (
+        <ol className="mt-1 divide-y divide-line-subtle">
+          {versions.map((v) => (
+            <li key={v.id} className="flex items-center gap-2 py-1.5 text-xs">
+              <span className="min-w-0 flex-1">
+                <span className="block text-ink">{fullDate.format(v.contentAt)}</span>
+                <span className="block text-ink-3">
+                  {formatBytes(v.size)} · {v.by === "ai" ? "changed by an AI tool" : "your edit"}
+                  {v.name !== file.name ? ` · was “${v.name}”` : ""}
+                </span>
+              </span>
+              <IconButton label={`Download the version from ${fullDate.format(v.contentAt)}`} size="xs" onClick={() => void download(v)}>
+                <Download size={13} aria-hidden />
+              </IconButton>
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={<RotateCcw size={13} aria-hidden />}
+                disabled={busy !== null}
+                onClick={async () => {
+                  setBusy(v.id);
+                  await restoreVersion(file, v.id);
+                  setBusy(null);
+                }}
+              >
+                {busy === v.id ? "Restoring…" : "Restore"}
+              </Button>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   );
 }

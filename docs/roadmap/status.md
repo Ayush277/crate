@@ -34,7 +34,7 @@ Audited 13 December 2026 by reading the code (`apps/web`, `packages`) and runnin
 | 2.2 Create, rename, move, duplicate, delete | ✅ | |
 | 2.2 Multi-select with bulk actions | ✅ | Tick boxes, plus Shift and ⌘ click |
 | 2.2 Pinned files | ✅ | Pinned to the sidebar (up to 20) |
-| 2.2 Recent | ✅ | Recently opened. Recently edited is sorted, not a separate section |
+| 2.2 Recent | ✅ | Recently opened, and (added) a Recently edited section on Home |
 | 2.2 Archive | ✅ | **Added in this round.** Hidden from Home, Library, Recent, Starred and search; shown under Archived; can be restored |
 | 2.2 Covers, banners and custom icons | ⬜ | |
 | 2.3 Pin tabs | ✅ | **Added in this round** |
@@ -66,7 +66,7 @@ Audited 13 December 2026 by reading the code (`apps/web`, `packages`) and runnin
 | Item | Status | Notes |
 |---|---|---|
 | 5 Planner and doodle area | ⬜ | |
-| 6 Template Studio | ⬜ | New files start blank: spreadsheet, document, Markdown, JSON |
+| 6 Template Studio | 🟡 | **Added.** Templates page with 16 templates (to-do, daily/weekly/monthly planners, journal, habit tracker, meeting notes, study planner, project brief and tracker, budget, report, sales dashboard, lecture notes, README, weekly review), categories, search, a preview of what's inside, recently used, and Save as template for any file. Not yet: presentation templates (Crate can't create slides), editing built-in templates in place, sharing templates |
 | 7 Several text files and folders | ✅ | |
 | 7 Rich-text notebook mode for `.txt` | ⬜ | Plain-text editor only; the Crate document editor covers rich text |
 
@@ -79,7 +79,7 @@ Audited 13 December 2026 by reading the code (`apps/web`, `packages`) and runnin
 | 8.2 Pagination, page sizes, margins, headers and footers, sections, TOC, footnotes, citations | ⬜ | Print and save as PDF work; the editor has no page view |
 | 8.3 Lists, checklists, tables, images, links | 🟡 | No merged cells, image wrapping, equations or mail merge |
 | 8.4 Live co-editing with cursors | ✅ | Encrypted, through the relay |
-| 8.4 Track changes, comments, comparing, version history | ⬜ | |
+| 8.4 Track changes, comments, comparing, version history | 🟡 | Version history added (see below). No track changes, comments or compare yet |
 
 ## 9. Excel-style editor
 
@@ -115,16 +115,16 @@ Audited 13 December 2026 by reading the code (`apps/web`, `packages`) and runnin
 |---|---|---|
 | Autosave with recoverable drafts | ✅ | Drafts are written as you type and offered back after a crash |
 | Conflict detection | ✅ | Between tabs and windows |
-| Version history and restore | ⬜ | |
-| Human and AI attribution | ⬜ | Needs version history first |
+| Version history and restore | ✅ | **Added.** A restore point at most every 5 minutes while editing, the last 20 per file, on this device (files over 25 MB skipped). Restore or download any version from Details; restoring keeps the current contents as a version first |
+| Human and AI attribution | ⬜ | Versions have an author field; Crate records every edit as yours until AI edits can be told apart reliably |
 
 ## 14–16. Look, onboarding, devices
 
 | Item | Status | Notes |
 |---|---|---|
 | Light, dark and system themes; density | ✅ | |
-| Theme presets, custom colours | ⬜ | |
-| Product tour | ⬜ | |
+| Theme presets, custom colours | 🟡 | **Added.** Six presets (Crate, Slate, Forest, Rose, Midnight, High contrast) in light and dark, a custom accent colour that is adjusted to stay readable, and saved colours. Contrast is tested. Not yet: custom background, sidebar and text colours |
+| Product tour | ✅ | **Added.** Ten steps on first visit that dim the page and light up one control at a time, with Next, Previous, Skip and Finish, arrow keys and Escape. Steps whose control isn't on screen (small screens) are skipped. Replay from Settings → Appearance. No illustrations yet |
 | Phone layouts | 🟡 | The library and viewers work; editors are desktop-first |
 | Tablets and Apple Pencil | ⬜ | |
 
@@ -146,4 +146,4 @@ Audited 13 December 2026 by reading the code (`apps/web`, `packages`) and runnin
 
 ## What's next
 
-First, fix the 15 failing end-to-end tests, so the editor work that follows has a safety net. Then the rest of Phase 1: a section for recently edited files, version history with restore points, and tablet layouts. After that, Phase 2: the Template Studio, Planner, product tour and theme presets.
+Next: the Planner (daily, weekly and monthly views with tasks, due dates and a doodle area), tablet layouts, then Phase 3. The 15 end-to-end tests that were already failing still need fixing.

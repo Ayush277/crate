@@ -30,6 +30,7 @@ import {
   MessageSquareHeart,
   UserRound,
   Archive,
+  LayoutTemplate,
 } from "lucide-react";
 import { useCallback, useEffect, useEffectEvent, useMemo } from "react";
 import { translate } from "@/lib/i18n";
@@ -53,6 +54,7 @@ export const placeIcons: Record<PlaceId, typeof Home> = {
   ask: MessageSquareText,
   team: Users,
   archive: Archive,
+  templates: LayoutTemplate,
   trash: Trash2,
   settings: Settings,
 };
@@ -87,6 +89,7 @@ export function useShortcutActions(): Record<ShortcutId, () => void> {
       goLibrary: go("library"),
       goTrash: go("trash"),
       goArchive: go("archive"),
+      goTemplates: go("templates"),
       goAsk: go("ask"),
     goTeam: go("team"),
       goSettings: go("settings"),

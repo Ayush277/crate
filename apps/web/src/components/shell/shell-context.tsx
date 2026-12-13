@@ -1,5 +1,6 @@
 "use client";
 
+import { applyThemeVars, themeVars } from "@/lib/themes";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   createContext,
@@ -99,11 +100,13 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     const apply = () => {
       document.documentElement.dataset.theme = resolveTheme(prefs.theme, mq.matches);
       document.documentElement.dataset.density = prefs.density;
+      const mode = resolveTheme(prefs.theme, mq.matches);
+      applyThemeVars(mode, themeVars(prefs.themePreset, mode, prefs.accent));
     };
     apply();
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
-  }, [prefs.theme, prefs.density]);
+  }, [prefs.theme, prefs.density, prefs.themePreset, prefs.accent]);
 
   const setPrefs = useCallback((patch: Partial<Prefs>) => {
     setPrefsState((p) => {

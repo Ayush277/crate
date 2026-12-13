@@ -45,6 +45,7 @@ export function Sidebar({ variant }: { variant: "auto" | "drawer" }) {
         }}
         aria-current={active ? "page" : undefined}
         data-spot
+        data-tour={`place-${p.id}`}
         className={cx(
           "group flex h-8 items-center gap-2.5 rounded-sm px-2 text-sm outline-none transition-colors duration-[var(--motion-fast)]",
           "focus-visible:shadow-focus",

@@ -1,10 +1,17 @@
 import { z } from "zod";
+import { themeVarsBoot } from "./themes";
 
 export const PREFS_KEY = "crate.prefs.v1";
 
 export const prefsSchema = z.object({
   theme: z.enum(["system", "light", "dark"]).catch("system"),
   density: z.enum(["compact", "default", "comfortable"]).catch("default"),
+  /** A colour preset from lib/themes.ts. */
+  themePreset: z.string().max(32).catch("crate"),
+  /** A custom accent colour (#RRGGBB), or "" for the preset's own. */
+  accent: z.string().regex(/^(#[0-9a-fA-F]{6})?$/).catch(""),
+  /** Accent colours saved for later. */
+  savedAccents: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).max(12).catch([]),
   sidebarCollapsed: z.boolean().catch(false),
   libraryView: z.enum(["list", "compact", "grid", "gallery"]).catch("list"),
   sortKey: z.enum(["name", "modified", "size", "kind"]).catch("name"),
@@ -46,6 +53,9 @@ export type DensityPref = Prefs["density"];
 export const defaultPrefs: Prefs = {
   theme: "system",
   density: "default",
+  themePreset: "crate",
+  accent: "",
+  savedAccents: [],
   sidebarCollapsed: false,
   libraryView: "list",
   sortKey: "name",
@@ -110,4 +120,4 @@ export function resolveTheme(pref: ThemePref, systemDark: boolean): "light" | "d
  */
 export const themeBootScript = `(function(){try{var p=JSON.parse(localStorage.getItem(${JSON.stringify(
   PREFS_KEY,
-)})||"{}");var t=p.theme==="light"||p.theme==="dark"?p.theme:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");var d=p.density==="compact"||p.density==="comfortable"?p.density:"default";document.documentElement.dataset.theme=t;document.documentElement.dataset.density=d;}catch(e){}})();`;
+)})||"{}");var t=p.theme==="light"||p.theme==="dark"?p.theme:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");var d=p.density==="compact"||p.density==="comfortable"?p.density:"default";document.documentElement.dataset.theme=t;document.documentElement.dataset.density=d;${themeVarsBoot}}catch(e){}})();`;

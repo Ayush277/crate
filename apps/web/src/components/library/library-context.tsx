@@ -18,6 +18,7 @@ import {
   type Item,
   type Plan,
 } from "@/lib/library/ops";
+import { deleteVersions, eraseVersions, getVersion, keepVersion } from "@/lib/library/versions";
 import { DB_NAME, LibraryStore, type Draft, type LibraryBackend, type Snapshot } from "@/lib/library/store";
 import { DesktopStore } from "@/lib/desktop/desktop-store";
 import { onDesktop, placeWords, saveFile } from "@/lib/desktop/native";
@@ -44,6 +45,8 @@ interface LibraryValue {
   move: (items: Item[], target: string | null) => Promise<string | null>;
   duplicate: (file: FileRecord) => Promise<void>;
   setStarred: (files: FileRecord[], starred: boolean) => Promise<void>;
+  /** Adds the file to, or removes it from, Your templates in the Template Studio. */
+  setTemplate: (file: FileRecord, on: boolean) => Promise<void>;
   trash: (items: Item[]) => Promise<void>;
   restore: (items: Item[]) => Promise<void>;
   /** Hides items from the usual views without deleting anything. */
@@ -59,6 +62,8 @@ interface LibraryValue {
   createFile: (name: string, folderId: string | null, data: Blob) => Promise<FileRecord>;
   /** Replaces a file's contents. Throws ConflictError if it changed since `baseModifiedAt`. */
   saveContent: (file: FileRecord, data: Blob, baseModifiedAt: number) => Promise<FileRecord>;
+  /** Puts an earlier version back. The current contents become a version first, so this can be undone. */
+  restoreVersion: (file: FileRecord, versionId: string) => Promise<void>;
   drafts: {
     get: (fileId: string) => Promise<Draft | null>;
     put: (draft: Draft) => Promise<void>;
@@ -301,6 +306,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
           modifiedAt: t,
           openedAt: null,
           starred: false,
+          template: false,
+          archivedAt: null,
           storage: store.bytes.kind,
         };
         await store.addFile(copy, bytes);
@@ -319,6 +326,14 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       await apply({ files: files.map((f) => ({ ...f, starred })), folders: [] });
     },
     [apply],
+  );
+
+  const setTemplate = useCallback(
+    async (file: FileRecord, on: boolean) => {
+      await apply({ files: [{ ...file, template: on }], folders: [] });
+      toast.show({ message: on ? `Saved “${file.name}” as a template. Find it in Templates.` : `Removed “${file.name}” from your templates. The file itself is unchanged.` });
+    },
+    [apply, toast],
   );
 
   const restore = useCallback(
@@ -380,6 +395,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     async (p: { files: FileRecord[]; folderIds: string[] }, message: string) => {
       try {
         await need().deleteForever(p.files, p.folderIds);
+        await deleteVersions(p.files.map((f) => f.id));
         const fileIds = new Set(p.files.map((f) => f.id));
         const folderIds = new Set(p.folderIds);
         commit({
@@ -448,6 +464,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       const r = indexedDB.deleteDatabase(DB_NAME);
       r.onsuccess = r.onerror = r.onblocked = () => resolve();
     });
+    await eraseVersions();
     commit(emptySnapshot);
     announce();
   }, [commit, announce]);
@@ -487,12 +504,39 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
 
   const saveContent = useCallback(
     async (file: FileRecord, data: Blob, baseModifiedAt: number): Promise<FileRecord> => {
-      const next = await need().writeContent(file, data, baseModifiedAt, await hashOf(data));
+      const store = need();
+      // Keep what's about to be replaced as a restore point (at most one every few minutes).
+      if (file.modifiedAt === baseModifiedAt) {
+        const before = await store.getBytes(file).catch(() => null);
+        if (before) await keepVersion({ fileId: file.id, name: file.name, size: before.size, savedAt: Date.now(), contentAt: file.modifiedAt, data: before });
+      }
+      const next = await store.writeContent(file, data, baseModifiedAt, await hashOf(data));
       commit({ ...snapRef.current, files: snapRef.current.files.map((f) => (f.id === next.id ? next : f)) });
       announce();
       return next;
     },
     [need, commit, announce],
+  );
+
+  const restoreVersion = useCallback(
+    async (file: FileRecord, versionId: string) => {
+      try {
+        const v = await getVersion(versionId);
+        if (!v || v.fileId !== file.id) throw new Error("That version is no longer kept.");
+        const current = snapRef.current.files.find((f) => f.id === file.id) ?? file;
+        const store = need();
+        const before = await store.getBytes(current);
+        // Always keep the current contents, even inside the usual gap, so restoring can be undone.
+        if (before) await keepVersion({ fileId: current.id, name: current.name, size: before.size, savedAt: Date.now(), contentAt: current.modifiedAt, data: before }, Number.MAX_SAFE_INTEGER);
+        const next = await store.writeContent(current, v.data, current.modifiedAt, await hashOf(v.data));
+        commit({ ...snapRef.current, files: snapRef.current.files.map((f) => (f.id === next.id ? next : f)) });
+        announce();
+        toast.show({ message: `Restored the version from ${new Date(v.contentAt).toLocaleString()}. The one it replaced is in the history.` });
+      } catch (e) {
+        toast.show({ message: `Couldn't restore that version. ${describeError(e)}`, tone: "danger" });
+      }
+    },
+    [need, commit, announce, toast],
   );
 
   const drafts = useMemo(
@@ -527,6 +571,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       move,
       duplicate,
       setStarred,
+      setTemplate,
       trash,
       restore,
       archive,
@@ -539,10 +584,11 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       eraseAll,
       createFile,
       saveContent,
+      restoreVersion,
       drafts,
       annotations,
     }),
-    [status, snapshot, storageKind, job, doImport, createFolder, rename, move, duplicate, setStarred, trash, restore, archive, unarchive, deleteForever, emptyTrash, markOpened, getBytes, download, eraseAll, createFile, saveContent, drafts, annotations],
+    [status, snapshot, storageKind, job, doImport, createFolder, rename, move, duplicate, setStarred, setTemplate, trash, restore, archive, unarchive, deleteForever, emptyTrash, markOpened, getBytes, download, eraseAll, createFile, saveContent, restoreVersion, drafts, annotations],
   );
 
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;

@@ -23,7 +23,7 @@ import {
   Pin,
   PinOff,
   TableProperties,
-  Link2, Radio, Archive, ArchiveRestore } from "lucide-react";
+  Link2, Radio, Archive, ArchiveRestore, LayoutTemplate } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { fileHref, folderHref } from "@/lib/places";
 import type { Item } from "@/lib/library/ops";
@@ -141,6 +141,12 @@ export function useItemActions(context: ListContext) {
       a.push({ id: "share", label: t("Share link…"), icon: <Link2 size={14} aria-hidden />, run: () => ui.openShare(single.file) });
       if (liveKind(single.file)) a.push({ id: "live", label: t("Collaborate live…"), icon: <Radio size={14} aria-hidden />, run: () => ui.openLive(single.file) });
       a.push({ id: "duplicate", label: t("Duplicate"), icon: <Copy size={14} aria-hidden />, run: () => void lib.duplicate(single.file) });
+      a.push({
+        id: "template",
+        label: single.file.template ? t("Remove from templates") : t("Save as template"),
+        icon: <LayoutTemplate size={14} aria-hidden />,
+        run: () => void lib.setTemplate(single.file, !single.file.template),
+      });
     }
     if (files.length) {
       const allStarred = files.every((f) => f.starred);

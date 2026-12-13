@@ -149,6 +149,15 @@ export function recentFiles(s: Snapshot, limit = 50): FileRecord[] {
     .slice(0, limit);
 }
 
+/** Files whose contents changed after they were added, newest change first. */
+export function recentlyEdited(s: Snapshot, limit = 8): FileRecord[] {
+  const fm = folderMap(s.folders);
+  return s.files
+    .filter((f) => fileActive(fm, f) && f.modifiedAt - f.createdAt > 1000)
+    .sort((a, b) => b.modifiedAt - a.modifiedAt)
+    .slice(0, limit);
+}
+
 export function recentlyAdded(s: Snapshot, limit = 8): FileRecord[] {
   const fm = folderMap(s.folders);
   return s.files.filter((f) => fileActive(fm, f)).sort((a, b) => b.createdAt - a.createdAt).slice(0, limit);

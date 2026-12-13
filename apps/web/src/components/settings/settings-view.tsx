@@ -3,9 +3,12 @@
 import { SearchAndAi } from "./search-ai";
 import { CreatorCard } from "@/components/creator-card";
 import { Button, cx, Dialog, FormatGlyph, Segmented, useToast } from "@crate/ui";
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Check, Monitor, Moon, Sun, X } from "lucide-react";
+import { BASE, isHex, presetById, readableAccent, THEME_PRESETS } from "@/lib/themes";
+import { resolveTheme } from "@/lib/prefs";
+import { startTour } from "@/components/shell/product-tour";
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AppPage } from "@/components/shell/page";
 import { ShortcutTable } from "@/components/shell/app-shell";
 import { useShell } from "@/components/shell/shell-context";
@@ -97,6 +100,126 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+function ThemePresets() {
+  const { prefs, setPrefs } = useShell();
+  return (
+    <div role="radiogroup" aria-label="Colour preset" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      {THEME_PRESETS.map((p) => {
+        const on = prefs.themePreset === p.id;
+        const light = { ...BASE.light, ...p.light };
+        const dark = { ...BASE.dark, ...p.dark };
+        return (
+          <button
+            key={p.id}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            title={p.description}
+            onClick={() => setPrefs({ themePreset: p.id })}
+            className={cx("flex flex-col gap-1.5 rounded-md border p-2 text-left outline-none transition-shadow focus-visible:shadow-focus", on ? "border-accent shadow-1" : "border-line-subtle hover:border-line")}
+          >
+            <span aria-hidden className="flex h-8 overflow-hidden rounded-sm border border-line-subtle">
+              <span className="flex flex-1 items-center gap-1 px-1.5" style={{ background: light["--bg-app"] }}>
+                <span className="h-2 w-5 rounded-full" style={{ background: light["--text"] }} />
+                <span className="size-2.5 rounded-full" style={{ background: light["--accent"] }} />
+              </span>
+              <span className="flex flex-1 items-center gap-1 px-1.5" style={{ background: dark["--bg-app"] }}>
+                <span className="h-2 w-5 rounded-full" style={{ background: dark["--text"] }} />
+                <span className="size-2.5 rounded-full" style={{ background: dark["--accent"] }} />
+              </span>
+            </span>
+            <span className="flex items-center gap-1 text-xs font-medium text-ink">
+              {on ? <Check size={12} aria-hidden className="text-accent" /> : null}
+              {p.name}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+const ACCENT_SUGGESTIONS = ["#2747D9", "#0E7C86", "#1F7A4D", "#B45309", "#C0265B", "#6D4AE0", "#111827"];
+
+function AccentPicker() {
+  const { prefs, setPrefs } = useShell();
+  const systemDark = useSyncExternalStore(
+    (cb) => {
+      const mq = window.matchMedia("(prefers-color-scheme: dark)");
+      mq.addEventListener("change", cb);
+      return () => mq.removeEventListener("change", cb);
+    },
+    () => window.matchMedia("(prefers-color-scheme: dark)").matches,
+    () => false,
+  );
+  const dark = resolveTheme(prefs.theme, systemDark) === "dark";
+  const mode = dark ? "dark" : "light";
+  const preset = presetById(prefs.themePreset);
+  const surface = preset[mode]["--bg-surface"] ?? BASE[mode]["--bg-surface"];
+  const current = prefs.accent || (preset[mode]["--accent"] ?? BASE[mode]["--accent"]);
+  const fixed = prefs.accent ? readableAccent(prefs.accent, surface, mode) : null;
+  const saved = prefs.savedAccents;
+  const swatch = (hex: string, removable = false) => (
+    <span key={hex} className="relative">
+      <button
+        type="button"
+        aria-label={`Use ${hex}`}
+        aria-pressed={prefs.accent.toUpperCase() === hex.toUpperCase()}
+        onClick={() => setPrefs({ accent: hex })}
+        className={cx("block size-6 rounded-full border border-black/10 outline-none focus-visible:shadow-focus", prefs.accent.toUpperCase() === hex.toUpperCase() && "ring-2 ring-ink ring-offset-2 ring-offset-surface")}
+        style={{ background: hex }}
+      />
+      {removable ? (
+        <button type="button" aria-label={`Remove ${hex} from saved colours`} onClick={() => setPrefs({ savedAccents: saved.filter((s) => s !== hex) })} className="absolute -right-1.5 -top-1.5 grid size-3.5 place-items-center rounded-full bg-raised text-ink-3 shadow-1 hover:text-ink">
+          <X size={9} aria-hidden />
+        </button>
+      ) : null}
+    </span>
+  );
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="flex items-center gap-2 text-sm text-ink-2">
+          <input
+            type="color"
+            aria-label="Pick an accent colour"
+            value={isHex(current) ? current : "#2747D9"}
+            onChange={(e) => setPrefs({ accent: e.target.value.toUpperCase() })}
+            className="size-8 cursor-pointer rounded-sm border border-line bg-surface p-0.5"
+          />
+          <span className="font-mono text-xs">{prefs.accent || "Preset colour"}</span>
+        </label>
+        {prefs.accent ? (
+          <>
+            <Button size="sm" variant="ghost" onClick={() => setPrefs({ accent: "" })}>
+              Use the preset&apos;s
+            </Button>
+            {!saved.includes(prefs.accent.toUpperCase()) ? (
+              <Button size="sm" variant="ghost" disabled={saved.length >= 12} onClick={() => setPrefs({ savedAccents: [...saved, prefs.accent.toUpperCase()] })}>
+                Save colour
+              </Button>
+            ) : null}
+          </>
+        ) : null}
+      </div>
+      <div className="flex flex-wrap items-center gap-2" aria-label="Suggested colours">
+        {ACCENT_SUGGESTIONS.map((h) => swatch(h))}
+      </div>
+      {saved.length ? (
+        <div>
+          <div className="mb-1 text-2xs font-medium text-ink-3">Saved colours</div>
+          <div className="flex flex-wrap items-center gap-2.5">{saved.map((h) => swatch(h, true))}</div>
+        </div>
+      ) : null}
+      {fixed?.adjusted ? (
+        <p className="text-xs text-ink-3">
+          Shown as <span className="font-mono">{fixed.accent}</span> in {mode} mode so it stays readable.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function Appearance() {
   const { prefs, setPrefs, prefsPersisted } = useShell();
   const t = useT();
@@ -139,6 +262,17 @@ function Appearance() {
             { value: "comfortable", label: t("Comfortable") },
           ]}
         />
+      </Row>
+      <Row label="Colours" hint="A colour preset for the whole app, in light and dark. Every preset keeps text readable.">
+        <ThemePresets />
+      </Row>
+      <Row label="Accent colour" hint="Buttons, links, selection and focus. Crate darkens or lightens it if needed so text on it stays readable.">
+        <AccentPicker />
+      </Row>
+      <Row label="Product tour" hint="A one-minute walk through Crate's main areas.">
+        <Button size="sm" onClick={startTour}>
+          Take the tour
+        </Button>
       </Row>
       <Row label="Files open with" hint="Hide parts you don't need while working, so the file gets more of the screen.">
         <div className="flex flex-col gap-2">

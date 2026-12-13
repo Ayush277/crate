@@ -1,5 +1,6 @@
 "use client";
 
+import { ProductTour } from "./product-tour";
 import { HoverNames } from "./hover-names";
 import { PointerFx } from "@/components/motion/pointer-fx";
 import { SmoothScroll } from "@/components/motion/smooth-scroll";
@@ -136,6 +137,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
       <CommandPalette open={overlay === "palette"} onOpenChange={(o) => setOverlay(o ? "palette" : null)} items={items} search={searchInside} />
       <ShortcutsDialog />
       <NavDrawer />
+      <ProductTour />
     </div>
   );
 }

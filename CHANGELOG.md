@@ -2,6 +2,11 @@
 
 ## Unreleased (upgrades)
 
+- Template Studio: a Templates page (sidebar, or G then P) with 16 templates: to-do list, daily, weekly and monthly planners, journal, habit tracker, meeting notes, study planner, project brief, project tracker, monthly budget, report, sales dashboard, lecture notes, README and weekly review. Filter by category, search, see what's inside before you create, and find the ones you used recently. Each makes a normal Crate document, Excel workbook or Markdown file; the spreadsheets come with working formulas. Right-click any file and choose Save as template to add your own.
+- Version history: while you edit, Crate keeps a restore point at most every five minutes (the last 20 per file, on this device). Restore or download any of them from the file's Details panel; restoring keeps what it replaces, so it can be undone.
+- Home shows Recently edited files.
+- Colours: six presets (Crate, Slate, Forest, Rose, Midnight and High contrast), each in light and dark, and your own accent colour with saved colours, in Settings → Appearance. Crate adjusts a custom accent if needed so text stays readable.
+- A short product tour on your first visit lights up the main parts of Crate one at a time. Skip it any time, or replay it from Settings → Appearance.
 - Archive: tidy old files and folders away without deleting them. Archived items leave Home, Library, Recent, Starred, ⌘K and search inside files, and wait under **Archived** in the sidebar (G then V) until you restore them. Undo straight after archiving.
 - Tabs: pin a tab (right-click → Pin tab) to keep it first, as an icon, through "Close other tabs". Group tabs with a name and colour; click a group's label to collapse or expand it, right-click it to rename, recolour, ungroup or close the group. Pins and groups are kept between visits.
 - One tab per file: opening a file that's already open switches to its tab instead of opening it again.
