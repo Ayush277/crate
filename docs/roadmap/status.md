@@ -1,0 +1,149 @@
+# Roadmap status
+
+Where Crate stands against the [feature roadmap](feature-roadmap.md). The roadmap is the master list and stays unchanged; this page tracks progress.
+
+Audited 13 December 2026 by reading the code (`apps/web`, `packages`) and running the tests (321 unit tests passing). A feature is only marked **Existing** if it works in the running app today.
+
+| Status | Meaning |
+|---|---|
+| ✅ Existing | Works end to end today |
+| 🟡 Partial | Some of it works; the gaps are listed |
+| ⬜ Not started | Nothing built yet |
+| ⛔ Blocked | Needs a paid service, a backend Crate doesn't have, or something a browser or provider doesn't allow; the reason is given |
+
+## 1. Product-wide
+
+| Item | Status | Notes |
+|---|---|---|
+| Design system | ✅ | Tokens in `packages/design-system`, primitives in `packages/ui`, with a WCAG AA contrast test for both themes |
+| Keyboard, focus, labels, reduced motion | 🟡 | Shortcuts for every command, roving focus in lists and tabs, focus rings. Not yet audited screen by screen |
+| Responsive and touch | 🟡 | End-to-end tests run on iPhone layouts. Tablets and touch drag are not designed for |
+| Empty, loading, error and saving states | 🟡 | Present in the library and editors. Offline and conflict states exist only for drafts and live editing |
+| Limits for large files | ✅ | Import limits and hash limits in `file-core`; large sheets use a virtual grid |
+| Safe handling of imported content | ✅ | Nothing inside a file is run: no scripts, macros or remote images |
+| Tests | 🟡 | 331 Vitest unit tests pass. The Playwright end-to-end suite already had 15 failing tests before this round: an old homepage heading, the Details panel, PDF annotation tools, and accessibility checks on the marketing pages. They need fixing before more editor work |
+
+## 2. Workspace, navigation and Library
+
+| Item | Status | Notes |
+|---|---|---|
+| 2.1 Four-tab rail (Pages, AI Chats, Meetings, Notifications) | ⬜ | The sidebar lists Home, Library, Recent, Starred, Shared, Trash, Ask, Team and Settings. Crate has no meetings or notifications to show |
+| 2.1 Library page with search, sort, filters, breadcrumbs | ✅ | `/app/library` |
+| 2.1 List and grid views | ✅ | |
+| 2.2 Nested folders | ✅ | Folders can be coloured |
+| 2.2 Create, rename, move, duplicate, delete | ✅ | |
+| 2.2 Multi-select with bulk actions | ✅ | Tick boxes, plus Shift and ⌘ click |
+| 2.2 Pinned files | ✅ | Pinned to the sidebar (up to 20) |
+| 2.2 Recent | ✅ | Recently opened. Recently edited is sorted, not a separate section |
+| 2.2 Archive | ✅ | **Added in this round.** Hidden from Home, Library, Recent, Starred and search; shown under Archived; can be restored |
+| 2.2 Covers, banners and custom icons | ⬜ | |
+| 2.3 Pin tabs | ✅ | **Added in this round** |
+| 2.3 Tab groups (name, colour, collapse, move) | ✅ | **Added in this round** |
+| 2.3 Tabs kept across sessions | ✅ | Saved per device |
+| 2.3 No duplicate tabs for the same file | ✅ | **Added in this round.** "Open in new tab" switches to the file if it is already open |
+
+## 3. Notion-style pages
+
+| Item | Status | Notes |
+|---|---|---|
+| 3.1 Block documents | 🟡 | The Crate document editor (TipTap) has headings, lists, tables, images, code, links, checklists and highlights. There are no callouts, embeds or chart blocks |
+| 3.1 Collapsible headings, inline tabs, synced blocks, page properties | ⬜ | |
+| 3.2 Block virtualisation | ⬜ | |
+| 3.3 Database tables, status chips, KPI tiles, copy buttons, column permissions | ⬜ | Column permissions need a server that holds the data. Crate's files stay on the device |
+| 3.4 Dashboards | ⬜ | |
+| 3.5 Custom mini-app blocks | ⬜ | Needs a sandbox design first |
+
+## 4. AI
+
+| Item | Status | Notes |
+|---|---|---|
+| 4.1 Reusable Skills, `@skill` | ⬜ | Ask and Extract exist, using your own Claude key or Ollama |
+| 4.2 Assistant panel | 🟡 | ChatGPT, Gemini, Claude, Perplexity and Copilot. In the Mac app they open inside the panel; in a browser, in a window docked over it |
+| 4.2 Assistant inside the page | ⛔ | These sites refuse to be shown inside another site's page. The roadmap says not to work around that, so the docked window is the supported fallback |
+
+## 5–7. Planner, Template Studio, notebook
+
+| Item | Status | Notes |
+|---|---|---|
+| 5 Planner and doodle area | ⬜ | |
+| 6 Template Studio | ⬜ | New files start blank: spreadsheet, document, Markdown, JSON |
+| 7 Several text files and folders | ✅ | |
+| 7 Rich-text notebook mode for `.txt` | ⬜ | Plain-text editor only; the Crate document editor covers rich text |
+
+## 8. Word-style editor
+
+| Item | Status | Notes |
+|---|---|---|
+| 8.1 Fonts, sizes, bold, italic, underline, strike, sub and superscript, colours, alignment, line spacing, indents | ✅ | |
+| 8.1 Styles, spell check, find and replace | ✅ | No Format Painter or custom styles |
+| 8.2 Pagination, page sizes, margins, headers and footers, sections, TOC, footnotes, citations | ⬜ | Print and save as PDF work; the editor has no page view |
+| 8.3 Lists, checklists, tables, images, links | 🟡 | No merged cells, image wrapping, equations or mail merge |
+| 8.4 Live co-editing with cursors | ✅ | Encrypted, through the relay |
+| 8.4 Track changes, comments, comparing, version history | ⬜ | |
+
+## 9. Excel-style editor
+
+| Item | Status | Notes |
+|---|---|---|
+| 9.1 Virtual grid, multi-range selection, fill handle, freeze panes, hide, resize, undo, find | ✅ | No split panes, auto-fit or regex find |
+| 9.2 Formula engine | ✅ | 141 functions, including references across sheets. No formula autocomplete, LAMBDA or a dependency graph for incremental recalculation |
+| 9.3 Number formats, fonts, fills, borders, alignment, merge, conditional formatting | ✅ | No Format Painter, gradients, data bars or icon sets |
+| 9.4 Sort, filter, validation, charts, pivot summaries | ✅ | No slicers, Goal Seek or data connectors |
+| 9.5 Macros, plugins, comments, live co-editing | ⬜ | Live editing covers documents, Markdown and text so far |
+
+## 10. Slides
+
+| Item | Status | Notes |
+|---|---|---|
+| 10.1 PowerPoint preview, thumbnails, present mode, text edits | 🟡 | Approximate layout; text edits are saved into the .pptx. No layouts, animations, layers or design tools |
+| 10.2 Canva-style design tools | ⬜ | |
+| 10.3 Present a document, using `---` as slide breaks | ⬜ | |
+| 10.4 Choice between PowerPoint and PDF when opening | ⬜ | |
+
+## 11. PDF
+
+| Item | Status | Notes |
+|---|---|---|
+| Reader: pages, zoom, search, thumbnails | ✅ | |
+| Pen, highlighter, shapes, text, notes, signatures; select, move, delete | ✅ | Annotations are kept beside the PDF until you save them into it |
+| Export the annotated PDF | ✅ | |
+| Touch and stylus | 🟡 | Pointer events cover touch and pen; not tested on an iPad |
+
+## 12–13. Saving and history
+
+| Item | Status | Notes |
+|---|---|---|
+| Autosave with recoverable drafts | ✅ | Drafts are written as you type and offered back after a crash |
+| Conflict detection | ✅ | Between tabs and windows |
+| Version history and restore | ⬜ | |
+| Human and AI attribution | ⬜ | Needs version history first |
+
+## 14–16. Look, onboarding, devices
+
+| Item | Status | Notes |
+|---|---|---|
+| Light, dark and system themes; density | ✅ | |
+| Theme presets, custom colours | ⬜ | |
+| Product tour | ⬜ | |
+| Phone layouts | 🟡 | The library and viewers work; editors are desktop-first |
+| Tablets and Apple Pencil | ⬜ | |
+
+## 17. Import and export
+
+| Item | Status | Notes |
+|---|---|---|
+| Excel: .xlsx, .csv (edit); .xls, .ods (open) | ✅ | |
+| Word: .docx (edit in place), Markdown, text, PDF to Word | ✅ | No .rtf, .odt or .doc export |
+| Originals kept, limits listed before saving | ✅ | |
+
+## 18. Collaboration and security
+
+| Item | Status | Notes |
+|---|---|---|
+| Live editing with presence | ✅ | Documents, Markdown and text |
+| Comments and @mentions | ⬜ | |
+| Server-side permissions per workspace, file and column | ⛔ | Crate keeps files on the device, so there is no server copy to protect. This needs the Phase 7 hosted plan |
+
+## What's next
+
+First, fix the 15 failing end-to-end tests, so the editor work that follows has a safety net. Then the rest of Phase 1: a section for recently edited files, version history with restore points, and tablet layouts. After that, Phase 2: the Template Studio, Planner, product tour and theme presets.

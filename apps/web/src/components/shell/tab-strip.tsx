@@ -2,20 +2,29 @@
 
 import { cx, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Tooltip } from "@crate/ui";
 import { FileText, Folder, Plus, SquareX, X } from "lucide-react";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { hrefParam, normalizePath, placeForPath } from "@/lib/places";
+import { colourHex, FOLDER_COLOURS } from "@/lib/pins";
+import { MAX_GROUPS, type Tab, type TabGroup } from "@/lib/tabs";
 import { useHrefTitle } from "@/components/library/use-href-title";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import { useShell } from "./shell-context";
 import { placeIcons } from "./use-commands";
 import { useT } from "@/lib/i18n";
 
-/** Open workspaces. Arrow keys move between tabs (roving focus); Delete closes the focused tab. */
+/**
+ * Open workspaces. Arrow keys move between tabs (roving focus); Delete closes the focused tab.
+ * Pinned tabs sit first and show only their icon. Grouped tabs follow a coloured label that
+ * collapses and expands the group; right-click a tab or a label for its options.
+ */
 export function TabStrip() {
   const t = useT();
   const { tabs, dispatchTabs, mac } = useShell();
   const listRef = useRef<HTMLDivElement>(null);
   const titleFor = useHrefTitle();
+
+  const collapsed = new Set(tabs.groups.filter((g) => g.collapsed).map((g) => g.id));
+  const visible = tabs.tabs.filter((x) => !x.groupId || !collapsed.has(x.groupId));
 
   const focusTab = (i: number) => {
     const els = listRef.current?.querySelectorAll<HTMLButtonElement>("[role=tab]");
@@ -27,7 +36,7 @@ export function TabStrip() {
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>, i: number, id: string) => {
-    const moves: Record<string, number> = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.tabs.length - 1 };
+    const moves: Record<string, number> = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: visible.length - 1 };
     const to = moves[e.key];
     if (to !== undefined) {
       e.preventDefault();
@@ -39,6 +48,10 @@ export function TabStrip() {
   };
 
   const [menuFor, setMenuFor] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [groupMenu, setGroupMenu] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const menuTab = menuFor ? tabs.tabs.find((x) => x.id === menuFor.id) : undefined;
+  const menuGroup = groupMenu ? tabs.groups.find((g) => g.id === groupMenu.id) : undefined;
   const many = tabs.tabs.length > 1;
   const newTab = (
     <Tooltip content={t("New tab")} shortcut={shortcutKeys(getShortcut("newTab"), mac)}>
@@ -48,64 +61,100 @@ export function TabStrip() {
     </Tooltip>
   );
 
+  const renderTab = (tab: Tab, group: TabGroup | undefined) => {
+    const i = visible.findIndex((x) => x.id === tab.id);
+    const active = tab.id === tabs.activeId;
+    const pinned = !!tab.pinned;
+    const place = placeForPath(tab.href);
+    const isFile = normalizePath(tab.href) === "/app/file/";
+    const isFolder = place === "library" && hrefParam(tab.href, "folder") !== null;
+    const Icon = isFile ? FileText : isFolder ? Folder : place ? placeIcons[place] : FileText;
+    const title = titleFor(tab.href);
+    return (
+      <div
+        key={tab.id}
+        role="presentation"
+        className={cx(
+          "group relative flex h-[30px] shrink-0 items-center rounded-t-sm border border-b-0 text-sm",
+          pinned ? "w-9 justify-center" : "min-w-[120px] max-w-[220px]",
+          active ? "border-line-subtle bg-surface text-ink" : "border-transparent text-ink-2 hover:bg-hover hover:text-ink",
+        )}
+      >
+        {group ? <span aria-hidden className="absolute inset-x-1 bottom-0 h-[2px] rounded-full" style={{ background: colourHex(group.colour) ?? undefined }} /> : null}
+        <button
+          type="button"
+          role="tab"
+          id={`tab-${tab.id}`}
+          aria-selected={active}
+          aria-keyshortcuts="Delete"
+          aria-label={pinned ? `${title} (pinned)` : group ? `${title}, in ${group.name}` : undefined}
+          title={pinned ? title : undefined}
+          tabIndex={active ? 0 : -1}
+          onClick={() => dispatchTabs({ type: "activate", id: tab.id })}
+          onAuxClick={(e) => e.button === 1 && dispatchTabs({ type: "close", id: tab.id })}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            setMenuFor({ id: tab.id, x: e.clientX, y: e.clientY });
+          }}
+          onKeyDown={(e) => onKeyDown(e, i, tab.id)}
+          className={cx(
+            "flex h-full min-w-0 flex-1 items-center gap-2 rounded-t-sm text-left outline-none focus-visible:shadow-focus",
+            pinned ? "justify-center px-0" : "pl-2.5 pr-1",
+          )}
+        >
+          <Icon size={14} aria-hidden className={active ? "text-accent" : "text-ink-3"} />
+          {pinned ? null : <span className="truncate">{title}</span>}
+        </button>
+        {/* Mouse affordance only; keyboard and screen-reader users close with Delete or the Close tab shortcut. Pinned tabs close from their menu. */}
+        {pinned ? null : (
+          <button
+            type="button"
+            aria-hidden="true"
+            title={`Close ${title}`}
+            tabIndex={-1}
+            onClick={() => dispatchTabs({ type: "close", id: tab.id })}
+            className={cx(
+              "mr-1 grid size-5 shrink-0 place-items-center rounded-xs text-ink-3 hover:bg-hover hover:text-ink",
+              active ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+            )}
+          >
+            <X size={13} aria-hidden />
+          </button>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="flex h-[var(--tabstrip-h)] items-end gap-1 border-b border-line-subtle px-2">
       <div className="flex min-w-0 flex-1 items-end gap-1">
-      {newTab}
-      <div ref={listRef} role="tablist" aria-label={t("Open tabs")} className="flex min-w-0 items-end gap-0.5 overflow-x-auto [scrollbar-width:none]">
-        {tabs.tabs.map((t, i) => {
-          const active = t.id === tabs.activeId;
-          const place = placeForPath(t.href);
-          const isFile = normalizePath(t.href) === "/app/file/";
-          const isFolder = place === "library" && hrefParam(t.href, "folder") !== null;
-          const Icon = isFile ? FileText : isFolder ? Folder : place ? placeIcons[place] : null;
-          const title = titleFor(t.href);
-          return (
-            <div
-              key={t.id}
-              role="presentation"
-              className={cx(
-                "group relative flex h-[30px] min-w-[120px] max-w-[220px] shrink-0 items-center rounded-t-sm border border-b-0 text-sm",
-                active ? "border-line-subtle bg-surface text-ink" : "border-transparent text-ink-2 hover:bg-hover hover:text-ink",
-              )}
-            >
-              <button
-                type="button"
-                role="tab"
-                id={`tab-${t.id}`}
-                aria-selected={active}
-                aria-keyshortcuts="Delete"
-                tabIndex={active ? 0 : -1}
-                onClick={() => dispatchTabs({ type: "activate", id: t.id })}
-                onAuxClick={(e) => e.button === 1 && dispatchTabs({ type: "close", id: t.id })}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  setMenuFor({ id: t.id, x: e.clientX, y: e.clientY });
-                }}
-                onKeyDown={(e) => onKeyDown(e, i, t.id)}
-                className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-t-sm pl-2.5 pr-1 text-left outline-none focus-visible:shadow-focus"
-              >
-                {Icon ? <Icon size={14} aria-hidden className={active ? "text-accent" : "text-ink-3"} /> : null}
-                <span className="truncate">{title}</span>
-              </button>
-              {/* Mouse affordance only; keyboard and screen-reader users close with Delete or the Close tab shortcut. */}
-              <button
-                type="button"
-                aria-hidden="true"
-                title={`Close ${title}`}
-                tabIndex={-1}
-                onClick={() => dispatchTabs({ type: "close", id: t.id })}
-                className={cx(
-                  "mr-1 grid size-5 shrink-0 place-items-center rounded-xs text-ink-3 hover:bg-hover hover:text-ink",
-                  active ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
-                )}
-              >
-                <X size={13} aria-hidden />
-              </button>
-            </div>
-          );
-        })}
-      </div>
+        {newTab}
+        <div ref={listRef} role="tablist" aria-label={t("Open tabs")} className="flex min-w-0 items-end gap-0.5 overflow-x-auto [scrollbar-width:none]">
+          {tabs.tabs.map((tab) => {
+            const group = tab.groupId ? tabs.groups.find((g) => g.id === tab.groupId) : undefined;
+            const first = group && tabs.tabs.find((x) => x.groupId === group.id)?.id === tab.id;
+            const chip =
+              group && first ? (
+                <GroupChip
+                  group={group}
+                  count={tabs.tabs.filter((x) => x.groupId === group.id).length}
+                  renaming={renaming === group.id}
+                  onToggle={() => dispatchTabs({ type: "toggleGroup", groupId: group.id })}
+                  onMenu={(x, y) => setGroupMenu({ id: group.id, x, y })}
+                  onRename={(name) => {
+                    setRenaming(null);
+                    if (name !== null) dispatchTabs({ type: "renameGroup", groupId: group.id, name });
+                  }}
+                />
+              ) : null;
+            return (
+              <Fragment key={tab.id}>
+                {chip}
+                {group?.collapsed ? null : renderTab(tab, group)}
+              </Fragment>
+            );
+          })}
+        </div>
       </div>
       {many ? (
         <Tooltip content={t("Close other tabs: keep only this one")}>
@@ -119,6 +168,30 @@ export function TabStrip() {
           <span aria-hidden className="pointer-events-none fixed size-0" style={{ left: menuFor?.x ?? 0, top: menuFor?.y ?? 0 }} />
         </MenuTrigger>
         <MenuContent label={t("Tab")}>
+          {menuTab ? (
+            <>
+              <MenuItem onSelect={() => dispatchTabs({ type: "pin", id: menuTab.id, pinned: !menuTab.pinned })}>{menuTab.pinned ? t("Unpin tab") : t("Pin tab")}</MenuItem>
+              {menuTab.pinned ? null : (
+                <>
+                  <MenuItem disabled={tabs.groups.length >= MAX_GROUPS} onSelect={() => dispatchTabs({ type: "group", id: menuTab.id })}>
+                    {t("Add to new group")}
+                  </MenuItem>
+                  {tabs.groups
+                    .filter((g) => g.id !== menuTab.groupId)
+                    .map((g) => (
+                      <MenuItem key={g.id} onSelect={() => dispatchTabs({ type: "group", id: menuTab.id, groupId: g.id })}>
+                        <span className="inline-flex items-center gap-2">
+                          <span aria-hidden className="size-2.5 rounded-full" style={{ background: colourHex(g.colour) ?? undefined }} />
+                          {t("Move to {name}", { name: g.name })}
+                        </span>
+                      </MenuItem>
+                    ))}
+                  {menuTab.groupId ? <MenuItem onSelect={() => dispatchTabs({ type: "ungroup", id: menuTab.id })}>{t("Remove from group")}</MenuItem> : null}
+                </>
+              )}
+              <MenuSeparator />
+            </>
+          ) : null}
           <MenuItem onSelect={() => menuFor && dispatchTabs({ type: "close", id: menuFor.id })}>{t("Close tab")}</MenuItem>
           <MenuItem disabled={!many} onSelect={() => menuFor && dispatchTabs({ type: "closeOthers", id: menuFor.id })}>
             Close other tabs
@@ -130,6 +203,105 @@ export function TabStrip() {
           <MenuItem onSelect={() => dispatchTabs({ type: "open", href: "/app/" })}>{t("New tab")}</MenuItem>
         </MenuContent>
       </Menu>
+      <Menu open={groupMenu !== null} onOpenChange={(o) => !o && setGroupMenu(null)}>
+        <MenuTrigger asChild>
+          <span aria-hidden className="pointer-events-none fixed size-0" style={{ left: groupMenu?.x ?? 0, top: groupMenu?.y ?? 0 }} />
+        </MenuTrigger>
+        <MenuContent label={t("Tab group")}>
+          {menuGroup ? (
+            <>
+              <MenuItem onSelect={() => setRenaming(menuGroup.id)}>{t("Rename group")}</MenuItem>
+              <div role="group" aria-label={t("Group colour")} className="flex items-center gap-1 px-2 py-1.5">
+                {FOLDER_COLOURS.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    aria-label={`${c.name} group`}
+                    aria-pressed={menuGroup.colour === c.id}
+                    onClick={() => dispatchTabs({ type: "colourGroup", groupId: menuGroup.id, colour: c.id })}
+                    className={cx(
+                      "size-4 rounded-full outline-none transition-transform hover:scale-125 focus-visible:shadow-focus",
+                      menuGroup.colour === c.id && "ring-2 ring-ink ring-offset-1 ring-offset-raised",
+                    )}
+                    style={{ background: c.hex }}
+                  />
+                ))}
+              </div>
+              <MenuItem onSelect={() => dispatchTabs({ type: "toggleGroup", groupId: menuGroup.id })}>
+                {menuGroup.collapsed ? t("Expand group") : t("Collapse group")}
+              </MenuItem>
+              <MenuSeparator />
+              <MenuItem onSelect={() => dispatchTabs({ type: "ungroupAll", groupId: menuGroup.id })}>{t("Ungroup")}</MenuItem>
+              <MenuItem onSelect={() => dispatchTabs({ type: "closeGroup", groupId: menuGroup.id })}>{t("Close group")}</MenuItem>
+            </>
+          ) : null}
+        </MenuContent>
+      </Menu>
     </div>
+  );
+}
+
+/** The coloured label in front of a tab group: click to collapse or expand, right-click for its menu. */
+function GroupChip({
+  group,
+  count,
+  renaming,
+  onToggle,
+  onMenu,
+  onRename,
+}: {
+  group: TabGroup;
+  count: number;
+  renaming: boolean;
+  onToggle: () => void;
+  onMenu: (x: number, y: number) => void;
+  onRename: (name: string | null) => void;
+}) {
+  const tabsWord = `${count} ${count === 1 ? "tab" : "tabs"}`;
+  const hex = colourHex(group.colour) ?? "#8b8d98";
+  const inputRef = useRef<HTMLInputElement>(null);
+  // The menu that started the rename hands focus back as it closes, so take it a moment later.
+  useEffect(() => {
+    if (!renaming) return;
+    const id = window.setTimeout(() => {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    }, 60);
+    return () => window.clearTimeout(id);
+  }, [renaming]);
+  if (renaming) {
+    return (
+      <input
+        ref={inputRef}
+        aria-label="Group name"
+        defaultValue={group.name}
+        maxLength={40}
+        onBlur={(e) => onRename(e.currentTarget.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") onRename(e.currentTarget.value);
+          if (e.key === "Escape") onRename(null);
+        }}
+        className="mb-[3px] h-6 w-28 shrink-0 rounded-sm border border-line bg-surface px-2 text-xs text-ink outline-none focus-visible:shadow-focus"
+      />
+    );
+  }
+  return (
+    <button
+      type="button"
+      aria-expanded={!group.collapsed}
+      aria-label={`${group.name} group, ${tabsWord}`}
+      title={group.collapsed ? `Show ${tabsWord}. Right-click for options.` : "Collapse. Right-click for options."}
+      onClick={onToggle}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        onMenu(e.clientX, e.clientY);
+      }}
+      className="mb-[3px] flex h-6 max-w-[140px] shrink-0 items-center gap-1.5 rounded-sm px-2 text-xs font-medium text-ink outline-none transition-opacity hover:opacity-80 focus-visible:shadow-focus"
+      style={{ background: `color-mix(in srgb, ${hex} 22%, transparent)` }}
+    >
+      <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: hex }} />
+      <span className="truncate">{group.name}</span>
+      {group.collapsed ? <span className="rounded-full bg-hover px-1.5 text-[10px] leading-4 text-ink-2">{count}</span> : null}
+    </button>
   );
 }

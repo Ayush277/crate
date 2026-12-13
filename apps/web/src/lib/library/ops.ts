@@ -34,6 +34,50 @@ export function fileLive(folders: Map<string, Folder>, f: FileRecord): boolean {
   return f.trashedAt === null && !folderHidden(folders, f.folderId);
 }
 
+/* ---------- archive ---------- */
+
+export const isArchived = (x: { archivedAt?: number | null }) => x.archivedAt != null;
+
+/** True if the folder or any ancestor is archived. */
+export function folderArchived(folders: Map<string, Folder>, id: string | null): boolean {
+  return folderPath(folders, id).some(isArchived);
+}
+
+/** Live and not archived, itself or through a folder: what Home, Recent, Starred and search show. */
+export function fileActive(folders: Map<string, Folder>, f: FileRecord): boolean {
+  return fileLive(folders, f) && !isArchived(f) && !folderArchived(folders, f.folderId);
+}
+
+/** Top-level archive entries: archived, not in the Trash, and not inside a folder that is itself archived. */
+export function archiveItems(s: Snapshot): Item[] {
+  const fm = folderMap(s.folders);
+  return [
+    ...s.folders.filter((f) => isArchived(f) && f.trashedAt === null && !folderHidden(fm, f.parentId) && !folderArchived(fm, f.parentId)).map((folder) => ({ type: "folder" as const, folder })),
+    ...s.files.filter((f) => isArchived(f) && fileLive(fm, f) && !folderArchived(fm, f.folderId)).map((file) => ({ type: "file" as const, file })),
+  ].sort((a, b) => archivedAt(b) - archivedAt(a));
+}
+
+const archivedAt = (i: Item) => (i.type === "file" ? i.file.archivedAt : i.folder.archivedAt) ?? 0;
+
+/** Archiving never deletes or moves anything; it only sets a date. */
+export function planArchive(items: Item[], now: number): Plan {
+  const plan = empty();
+  for (const i of items) {
+    if (i.type === "file") plan.files.push({ ...i.file, archivedAt: now });
+    else plan.folders.push({ ...i.folder, archivedAt: now });
+  }
+  return plan;
+}
+
+export function planUnarchive(items: Item[]): Plan {
+  const plan = empty();
+  for (const i of items) {
+    if (i.type === "file") plan.files.push({ ...i.file, archivedAt: null });
+    else plan.folders.push({ ...i.folder, archivedAt: null });
+  }
+  return plan;
+}
+
 export function descendantFolderIds(folders: Folder[], id: string): Set<string> {
   const out = new Set([id]);
   let grew = true;
@@ -66,9 +110,12 @@ export function nameTaken(s: Snapshot, folderId: string | null, name: string, ex
 export function children(s: Snapshot, folderId: string | null): Item[] {
   const fm = folderMap(s.folders);
   if (folderId !== null && (!fm.has(folderId) || folderHidden(fm, folderId))) return [];
+  // Archived items drop out of their folder's listing; inside an archived folder (opened from Archived) everything shows.
+  const showArchived = folderArchived(fm, folderId);
+  const shown = (x: { archivedAt?: number | null }) => showArchived || !isArchived(x);
   return [
-    ...s.folders.filter((f) => f.parentId === folderId && f.trashedAt === null).map((folder) => ({ type: "folder" as const, folder })),
-    ...s.files.filter((f) => f.folderId === folderId && f.trashedAt === null).map((file) => ({ type: "file" as const, file })),
+    ...s.folders.filter((f) => f.parentId === folderId && f.trashedAt === null && shown(f)).map((folder) => ({ type: "folder" as const, folder })),
+    ...s.files.filter((f) => f.folderId === folderId && f.trashedAt === null && shown(f)).map((file) => ({ type: "file" as const, file })),
   ];
 }
 
@@ -78,8 +125,8 @@ export function search(s: Snapshot, query: string): Item[] {
   if (!q) return [];
   const fm = folderMap(s.folders);
   return [
-    ...s.folders.filter((f) => f.trashedAt === null && !folderHidden(fm, f.id) && f.name.toLowerCase().includes(q)).map((folder) => ({ type: "folder" as const, folder })),
-    ...s.files.filter((f) => fileLive(fm, f) && f.name.toLowerCase().includes(q)).map((file) => ({ type: "file" as const, file })),
+    ...s.folders.filter((f) => f.trashedAt === null && !folderHidden(fm, f.id) && !folderArchived(fm, f.id) && f.name.toLowerCase().includes(q)).map((folder) => ({ type: "folder" as const, folder })),
+    ...s.files.filter((f) => fileActive(fm, f) && f.name.toLowerCase().includes(q)).map((file) => ({ type: "file" as const, file })),
   ];
 }
 
@@ -97,19 +144,19 @@ const trashedAt = (i: Item) => (i.type === "file" ? i.file.trashedAt : i.folder.
 export function recentFiles(s: Snapshot, limit = 50): FileRecord[] {
   const fm = folderMap(s.folders);
   return s.files
-    .filter((f) => f.openedAt !== null && fileLive(fm, f))
+    .filter((f) => f.openedAt !== null && fileActive(fm, f))
     .sort((a, b) => b.openedAt! - a.openedAt!)
     .slice(0, limit);
 }
 
 export function recentlyAdded(s: Snapshot, limit = 8): FileRecord[] {
   const fm = folderMap(s.folders);
-  return s.files.filter((f) => fileLive(fm, f)).sort((a, b) => b.createdAt - a.createdAt).slice(0, limit);
+  return s.files.filter((f) => fileActive(fm, f)).sort((a, b) => b.createdAt - a.createdAt).slice(0, limit);
 }
 
 export function starredFiles(s: Snapshot): FileRecord[] {
   const fm = folderMap(s.folders);
-  return s.files.filter((f) => f.starred && fileLive(fm, f)).sort((a, b) => a.name.localeCompare(b.name));
+  return s.files.filter((f) => f.starred && fileActive(fm, f)).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export function familyOf(i: Item): FileFamily | "folder" {

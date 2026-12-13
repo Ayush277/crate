@@ -23,7 +23,7 @@ import {
   Pin,
   PinOff,
   TableProperties,
-  Link2, Radio } from "lucide-react";
+  Link2, Radio, Archive, ArchiveRestore } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { fileHref, folderHref } from "@/lib/places";
 import type { Item } from "@/lib/library/ops";
@@ -46,7 +46,7 @@ function convertible(files: { formatId: string }[]): boolean {
   return first!.some((t) => rest.every((r) => r.includes(t)));
 }
 
-export type ListContext = "library" | "search" | "recent" | "starred" | "trash" | "home";
+export type ListContext = "library" | "search" | "recent" | "starred" | "trash" | "home" | "archive";
 
 export const hrefFor = (i: Item) => (i.type === "file" ? fileHref(i.file.id) : folderHref(i.folder.id));
 
@@ -154,7 +154,13 @@ export function useItemActions(context: ListContext) {
     if (single?.type === "file") {
       a.push({ id: "download", label: t("Download"), icon: <Download size={14} aria-hidden />, run: () => void lib.download(single.file) });
     }
-    a.push({ id: "trash", label: t("Move to Trash"), icon: <Trash2 size={14} aria-hidden />, danger: true, separatorBefore: true, run: () => void lib.trash(items) });
+    const allArchived = items.every((i) => (i.type === "file" ? i.file.archivedAt : i.folder.archivedAt) != null);
+    a.push(
+      allArchived
+        ? { id: "unarchive", label: t("Restore from Archived"), icon: <ArchiveRestore size={14} aria-hidden />, separatorBefore: true, run: () => void lib.unarchive(items) }
+        : { id: "archive", label: t("Archive"), icon: <Archive size={14} aria-hidden />, separatorBefore: true, run: () => void lib.archive(items) },
+    );
+    a.push({ id: "trash", label: t("Move to Trash"), icon: <Trash2 size={14} aria-hidden />, danger: true, run: () => void lib.trash(items) });
     return a;
   };
 }

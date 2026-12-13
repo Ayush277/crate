@@ -9,9 +9,11 @@ import {
   nameTaken,
   planDeleteForever,
   planEmptyTrash,
+  planArchive,
   planMove,
   planRestore,
   planTrash,
+  planUnarchive,
   takenNames,
   type Item,
   type Plan,
@@ -44,6 +46,9 @@ interface LibraryValue {
   setStarred: (files: FileRecord[], starred: boolean) => Promise<void>;
   trash: (items: Item[]) => Promise<void>;
   restore: (items: Item[]) => Promise<void>;
+  /** Hides items from the usual views without deleting anything. */
+  archive: (items: Item[]) => Promise<void>;
+  unarchive: (items: Item[]) => Promise<void>;
   deleteForever: (items: Item[]) => Promise<void>;
   emptyTrash: () => Promise<void>;
   markOpened: (file: FileRecord) => Promise<void>;
@@ -343,6 +348,34 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     [apply, toast, restore],
   );
 
+  const unarchive = useCallback(
+    async (items: Item[]) => {
+      if (items.length === 0) return;
+      const fresh = items.map((i): Item => {
+        if (i.type === "file") return { type: "file", file: snapRef.current.files.find((f) => f.id === i.file.id) ?? i.file };
+        return { type: "folder", folder: snapRef.current.folders.find((f) => f.id === i.folder.id) ?? i.folder };
+      });
+      if (await apply(planUnarchive(fresh))) {
+        toast.show({ message: items.length === 1 ? `Restored “${itemName(items[0]!)}” from Archived.` : `Restored ${plural(items.length, "item")} from Archived.` });
+      }
+    },
+    [apply, toast],
+  );
+
+  const archive = useCallback(
+    async (items: Item[]) => {
+      if (items.length === 0) return;
+      const plan = planArchive(items, Date.now());
+      if (!(await apply(plan))) return;
+      const archived: Item[] = [...plan.files.map((file) => ({ type: "file" as const, file })), ...plan.folders.map((folder) => ({ type: "folder" as const, folder }))];
+      toast.show({
+        message: items.length === 1 ? `Archived “${itemName(items[0]!)}”. Find it under Archived.` : `Archived ${items.length} items. Find them under Archived.`,
+        action: { label: "Undo", onClick: () => void unarchive(archived) },
+      });
+    },
+    [apply, toast, unarchive],
+  );
+
   const removeForever = useCallback(
     async (p: { files: FileRecord[]; folderIds: string[] }, message: string) => {
       try {
@@ -496,6 +529,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       setStarred,
       trash,
       restore,
+      archive,
+      unarchive,
       deleteForever,
       emptyTrash,
       markOpened,
@@ -507,7 +542,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       drafts,
       annotations,
     }),
-    [status, snapshot, storageKind, job, doImport, createFolder, rename, move, duplicate, setStarred, trash, restore, deleteForever, emptyTrash, markOpened, getBytes, download, eraseAll, createFile, saveContent, drafts, annotations],
+    [status, snapshot, storageKind, job, doImport, createFolder, rename, move, duplicate, setStarred, trash, restore, archive, unarchive, deleteForever, emptyTrash, markOpened, getBytes, download, eraseAll, createFile, saveContent, drafts, annotations],
   );
 
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;

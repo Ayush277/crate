@@ -4,14 +4,18 @@ import type { FileRecord, Folder } from "@crate/file-core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { importFiles } from "./import";
 import {
+  archiveItems,
   children,
+  fileActive,
   folderPath,
   folderMap,
   planDeleteForever,
   planEmptyTrash,
+  planArchive,
   planMove,
   planRestore,
   planTrash,
+  planUnarchive,
   recentFiles,
   search,
   sortItems,
@@ -131,6 +135,60 @@ describe("change plans", () => {
     expect(new Set(p.folderIds)).toEqual(new Set([top.id, inner.id]));
     expect(planEmptyTrash(s).files.map((f) => f.name).sort()).toEqual(["deep.txt", "other.txt"]);
     expect(planTrash([F(safe)], T + 1).files[0]!.trashedAt).toBe(T + 1);
+  });
+});
+
+describe("archive", () => {
+  const apply = (s: Snapshot, p: { files: FileRecord[]; folders: Folder[] }): Snapshot => ({
+    files: s.files.map((f) => p.files.find((x) => x.id === f.id) ?? f),
+    folders: s.folders.map((f) => p.folders.find((x) => x.id === f.id) ?? f),
+  });
+
+  it("hides archived files and folder contents from the usual views, without deleting or moving them", () => {
+    const old = folder("Old projects");
+    const inOld = file("plan.txt", { folderId: old.id, starred: true, openedAt: T });
+    const note = file("note.txt", { starred: true, openedAt: T });
+    const keep = file("keep.txt", { openedAt: T });
+    let s: Snapshot = { files: [inOld, note, keep], folders: [old] };
+    s = apply(s, planArchive([D(old), F(note)], T + 5));
+
+    expect(s.files).toHaveLength(3);
+    expect(s.files.find((f) => f.id === inOld.id)!.folderId).toBe(old.id);
+    expect(children(s, null).map((i) => (i.type === "file" ? i.file.name : i.folder.name))).toEqual(["keep.txt"]);
+    expect(search(s, "txt").map((i) => (i.type === "file" ? i.file.name : ""))).toEqual(["keep.txt"]);
+    expect(search(s, "Old")).toEqual([]);
+    expect(recentFiles(s).map((f) => f.name)).toEqual(["keep.txt"]);
+    expect(starredFiles(s)).toEqual([]);
+    const fm = folderMap(s.folders);
+    expect(fileActive(fm, s.files.find((f) => f.id === inOld.id)!)).toBe(false);
+  });
+
+  it("lists top-level archived items, shows everything inside an archived folder, and restores them", () => {
+    const old = folder("Old");
+    const inOld = file("a.txt", { folderId: old.id });
+    const loose = file("b.txt");
+    let s: Snapshot = { files: [inOld, loose], folders: [old] };
+    s = apply(s, planArchive([D(old)], T + 1));
+    s = apply(s, planArchive([F(loose)], T + 2));
+    // Newest first; the file inside the archived folder isn't listed separately.
+    expect(archiveItems(s).map((i) => (i.type === "file" ? i.file.name : i.folder.name))).toEqual(["b.txt", "Old"]);
+    expect(children(s, old.id).map((i) => (i.type === "file" ? i.file.name : ""))).toEqual(["a.txt"]);
+
+    s = apply(s, planUnarchive(archiveItems(s)));
+    expect(archiveItems(s)).toEqual([]);
+    expect(children(s, null)).toHaveLength(2);
+  });
+
+  it("leaves trashed items out of Archived; Trash wins", () => {
+    const f = file("gone.txt", { archivedAt: T, trashedAt: T + 1 });
+    expect(archiveItems({ files: [f], folders: [] })).toEqual([]);
+    expect(trashItems({ files: [f], folders: [] })).toHaveLength(1);
+  });
+
+  it("reads records saved before archiving existed", () => {
+    const legacy = file("legacy.txt");
+    expect("archivedAt" in legacy).toBe(false);
+    expect(children({ files: [legacy], folders: [] }, null)).toHaveLength(1);
   });
 });
 

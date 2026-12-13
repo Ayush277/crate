@@ -220,6 +220,82 @@ describe("version", () => {
   });
 });
 
+describe("pinned tabs, groups and one tab per file", () => {
+  const open = (s: TabsState, href: string) => tabsReducer(s, { type: "open", href });
+  const hrefs = (s: TabsState) => s.tabs.map((t) => t.href);
+
+  it("switches to a file's tab instead of opening it twice, but allows several Home tabs", () => {
+    let s = open(initialTabs(), "/app/file/?id=a");
+    s = open(s, "/app/library/");
+    const again = open(s, "/app/file/?id=a");
+    expect(again.tabs).toHaveLength(3);
+    expect(activeTab(again).href).toBe("/app/file/?id=a");
+    expect(open(open(s, HOME), HOME).tabs).toHaveLength(5);
+  });
+
+  it("keeps pinned tabs first and through close other tabs", () => {
+    let s = open(open(initialTabs(), "/app/library/"), "/app/recent/");
+    const recent = activeTab(s).id;
+    s = tabsReducer(s, { type: "pin", id: recent, pinned: true });
+    expect(s.tabs[0]!.id).toBe(recent);
+    s = tabsReducer(s, { type: "closeOthers", id: s.tabs[2]!.id });
+    expect(s.tabs.map((t) => t.id)).toContain(recent);
+    expect(s.tabs).toHaveLength(2);
+    s = tabsReducer(s, { type: "pin", id: recent, pinned: false });
+    expect(s.tabs.every((t) => !t.pinned)).toBe(true);
+  });
+
+  it("groups tabs next to each other, names and colours them, and removes empty groups", () => {
+    let s = open(open(open(initialTabs(), "/app/file/?id=a"), "/app/library/"), "/app/file/?id=b");
+    const [home, a, lib, b] = s.tabs.map((t) => t.id);
+    s = tabsReducer(s, { type: "group", id: a!, name: "Report" });
+    const g = s.groups[0]!;
+    expect(g.name).toBe("Report");
+    s = tabsReducer(s, { type: "group", id: b!, groupId: g.id });
+    expect(s.tabs.map((t) => t.id)).toEqual([home, a, b, lib]);
+    s = tabsReducer(s, { type: "renameGroup", groupId: g.id, name: "  Q4  " });
+    s = tabsReducer(s, { type: "colourGroup", groupId: g.id, colour: "green" });
+    expect(s.groups[0]).toMatchObject({ name: "Q4", colour: "green" });
+    s = tabsReducer(s, { type: "ungroup", id: a! });
+    s = tabsReducer(s, { type: "ungroup", id: b! });
+    expect(s.groups).toEqual([]);
+  });
+
+  it("collapsing the group you're in moves you out; activating a tab inside expands it", () => {
+    let s = open(open(initialTabs(), "/app/file/?id=a"), "/app/file/?id=b");
+    const a = s.tabs[1]!.id;
+    s = tabsReducer(s, { type: "group", id: a });
+    s = tabsReducer(s, { type: "activate", id: a });
+    const gid = s.groups[0]!.id;
+    s = tabsReducer(s, { type: "toggleGroup", groupId: gid });
+    expect(s.groups[0]!.collapsed).toBe(true);
+    expect(activeTab(s).groupId).toBeUndefined();
+    s = tabsReducer(s, { type: "activate", id: a });
+    expect(s.groups[0]!.collapsed).toBe(false);
+  });
+
+  it("closes a whole group, and new tabs opened from a grouped tab join it", () => {
+    let s = open(initialTabs(), "/app/file/?id=a");
+    s = tabsReducer(s, { type: "group", id: activeTab(s).id });
+    s = open(s, "/app/file/?id=b");
+    expect(activeTab(s).groupId).toBe(s.groups[0]!.id);
+    s = tabsReducer(s, { type: "closeGroup", groupId: s.groups[0]!.id });
+    expect(hrefs(s)).toEqual([HOME]);
+    expect(s.groups).toEqual([]);
+  });
+
+  it("restores pins and groups, and reads tabs saved before groups existed", () => {
+    let s = open(open(initialTabs(), "/app/file/?id=a"), "/app/library/");
+    s = tabsReducer(s, { type: "pin", id: s.tabs[2]!.id, pinned: true });
+    s = tabsReducer(s, { type: "group", id: s.tabs[2]!.id, name: "Work" });
+    const back = parseTabs(JSON.stringify(s), activeTab(s).href);
+    expect(back.tabs).toEqual(s.tabs);
+    expect(back.groups).toEqual(s.groups);
+    const old = { tabs: [{ id: "t1", href: "/app/" }], activeId: "t1", closed: [], seq: 1 };
+    expect(parseTabs(JSON.stringify(old), "/app/").groups).toEqual([]);
+  });
+});
+
 describe("closing several tabs", () => {
   const open = (s: TabsState, href: string) => tabsReducer(s, { type: "open", href });
   const three = () => open(open(initialTabs("/app/library"), "/app/recent"), "/app/starred");

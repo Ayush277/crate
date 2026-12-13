@@ -23,6 +23,8 @@ export const fileRecordSchema = z.object({
   openedAt: z.number().nullable(),
   starred: z.boolean(),
   trashedAt: z.number().nullable(),
+  /** Archived: kept, but hidden from Home, Library, Recent, Starred and search until restored. */
+  archivedAt: z.number().nullable().optional(),
   storage: storageKind,
   /** "crate" when Crate created the file (new document, edited copy); such files are saved in place. */
   origin: z.enum(["import", "crate"]).optional(),
@@ -36,6 +38,8 @@ export const folderSchema = z.object({
   parentId: z.string().nullable(),
   createdAt: z.number(),
   trashedAt: z.number().nullable(),
+  /** Archived folders, and everything in them, are hidden from the usual views until restored. */
+  archivedAt: z.number().nullable().optional(),
 });
 
 export type Folder = z.infer<typeof folderSchema>;

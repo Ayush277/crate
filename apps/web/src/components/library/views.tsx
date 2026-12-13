@@ -2,10 +2,10 @@
 
 import { formatBytes } from "@crate/file-core";
 import { Button, EmptyState } from "@crate/ui";
-import { Clock, FolderX, Star, Trash2 } from "lucide-react";
+import { Archive, Clock, FolderX, Star, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useMemo } from "react";
-import { children as childItems, fileLive, folderMap, folderPath, recentFiles, search, starredFiles, trashItems, type Item } from "@/lib/library/ops";
+import { archiveItems, children as childItems, fileActive, fileLive, folderMap, folderPath, recentFiles, search, starredFiles, trashItems, type Item } from "@/lib/library/ops";
 import { folderHref, hrefParam } from "@/lib/places";
 import { useShell } from "@/components/shell/shell-context";
 import { AddButtons, Browser, DropZone } from "./browser";
@@ -36,7 +36,7 @@ export function LibraryView() {
       const inside = index
         .search(q, 100)
         .map((h) => byId.get(h.fileId))
-        .filter((f): f is NonNullable<typeof f> => !!f && !seen.has(f.id) && fileLive(fm, f))
+        .filter((f): f is NonNullable<typeof f> => !!f && !seen.has(f.id) && fileActive(fm, f))
         .map((file): Item => ({ type: "file", file }));
       return [...named, ...inside];
     },
@@ -64,14 +64,21 @@ export function LibraryView() {
   const path = folderPath(fm, currentFolder);
   const crumbs = currentFolder ? [{ label: t("Library"), href: "/app/library/" }, ...path.slice(0, -1).map((f) => ({ label: f.name, href: folderHref(f.id) }))] : [];
   const title = path.at(-1)?.name ?? "Library";
-  const live = snapshot.files.filter((f) => fileLive(fm, f));
+  const live = snapshot.files.filter((f) => fileActive(fm, f));
+  const archived = snapshot.files.filter((f) => fileLive(fm, f) && !fileActive(fm, f)).length;
 
   return (
     <Browser
       key={currentFolder ?? "root"}
       title={title}
       crumbs={crumbs}
-      description={currentFolder ? undefined : live.length ? `${live.length} ${live.length === 1 ? "file" : "files"} · ${formatBytes(live.reduce((n, f) => n + f.size, 0))}, stored in ${where.place}.` : undefined}
+      description={
+        currentFolder
+          ? undefined
+          : live.length || archived
+            ? `${live.length} ${live.length === 1 ? "file" : "files"} · ${formatBytes(live.reduce((n, f) => n + f.size, 0))}, stored in ${where.place}.${archived ? ` ${archived} more in Archived.` : ""}`
+            : undefined
+      }
       items={items}
       context="library"
       sortable
@@ -115,6 +122,25 @@ export function StarredView() {
       empty={
         <EmptyState icon={<Star size={18} aria-hidden />} title={t("No starred files")} actions={<Link href="/app/library/" className="text-sm font-medium text-accent hover:underline">{t("Go to Library")}</Link>}>
           Star a file from its actions menu or details panel to keep it here.
+        </EmptyState>
+      }
+    />
+  );
+}
+
+export function ArchiveView() {
+  const t = useT();
+  const { snapshot } = useLibrary();
+  const items = useMemo(() => archiveItems(snapshot), [snapshot]);
+  return (
+    <Browser
+      title={t("Archived")}
+      description="Archived files and folders are kept as they are, but left out of Home, Library, Recent, Starred and search. Restore them any time."
+      items={items}
+      context="archive"
+      empty={
+        <EmptyState icon={<Archive size={18} aria-hidden />} title={t("Nothing archived")}>
+          Archive old files from their actions menu to tidy your Library without deleting anything.
         </EmptyState>
       }
     />

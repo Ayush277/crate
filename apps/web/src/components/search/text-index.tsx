@@ -7,6 +7,7 @@ import { useShell } from "@/components/shell/shell-context";
 import { extractable, extractText } from "@/lib/search/extract";
 import { clearAll, loadAll, put, remove, stampOf, type IndexedText } from "@/lib/search/index-db";
 import { searchText, type TextHit } from "@/lib/search/text";
+import { fileActive, folderMap } from "@/lib/library/ops";
 
 export interface IndexStatus {
   /** Files with readable text that are indexed and current. */
@@ -66,7 +67,11 @@ export function TextIndexProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const files = useMemo(() => snapshot.files.filter((f) => f.trashedAt === null && extractable(f)), [snapshot.files]);
+  // Archived files are not read for search; their old entries are skipped by the search screens.
+  const files = useMemo(() => {
+    const fm = folderMap(snapshot.folders);
+    return snapshot.files.filter((f) => fileActive(fm, f) && extractable(f));
+  }, [snapshot.files, snapshot.folders]);
 
   const read = useCallback(
     async (file: FileRecord, ocr: boolean): Promise<IndexedText | null> => {

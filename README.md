@@ -54,7 +54,7 @@ Every studio says what it can't keep before you save or export. The full list is
 - **Local-first.** Files live in your browser (IndexedDB and OPFS) or, in the Mac app, on disk. Crate sends nothing unless you choose to: Ask with Claude sends passages to Anthropic, and a live file sends its encrypted changes to the relay you picked.
 - **Files are untrusted.** Nothing inside a file is ever run: no scripts in PDFs or SVGs, no macros, no remote images.
 - **Honest labels.** Nothing is marked available until it has been tested on real files, and anything that isn't kept is listed.
-- **Made for focus.** Tabs, side-by-side files, focus mode, a command palette (⌘K), keyboard shortcuts for everything, light and dark themes, and names on every tool when you hover.
+- **Made for focus.** Tabs you can pin and group, side-by-side files, an Archive for old files, focus mode, a command palette (⌘K), keyboard shortcuts for everything, light and dark themes, and names on every tool when you hover.
 
 ## Run it
 
@@ -74,7 +74,7 @@ npm run desktop:build   # Crate.app and a .dmg in apps/desktop/src-tauri/target/
 
 ## Edit together
 
-Live editing needs a relay, a small server that passes encrypted changes between people. Crate doesn't host one for you. To try it on one computer:
+Live editing needs a relay, a small server that passes encrypted changes between people. The website uses a shared one, filled in for you. To run your own on one computer:
 
 ```bash
 npm run relay        # ws://localhost:8787

@@ -57,10 +57,12 @@ const dateColumn: Record<ListContext, { label: string; key: SortKey | null }> = 
   home: { label: "Added", key: null },
   recent: { label: "Opened", key: null },
   trash: { label: "Deleted", key: null },
+  archive: { label: "Archived", key: null },
 };
 
 function dateValue(i: Item, context: ListContext): number {
-  if (i.type === "folder") return context === "trash" ? (i.folder.trashedAt ?? i.folder.createdAt) : i.folder.createdAt;
+  if (i.type === "folder") return context === "trash" ? (i.folder.trashedAt ?? i.folder.createdAt) : context === "archive" ? (i.folder.archivedAt ?? i.folder.createdAt) : i.folder.createdAt;
+  if (context === "archive") return i.file.archivedAt ?? i.file.modifiedAt;
   if (context === "recent") return i.file.openedAt ?? i.file.modifiedAt;
   if (context === "trash") return i.file.trashedAt ?? i.file.modifiedAt;
   if (context === "home") return i.file.createdAt;

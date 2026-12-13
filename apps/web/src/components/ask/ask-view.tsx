@@ -10,7 +10,7 @@ import { useLibrary } from "@/components/library/library-context";
 import { useTextIndex } from "@/components/search/text-index";
 import { aiReady, chat, providerLabel, type ChatTurn } from "@/lib/ai/ai";
 import { ASK_SYSTEM, askMessage, pickSources, splitCitations, type Source } from "@/lib/ai/ask";
-import { fileLive, folderMap } from "@/lib/library/ops";
+import { fileActive, folderMap } from "@/lib/library/ops";
 import { fileHref, hrefParam, markPage } from "@/lib/places";
 import type { TextDoc } from "@/lib/search/text";
 
@@ -40,7 +40,8 @@ export function AskView() {
   const s = index.status;
 
   const docs = (): TextDoc[] => {
-    const live = new Set(snapshot.files.filter((f) => fileLive(fm, f)).map((f) => f.id));
+    // Archived files are left out of "everything", but a file you chose yourself is always included.
+    const live = new Set(snapshot.files.filter((f) => fileActive(fm, f) || f.id === scopeFile?.id).map((f) => f.id));
     return [...index.entries.values()].filter((e) => !e.error && live.has(e.fileId) && (!scopeFile || e.fileId === scopeFile.id));
   };
 

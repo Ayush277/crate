@@ -2,6 +2,10 @@
 
 ## Unreleased (upgrades)
 
+- Archive: tidy old files and folders away without deleting them. Archived items leave Home, Library, Recent, Starred, ⌘K and search inside files, and wait under **Archived** in the sidebar (G then V) until you restore them. Undo straight after archiving.
+- Tabs: pin a tab (right-click → Pin tab) to keep it first, as an icon, through "Close other tabs". Group tabs with a name and colour; click a group's label to collapse or expand it, right-click it to rename, recolour, ungroup or close the group. Pins and groups are kept between visits.
+- One tab per file: opening a file that's already open switches to its tab instead of opening it again.
+- Roadmap: the feature roadmap and an honest status for every item are in docs/roadmap.
 - Live editing works on the website without running your own relay: a shared relay (free plan, `render.yaml`) is filled in for you, and Crate wakes it before connecting. You can still use your own on the Team page.
 - Privacy policy page (/privacy/), linked from the footer and the sign-in card. Deleting an account now also deletes the person's short links.
 - Live editing everywhere: Word files, spreadsheets (Excel, CSV, TSV; edits to different cells merge), PDFs (everyone's marks appear live) and text formats like JSON, YAML, XML, SQL and code, alongside documents and Markdown. The relay now accepts PDFs up to 20 MB.

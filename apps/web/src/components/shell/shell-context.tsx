@@ -137,10 +137,20 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     }
   }, [tabs, loaded]);
 
+  const tabsRef = useRef(tabs);
+  useEffect(() => {
+    tabsRef.current = tabs;
+  }, [tabs]);
+
   const navigate = useCallback(
     (href: string) => {
       setOverlay((o) => (o === "drawer" ? null : o));
-      router.push(normalizeHref(href));
+      const to = normalizeHref(href);
+      // A file already open in another tab is switched to, not opened a second time.
+      const s = tabsRef.current;
+      const other = to.startsWith("/app/file/?") ? s.tabs.find((t) => t.href === to && t.id !== s.activeId) : undefined;
+      if (other) dispatchTabs({ type: "activate", id: other.id });
+      else router.push(to);
     },
     [router],
   );

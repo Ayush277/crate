@@ -29,12 +29,13 @@ import {
   MessageSquareText,
   MessageSquareHeart,
   UserRound,
+  Archive,
 } from "lucide-react";
 import { useCallback, useEffect, useEffectEvent, useMemo } from "react";
 import { translate } from "@/lib/i18n";
 import { fileHref, folderHref, markPage, places, settingsSections, type PlaceId } from "@/lib/places";
 import { useTextIndex } from "@/components/search/text-index";
-import { fileLive, folderHidden, folderMap, folderPath } from "@/lib/library/ops";
+import { fileActive, folderHidden, folderMap, folderPath } from "@/lib/library/ops";
 import { useLibrary } from "@/components/library/library-context";
 import { useLibraryUI } from "@/components/library/library-ui";
 import { useHrefTitle } from "@/components/library/use-href-title";
@@ -51,6 +52,7 @@ export const placeIcons: Record<PlaceId, typeof Home> = {
   library: Library,
   ask: MessageSquareText,
   team: Users,
+  archive: Archive,
   trash: Trash2,
   settings: Settings,
 };
@@ -84,6 +86,7 @@ export function useShortcutActions(): Record<ShortcutId, () => void> {
       goStarred: go("starred"),
       goLibrary: go("library"),
       goTrash: go("trash"),
+      goArchive: go("archive"),
       goAsk: go("ask"),
     goTeam: go("team"),
       goSettings: go("settings"),
@@ -143,7 +146,7 @@ export function usePaletteItems(): PaletteItem[] {
     const keys = (id: ShortcutId) => shortcutKeys(getShortcut(id), mac);
     const fm = folderMap(snapshot.folders);
     const fileItems: PaletteItem[] = snapshot.files
-      .filter((f) => fileLive(fm, f))
+      .filter((f) => fileActive(fm, f))
       // Every file is searchable; most recent first, and the palette caps how many it renders.
       .sort((a, b) => (b.openedAt ?? b.createdAt) - (a.openedAt ?? a.createdAt))
       .map((f) => {
@@ -269,7 +272,8 @@ export function useContentResults(): (query: string) => PaletteItem[] {
   return useCallback(
     (query: string) => {
       if (query.trim().length < 2) return [];
-      const byId = new Map(snapshot.files.map((f) => [f.id, f]));
+      const fm = folderMap(snapshot.folders);
+      const byId = new Map(snapshot.files.filter((f) => fileActive(fm, f)).map((f) => [f.id, f]));
       const words = query.toLowerCase().split(/\s+/).filter(Boolean);
       return index.search(query, 20).flatMap((hit) => {
         const f = byId.get(hit.fileId);
@@ -297,6 +301,6 @@ export function useContentResults(): (query: string) => PaletteItem[] {
         ];
       });
     },
-    [index, snapshot.files, navigate],
+    [index, snapshot.files, snapshot.folders, navigate],
   );
 }
