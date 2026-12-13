@@ -1,5 +1,6 @@
 "use client";
 
+import { CustomIconView, useCustomIcon } from "./custom-icon";
 import { formatBytes, getFormat, splitName } from "@crate/file-core";
 import { cx, FormatGlyph, Menu, MenuContent, MenuTrigger } from "@crate/ui";
 import { AlertTriangle, ArrowDown, ArrowUp, Check, Folder as FolderIcon, MoreHorizontal, Star } from "lucide-react";
@@ -30,6 +31,21 @@ export function glyphExt(name: string, formatId: string): string {
 }
 
 export function ItemGlyph({ item, large }: { item: Item; large?: boolean }) {
+  const custom = useCustomIcon(item.type === "folder" ? item.folder.id : item.file.id);
+  if (custom) {
+    const label = item.type === "folder" ? null : glyphExt(item.file.name, item.file.formatId);
+    return large ? (
+      <span className="inline-flex shrink-0 flex-col items-center gap-1">
+        <CustomIconView icon={custom} size={30} />
+        {label ? <span className="font-mono text-2xs uppercase leading-none text-ink-2">{label}</span> : null}
+      </span>
+    ) : (
+      <span className="inline-flex w-[64px] shrink-0 items-center gap-1.5">
+        <CustomIconView icon={custom} size={17} />
+        {label ? <span className="font-mono text-2xs uppercase text-ink-2">{label}</span> : null}
+      </span>
+    );
+  }
   if (item.type === "folder") return <FolderGlyph id={item.folder.id} large={large} />;
   const f = getFormat(item.file.formatId);
   return <FormatGlyph family={f.family} ext={glyphExt(item.file.name, f.id)} size={large ? "lg" : "sm"} className={cx("shrink-0", !large && "w-[64px]")} />;

@@ -22,6 +22,7 @@ const Data = dynamic(() => import("./data-viewer"), { ssr: false, loading });
 const Csv = dynamic(() => import("./csv-viewer"), { ssr: false, loading });
 const TextEditor = dynamic(() => import("@/components/editors/text-editor"), { ssr: false, loading });
 const MarkdownEditor = dynamic(() => import("@/components/editors/markdown-editor"), { ssr: false, loading });
+const CanvasEditor = dynamic(() => import("@/components/editors/canvas-editor"), { ssr: false, loading });
 const SheetEditor = dynamic(() => import("@/components/editors/sheet-editor"), { ssr: false, loading });
 const DocEditor = dynamic(() => import("@/components/editors/doc-editor"), { ssr: false, loading });
 const Docx = dynamic(() => import("@/components/editors/docx-viewer"), { ssr: false, loading });
@@ -128,6 +129,7 @@ export function FileViewer({ file, editing, live, room = null }: { file: FileRec
   if (id === "docx") return <Docx key={generation} {...props} onReload={reload} editable={live} />;
   if (WORKBOOKS.has(id)) return <SheetEditor key={generation} {...props} onReload={reload} editable={live && file.origin === "crate"} live={live} />;
   if (editing && live && TABLE_EDIT.has(id)) return <SheetEditor key={generation} {...props} onReload={reload} editable />;
+  if (id === "canvas" && (editing && live)) return <CanvasEditor key={generation} {...props} onReload={reload} />;
   if (editing && live && id === "md") return <MarkdownEditor key={generation} {...props} onReload={reload} />;
   if (editing && live && TEXT_EDIT.has(id)) return <TextEditor key={generation} {...props} onReload={reload} />;
   const View = viewers[id];

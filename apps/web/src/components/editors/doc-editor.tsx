@@ -1,5 +1,7 @@
 "use client";
 
+import { DocCover } from "./doc-cover";
+import { dictateInto, MicButton } from "@/components/voice/mic-button";
 import { PresentDocument } from "./doc-present";
 import { DEFAULT_PAGE, MARGINS, PAGE_SIZES, pageCss, pageDims, readPage, type PageSetup } from "@/lib/docs/page";
 import { DoodlePad } from "@/components/planner/doodle-pad";
@@ -266,6 +268,7 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null 
         <div className="flex min-h-0 flex-1">
           {outline ? <DocOutline editor={editor} onClose={() => setOutline(false)} /> : null}
           <div className="min-h-0 flex-1 overflow-auto bg-sunken/60 px-3 py-4 md:px-6" onContextMenu={onContextMenu} onClick={(e) => e.target === e.currentTarget && editor.commands.focus("end")}>
+            <DocCover editor={editor} readOnly={readOnly} />
             <DocSummary editor={editor} readOnly={readOnly} onEdit={() => setSummaryOpen(true)} />
             <DocTabs editor={editor} readOnly={readOnly} />
             {pageView ? (
@@ -775,6 +778,7 @@ function DocToolbar({
       <Tool label={outline ? "Hide document outline" : "Show document outline"} on={outline} onClick={onOutline}>
         <ListTree size={14} aria-hidden />
       </Tool>
+      {!readOnly ? <MicButton onText={(t) => editor.chain().focus().insertContent(`${/\S$/.test(editor.state.doc.textBetween(Math.max(0, editor.state.selection.from - 1), editor.state.selection.from)) ? " " : ""}${t}`).run()} /> : null}
       <DocSkillsMenu readOnly={readOnly} onSkill={onSkill} onManage={onManageSkills} onAccept={onAcceptAi} />
       <Tool label="Present as slides (each --- divider starts a slide)" onClick={onPresent}>
         <Presentation size={14} aria-hidden />
@@ -1232,6 +1236,7 @@ function DocNoteDialog({ editor, me, onClose, onAdded }: { editor: Editor; me: s
   const existing = editor.isActive("note") ? String(editor.getAttributes("note").text ?? "") : "";
   const [range] = useState(() => (existing ? null : wordAround(editor)));
   const [text, setText] = useState(existing);
+  const noteRef = useRef<HTMLTextAreaElement>(null);
   const save = () => {
     const t = text.trim();
     const c = editor.chain().focus();
@@ -1250,6 +1255,9 @@ function DocNoteDialog({ editor, me, onClose, onAdded }: { editor: Editor; me: s
       description={existing ? undefined : range ? `On “${editor.state.doc.textBetween(range.from, range.to, " ").slice(0, 60)}”. Exported to Word as a comment.` : "Select some text first."}
       footer={
         <>
+          <span className="mr-auto">
+            <MicButton onText={(t) => dictateInto(noteRef, text, setText, t)} label="Comment by voice" />
+          </span>
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
@@ -1260,6 +1268,7 @@ function DocNoteDialog({ editor, me, onClose, onAdded }: { editor: Editor; me: s
       }
     >
       <textarea
+        ref={noteRef}
         autoFocus
         aria-label="Comment"
         placeholder="Type @ and a name to mention someone"

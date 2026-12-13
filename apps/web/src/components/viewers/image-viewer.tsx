@@ -1,7 +1,8 @@
 "use client";
 
-import { cx } from "@crate/ui";
-import { useEffect, useState } from "react";
+import { cx, IconButton } from "@crate/ui";
+import { FlipHorizontal2, FlipVertical2, Maximize2, RotateCcw, RotateCw } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { CodeView } from "./code-view";
 import { Meta, Sep, ToolbarToggle, ViewerError, ViewerFrame, ViewerNotice, ViewSwitch, type ViewerProps } from "./frame";
 import { useDecoded } from "./text-viewer";
@@ -23,6 +24,9 @@ export default function ImageViewer({ file, blob }: ViewerProps) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [failed, setFailed] = useState(false);
   const [fit, setFit] = useState(true);
+  /** View only: rotating or flipping here never changes the file. */
+  const [turn, setTurn] = useState({ deg: 0, fx: false, fy: false });
+  const stage = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<"image" | "source">("image");
   const svg = file.formatId === "svg";
 
@@ -77,6 +81,26 @@ export default function ImageViewer({ file, blob }: ViewerProps) {
           {size ? <Meta>{`${size.w.toLocaleString()} × ${size.h.toLocaleString()} px`}</Meta> : null}
           <span className="flex-1" />
           {mode === "image" ? (
+            <>
+              <IconButton label="Rotate left" size="sm" onClick={() => setTurn((t) => ({ ...t, deg: t.deg - 90 }))}>
+                <RotateCcw size={14} aria-hidden />
+              </IconButton>
+              <IconButton label="Rotate right" size="sm" onClick={() => setTurn((t) => ({ ...t, deg: t.deg + 90 }))}>
+                <RotateCw size={14} aria-hidden />
+              </IconButton>
+              <IconButton label="Flip horizontally" size="sm" aria-pressed={turn.fx} onClick={() => setTurn((t) => ({ ...t, fx: !t.fx }))}>
+                <FlipHorizontal2 size={14} aria-hidden />
+              </IconButton>
+              <IconButton label="Flip vertically" size="sm" aria-pressed={turn.fy} onClick={() => setTurn((t) => ({ ...t, fy: !t.fy }))}>
+                <FlipVertical2 size={14} aria-hidden />
+              </IconButton>
+              <IconButton label="Full screen" size="sm" onClick={() => void stage.current?.requestFullscreen?.().catch(() => undefined)}>
+                <Maximize2 size={14} aria-hidden />
+              </IconButton>
+              <Sep />
+            </>
+          ) : null}
+          {mode === "image" ? (
             <ToolbarToggle pressed={fit} onClick={() => setFit(!fit)}>
               {fit ? "Fit to window" : "Actual size"}
             </ToolbarToggle>
@@ -86,6 +110,7 @@ export default function ImageViewer({ file, blob }: ViewerProps) {
     >
       {mode === "source" ? <SvgSource {...{ file, blob }} /> : (
         <div
+          ref={stage}
           tabIndex={0}
           role="region"
           aria-label={`Image ${file.name}`}
@@ -99,7 +124,7 @@ export default function ImageViewer({ file, blob }: ViewerProps) {
               onLoad={(e) => svg && setSize({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
               onError={() => setFailed(true)}
               className={cx("block select-none", fit ? "max-h-full max-w-full object-contain" : "max-w-none")}
-              style={fit ? undefined : { imageRendering: "auto" }}
+              style={{ ...(fit ? {} : { imageRendering: "auto" as const }), transform: `rotate(${turn.deg}deg) scale(${turn.fx ? -1 : 1}, ${turn.fy ? -1 : 1})`, transition: "transform 180ms ease" }}
             />
           ) : null}
         </div>

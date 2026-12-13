@@ -1,5 +1,7 @@
 "use client";
 
+import { Smile } from "lucide-react";
+import { openIconPicker } from "./custom-icon";
 import { cx, MenuItem, MenuSeparator } from "@crate/ui";
 import {
   ArrowRightLeft,
@@ -119,6 +121,7 @@ export function useItemActions(context: ListContext) {
           },
         });
       }
+      a.push({ id: "icon", label: "Change icon…", icon: <Smile size={14} aria-hidden />, run: () => openIconPicker(id, single.type === "folder" ? single.folder.name : single.file.name) });
       a.push({ id: "rename", label: t("Rename…"), icon: <Pencil size={14} aria-hidden />, separatorBefore: true, run: () => ui.openRename(single) });
     }
     const shown = files.filter((f) => canView(f));

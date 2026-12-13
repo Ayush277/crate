@@ -1,5 +1,6 @@
 "use client";
 
+import { RelatedFiles } from "./related-files";
 import { CopyButton } from "@/components/shell/copy-button";
 import { capabilityLabels, formatBytes, getFormat, isAvailable, statusLabel, type Capability } from "@crate/file-core";
 import { Button, cx, IconButton } from "@crate/ui";
@@ -172,6 +173,7 @@ export function Inspector({ items, context }: { items: Item[]; context: "library
           {f.sha256 ?? <span className="font-sans text-ink-3">Not computed (file over 256 MB)</span>}
         </Row>
       </dl>
+      {context !== "trash" ? <RelatedFiles file={f} /> : null}
       {context !== "trash" ? <VersionHistory file={f} /> : null}
       <h3 className="mt-4 text-2xs font-medium text-ink-3">What Crate can do with it</h3>
       <dl className="mt-1 divide-y divide-line-subtle">

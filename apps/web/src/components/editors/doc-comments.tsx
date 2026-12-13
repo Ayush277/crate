@@ -4,7 +4,8 @@ import { Button, cx, IconButton } from "@crate/ui";
 import type { Editor } from "@tiptap/react";
 import { useEditorState } from "@tiptap/react";
 import { AtSign, Check, MessageSquarePlus, RotateCcw, Trash2, X } from "lucide-react";
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { dictateInto, MicButton } from "@/components/voice/mic-button";
 import { collectThreads, mentionedIn, splitMentions, type Reply, type Thread } from "@/lib/docs/comments";
 import type { LiveProvider } from "@/lib/live/provider";
 
@@ -180,9 +181,11 @@ export function MentionInput({ value, onChange, onSubmit, people, placeholder = 
   const q = m?.[1]?.toLowerCase() ?? null;
   const matches = q === null ? [] : people.filter((p) => p.toLowerCase().startsWith(q) || p.toLowerCase().includes(` ${q}`)).slice(0, 5);
   const pick = (name: string) => onChange(value.replace(/@([^\s@]{0,30})$/, `@${name} `));
+  const ref = useRef<HTMLTextAreaElement>(null);
   return (
-    <div className="relative mt-2">
+    <div className="relative mt-2 flex items-start gap-1">
       <textarea
+        ref={ref}
         aria-label="Reply"
         value={value}
         maxLength={MAX}
@@ -200,6 +203,7 @@ export function MentionInput({ value, onChange, onSubmit, people, placeholder = 
         }}
         className="max-h-32 w-full resize-none rounded-sm border border-line bg-surface px-2 py-1 text-xs text-ink outline-none placeholder:text-ink-3 focus-visible:shadow-focus [field-sizing:content]"
       />
+      <MicButton size="xs" onText={(t) => dictateInto(ref, value, onChange, t)} label="Reply by voice" />
       {matches.length ? (
         <ul role="listbox" aria-label="People" className="absolute left-0 top-full z-[var(--z-dropdown)] mt-1 w-full overflow-hidden rounded-md border border-line bg-surface py-1 shadow-3">
           {matches.map((p) => (

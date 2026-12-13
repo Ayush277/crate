@@ -13,6 +13,7 @@ import { ASK_SYSTEM, askMessage, pickSources, splitCitations, type Source } from
 import { askWithSkills, fillInstructions, findMentions, searchSkills, stripMentions, type Skill } from "@/lib/ai/skills";
 import { SkillsManager, SkillSuggestions } from "@/components/skills/skills-ui";
 import { useSkills } from "@/components/skills/skills-store";
+import { dictateInto, MicButton } from "@/components/voice/mic-button";
 import { fileActive, folderMap } from "@/lib/library/ops";
 import { fileHref, hrefParam, markPage } from "@/lib/places";
 import type { TextDoc } from "@/lib/search/text";
@@ -45,6 +46,7 @@ export function AskView() {
   const names = useMemo(() => new Map(snapshot.files.map((f) => [f.id, f.name])), [snapshot.files]);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
+  const askRef = useRef<HTMLTextAreaElement>(null);
   const skills = useSkills();
   const [pending, setPending] = useState<Pending | null>(null);
   const [managing, setManaging] = useState(false);
@@ -243,6 +245,7 @@ export function AskView() {
             </label>
             <textarea
               id="ask-input"
+              ref={askRef}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
@@ -266,6 +269,7 @@ export function AskView() {
               placeholder={scopeFile ? `Ask about ${scopeFile.name}…` : "Ask about your files…"}
               className="max-h-40 min-h-8 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm text-ink outline-none placeholder:text-ink-3 [field-sizing:content]"
             />
+            <MicButton onText={(t) => dictateInto(askRef, draft, setDraft, t)} label="Ask by voice" />
             {busy ? (
               <Button size="sm" type="button" icon={<Square size={12} aria-hidden />} onClick={() => stop.current?.abort()}>
                 Stop

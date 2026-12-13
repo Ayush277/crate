@@ -30,6 +30,10 @@ import { ItemGlyph } from "./file-list";
 import { LayoutToggle, parseWith, SplitPane, SplitPicker, splitHref } from "./split-view";
 
 /** A file's own page: the viewer for formats that have one, otherwise an honest placeholder, plus details. */
+
+/** Formats that open straight into their editor, like a writing app. */
+const TYPE_FIRST = new Set(["txt", "md", "log", "canvas"]);
+
 export function FileView() {
   const { href, prefs, setPrefs, mac, focus, setFocus, navigate } = useShell();
   const [picking, setPicking] = useState(false);
@@ -49,10 +53,12 @@ export function FileView() {
   const room = useRoom(liveRec);
   const fm = useMemo(() => folderMap(snapshot.folders), [snapshot.folders]);
   // Edit mode belongs to one file; opening another file starts in view mode.
-  const [editingId, setEditingId] = useState<string | null>(null);
+  // Text and Markdown open ready to type; other files open to view until you choose Edit.
+  const [modeFor, setModeFor] = useState<{ id: string; mode: "view" | "edit" } | null>(null);
   useEffect(() => {
-    if (id && takeFresh(id)) setEditingId(id); // eslint-disable-line react-hooks/set-state-in-effect
+    if (id && takeFresh(id)) setModeFor({ id, mode: "edit" }); // eslint-disable-line react-hooks/set-state-in-effect
   }, [id]);
+  const editingId = file && (modeFor?.id === file.id ? modeFor.mode === "edit" : TYPE_FIRST.has(file.formatId)) ? file.id : null;
 
   // Opening the page counts as opening the file (once per visit).
   const marked = useRef<string | null>(null);
@@ -114,7 +120,7 @@ export function FileView() {
     <Segmented
       label="Mode"
       value={editingId === file.id ? "edit" : "view"}
-      onValueChange={(v) => setEditingId(v === "edit" ? file.id : null)}
+      onValueChange={(v) => setModeFor({ id: file.id, mode: v === "edit" ? "edit" : "view" })}
       options={[
         { value: "view", label: "View", icon: <Eye size={14} aria-hidden /> },
         canAnnotate(file) ? { value: "edit", label: "Annotate", icon: <Highlighter size={14} aria-hidden /> } : { value: "edit", label: "Edit", icon: <Pencil size={14} aria-hidden /> },

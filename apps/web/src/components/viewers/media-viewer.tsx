@@ -20,6 +20,7 @@ export default function MediaViewer({ file, blob }: ViewerProps) {
   const mime = blob.type || getFormat(file.formatId).mimes[0] || "";
   const [url, setUrl] = useState<string | null>(null);
   const [meta, setMeta] = useState<{ duration: number; width: number; height: number } | null>(null);
+  const [rate, setRate] = useState(1);
   const [failed, setFailed] = useState<string | null>(null);
   const el = useRef<HTMLMediaElement | null>(null);
 
@@ -64,6 +65,25 @@ export default function MediaViewer({ file, blob }: ViewerProps) {
         meta ? (
           <>
             <Meta>{duration(meta.duration)}</Meta>
+            <Sep />
+            <label className="flex items-center gap-1 text-xs text-ink-2">
+              Speed
+              <select
+                value={rate}
+                onChange={(e) => {
+                  const r = Number(e.target.value);
+                  setRate(r);
+                  if (el.current) el.current.playbackRate = r;
+                }}
+                className="h-7 rounded-sm border border-line bg-surface px-1 text-xs"
+              >
+                {[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((r) => (
+                  <option key={r} value={r}>
+                    {r}×
+                  </option>
+                ))}
+              </select>
+            </label>
             {!audio && meta.width ? (
               <>
                 <Sep />

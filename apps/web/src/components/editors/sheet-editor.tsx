@@ -185,6 +185,8 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
   const fillRef = useRef<{ vr: number; c: number } | null>(null);
   const filling = useRef(false);
   const [widths, setWidths] = useState<Record<string, number>>({});
+  /** Row heights you dragged, as in Excel and Google Sheets (this session; saved files keep automatic heights). */
+  const [tall, setTall] = useState<Record<string, number>>({});
   /** Paint format: the style being copied, until the next selection takes it. */
   const [painter, setPainter] = useState<{ st: CellStyle | undefined } | null>(null);
   const painterDone = useRef<(() => void) | null>(null);
@@ -245,7 +247,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
       return o;
     };
   }, [rows, book.sheets]);
-  const heights = useMemo(() => rows.map((row) => rowHeight(row, (c) => widths[`${sheetIndex}:${c}`] ?? COL_W, ROW_H)), [rows, widths, sheetIndex]);
+  const heights = useMemo(() => rows.map((row, r) => tall[`${sheetIndex}:${r}`] ?? rowHeight(row, (c) => widths[`${sheetIndex}:${c}`] ?? COL_W, ROW_H)), [rows, widths, sheetIndex, tall]);
 
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual manages its own memoisation
   const rv = useVirtualizer({ count: rowCount, getScrollElement: () => scroller.current, estimateSize: (vr) => heights[rowAt(vr)] ?? ROW_H, overscan: 12 });
@@ -345,6 +347,16 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
     setSheetIndex((i) => Math.max(0, i >= index ? i - 1 : i));
     setActive({ vr: 0, c: 0 });
     toast.show({ message: `Deleted sheet “${name}”.`, action: { label: "Undo", onClick: () => travel("undo") } });
+  };
+
+  /** Sheet order, as dragging tabs does in Excel. Formulas name sheets, so they still point at the same data. */
+  const moveSheet = (index: number, dir: -1 | 1) => {
+    const to = index + dir;
+    if (to < 0 || to >= book.sheets.length) return;
+    const sheets = [...book.sheets];
+    [sheets[index], sheets[to]] = [sheets[to]!, sheets[index]!];
+    commitBook({ ...book, sheets });
+    setSheetIndex(to);
   };
 
   const duplicateSheet = (index: number) => {
@@ -1326,12 +1338,46 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
                     onContextMenu={(e) => openLineMenu("row", v.index, e)}
                     className={cx(
                       "sticky left-0 z-10 flex cursor-default select-none items-center justify-end border-b border-r border-line bg-app pr-2 text-ink-3 hover:text-ink",
+                      "relative",
                       (v.index === active.vr || (multi && v.index >= sel.vr1 && v.index <= sel.vr2)) && SELECTED_HEAD,
                       rowsPicked && v.index >= sel.vr1 && v.index <= sel.vr2 && "border-r-2 border-r-accent text-accent",
                     )}
                     style={{ width: NUM_W }}
                   >
                     {r + 1}
+                    <span
+                      role="separator"
+                      aria-orientation="horizontal"
+                      aria-label={`Resize row ${r + 1}`}
+                      title="Drag to resize; double-click to reset"
+                      className="absolute inset-x-0 bottom-0 h-1.5 cursor-row-resize hover:bg-accent/40"
+                      onMouseDown={(e) => e.stopPropagation()}
+                      onDoubleClick={(e) => {
+                        e.stopPropagation();
+                        setTall((t) => {
+                          const n = { ...t };
+                          delete n[`${sheetIndex}:${r}`];
+                          return n;
+                        });
+                      }}
+                      onPointerDown={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const startY = e.clientY;
+                        const start = v.size;
+                        const picked = rowsPicked && v.index >= sel.vr1 && v.index <= sel.vr2 ? Array.from({ length: sel.vr2 - sel.vr1 + 1 }, (_, i) => rowAt(sel.vr1 + i)) : [r];
+                        const onMove = (m: PointerEvent) => {
+                          const h = Math.max(16, Math.min(400, Math.round(start + m.clientY - startY)));
+                          setTall((t) => ({ ...t, ...Object.fromEntries(picked.map((x) => [`${sheetIndex}:${x}`, h])) }));
+                        };
+                        const onUp = () => {
+                          window.removeEventListener("pointermove", onMove);
+                          window.removeEventListener("pointerup", onUp);
+                        };
+                        window.addEventListener("pointermove", onMove);
+                        window.addEventListener("pointerup", onUp);
+                      }}
+                    />
                   </div>
                   {cv.getVirtualItems().map((c) => {
                     const cell = row?.[c.index] ?? null;
@@ -1617,6 +1663,12 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
           <MenuContent label="Sheet">
             <MenuItem onSelect={() => sheetMenu && setRenaming({ index: sheetMenu.index, name: book.sheets[sheetMenu.index]!.name })}>Rename…</MenuItem>
             <MenuItem onSelect={() => sheetMenu && duplicateSheet(sheetMenu.index)}>Duplicate</MenuItem>
+            <MenuItem disabled={!sheetMenu || sheetMenu.index === 0} onSelect={() => sheetMenu && moveSheet(sheetMenu.index, -1)}>
+              Move left
+            </MenuItem>
+            <MenuItem disabled={!sheetMenu || sheetMenu.index >= book.sheets.length - 1} onSelect={() => sheetMenu && moveSheet(sheetMenu.index, 1)}>
+              Move right
+            </MenuItem>
             <MenuItem onSelect={addSheet}>Add a sheet</MenuItem>
             <MenuSeparator />
             <MenuItem danger disabled={book.sheets.length < 2} onSelect={() => sheetMenu && deleteSheet(sheetMenu.index)}>

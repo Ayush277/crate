@@ -1,6 +1,7 @@
 "use client";
 
-import { cx, Kbd, Tooltip } from "@crate/ui";
+import { CustomOr } from "@/components/library/custom-icon";
+import { cx, Kbd, Tooltip, FileTypeIcon } from "@crate/ui";
 import { FolderSync, HardDrive, Pin, X } from "lucide-react";
 import Link from "next/link";
 import type { MouseEvent } from "react";
@@ -183,7 +184,7 @@ function PinnedLinks({ rail, variant }: { rail: boolean; variant: "auto" | "draw
       <ul className="flex flex-col gap-0.5">
         {items.map((p, i) => {
           const on = href === p.to || href.startsWith(`${p.to}&`);
-          const glyph = p.file ? <span aria-hidden className={cx("inline-block size-3.5 shrink-0 rounded-xs", `bg-ff-${getFormat(p.file.formatId).family}`)} /> : <FolderGlyph id={p.id} size={16} />;
+          const glyph = <CustomOr id={p.id} size={16}>{p.file ? <FileTypeIcon ext={p.file.name.includes(".") ? p.file.name.slice(p.file.name.lastIndexOf(".") + 1) : p.file.formatId} family={getFormat(p.file.formatId).family} size={16} /> : <FolderGlyph id={p.id} size={16} />}</CustomOr>;
           const link = (
             <Link
               href={p.to}

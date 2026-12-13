@@ -1,12 +1,14 @@
 "use client";
 
-import type { PaletteItem } from "@crate/ui";
+import { openMeetingNotes } from "@/components/meetings/meeting-notes";
+import { FileTypeIcon, type PaletteItem } from "@crate/ui";
 import { getFormat } from "@crate/file-core";
 import {
   Users,
   Clock,
   FilePlus2,
-  FileText,
+  NotebookPen,
+  Waypoints,
   Folder,
   FolderPlus,
   PanelRight,
@@ -165,7 +167,7 @@ export function usePaletteItems(): PaletteItem[] {
           label: f.name,
           hint: where,
           keywords: [getFormat(f.formatId).kind, where],
-          icon: <FileText size={16} aria-hidden />,
+          icon: <FileTypeIcon ext={f.name.includes(".") ? f.name.slice(f.name.lastIndexOf(".") + 1) : f.formatId} family={getFormat(f.formatId).family} size={16} />,
           run: () => navigate(fileHref(f.id)),
         };
       });
@@ -186,6 +188,8 @@ export function usePaletteItems(): PaletteItem[] {
       { id: "new-document", group: "Files", label: "New document", keywords: ["create", "write", "doc", "text", "word"], icon: <FilePlus2 size={16} aria-hidden />, shortcut: keys("newDocument"), run: actions.newDocument },
       { id: "new-spreadsheet", group: "Files", label: "New spreadsheet", keywords: ["create", "sheet", "excel", "table", "xlsx"], icon: <Sheet size={16} aria-hidden />, run: () => ui.createNew("spreadsheet") },
       { id: "new-presentation", group: "Files", label: "New presentation", keywords: ["create", "slides", "powerpoint", "pptx", "deck"], icon: <Presentation size={16} aria-hidden />, run: () => ui.createNew("presentation") },
+      { id: "new-canvas", group: "Files", label: "New canvas", keywords: ["create", "board", "mind map", "obsidian", "connect", "whiteboard"], icon: <Waypoints size={16} aria-hidden />, run: () => ui.createNew("canvas") },
+      { id: "meeting-notes", group: "Files", label: "Meeting notes…", keywords: ["meeting", "notes", "transcript", "meet", "teams", "zoom", "minutes"], icon: <NotebookPen size={16} aria-hidden />, run: openMeetingNotes },
       { id: "new-text", group: "Files", label: "New text file", keywords: ["create", "txt", "plain"], icon: <FilePlus2 size={16} aria-hidden />, run: () => ui.createNew("text") },
       { id: "new-markdown", group: "Files", label: "New Markdown file", keywords: ["create", "md", "notes"], icon: <FilePlus2 size={16} aria-hidden />, run: () => ui.createNew("markdown") },
       { id: "new-json", group: "Files", label: "New JSON file", keywords: ["create", "data"], icon: <FilePlus2 size={16} aria-hidden />, run: () => ui.createNew("json") },

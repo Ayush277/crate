@@ -1,8 +1,9 @@
 "use client";
 
+import { recognitionCtor, setVoiceLang, voiceLang, VOICE_LANGS } from "@/lib/voice";
 import { Button, Segmented, TextField, useToast } from "@crate/ui";
 import { Loader2 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { useShell } from "@/components/shell/shell-context";
 import { useTextIndex } from "@/components/search/text-index";
 import { chat, getClaudeKey, providerLabel, setClaudeKey } from "@/lib/ai/ai";
@@ -179,6 +180,42 @@ export function SearchAndAi() {
           </div>
         ) : null}
       </section>
+      <VoiceSettings />
     </div>
+  );
+}
+
+function VoiceSettings() {
+  const [lang, setLang] = useState(voiceLang);
+  const supported = useSyncExternalStore(
+    () => () => {},
+    () => recognitionCtor() !== null,
+    () => true,
+  );
+  return (
+    <section aria-label="Voice typing">
+      <h3 className="mb-4 text-md font-semibold text-ink">Voice typing</h3>
+      <Row
+        label="Language"
+        hint={
+          <>
+            Used by every microphone button (Ask, documents, notes, comments, the planner and meeting notes). It listens only while the button is red. {supported ? "Your browser does the recognition: Chrome and Edge send the audio to their speech service, Safari to Apple's. Crate never keeps audio." : "This browser doesn't offer speech recognition; use Chrome, Edge or Safari."}
+          </>
+        }
+      >
+        <select
+          aria-label="Voice typing language"
+          value={lang}
+          onChange={(e) => (setVoiceLang(e.target.value), setLang(e.target.value))}
+          className="h-8 rounded-sm border border-line bg-surface px-2 text-sm text-ink outline-none focus-visible:shadow-focus"
+        >
+          {VOICE_LANGS.map((l) => (
+            <option key={l.id} value={l.id}>
+              {l.label}
+            </option>
+          ))}
+        </select>
+      </Row>
+    </section>
   );
 }

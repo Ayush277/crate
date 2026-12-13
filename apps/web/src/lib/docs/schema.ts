@@ -3,6 +3,8 @@ import { readReplies } from "./comments";
 import { PageAttribute } from "./page";
 import { Folding } from "./fold";
 import { SummaryAttribute } from "./summary";
+import { CoverAttribute } from "./cover";
+import { MathAnswer } from "./math-rule";
 import { AppBlock } from "./app-block";
 import Highlight from "@tiptap/extension-highlight";
 import Image from "@tiptap/extension-image";
@@ -164,6 +166,8 @@ export function docExtensions(opts: { history?: boolean } = {}): Extensions {
     PageAttribute,
     Folding,
     SummaryAttribute,
+    CoverAttribute,
+    MathAnswer,
     AppBlock,
   ];
 }

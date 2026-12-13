@@ -2,6 +2,18 @@
 
 ## Unreleased (upgrades)
 
+- Canvas files: a board of note, file, link and group cards joined by labelled connections (arrows, dashed or dotted lines, colours), with pan, zoom, minimap, search, align, group and undo. Saved as JSON Canvas, which Obsidian also opens. New → Canvas.
+- Connected files: Details lists the canvases a file is on, what it's connected to there, and documents that pin it.
+- New file icons for every kind of file, and your own icon (emoji, PNG, GIF, JPEG or WebP) for any file or folder: right-click → Change icon.
+- Voice input: mic buttons in Ask, documents, comments, text and Markdown files and the Planner. Choose the language in Settings → Search & AI.
+- Meeting notes: live transcript from your microphone (after you agree), AI summary, decisions and action items, saved as “Meeting — date — time.md” in a folder you choose. Crate can't detect calls in other tabs, so open it from ⌘K, New or the Planner.
+- Documents: Notion-style banner (gradients or your picture), page icon, and pinned files under the title. Type a sum then “=” to get the answer.
+- Text and Markdown files open ready to type. Plain text has a Look menu (font, size, lined or grid paper). Tab indents Markdown lists.
+- Spreadsheets: drag row edges to resize rows; move sheets left or right.
+- Images: rotate, flip and full screen. Audio and video: playback speed.
+- Four new themes: Sunset, Ocean, Lavender and Graphite.
+- First visit: a hand-drawn overview of what Crate does, over a blurred app, before the guided tour. Skip ends it.
+
 - Skills: save AI instructions you reuse, with fill-in values such as {{language}}. Five come ready (summarise, action items, friendlier, translate, fix grammar). Type @ in Ask or in a document to pick one; Crate shows what it will tell the AI and runs nothing until you press Run. Results go in only when you choose Insert or Replace. Manage, import and export skills from Ask or the document's Skills menu. Skills stay on this device.
 - AI attribution: text inserted by a skill is tinted and marked “written by AI” until you accept it (Skills → Accept AI text). Crate keeps a restore point just before, labelled with the skill, in version history.
 - Compare versions: in version history, compare any earlier version with the file as it is now. Documents and text show changed, added and removed paragraphs with the changed words; spreadsheets list changed cells and formulas.

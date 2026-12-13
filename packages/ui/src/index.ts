@@ -8,5 +8,5 @@ export { Segmented, type SegmentedOption } from "./segmented.tsx";
 export { ToastProvider, useToast, type ToastInput } from "./toast.tsx";
 export { EmptyState } from "./empty-state.tsx";
 export { CommandPalette, type PaletteItem } from "./command-palette.tsx";
-export { FormatGlyph } from "./format-glyph.tsx";
+export { FileTypeIcon, fileKind, FormatGlyph, type FileKind } from "./format-glyph.tsx";
 export { TextField, inputClass, type TextFieldProps } from "./input.tsx";

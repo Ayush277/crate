@@ -1,5 +1,6 @@
 "use client";
 
+import { TourOverview } from "./tour-overview";
 import { Button } from "@crate/ui";
 import { X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
@@ -48,11 +49,13 @@ type Rect = { top: number; left: number; width: number; height: number };
 
 export function ProductTour() {
   const [step, setStep] = useState<number | null>(null);
+  const [overview, setOverview] = useState(false);
   const [rect, setRect] = useState<Rect | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
 
   const finish = useCallback(() => {
     setStep(null);
+    setOverview(false);
     try {
       localStorage.setItem(TOUR_DONE_KEY, "1");
     } catch {
@@ -68,8 +71,8 @@ export function ProductTour() {
     } catch {
       /* private mode: don't nag */
     }
-    const auto = !done && !navigator.webdriver ? window.setTimeout(() => setStep(0), 800) : undefined;
-    const replay = () => setStep(0);
+    const auto = !done && !navigator.webdriver ? window.setTimeout(() => setOverview(true), 800) : undefined;
+    const replay = () => setOverview(true);
     window.addEventListener("crate:tour", replay);
     return () => {
       window.clearTimeout(auto);
@@ -117,6 +120,7 @@ export function ProductTour() {
     return () => window.removeEventListener("keydown", onKey);
   }, [step, go, finish]);
 
+  if (overview) return <TourOverview onSkip={finish} onStart={() => (setOverview(false), setStep(1))} />;
   if (step === null) return null;
   const s = TOUR_STEPS[step]!;
   const last = step === TOUR_STEPS.length - 1;

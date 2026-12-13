@@ -1,5 +1,8 @@
 "use client";
 
+import { NotebookPen } from "lucide-react";
+import { openMeetingNotes } from "@/components/meetings/meeting-notes";
+import { dictateInto, MicButton } from "@/components/voice/mic-button";
 import type { FileRecord } from "@crate/file-core";
 import { Button, cx, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger, Segmented, TextField, useToast } from "@crate/ui";
 import { Bell, ChevronLeft, ChevronRight, ImageDown, LayoutTemplate, Paperclip, Plus, Repeat as RepeatIcon, Save, Trash2, X } from "lucide-react";
@@ -150,6 +153,9 @@ export function PlannerView() {
       description="Plan your days with tasks, time blocks, repeats and reminders. Everything stays on this device."
       actions={
         <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="ghost" icon={<NotebookPen size={14} aria-hidden />} onClick={openMeetingNotes}>
+            Meeting notes
+          </Button>
           <Menu>
             <MenuTrigger asChild>
               <Button size="sm" variant="ghost" icon={<LayoutTemplate size={14} aria-hidden />}>
@@ -318,18 +324,21 @@ function QuickAdd({ day, today, onAdd }: { day: string; today: string; onAdd: (t
     onAdd(newTask({ ...parsed, date: someday ? null : (parsed.date ?? day) }));
     setText("");
   };
+  const addRef = useRef<HTMLInputElement>(null);
   return (
     <form onSubmit={submit} className="flex items-center gap-2">
       <label className="relative flex-1">
         <span className="sr-only">Add a task</span>
         <Plus size={15} aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-3" />
         <input
+          ref={addRef}
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Add a task: try “Call Sam tomorrow 3pm !high”, “Gym every weekday 7:00” or “Read someday”"
           className="h-10 w-full rounded-md border border-line bg-surface pl-8 pr-2 text-sm text-ink outline-none placeholder:text-ink-3 focus-visible:shadow-focus"
         />
       </label>
+      <MicButton onText={(t) => dictateInto(addRef, text, setText, t)} label="Add a task by voice" />
       <Button type="submit" variant="primary" disabled={!text.trim()}>
         Add
       </Button>

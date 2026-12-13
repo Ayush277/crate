@@ -1,5 +1,6 @@
 "use client";
 
+import { MicButton } from "@/components/voice/mic-button";
 import { Button, cx, IconButton, Menu, MenuContent, MenuItem, MenuTrigger } from "@crate/ui";
 import type { EditorView } from "@codemirror/view";
 import { Bold, Code, Eye, Heading, Italic, Link2, List, ListChecks, ListOrdered, ListTree, Minus, PenLine, Quote, SquareCode, Strikethrough, Table, WrapText, Printer } from "lucide-react";
@@ -191,6 +192,7 @@ export default function MarkdownEditor({ file, blob, onReload, room = null }: Vi
           {tool("Table", () => block(TABLE, [2, 8]), <Table size={14} aria-hidden />)}
           {tool("Code block", () => block(CODE_BLOCK, [4, 8]), <SquareCode size={14} aria-hidden />)}
           {tool("Divider", () => block(DIVIDER), <Minus size={14} aria-hidden />)}
+          {layout !== "preview" ? view ? <MicButton onText={(t) => { const sel = view.state.selection.main; const before = view.state.sliceDoc(Math.max(0, sel.from - 1), sel.from); const text = (before && !/\s/.test(before) ? " " : "") + t; view.dispatch(view.state.replaceSelection(text)); view.focus(); }} /> : null : null}
           <span className="flex-1" />
           <Meta>
             {count.words.toLocaleString()} {count.words === 1 ? "word" : "words"} · {count.minutes} min read

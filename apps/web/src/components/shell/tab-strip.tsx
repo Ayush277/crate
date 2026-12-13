@@ -1,6 +1,9 @@
 "use client";
 
-import { cx, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Tooltip } from "@crate/ui";
+import { CustomOr } from "@/components/library/custom-icon";
+import { getFormat } from "@crate/file-core";
+import { useLibrary } from "@/components/library/library-context";
+import { cx, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Tooltip, FileTypeIcon } from "@crate/ui";
 import { FileText, Folder, Plus, SquareX, X } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { hrefParam, normalizePath, placeForPath } from "@/lib/places";
@@ -22,6 +25,7 @@ export function TabStrip() {
   const { tabs, dispatchTabs, mac } = useShell();
   const listRef = useRef<HTMLDivElement>(null);
   const titleFor = useHrefTitle();
+  const { snapshot } = useLibrary();
 
   const collapsed = new Set(tabs.groups.filter((g) => g.collapsed).map((g) => g.id));
   const visible = tabs.tabs.filter((x) => !x.groupId || !collapsed.has(x.groupId));
@@ -70,6 +74,7 @@ export function TabStrip() {
     const isFolder = place === "library" && hrefParam(tab.href, "folder") !== null;
     const Icon = isFile ? FileText : isFolder ? Folder : place ? placeIcons[place] : FileText;
     const title = titleFor(tab.href);
+    const tabFile = isFile ? (snapshot.files.find((f) => f.id === hrefParam(tab.href, "file")) ?? null) : null;
     return (
       <div
         key={tab.id}
@@ -102,7 +107,7 @@ export function TabStrip() {
             pinned ? "justify-center px-0" : "pl-2.5 pr-1",
           )}
         >
-          <Icon size={14} aria-hidden className={active ? "text-accent" : "text-ink-3"} />
+          <CustomOr id={tabFile?.id ?? hrefParam(tab.href, "folder")} size={15}>{tabFile ? <FileTypeIcon ext={tabFile.name.includes(".") ? tabFile.name.slice(tabFile.name.lastIndexOf(".") + 1) : tabFile.formatId} family={getFormat(tabFile.formatId).family} size={15} /> : <Icon size={14} aria-hidden className={active ? "text-accent" : "text-ink-3"} />}</CustomOr>
           {pinned ? null : <span className="truncate">{title}</span>}
         </button>
         {/* Mouse affordance only; keyboard and screen-reader users close with Delete or the Close tab shortcut. Pinned tabs close from their menu. */}

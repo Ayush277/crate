@@ -1,9 +1,11 @@
 "use client";
 
+import { FONTS, SIZES, setTextStyle, useTextStyle, type TextStyle } from "@/lib/text-style";
+import { MicButton } from "@/components/voice/mic-button";
 import { countLines, splitName } from "@crate/file-core";
-import { Button, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, useToast } from "@crate/ui";
+import { Button, cx, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, useToast } from "@crate/ui";
 import type { EditorView } from "@codemirror/view";
-import { AlertTriangle, Braces, CheckCircle2, ChevronDown, NotebookPen, WrapText } from "lucide-react";
+import { AlertTriangle, Braces, CheckCircle2, ChevronDown, NotebookPen, Type, WrapText } from "lucide-react";
 import { notebookable, useNotebookCopy } from "@/components/library/notebook-copy";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { sortKeys } from "@/lib/json/tools";
@@ -24,6 +26,8 @@ export default function TextEditor({ file, blob, onReload, room = null }: Viewer
   const session = useEditorSession<string>({ file, kind: "text", serialize: (t) => new Blob([t], { type: "text/plain;charset=utf-8" }) });
   const [initial, setInitial] = useState<string | null>(null);
   const [lines, setLines] = useState(0);
+  const look = useTextStyle();
+  const plainLook = file.formatId === "txt" || file.formatId === "log";
   const [wrap, setWrap] = useState(file.formatId === "txt" || file.formatId === "md" || file.formatId === "log");
   const isJson = file.formatId === "json";
   const [view, setView] = useState<EditorView | null>(null);
@@ -79,6 +83,7 @@ export default function TextEditor({ file, blob, onReload, room = null }: Viewer
         <>
           <SaveStatus session={session} />
           <Sep />
+          {view ? <MicButton onText={(t) => { const sel = view.state.selection.main; const before = view.state.sliceDoc(Math.max(0, sel.from - 1), sel.from); const text = (before && !/\s/.test(before) ? " " : "") + t; view.dispatch(view.state.replaceSelection(text)); view.focus(); }} /> : null}
           <Meta>{lines.toLocaleString()} lines</Meta>
           {isJson ? (
             <>
@@ -118,6 +123,36 @@ export default function TextEditor({ file, blob, onReload, room = null }: Viewer
               Notebook copy
             </Button>
           ) : null}
+          {plainLook ? (
+            <Menu>
+              <MenuTrigger asChild>
+                <Button size="sm" variant="ghost" icon={<Type size={14} aria-hidden />}>
+                  Look <ChevronDown size={12} aria-hidden />
+                </Button>
+              </MenuTrigger>
+              <MenuContent label="How the text looks">
+                {(Object.keys(FONTS) as TextStyle["font"][]).map((f) => (
+                  <MenuItem key={f} onSelect={() => setTextStyle({ font: f })}>
+                    <span style={{ fontFamily: FONTS[f].css }}>{FONTS[f].label}</span>
+                    {look.font === f ? " ✓" : ""}
+                  </MenuItem>
+                ))}
+                <MenuSeparator />
+                {SIZES.map((n) => (
+                  <MenuItem key={n} onSelect={() => setTextStyle({ size: n })}>
+                    {n} px{look.size === n ? " ✓" : ""}
+                  </MenuItem>
+                ))}
+                <MenuSeparator />
+                {(["plain", "lined", "grid"] as const).map((p) => (
+                  <MenuItem key={p} onSelect={() => setTextStyle({ paper: p })}>
+                    {p === "plain" ? "Plain paper" : p === "lined" ? "Lined paper" : "Grid paper"}
+                    {look.paper === p ? " ✓" : ""}
+                  </MenuItem>
+                ))}
+              </MenuContent>
+            </Menu>
+          ) : null}
           <ToolbarToggle pressed={wrap} onClick={() => setWrap(!wrap)}>
             <WrapText size={14} aria-hidden /> Wrap lines
           </ToolbarToggle>
@@ -127,7 +162,7 @@ export default function TextEditor({ file, blob, onReload, room = null }: Viewer
       <div className="flex h-full min-h-0 flex-col">
         <ConflictNotice session={session} onReload={onReload} />
         {d.encoding !== "utf-8" ? <ViewerNotice tone="warn">This file is {d.encoding === "windows-1252" ? "Windows-1252" : "UTF-16"} text. Saving changes converts it to UTF-8.</ViewerNotice> : null}
-        <div className="min-h-0 flex-1">
+        <div className={cx("min-h-0 flex-1", plainLook && "crate-txt")} data-paper={plainLook ? look.paper : undefined} style={plainLook ? ({ "--txt-font": FONTS[look.font].css, "--txt-size": `${look.size}px` } as React.CSSProperties) : undefined}>
           <CodeEditor
             initial={initial}
             language={languageFor(splitName(file.name).ext)}

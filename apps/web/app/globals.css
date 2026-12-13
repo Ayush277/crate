@@ -362,3 +362,15 @@
 .crate-doc .crate-ai { background: color-mix(in srgb, var(--accent) 9%, transparent); text-decoration: underline dotted color-mix(in srgb, var(--accent) 60%, transparent); text-underline-offset: 3px; border-radius: 2px; }
 .crate-doc .crate-note[data-resolved] { background: transparent; border-bottom: 1px dashed rgb(245 165 36 / 0.6); }
 .crate-doc .crate-note.crate-note-focus { background: rgb(245 165 36 / 0.38); }
+
+/* Plain-text look: font, size and lined paper, chosen per device from the text toolbar. */
+.crate-txt .cm-scroller { font-family: var(--txt-font, inherit) !important; }
+.crate-txt .cm-editor { font-size: var(--txt-size, 13px) !important; }
+.crate-txt[data-paper="lined"] .cm-content {
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(1.6em - 1px), color-mix(in srgb, var(--accent) 22%, transparent) calc(1.6em - 1px), color-mix(in srgb, var(--accent) 22%, transparent) 1.6em);
+  background-position: 0 4px;
+}
+.crate-txt[data-paper="grid"] .cm-content {
+  background-image: linear-gradient(color-mix(in srgb, var(--text) 8%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--text) 8%, transparent) 1px, transparent 1px);
+  background-size: 1.6em 1.6em;
+}

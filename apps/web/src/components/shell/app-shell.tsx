@@ -1,5 +1,7 @@
 "use client";
 
+import { IconPickerHost } from "@/components/library/custom-icon";
+import { MeetingNotesHost } from "@/components/meetings/meeting-notes";
 import { ProductTour } from "./product-tour";
 import { PlannerReminders } from "@/components/planner/reminders";
 import { HoverNames } from "./hover-names";
@@ -137,6 +139,8 @@ function ShellFrame({ children }: { children: ReactNode }) {
 
       <CommandPalette open={overlay === "palette"} onOpenChange={(o) => setOverlay(o ? "palette" : null)} items={items} search={searchInside} />
       <ShortcutsDialog />
+      <MeetingNotesHost />
+      <IconPickerHost />
       <NavDrawer />
       <ProductTour />
       <PlannerReminders />

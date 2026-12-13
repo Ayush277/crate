@@ -149,4 +149,4 @@ Audited 13 December 2026 by reading the code (`apps/web`, `packages`) and runnin
 
 ## What's next
 
-Phases 2 to 6 are done (3 to 6 without browser testing, as asked). Phase 6 left out data connectors, shared skills and mention notifications, which all need a server. Next: Phase 7. The 15 end-to-end tests that were already failing still need fixing.
+Phases 2 to 6 are done (3 to 6 without browser testing, as asked). Phase 6 left out data connectors, shared skills and mention notifications, which all need a server. The roadmap has no Phase 7: the next work is the product upgrade spec, tracked in [upgrade-spec-audit.md](upgrade-spec-audit.md). Tests run on Saturdays only; other days are checked with typecheck, lint and build. The 15 end-to-end tests that were already failing still need fixing.

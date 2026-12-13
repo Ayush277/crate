@@ -12,7 +12,7 @@ import { yaml } from "@codemirror/lang-yaml";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { highlightSelectionMatches, search, searchKeymap } from "@codemirror/search";
 import { Compartment, EditorState, StateEffect, type Extension } from "@codemirror/state";
-import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
+import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { Decoration, drawSelection, EditorView, highlightActiveLine, keymap, lineNumbers } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
 import { useEffect, useRef } from "react";
@@ -188,7 +188,8 @@ export function CodeEditor({ initial, language, label, wrap, onChange, lineSepar
           EditorState.lineSeparator.of(lineSeparator),
           search({ top: true }),
           highlightSelectionMatches(),
-          keymap.of([...searchKeymap, ...(collab ? [] : historyKeymap), ...defaultKeymap]),
+          // In Markdown, Tab and Shift+Tab indent and outdent list items (Escape, then Tab, leaves the editor).
+          keymap.of([...searchKeymap, ...(collab ? [] : historyKeymap), ...(language === "markdown" ? [indentWithTab] : []), ...defaultKeymap]),
           EditorView.contentAttributes.of({ "aria-label": label, spellcheck: spellcheck ? "true" : "false", autocorrect: "off", autocapitalize: "off" }),
           languages[language](),
           syntaxHighlighting(highlight),
