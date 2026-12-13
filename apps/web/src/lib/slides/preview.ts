@@ -1,5 +1,5 @@
 /**
- * Approximate visual preview of .pptx slides, drawn by @jvmr/pptx-to-html (see docs/architecture/spikes/pptx-viewing.md).
+ * Approximate visual preview of .pptx slides, drawn by @jvmr/pptx-to-html.
  * Each slide's HTML is only ever shown inside a sandboxed iframe whose CSP blocks scripts and every network request.
  */
 import type { Deck } from "./outline";

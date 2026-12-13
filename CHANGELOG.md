@@ -46,7 +46,6 @@
 - Archive: tidy old files and folders away without deleting them. Archived items leave Home, Library, Recent, Starred, ⌘K and search inside files, and wait under **Archived** in the sidebar (G then V) until you restore them. Undo straight after archiving.
 - Tabs: pin a tab (right-click → Pin tab) to keep it first, as an icon, through "Close other tabs". Group tabs with a name and colour; click a group's label to collapse or expand it, right-click it to rename, recolour, ungroup or close the group. Pins and groups are kept between visits.
 - One tab per file: opening a file that's already open switches to its tab instead of opening it again.
-- Roadmap: the feature roadmap and an honest status for every item are in docs/roadmap.
 - Live editing works on the website without running your own relay: a shared relay (free plan, `render.yaml`) is filled in for you, and Crate wakes it before connecting. You can still use your own on the Team page.
 - Privacy policy page (/privacy/), linked from the footer and the sign-in card. Deleting an account now also deletes the person's short links.
 - Live editing everywhere: Word files, spreadsheets (Excel, CSV, TSV; edits to different cells merge), PDFs (everyone's marks appear live) and text formats like JSON, YAML, XML, SQL and code, alongside documents and Markdown. The relay now accepts PDFs up to 20 MB.
@@ -54,7 +53,7 @@
 - Guest mode: without an account you can open two files; signing up free with Google unlocks every file and tool. Only on copies with accounts set up.
 - Star Crate on GitHub, offered while signing up.
 - Website: a "Light on your computer" section comparing memory and install size with Microsoft 365, WPS Office, ONLYOFFICE and LibreOffice (their published minimums, Crate measured), a free-account section, live editing across file types, new FAQ answers and pricing.
-- Accounts (optional): sign in or create an account with Google. Your profile has your name, what you do, organisation, a short bio, website and a picture, animated GIFs included, or your Google picture. It shows in the title bar, sidebar, Settings, the website header, beside your feedback and as your cursor when you edit live. Delete the account any time. Files are never uploaded to it, and AI keys stay on each device. Needs the site's account service set up (docs/setup/accounts.md); the Mac app can't sign in yet.
+- Accounts (optional): sign in or create an account with Google. Your profile has your name, what you do, organisation, a short bio, website and a picture, animated GIFs included, or your Google picture. It shows in the title bar, sidebar, Settings, the website header, beside your feedback and as your cursor when you edit live. Delete the account any time. Files are never uploaded to it, and AI keys stay on each device. Needs the site's account service set up; the Mac app can't sign in yet.
 - Feedback: people with a name and a picture can rate Crate in about ten seconds: stars (keys 1–5), tap the features they like, an optional comment (⌘↵ sends). The website shows the average, likes per feature and recent comments. Admins can hide or delete feedback.
 - Team: edit Crate documents, Markdown and text files together in real time, with everyone's cursor and name. Start from the file's Live button; share an edit link or a view-only link. Changes are encrypted on each device, so the relay that passes them on can't read them, and the relay refuses changes from view links. Everyone keeps their own copy, offline edits merge on reconnecting, and the owner can stop sharing for everyone. Run a relay with `npm run relay`.
 - Languages: Crate's menus, navigation and settings in Hindi, Spanish or French (Settings → Appearance → Language).
@@ -147,4 +146,4 @@ The first complete local-first build: Phases 1–8 of the roadmap.
 - A Content Security Policy for the website; document export parses HTML in an inert document.
 - Security review, accessibility audit, release process and checklist.
 
-Known limits are listed in each phase's notes under `docs/architecture/`.
+Known limits are shown in the app, on each format's details.

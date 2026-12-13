@@ -28,7 +28,7 @@ export function AccountView() {
           </EmptyState>
         ) : (
           <EmptyState icon={<UserRound size={18} />} title="Accounts aren't set up on this copy of Crate">
-            Crate works fully without an account. Accounts need an account service, which whoever runs this copy can add (see docs/setup/accounts.md in Crate&apos;s source).
+            Crate works fully without an account. Accounts need an account service, which whoever runs this copy can add.
           </EmptyState>
         )}
       </AppPage>

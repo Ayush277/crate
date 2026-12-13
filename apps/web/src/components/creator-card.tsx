@@ -1,4 +1,4 @@
-import { CupSoda, Globe, Mail } from "lucide-react";
+import { CupSoda, Globe } from "lucide-react";
 import type { ReactNode, SVGProps } from "react";
 import { creator, socials, type SocialId } from "@/lib/creator";
 
@@ -30,7 +30,6 @@ const ICONS: Record<SocialId, (cls: string) => ReactNode> = {
   portfolio: (c) => <Globe className={c} aria-hidden />,
   linkedin: (c) => <LinkedInMark className={c} />,
   x: (c) => <XMark className={c} />,
-  email: (c) => <Mail className={c} aria-hidden />,
 };
 
 /** The creator's social links as a row of small round icons. */
@@ -43,7 +42,8 @@ export function SocialIcons({ tone = "app", size = "md", className }: { tone?: "
         <li key={s.id}>
           <a
             href={s.href}
-            {...(s.id === "email" ? {} : { target: "_blank", rel: "noopener noreferrer me" })}
+            target="_blank"
+            rel="noopener noreferrer me"
             aria-label={s.label}
             title={s.label}
             data-magnet="0.35"

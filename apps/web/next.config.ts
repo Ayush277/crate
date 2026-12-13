@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 /**
  * Static export: the same `out/` folder is served on the web and loaded by the Tauri shell (Phase 6).
  * Consequences: no API routes, no server actions, no image optimiser, no dynamic routes without
- * generateStaticParams. See docs/decisions (0002).
+ * generateStaticParams.
  */
 const config: NextConfig = {
   output: "export",

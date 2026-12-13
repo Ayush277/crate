@@ -63,7 +63,7 @@ end $$;
 create trigger on_auth_user_created after insert on auth.users for each row execute function public.handle_new_user();
 
 -- ---------------------------------------------------------------------------------------------
--- Admins: added by hand in the SQL editor (see docs/setup/accounts.md). Nobody can add themselves.
+-- Admins: added by hand in the SQL editor. Nobody can add themselves.
 
 create table public.admins (
   user_id uuid primary key references auth.users (id) on delete cascade

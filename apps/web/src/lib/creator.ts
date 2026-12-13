@@ -11,16 +11,14 @@ export const creator = {
   portfolio: "https://ayushkdev.vercel.app/",
   linkedin: "https://www.linkedin.com/in/ayushkumar277",
   x: "https://x.com/Ayush277kr",
-  email: "prince908ayush@gmail.com",
   tea: null as string | null,
 };
 
-export type SocialId = "github" | "portfolio" | "linkedin" | "x" | "email";
+export type SocialId = "github" | "portfolio" | "linkedin" | "x";
 
 export const socials: { id: SocialId; label: string; href: string }[] = [
   { id: "github", label: "GitHub", href: creator.github },
   { id: "portfolio", label: "Portfolio", href: creator.portfolio },
   { id: "linkedin", label: "LinkedIn", href: creator.linkedin },
   { id: "x", label: "X", href: creator.x },
-  { id: "email", label: "Email", href: `mailto:${creator.email}` },
 ];

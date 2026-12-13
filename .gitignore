@@ -11,3 +11,7 @@ test-results/
 !.env.example
 next-env.d.ts
 apps/web/public/vendor/
+
+# Internal docs: kept on this machine, not published.
+docs/*
+!docs/assets/
