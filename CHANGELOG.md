@@ -2,6 +2,9 @@
 
 ## Unreleased (upgrades)
 
+- Planner (sidebar, or G then D): plan by day, week or month. Type tasks naturally (“Call Sam tomorrow 3pm !high”, “Gym every weekday 7:00”, “Read someday”), drag them onto an hour or a day, and give them notes, priority, status, a length, repeats, reminders and linked files. Start a day from a planner template or save your own, and sketch in the day's doodle pad. Everything stays on this device; reminders show while Crate is open.
+- Notes: “Add a drawing” in documents, and “Notebook copy” for plain .txt files, which makes a rich-text Crate document next to the text file without changing it.
+- PDFs: once you use a pen or Apple Pencil, fingers scroll and only the pen draws, so your palm doesn't leave marks.
 - Template Studio: a Templates page (sidebar, or G then P) with 16 templates: to-do list, daily, weekly and monthly planners, journal, habit tracker, meeting notes, study planner, project brief, project tracker, monthly budget, report, sales dashboard, lecture notes, README and weekly review. Filter by category, search, see what's inside before you create, and find the ones you used recently. Each makes a normal Crate document, Excel workbook or Markdown file; the spreadsheets come with working formulas. Right-click any file and choose Save as template to add your own.
 - Version history: while you edit, Crate keeps a restore point at most every five minutes (the last 20 per file, on this device). Restore or download any of them from the file's Details panel; restoring keeps what it replaces, so it can be undone.
 - Home shows Recently edited files.

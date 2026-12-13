@@ -31,6 +31,7 @@ import {
   UserRound,
   Archive,
   LayoutTemplate,
+  CalendarDays,
 } from "lucide-react";
 import { useCallback, useEffect, useEffectEvent, useMemo } from "react";
 import { translate } from "@/lib/i18n";
@@ -55,6 +56,7 @@ export const placeIcons: Record<PlaceId, typeof Home> = {
   team: Users,
   archive: Archive,
   templates: LayoutTemplate,
+  planner: CalendarDays,
   trash: Trash2,
   settings: Settings,
 };
@@ -90,6 +92,7 @@ export function useShortcutActions(): Record<ShortcutId, () => void> {
       goTrash: go("trash"),
       goArchive: go("archive"),
       goTemplates: go("templates"),
+      goPlanner: go("planner"),
       goAsk: go("ask"),
     goTeam: go("team"),
       goSettings: go("settings"),

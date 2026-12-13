@@ -3,7 +3,8 @@
 import { countLines, splitName } from "@crate/file-core";
 import { Button, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, useToast } from "@crate/ui";
 import type { EditorView } from "@codemirror/view";
-import { AlertTriangle, Braces, CheckCircle2, ChevronDown, WrapText } from "lucide-react";
+import { AlertTriangle, Braces, CheckCircle2, ChevronDown, NotebookPen, WrapText } from "lucide-react";
+import { notebookable, useNotebookCopy } from "@/components/library/notebook-copy";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { sortKeys } from "@/lib/json/tools";
 import { parseJson } from "@/lib/viewers/parse";
@@ -17,6 +18,7 @@ import { FIELD } from "@/lib/live/rooms";
 
 /** Text, code, Markdown and data files, edited as text and saved in place as UTF-8. */
 export default function TextEditor({ file, blob, onReload, room = null }: ViewerProps & { onReload: () => void; room?: LiveProvider | null }) {
+  const notebookCopy = useNotebookCopy();
   const { prefs } = useShell();
   const d = useDecoded(blob);
   const session = useEditorSession<string>({ file, kind: "text", serialize: (t) => new Blob([t], { type: "text/plain;charset=utf-8" }) });
@@ -111,6 +113,11 @@ export default function TextEditor({ file, blob, onReload, room = null }: Viewer
             </>
           ) : null}
           <span className="flex-1" />
+          {notebookable(file) ? (
+            <Button size="sm" variant="ghost" icon={<NotebookPen size={14} aria-hidden />} title="Plain text has no formatting. A notebook copy is a Crate document with headings, lists, pictures and drawings; this file stays as it is." onClick={() => void notebookCopy(file)}>
+              Notebook copy
+            </Button>
+          ) : null}
           <ToolbarToggle pressed={wrap} onClick={() => setWrap(!wrap)}>
             <WrapText size={14} aria-hidden /> Wrap lines
           </ToolbarToggle>

@@ -465,6 +465,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       r.onsuccess = r.onerror = r.onblocked = () => resolve();
     });
     await eraseVersions();
+    await import("@/lib/planner/store").then((m) => m.plannerStore.erase()).catch(() => undefined);
     commit(emptySnapshot);
     announce();
   }, [commit, announce]);

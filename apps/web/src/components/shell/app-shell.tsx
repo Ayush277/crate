@@ -1,6 +1,7 @@
 "use client";
 
 import { ProductTour } from "./product-tour";
+import { PlannerReminders } from "@/components/planner/reminders";
 import { HoverNames } from "./hover-names";
 import { PointerFx } from "@/components/motion/pointer-fx";
 import { SmoothScroll } from "@/components/motion/smooth-scroll";
@@ -138,6 +139,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
       <ShortcutsDialog />
       <NavDrawer />
       <ProductTour />
+      <PlannerReminders />
     </div>
   );
 }

@@ -65,10 +65,11 @@ Audited 13 December 2026 by reading the code (`apps/web`, `packages`) and runnin
 
 | Item | Status | Notes |
 |---|---|---|
-| 5 Planner and doodle area | ⬜ | |
+| 5 Planner and doodle area | ✅ | **Added.** Planner page (G then D): day view with an hour-by-hour schedule, week and month views, a Someday list and overdue tasks. Quick add understands dates, times, priority and repeats (“Call Sam tomorrow 3pm !high”). Tasks have notes, priority, status, length, daily/weekday/weekly/monthly repeats, reminders and linked files. Drag tasks onto hours, days or Someday; the task editor does the same without dragging, for touch. Four planner templates, and save any day as your own. A doodle pad per day, savable to the Library as a PNG. Reminders show while Crate is open (and as system notifications if allowed); they can't fire when Crate is closed |
 | 6 Template Studio | 🟡 | **Added.** Templates page with 16 templates (to-do, daily/weekly/monthly planners, journal, habit tracker, meeting notes, study planner, project brief and tracker, budget, report, sales dashboard, lecture notes, README, weekly review), categories, search, a preview of what's inside, recently used, and Save as template for any file. Not yet: presentation templates (Crate can't create slides), editing built-in templates in place, sharing templates |
 | 7 Several text files and folders | ✅ | |
-| 7 Rich-text notebook mode for `.txt` | ⬜ | Plain-text editor only; the Crate document editor covers rich text |
+| 7 Rich-text notebook mode for `.txt` | ✅ | **Added.** “Notebook copy” on any .txt file makes a Crate document beside it (headings, lists and checkboxes are recognised) and leaves the text file unchanged; the button says why. Documents export back to .txt, Markdown or Word |
+| 7 Drawing in notes | ✅ | **Added.** “Add a drawing” in the document toolbar: draw with mouse, pen or finger, inserted as a picture |
 
 ## 8. Word-style editor
 
@@ -107,7 +108,7 @@ Audited 13 December 2026 by reading the code (`apps/web`, `packages`) and runnin
 | Reader: pages, zoom, search, thumbnails | ✅ | |
 | Pen, highlighter, shapes, text, notes, signatures; select, move, delete | ✅ | Annotations are kept beside the PDF until you save them into it |
 | Export the annotated PDF | ✅ | |
-| Touch and stylus | 🟡 | Pointer events cover touch and pen; not tested on an iPad |
+| Touch and stylus | ✅ | **Added stylus mode:** once a pen touches a page, fingers scroll and only the pen draws (palm rejection), and a second finger can't disturb a stroke. Not tested on a real iPad |
 
 ## 12–13. Saving and history
 
@@ -146,4 +147,4 @@ Audited 13 December 2026 by reading the code (`apps/web`, `packages`) and runnin
 
 ## What's next
 
-Next: the Planner (daily, weekly and monthly views with tasks, due dates and a doodle area), tablet layouts, then Phase 3. The 15 end-to-end tests that were already failing still need fixing.
+Phase 2 is done. Next: Phase 3 (Word pages, document-to-slides, PowerPoint editing and the PowerPoint/PDF choice). The 15 end-to-end tests that were already failing still need fixing.

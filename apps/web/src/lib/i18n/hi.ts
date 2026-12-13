@@ -61,6 +61,8 @@ export const hi: Record<string, string> = {
   Duplicate: "प्रति बनाएँ",
   Download: "डाउनलोड",
   "Archive": "आर्काइव करें",
+  "Planner": "प्लानर",
+  "Make a notebook copy": "नोटबुक कॉपी बनाएँ",
   "Templates": "टेम्पलेट",
   "Save as template": "टेम्पलेट के रूप में सहेजें",
   "Remove from templates": "टेम्पलेट से हटाएँ",

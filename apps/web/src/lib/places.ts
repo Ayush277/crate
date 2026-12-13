@@ -1,6 +1,6 @@
 import type { ShortcutId } from "./shortcuts.ts";
 
-export type PlaceId = "home" | "recent" | "starred" | "library" | "templates" | "ask" | "team" | "archive" | "trash" | "settings";
+export type PlaceId = "home" | "recent" | "starred" | "library" | "planner" | "templates" | "ask" | "team" | "archive" | "trash" | "settings";
 
 export interface Place {
   id: PlaceId;
@@ -16,6 +16,7 @@ export const places: readonly Place[] = [
   { id: "library", label: "Library", href: "/app/library/", shortcut: "goLibrary" },
   { id: "ask", label: "Ask", href: "/app/ask/", shortcut: "goAsk" },
   { id: "team", label: "Team", href: "/app/team/", shortcut: "goTeam" },
+  { id: "planner", label: "Planner", href: "/app/planner/", shortcut: "goPlanner" },
   { id: "templates", label: "Templates", href: "/app/templates/", shortcut: "goTemplates" },
   { id: "archive", label: "Archived", href: "/app/archive/", shortcut: "goArchive" },
   { id: "trash", label: "Trash", href: "/app/trash/", shortcut: "goTrash" },

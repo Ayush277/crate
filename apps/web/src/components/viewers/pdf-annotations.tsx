@@ -21,7 +21,7 @@ import type { LiveProvider } from "@/lib/live/provider";
 import { LOCAL, marksFromDoc, pushMarks } from "@/lib/live/content";
 import { Button, cx, IconButton, Menu, MenuContent, MenuItem, MenuTrigger, Tooltip } from "@crate/ui";
 import { AlertTriangle, ArrowUpRight, Brush, Check, ChevronDown, Circle, Download, Eraser, FilePlus2, Highlighter, Loader2, Minus, MousePointer2, Pen, Redo2, Save, Shapes, Signature, Square, SquareDashed, StickyNote, Strikethrough, Trash2, Type, Underline, Undo2, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { SignatureDialog, useSavedSignatures, type Stamp } from "./pdf-signature";
 
@@ -721,6 +721,28 @@ type Editing = { kind: "text"; at: Point; id: string | null; text: string } | { 
  * resizing scale them with the page. Pointer input is only taken while annotating; otherwise the
  * layer lets scrolling and clicks through, except on sticky notes, which open to show their text.
  */
+/**
+ * Stylus mode: once a pen (Apple Pencil, Surface Pen…) touches any page, fingers scroll and
+ * only the pen draws, so a resting palm leaves no marks. Shared by every page of every PDF.
+ */
+let stylusSeen = false;
+const stylusListeners = new Set<() => void>();
+function noteStylus() {
+  if (stylusSeen) return;
+  stylusSeen = true;
+  for (const l of stylusListeners) l();
+}
+function useStylusMode(): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      stylusListeners.add(cb);
+      return () => stylusListeners.delete(cb);
+    },
+    () => stylusSeen,
+    () => false,
+  );
+}
+
 export function PageAnnotations({
   page,
   size,
@@ -764,6 +786,9 @@ export function PageAnnotations({
   // Resizing a signature from its corner, keeping its proportions.
   const [resize, setResize] = useState<{ id: string; start: Point; w: number; d: number } | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
+  const stylus = useStylusMode();
+  /** The pointer drawing the current stroke; other fingers are ignored until it lifts. */
+  const drawingPointer = useRef<number | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   // Sticky notes can be dragged around the page in either mode; a short press still opens them.
   const [noteDrag, setNoteDrag] = useState<{ id: string; x: number; y: number; dx: number; dy: number; moved: boolean } | null>(null);
@@ -785,6 +810,11 @@ export function PageAnnotations({
 
   const down = (e: ReactPointerEvent<SVGSVGElement>) => {
     if (!active || e.button !== 0) return;
+    if (e.pointerType === "pen") noteStylus();
+    // With a stylus in use, a finger or palm scrolls instead of drawing.
+    if (e.pointerType === "touch" && (stylus || stylusSeen)) return;
+    if (drawingPointer.current !== null && drawingPointer.current !== e.pointerId) return;
+    drawingPointer.current = e.pointerId;
     const p = toPage(e);
     const t = settings.tool;
     if (t === "text") {
@@ -840,6 +870,7 @@ export function PageAnnotations({
 
   const move = (e: ReactPointerEvent<SVGSVGElement>) => {
     if (!active) return;
+    if (drawingPointer.current !== null && drawingPointer.current !== e.pointerId) return;
     if (settings.tool === "eraser" || settings.tool === "sign") setHover(toPage(e));
     if (resize) {
       const p = toPage(e);
@@ -868,7 +899,9 @@ export function PageAnnotations({
     return { ...a, w, h: (w * a.h) / a.w };
   };
 
-  const up = () => {
+  const up = (e?: ReactPointerEvent<SVGSVGElement>) => {
+    if (e && drawingPointer.current !== null && drawingPointer.current !== e.pointerId) return;
+    drawingPointer.current = null;
     if (resize) {
       if (resize.d !== 0) commit(list.map(resized));
       setResize(null);
@@ -974,7 +1007,7 @@ export function PageAnnotations({
         preserveAspectRatio="none"
         aria-hidden
         data-annotation-layer={page}
-        className={cx("absolute inset-0 h-full w-full overflow-visible", active ? "touch-none" : "pointer-events-none")}
+        className={cx("absolute inset-0 h-full w-full overflow-visible", active ? (stylus ? "touch-pan-x touch-pan-y" : "touch-none") : "pointer-events-none")}
         style={{ cursor }}
         onPointerDown={down}
         onPointerMove={move}

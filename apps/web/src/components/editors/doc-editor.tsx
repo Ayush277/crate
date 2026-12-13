@@ -1,5 +1,6 @@
 "use client";
 
+import { DoodlePad } from "@/components/planner/doodle-pad";
 import { splitName, type FileRecord } from "@crate/file-core";
 import { Button, cx, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, TextField, useToast } from "@crate/ui";
 import type { JSONContent } from "@tiptap/core";
@@ -23,6 +24,7 @@ import {
   Code,
   Download,
   ImagePlus,
+  PenLine,
   Italic,
   Link2,
   List,
@@ -329,6 +331,7 @@ function DocToolbar({
 }) {
   const toast = useToast();
   const [linkOpen, setLinkOpen] = useState(false);
+  const [drawing, setDrawing] = useState(false);
   const imageInput = useRef<HTMLInputElement>(null);
   const s = useEditorState({
     editor,
@@ -541,6 +544,10 @@ function DocToolbar({
       <Tool label="Add image" onClick={() => imageInput.current?.click()}>
         <ImagePlus size={14} aria-hidden />
       </Tool>
+      <Tool label="Add a drawing" onClick={() => setDrawing(true)}>
+        <PenLine size={14} aria-hidden />
+      </Tool>
+      {drawing ? <DrawingDialog onClose={() => setDrawing(false)} onInsert={(src) => chain().setImage({ src, alt: "Drawing" }).run()} /> : null}
       <input ref={imageInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden onChange={(e) => (addImage(e.target.files?.[0]), (e.target.value = ""))} />
       <Menu>
         <MenuTrigger asChild>
@@ -651,6 +658,39 @@ function DocToolbar({
       </Menu>
       <LinkDialog open={linkOpen} onOpenChange={setLinkOpen} editor={editor} />
     </>
+  );
+}
+
+/** Draw with a mouse, pen or finger and put the drawing into the document as a picture. */
+function DrawingDialog({ onClose, onInsert }: { onClose: () => void; onInsert: (png: string) => void }) {
+  const [png, setPng] = useState<string | null>(null);
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title="Add a drawing"
+      description="Sketch, scribble or write by hand. It goes into the document as a picture you can resize."
+      width={640}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            variant="primary"
+            disabled={!png}
+            onClick={() => {
+              if (png) onInsert(png);
+              onClose();
+            }}
+          >
+            Insert drawing
+          </Button>
+        </>
+      }
+    >
+      <DoodlePad image={null} onChange={setPng} height={320} label="Drawing" />
+    </Dialog>
   );
 }
 

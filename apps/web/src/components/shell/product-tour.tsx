@@ -24,6 +24,7 @@ export const TOUR_STEPS: Step[] = [
   { title: "Welcome to Crate", body: "Open and edit PDFs, spreadsheets, documents, notes and more in one place. Your files stay on this device. Here's a quick look around; it takes about a minute." },
   { target: "place-library", title: "Your library", body: "Everything you add lives here. Make folders, star files, and right-click anything for all it can do." },
   { target: "start", title: "Start something new", body: "A blank document, spreadsheet, note or JSON file in two clicks." },
+  { target: "place-planner", title: "Planner", body: "Plan days, weeks and months. Type a task like “Call Sam tomorrow 3pm”, drag it onto an hour, set repeats and reminders, and doodle notes." },
   { target: "place-templates", title: "Templates", body: "Planners, budgets, meeting notes, trackers and more. Each makes a normal file you can edit. Save your own files as templates too." },
   { target: "search", title: "Find anything", body: "Search file names, the words inside files, and every command. Press ⌘K (Ctrl+K) from anywhere." },
   { target: "tabs", title: "Tabs", body: "Keep several files open. Right-click a tab to pin it or put it in a named, coloured group." },

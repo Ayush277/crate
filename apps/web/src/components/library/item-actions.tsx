@@ -23,7 +23,7 @@ import {
   Pin,
   PinOff,
   TableProperties,
-  Link2, Radio, Archive, ArchiveRestore, LayoutTemplate } from "lucide-react";
+  Link2, Radio, Archive, ArchiveRestore, LayoutTemplate, NotebookPen } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { fileHref, folderHref } from "@/lib/places";
 import type { Item } from "@/lib/library/ops";
@@ -37,6 +37,7 @@ import { splitHref } from "./split-view";
 import { FOLDER_COLOURS, togglePin } from "@/lib/pins";
 import { useT } from "@/lib/i18n";
 import { liveKind } from "@/components/live/live-kind";
+import { notebookable, useNotebookCopy } from "./notebook-copy";
 
 /** Whether the files share at least one conversion (checked by format, so it's cheap). */
 function convertible(files: { formatId: string }[]): boolean {
@@ -70,6 +71,7 @@ export interface Action {
 /** The actions available for a selection, in menu order. One list drives menus, toolbars and keys. */
 export function useItemActions(context: ListContext) {
   const t = useT();
+  const notebookCopy = useNotebookCopy();
   const lib = useLibrary();
   const ui = useLibraryUI();
   const { dispatchTabs, navigate, prefs, setPrefs } = useShell();
@@ -141,6 +143,7 @@ export function useItemActions(context: ListContext) {
       a.push({ id: "share", label: t("Share link…"), icon: <Link2 size={14} aria-hidden />, run: () => ui.openShare(single.file) });
       if (liveKind(single.file)) a.push({ id: "live", label: t("Collaborate live…"), icon: <Radio size={14} aria-hidden />, run: () => ui.openLive(single.file) });
       a.push({ id: "duplicate", label: t("Duplicate"), icon: <Copy size={14} aria-hidden />, run: () => void lib.duplicate(single.file) });
+      if (notebookable(single.file)) a.push({ id: "notebook", label: t("Make a notebook copy"), icon: <NotebookPen size={14} aria-hidden />, run: () => void notebookCopy(single.file) });
       a.push({
         id: "template",
         label: single.file.template ? t("Remove from templates") : t("Save as template"),
