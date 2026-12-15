@@ -1,9 +1,8 @@
 "use client";
 
 import { GoogleMark } from "./google-mark";
-import { StarRepo } from "./star-repo";
 import { Button, Dialog, EmptyState, TextField, useToast } from "@crate/ui";
-import { Building2, Globe, ImagePlus, KeyRound, Laptop, LogOut, MessageSquareHeart, Trash2, UserRound } from "lucide-react";
+import { Building2, Code2, Globe, HardDrive, ImagePlus, KeyRound, Laptop, LogOut, MessageSquareHeart, ShieldCheck, Trash2, UserRound } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AppPage } from "@/components/shell/page";
 import { useShell } from "@/components/shell/shell-context";
@@ -13,6 +12,7 @@ import { LIMITS, profileProblems, type Profile, type ProfileEdit } from "@/lib/a
 import { useAccount } from "./account-context";
 import { Avatar } from "./avatar";
 import { FeedbackList } from "./feedback-list";
+import { Wordmark } from "@/components/wordmark";
 
 /** Sign in or create an account with Google, then a profile people see beside your feedback and cursor. */
 export function AccountView() {
@@ -61,11 +61,14 @@ function SignIn() {
     }
   };
   return (
-    <AppPage title={t("Account")}>
-      <div className="mx-auto mt-4 max-w-[460px] rounded-lg border border-line-subtle bg-raised p-6 shadow-1">
-        <h2 className="text-lg font-semibold tracking-[-0.01em]">{t("Sign in or create an account")}</h2>
-        <p className="mt-1 text-sm text-ink-2">One button for both: the first time you continue with Google, Crate makes your account and asks a couple of questions for your profile.</p>
-        <Button variant="primary" size="lg" className="mt-5 w-full" disabled={busy} onClick={() => void go()} icon={<GoogleMark />}>
+    <div className="grid min-h-full place-items-center px-4 py-12">
+      <div className="crate-enter w-full max-w-[380px] text-center">
+        <span className="mx-auto grid size-14 place-items-center rounded-[18px] border border-line-subtle bg-raised shadow-1">
+          <Wordmark compact animate size={30} />
+        </span>
+        <h2 className="mt-6 text-2xl font-semibold tracking-[-0.03em] text-ink">{t("Welcome to Crate")}</h2>
+        <p className="mt-1.5 text-sm text-ink-2">Sign in or create your account. It&apos;s one step.</p>
+        <Button variant="primary" size="lg" className="mt-7 w-full justify-center" disabled={busy} onClick={() => void go()} icon={<GoogleMark />}>
           {busy ? "Opening Google…" : t("Continue with Google")}
         </Button>
         {error ? (
@@ -73,31 +76,29 @@ function SignIn() {
             {error}
           </p>
         ) : null}
-        <ul className="mt-6 grid gap-2 text-sm text-ink-2">
-          <Li>A profile with your picture (GIFs too), what you do and your organisation, shown beside your cursor when you edit live and beside your feedback.</Li>
-          <Li>Give feedback: stars for the features you like and an optional comment, in about ten seconds.</Li>
-          <Li>Your files still stay on your device. Signing in doesn&apos;t upload them, and AI keys stay on each device too.</Li>
+        <ul className="mt-7 grid gap-2.5 text-left text-sm text-ink-2">
+          {[
+            [<HardDrive key="d" size={14} aria-hidden />, "Your files stay on your device. Signing in uploads none of them."],
+            [<ShieldCheck key="s" size={14} aria-hidden />, "Free during the beta. Nothing to pay."],
+            [<Code2 key="c" size={14} aria-hidden />, "Code public on GitHub, so anyone can check it."],
+          ].map(([icon, text]) => (
+            <li key={String(text)} className="flex items-center gap-3">
+              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent/10 text-accent">{icon}</span>
+              {text}
+            </li>
+          ))}
         </ul>
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-md bg-sunken px-3 py-3">
-          <span className="text-sm text-ink-2">Like Crate? Star it on GitHub.</span>
-          <StarRepo compact />
-        </div>
-        <p className="mt-5 text-xs text-ink-3">Google shares your name, email address and picture with Crate&apos;s account service. Your email is never shown to others.{" "}
+        <p className="mt-8 text-xs text-ink-3">
+          Google shares your name, email and picture with Crate. Your email is never shown to anyone.{" "}
           <a href="/privacy/" className="underline underline-offset-2 hover:text-ink">
-            Privacy policy
+            Privacy
           </a>
         </p>
       </div>
-    </AppPage>
+    </div>
   );
 }
 
-const Li = ({ children }: { children: ReactNode }) => (
-  <li className="flex gap-2">
-    <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-accent" />
-    <span>{children}</span>
-  </li>
-);
 
 function ProfilePage({ profile }: { profile: Profile }) {
   const t = useT();
@@ -116,6 +117,14 @@ function ProfilePage({ profile }: { profile: Profile }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const problems = profileProblems(edit);
   const dirty = JSON.stringify(edit) !== JSON.stringify(pick(profile));
+  const setupKey = `crate.setup.${profile.id}`;
+  const [setupDone, setSetupDone] = useState(() => {
+    try {
+      return window.localStorage.getItem(setupKey) === "1";
+    } catch {
+      return true;
+    }
+  });
 
   const save = async () => {
     if (Object.keys(problems).length) return;
@@ -136,25 +145,30 @@ function ProfilePage({ profile }: { profile: Profile }) {
     error: edit[k] !== profile[k] ? (problems[k] ?? null) : null,
   });
 
+  if (newcomer && !setupDone)
+    return (
+      <Setup
+        profile={profile}
+        onDone={() => {
+          try {
+            window.localStorage.setItem(setupKey, "1");
+          } catch {
+            // Not remembered: the step shows again next time, which is harmless.
+          }
+          setSetupDone(true);
+        }}
+      />
+    );
+
   return (
     <AppPage
-      title={newcomer ? t("Finish your profile") : t("Profile")}
-      description={newcomer ? "Welcome to Crate. Add what you do and a picture; people see them beside your feedback and your cursor when you edit together." : undefined}
+      title={t("Profile")}
       actions={
         <Button variant="ghost" icon={<LogOut size={14} aria-hidden />} onClick={() => void signOut()}>
           {t("Sign out")}
         </Button>
       }
     >
-      {newcomer ? (
-        <div className="crate-enter mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line-subtle bg-raised px-4 py-3 shadow-1">
-          <div>
-            <p className="text-sm font-semibold text-ink">You&apos;re in. One last thing?</p>
-            <p className="text-sm text-ink-2">Crate is free and open source. A star on GitHub helps more people find it.</p>
-          </div>
-          <StarRepo />
-        </div>
-      ) : null}
       <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
         <ProfileCard profile={profile} />
 
@@ -256,6 +270,67 @@ function ProfilePage({ profile }: { profile: Profile }) {
       </div>
       {confirmDelete ? <DeleteAccount onClose={() => setConfirmDelete(false)} /> : null}
     </AppPage>
+  );
+}
+
+/**
+ * The first visit after making an account: one calm step for a name and what you do, then into
+ * Crate. Everything else about the profile can wait for the Profile page.
+ */
+function Setup({ profile, onDone }: { profile: Profile; onDone: () => void }) {
+  const { saveProfile } = useAccount();
+  const { navigate } = useShell();
+  const [edit, setEdit] = useState<ProfileEdit>(() => pick(profile));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const problems = profileProblems(edit);
+  const first = profile.display_name.trim().split(/\s+/)[0];
+  const enter = () => {
+    onDone();
+    navigate("/app/");
+  };
+  const save = async () => {
+    if (Object.keys(problems).length) return;
+    setBusy(true);
+    setError(null);
+    try {
+      if (JSON.stringify(edit) !== JSON.stringify(pick(profile))) await saveProfile(edit);
+      enter();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't save your profile.");
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="grid min-h-full place-items-center px-4 py-12">
+      <form
+        className="crate-enter w-full max-w-[400px] text-center"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <Avatar name={edit.display_name || profile.display_name} url={profile.avatar_url} size={72} className="mx-auto ring-4 ring-selected" />
+        <h2 className="mt-5 text-2xl font-semibold tracking-[-0.03em] text-ink">You&apos;re in{first ? `, ${first}` : ""}.</h2>
+        <p className="mt-1.5 text-sm text-ink-2">Two quick details for your profile. You can change them any time.</p>
+        <div className="mt-7 grid gap-3 text-left">
+          <TextField label="Your name" maxLength={LIMITS.name} required autoComplete="name" value={edit.display_name} onChange={(e) => setEdit((p) => ({ ...p, display_name: e.target.value }))} error={problems.display_name ?? null} />
+          <TextField label="What you do (optional)" placeholder="Student, designer, founder…" maxLength={LIMITS.role} autoComplete="organization-title" value={edit.role} onChange={(e) => setEdit((p) => ({ ...p, role: e.target.value }))} error={problems.role ?? null} />
+        </div>
+        {error ? (
+          <p role="alert" className="mt-3 text-sm text-danger">
+            {error}
+          </p>
+        ) : null}
+        <Button type="submit" variant="primary" className="mt-6 h-11 w-full justify-center" disabled={busy || Object.keys(problems).length > 0}>
+          {busy ? "Saving…" : "Enter Crate"}
+        </Button>
+        <button type="button" onClick={enter} className="mt-3 rounded-xs text-sm text-ink-3 outline-none hover:text-ink focus-visible:shadow-focus">
+          Skip for now
+        </button>
+        <p className="mt-8 text-xs text-ink-3">Your name and picture appear beside your feedback and when you edit together. Your email stays private.</p>
+      </form>
+    </div>
   );
 }
 
