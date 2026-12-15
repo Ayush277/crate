@@ -22,7 +22,7 @@ export function ViewerFrame({ toolbar, children, className }: { toolbar?: ReactN
   return (
     <div className="flex h-full min-h-0 flex-col">
       {toolbar ? (
-        <div role="toolbar" aria-label="Viewer" className="flex min-h-10 shrink-0 flex-wrap items-center gap-1.5 border-b border-line-subtle bg-app px-2 py-1 text-xs text-ink-2">
+        <div role="toolbar" aria-label="Viewer" className="crate-toolbar flex min-h-11 shrink-0 flex-wrap items-center gap-1 border-b border-line-subtle bg-raised px-2.5 py-1.5 text-xs text-ink-2">
           {toolbar}
         </div>
       ) : null}
@@ -109,8 +109,8 @@ export function ToolbarToggle({ pressed, onClick, children, label }: { pressed: 
       aria-label={label}
       onClick={onClick}
       className={cx(
-        "inline-flex h-7 items-center gap-1.5 rounded-sm px-2 text-xs font-medium outline-none focus-visible:shadow-focus",
-        pressed ? "bg-surface text-ink shadow-1" : "text-ink-2 hover:bg-hover hover:text-ink",
+        "inline-flex h-7 items-center gap-1.5 rounded-[7px] px-2.5 text-xs font-medium outline-none transition-colors duration-150 focus-visible:shadow-focus",
+        pressed ? "bg-surface text-ink shadow-1 ring-1 ring-line-subtle" : "text-ink-2 hover:bg-hover hover:text-ink",
       )}
     >
       {children}
@@ -121,7 +121,7 @@ export function ToolbarToggle({ pressed, onClick, children, label }: { pressed: 
 /** Two or three mutually exclusive views, e.g. Preview / Source. */
 export function ViewSwitch<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: ReadonlyArray<readonly [T, string]>; label: string }) {
   return (
-    <div role="group" aria-label={label} className="flex rounded-sm bg-sunken p-0.5">
+    <div role="group" aria-label={label} className="flex rounded-[9px] bg-sunken p-0.5">
       {options.map(([v, text]) => (
         <ToolbarToggle key={v} pressed={value === v} onClick={() => onChange(v)}>
           {text}
@@ -131,5 +131,5 @@ export function ViewSwitch<T extends string>({ value, onChange, options, label }
   );
 }
 
-export const Sep = () => <span aria-hidden className="mx-1 h-4 w-px bg-line" />;
+export const Sep = () => <span aria-hidden className="mx-1.5 h-4 w-px bg-line-subtle" />;
 export const Meta = ({ children }: { children: ReactNode }) => <span className="whitespace-nowrap text-ink-2">{children}</span>;

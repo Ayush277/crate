@@ -27,6 +27,8 @@ export const prefsSchema = z.object({
   pinned: z.array(z.string().min(1).max(64)).max(20).catch([]),
   /** Folder id → colour id (see lib/pins.ts). */
   folderColours: z.record(z.string(), z.string().max(16)).catch({}),
+  /** Links drawn between files in the graph, as pairs of file ids (see lib/graph/links.ts). */
+  fileLinks: z.array(z.tuple([z.string().min(1).max(64), z.string().min(1).max(64)])).max(5000).catch([]),
   /** Read the text inside files on this device so search finds words in them. */
   readText: z.boolean().catch(true),
   /** The browser's own spell check in documents, notes, plain text and sheet cells. */
@@ -67,6 +69,7 @@ export const defaultPrefs: Prefs = {
   assistantWidth: 400,
   pinned: [],
   folderColours: {},
+  fileLinks: [],
   readText: true,
   spellcheck: true,
   language: "en",

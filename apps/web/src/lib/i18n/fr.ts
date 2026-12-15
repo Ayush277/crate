@@ -62,6 +62,7 @@ export const fr: Record<string, string> = {
   Download: "Télécharger",
   "Archive": "Archiver",
   "Planner": "Planificateur",
+  "Graph": "Graphe",
   "Make a notebook copy": "Créer une copie carnet",
   "Templates": "Modèles",
   "Save as template": "Enregistrer comme modèle",

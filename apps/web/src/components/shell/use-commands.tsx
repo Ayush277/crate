@@ -61,6 +61,7 @@ export const placeIcons: Record<PlaceId, typeof Home> = {
   archive: Archive,
   templates: LayoutTemplate,
   planner: CalendarDays,
+  graph: Waypoints,
   trash: Trash2,
   settings: Settings,
 };
@@ -97,6 +98,7 @@ export function useShortcutActions(): Record<ShortcutId, () => void> {
       goArchive: go("archive"),
       goTemplates: go("templates"),
       goPlanner: go("planner"),
+      goGraph: go("graph"),
       goAsk: go("ask"),
     goTeam: go("team"),
       goSettings: go("settings"),

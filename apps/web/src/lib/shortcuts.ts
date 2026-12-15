@@ -23,6 +23,7 @@ export type ShortcutId =
   | "goArchive"
   | "goTemplates"
   | "goPlanner"
+  | "goGraph"
   | "goAsk"
   | "goTeam"
   | "goSettings"
@@ -69,6 +70,7 @@ export const shortcuts: readonly Shortcut[] = [
   { id: "goStarred", label: "Go to Starred", group: "Go to", chords: [g, { code: "KeyS" }] },
   { id: "goLibrary", label: "Go to Library", group: "Go to", chords: [g, { code: "KeyL" }] },
   { id: "goPlanner", label: "Go to Planner", group: "Go to", chords: [g, { code: "KeyD" }] },
+  { id: "goGraph", label: "Go to Graph", group: "Go to", chords: [g, { code: "KeyN" }] },
   { id: "goTemplates", label: "Go to Templates", group: "Go to", chords: [g, { code: "KeyP" }] },
   { id: "goArchive", label: "Go to Archived", group: "Go to", chords: [g, { code: "KeyV" }] },
   { id: "goTrash", label: "Go to Trash", group: "Go to", chords: [g, { code: "KeyT" }] },

@@ -3,10 +3,10 @@
 import { useAccount } from "@/components/account/account-context";
 import { SignUpPrompt } from "@/components/account/sign-up-wall";
 import { guestMayOpen } from "@/lib/account/guest";
-import { getFormat, isAvailable, type FileRecord } from "@crate/file-core";
-import { Button, cx, EmptyState, IconButton, Kbd, Segmented, Tooltip } from "@crate/ui";
+import { formatBytes, getFormat, isAvailable, type FileRecord } from "@crate/file-core";
+import { Button, cx, EmptyState, FileTypeIcon, IconButton, Kbd, Menu, MenuContent, MenuItem, MenuTrigger, Segmented, Tooltip } from "@crate/ui";
 import { canAnnotate, canToggleEdit, canView, FileViewer, viewOnly } from "@/components/viewers/viewer";
-import { ArrowRightLeft, ChevronDown, ChevronRight, ChevronUp, Columns2, Download, Expand, Eye, FileQuestion, Highlighter, Layers, Loader2, Maximize2, Link2, MessagesSquare, MessageSquareText, Minimize2, PanelRight, Pencil, RotateCcw, Star, Radio } from "lucide-react";
+import { ArrowRightLeft, ChevronDown, ChevronRight, ChevronUp, Columns2, Download, Expand, Eye, FileQuestion, Highlighter, Layers, Loader2, Maximize2, Link2, MessagesSquare, MessageSquareText, Minimize2, MoreHorizontal, PanelRight, Pencil, RotateCcw, Star, Radio, Waypoints } from "lucide-react";
 import { canFullscreen, isFullscreen, toggleFullscreen } from "@/lib/fullscreen";
 import { extractable } from "@/lib/search/extract";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
@@ -26,7 +26,7 @@ import { useLiveFiles } from "@/lib/live/rooms";
 import { AssistantPane } from "@/components/assistant/assistant-pane";
 import { canConvert } from "@/lib/convert/convert";
 import { placeWords, useOnDesktop } from "@/lib/desktop/native";
-import { ItemGlyph } from "./file-list";
+import { glyphExt } from "./file-list";
 import { LayoutToggle, parseWith, SplitPane, SplitPicker, splitHref } from "./split-view";
 
 /** A file's own page: the viewer for formats that have one, otherwise an honest placeholder, plus details. */
@@ -170,58 +170,67 @@ export function FileView() {
           </div>
         )}
         {header ? (
-          <div className={cx("w-full px-4 pt-6 md:px-8", viewable ? "pb-4" : "mx-auto max-w-[1080px] pb-6")}>
-            <nav aria-label="File location" className={cx("mb-1", focus && "hidden")}>
-              <ol className="flex flex-wrap items-center gap-1 text-xs text-ink-3">
-                {[{ label: "Library", href: "/app/library/" }, ...path.map((f) => ({ label: f.name, href: folderHref(f.id) }))].map((c) => (
-                  <li key={c.href} className="flex items-center gap-1">
-                    <Link href={c.href} className="rounded-xs hover:text-ink hover:underline focus-visible:shadow-focus focus-visible:outline-none">
-                      {c.label}
-                    </Link>
-                    <ChevronRight size={12} aria-hidden />
-                  </li>
-                ))}
-              </ol>
-            </nav>
-            <div className={cx("flex flex-wrap items-start justify-between gap-3", !viewable && "mb-6")}>
+          <div className={cx("w-full px-4 pt-5 md:px-8", viewable ? "pb-3" : "mx-auto max-w-[1080px] pb-6")}>
+            <div className={cx("flex flex-wrap items-center justify-between gap-x-4 gap-y-3", !viewable && "mb-6")}>
               <div className="flex min-w-0 items-center gap-3">
-                <ItemGlyph item={item} />
-                <h2 className="min-w-0 break-words text-xl font-semibold tracking-[-0.02em]">{file.name}</h2>
+                <span className="grid size-11 shrink-0 place-items-center rounded-[12px] border border-line-subtle bg-raised shadow-1">
+                  <FileTypeIcon ext={glyphExt(file.name, file.formatId)} family={getFormat(file.formatId).family} size={24} />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="min-w-0 truncate text-lg font-semibold tracking-[-0.02em] text-ink" title={file.name}>
+                    {file.name}
+                  </h2>
+                  <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-ink-3">
+                    <span className={cx("flex items-center gap-1", focus && "hidden")}>
+                      {[{ label: "Library", href: "/app/library/" }, ...path.map((f) => ({ label: f.name, href: folderHref(f.id) }))].map((c, i) => (
+                        <span key={c.href} className="flex items-center gap-1">
+                          {i > 0 ? <ChevronRight size={11} aria-hidden /> : null}
+                          <Link href={c.href} className="rounded-xs hover:text-ink hover:underline focus-visible:shadow-focus focus-visible:outline-none">
+                            {c.label}
+                          </Link>
+                        </span>
+                      ))}
+                    </span>
+                    <span aria-hidden>·</span>
+                    <span className="font-mono uppercase">{glyphExt(file.name, file.formatId)}</span>
+                    <span aria-hidden>·</span>
+                    <span>{formatBytes(file.size)}</span>
+                    <span aria-hidden>·</span>
+                    <span>Edited {ago(file.modifiedAt)}</span>
+                  </p>
+                </div>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {live ? (
                   <>
                     {canToggleEdit(file) ? (
                       modeToggle
                     ) : viewOnly(file) ? (
                       <Tooltip content="Crate can show this kind of file but not change it. Download it to edit it in another app.">
-                        <span tabIndex={0} className="inline-flex h-8 items-center gap-1.5 rounded-sm px-2 text-xs text-ink-3 outline-none focus-visible:shadow-focus">
+                        <span tabIndex={0} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-sunken px-2.5 text-xs text-ink-3 outline-none focus-visible:shadow-focus">
                           <Eye size={14} aria-hidden /> View only
                         </span>
                       </Tooltip>
                     ) : null}
-                    <Button size="sm" variant="ghost" aria-pressed={file.starred} icon={<Star size={14} aria-hidden className={file.starred ? "fill-current text-warn" : undefined} />} onClick={() => void setStarred([file], !file.starred)}>
-                      {file.starred ? "Starred" : "Star"}
-                    </Button>
-                    {canConvert(file) ? (
-                      <Button size="sm" variant="ghost" icon={<ArrowRightLeft size={14} aria-hidden />} onClick={() => ui.openConvert([file])}>
-                        Convert…
+                    {liveRec ? (
+                      <Button size="sm" variant="ghost" aria-pressed className="!bg-accent/10 !text-accent-ink" icon={<Radio size={14} aria-hidden />} onClick={() => ui.openLive(file)}>
+                        Live
                       </Button>
                     ) : null}
-                    {file.formatId === "pdf" ? (
-                      <Tooltip content="Fill in forms, make smaller, or rearrange, extract and split pages into a new PDF">
-                        <Button size="sm" variant="ghost" icon={<Layers size={14} aria-hidden />} onClick={() => ui.openPdfTools(file)}>
-                          PDF tools
+                    {beside.length ? (
+                      <>
+                        <Button size="sm" variant="ghost" aria-pressed icon={<Columns2 size={14} aria-hidden />} onClick={() => setPicking(true)}>
+                          Side by side ({beside.length + 1})
                         </Button>
-                      </Tooltip>
+                        <LayoutToggle value={layout} onChange={setLayout} />
+                      </>
                     ) : null}
-                    {liveKind(file) ? (
-                      <Tooltip content="Edit together in real time. Changes are encrypted before they leave this device.">
-                        <Button size="sm" variant="ghost" aria-pressed={Boolean(liveRec)} icon={<Radio size={14} aria-hidden />} onClick={() => ui.openLive(file)}>
-                          Live
-                        </Button>
-                      </Tooltip>
-                    ) : null}
+                    <span aria-hidden className="mx-1 h-5 w-px bg-line-subtle" />
+                    <Tooltip content={file.starred ? "Starred" : "Star"}>
+                      <IconButton label={file.starred ? "Starred" : "Star"} size="sm" aria-pressed={file.starred} onClick={() => void setStarred([file], !file.starred)}>
+                        <Star size={15} aria-hidden className={file.starred ? "fill-current text-warn" : undefined} />
+                      </IconButton>
+                    </Tooltip>
                     <Tooltip content="Send a read-only copy as a link. The file travels inside the link; nothing is uploaded.">
                       <Button size="sm" variant="ghost" icon={<Link2 size={14} aria-hidden />} onClick={() => ui.openShare(file)}>
                         Share
@@ -236,53 +245,80 @@ export function FileView() {
                     Restore from Trash
                   </Button>
                 )}
+                {viewable ? <span aria-hidden className="mx-1 h-5 w-px bg-line-subtle" /> : null}
                 {viewable ? (
                   <Tooltip content={focus ? "Leave focus mode" : "Focus: hide everything but this file"}>
-                    <Button size="sm" variant="ghost" aria-pressed={focus} icon={focus ? <Minimize2 size={14} aria-hidden /> : <Maximize2 size={14} aria-hidden />} onClick={() => setFocus(!focus)}>
-                      Focus
-                    </Button>
-                  </Tooltip>
-                ) : null}
-                {viewable && live ? (
-                  <Tooltip content="Open other files beside this one">
-                    <Button size="sm" variant="ghost" aria-pressed={beside.length > 0} icon={<Columns2 size={14} aria-hidden />} onClick={() => setPicking(true)}>
-                      {beside.length ? `Side by side (${beside.length + 1})` : "Side by side"}
-                    </Button>
-                  </Tooltip>
-                ) : null}
-                {beside.length ? <LayoutToggle value={layout} onChange={setLayout} /> : null}
-                {extractable(file) ? (
-                  <Tooltip content="Ask questions about this file and get answers that point to where they came from">
-                    <Button size="sm" variant="ghost" icon={<MessageSquareText size={14} aria-hidden />} onClick={() => navigate(`/app/ask/?file=${encodeURIComponent(file.id)}`)}>
-                      Ask
-                    </Button>
+                    <IconButton label="Focus" size="sm" aria-pressed={focus} onClick={() => setFocus(!focus)}>
+                      {focus ? <Minimize2 size={15} aria-hidden /> : <Maximize2 size={15} aria-hidden />}
+                    </IconButton>
                   </Tooltip>
                 ) : null}
                 {viewable ? (
                   <Tooltip content={prefs.assistant ? "Close the assistant" : "Work with an AI assistant beside this file (copy and paste; nothing is sent)"}>
-                    <Button size="sm" variant="ghost" aria-pressed={prefs.assistant} icon={<MessagesSquare size={14} aria-hidden />} onClick={() => setPrefs({ assistant: !prefs.assistant, ...(prefs.assistant ? {} : { inspector: false }) })}>
-                      Assistant
-                    </Button>
-                  </Tooltip>
-                ) : null}
-                {focus && canFullscreen() ? (
-                  <Tooltip content={full ? "Leave full screen" : "Fill the screen"}>
-                    <IconButton label="Full screen" size="sm" aria-pressed={full} onClick={() => void toggleFullscreen().catch(() => undefined)}>
-                      <Expand size={14} aria-hidden />
+                    <IconButton label="Assistant" size="sm" aria-pressed={prefs.assistant} onClick={() => setPrefs({ assistant: !prefs.assistant, ...(prefs.assistant ? {} : { inspector: false }) })}>
+                      <MessagesSquare size={15} aria-hidden />
                     </IconButton>
                   </Tooltip>
                 ) : null}
                 {focus ? null : (
                   <Tooltip content={prefs.inspector ? "Hide details" : "Show details"} shortcut={shortcutKeys(getShortcut("toggleInspector"), mac)}>
-                    <Button size="sm" variant="ghost" className="max-lg:hidden" aria-pressed={prefs.inspector} icon={<PanelRight size={14} aria-hidden />} onClick={() => setPrefs({ inspector: !prefs.inspector, assistant: false })}>
-                      {prefs.inspector ? "Hide details" : "Details"}
-                    </Button>
+                    <IconButton label={prefs.inspector ? "Hide details" : "Details"} size="sm" className="max-lg:hidden" aria-pressed={prefs.inspector} onClick={() => setPrefs({ inspector: !prefs.inspector, assistant: false })}>
+                      <PanelRight size={15} aria-hidden />
+                    </IconButton>
                   </Tooltip>
                 )}
+                {focus && canFullscreen() ? (
+                  <Tooltip content={full ? "Leave full screen" : "Fill the screen"}>
+                    <IconButton label="Full screen" size="sm" aria-pressed={full} onClick={() => void toggleFullscreen().catch(() => undefined)}>
+                      <Expand size={15} aria-hidden />
+                    </IconButton>
+                  </Tooltip>
+                ) : null}
+                {live ? (
+                  <Menu>
+                    <Tooltip content="More: convert, edit together, side by side, ask">
+                      <MenuTrigger asChild>
+                        <IconButton label="More actions" size="sm">
+                          <MoreHorizontal size={15} aria-hidden />
+                        </IconButton>
+                      </MenuTrigger>
+                    </Tooltip>
+                    <MenuContent align="end">
+                      {canConvert(file) ? (
+                        <MenuItem icon={<ArrowRightLeft size={14} />} onSelect={() => ui.openConvert([file])}>
+                          Convert…
+                        </MenuItem>
+                      ) : null}
+                      {file.formatId === "pdf" ? (
+                        <MenuItem icon={<Layers size={14} />} onSelect={() => ui.openPdfTools(file)}>
+                          PDF tools…
+                        </MenuItem>
+                      ) : null}
+                      {liveKind(file) ? (
+                        <MenuItem icon={<Radio size={14} />} onSelect={() => ui.openLive(file)}>
+                          {liveRec ? "Live session…" : "Edit together live…"}
+                        </MenuItem>
+                      ) : null}
+                      {viewable ? (
+                        <MenuItem icon={<Columns2 size={14} />} onSelect={() => setPicking(true)}>
+                          Side by side…
+                        </MenuItem>
+                      ) : null}
+                      {extractable(file) ? (
+                        <MenuItem icon={<MessageSquareText size={14} />} onSelect={() => navigate(`/app/ask/?file=${encodeURIComponent(file.id)}`)}>
+                          Ask about this file
+                        </MenuItem>
+                      ) : null}
+                      <MenuItem icon={<Waypoints size={14} />} onSelect={() => navigate(`/app/graph/?file=${encodeURIComponent(file.id)}`)}>
+                        Show in graph
+                      </MenuItem>
+                    </MenuContent>
+                  </Menu>
+                ) : null}
                 {viewable ? (
                   <Tooltip content="Hide this bar to give the file more room (for every file)">
                     <IconButton label="Hide file bar" size="sm" onClick={() => setPrefs({ fileHeader: false })}>
-                      <ChevronUp size={14} aria-hidden />
+                      <ChevronUp size={15} aria-hidden />
                     </IconButton>
                   </Tooltip>
                 ) : null}
@@ -298,7 +334,7 @@ export function FileView() {
         ) : null}
         {viewable ? (
           <div className={cx("flex min-h-0 flex-1", header ? "mx-4 mb-4 gap-3 md:mx-8" : "gap-px bg-line-subtle", layout === "rows" || beside.length === 0 ? "flex-col" : "max-md:flex-col")}>
-            <section aria-label="Preview" className={cx("flex min-h-[420px] min-w-0 flex-1 flex-col overflow-hidden bg-surface", header && "rounded-lg border border-line-subtle")}>
+            <section aria-label="Preview" className={cx("flex min-h-[420px] min-w-0 flex-1 flex-col overflow-hidden bg-surface", header && "rounded-xl border border-line-subtle shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-12px_rgb(0_0_0/0.12)]")}>
               {liveRec && room ? <LiveBar rec={liveRec} room={room} onInvite={() => ui.openLive(file)} /> : null}
               <FileViewer key={`${file.id}:${file.storage}`} file={file} editing={editingId === file.id} live={live} room={room} />
             </section>
@@ -357,4 +393,16 @@ function PreviewPlaceholder({ file }: { file: FileRecord }) {
       </Button>
     </section>
   );
+}
+
+/** "just now", "5 min ago", "3 h ago", "2 days ago", then the date. */
+function ago(ms: number): string {
+  const m = Math.round((Date.now() - ms) / 60_000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} h ago`;
+  const d = Math.round(h / 24);
+  if (d < 7) return d === 1 ? "yesterday" : `${d} days ago`;
+  return new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short", year: new Date(ms).getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
 }

@@ -267,7 +267,7 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null 
         {pageSetup ? <PageSetupDialog editor={editor} readOnly={readOnly} onClose={() => setPageSetup(false)} /> : null}
         <div className="flex min-h-0 flex-1">
           {outline ? <DocOutline editor={editor} onClose={() => setOutline(false)} /> : null}
-          <div className="min-h-0 flex-1 overflow-auto bg-sunken/60 px-3 py-4 md:px-6" onContextMenu={onContextMenu} onClick={(e) => e.target === e.currentTarget && editor.commands.focus("end")}>
+          <div className="crate-pdf-canvas min-h-0 flex-1 overflow-auto px-3 py-6 md:px-6" onContextMenu={onContextMenu} onClick={(e) => e.target === e.currentTarget && editor.commands.focus("end")}>
             <DocCover editor={editor} readOnly={readOnly} />
             <DocSummary editor={editor} readOnly={readOnly} onEdit={() => setSummaryOpen(true)} />
             <DocTabs editor={editor} readOnly={readOnly} />
@@ -275,7 +275,7 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null 
               <PagedSheet editor={editor} zoom={zoom} onSetup={() => setPageSetup(true)} />
             ) : (
               /* A page, as in Google Docs: the document sits on paper with a little shadow. */
-              <div className="crate-enter mx-auto min-h-full max-w-[860px] rounded-sm bg-surface shadow-2 ring-1 ring-line-subtle" style={{ zoom: zoom / 100 }}>
+              <div className="crate-enter crate-paper mx-auto min-h-full max-w-[860px] rounded-[4px] bg-surface" style={{ zoom: zoom / 100 }}>
                 <EditorContent editor={editor} className="min-h-full" />
               </div>
             )}
@@ -900,7 +900,7 @@ function PagedSheet({ editor, zoom, onSetup }: { editor: Editor; zoom: number; o
       </div>
       <div
         ref={ref}
-        className="crate-enter relative bg-surface shadow-2 ring-1 ring-line-subtle [&_.crate-doc]:!max-w-none [&_.crate-doc]:!p-0"
+        className="crate-enter crate-paper relative bg-surface [&_.crate-doc]:!max-w-none [&_.crate-doc]:!p-0"
         style={{
           width: `${w}mm`,
           minHeight: `${h * pages}mm`,

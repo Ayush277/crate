@@ -62,6 +62,7 @@ export const hi: Record<string, string> = {
   Download: "डाउनलोड",
   "Archive": "आर्काइव करें",
   "Planner": "प्लानर",
+  "Graph": "ग्राफ़",
   "Make a notebook copy": "नोटबुक कॉपी बनाएँ",
   "Templates": "टेम्पलेट",
   "Save as template": "टेम्पलेट के रूप में सहेजें",

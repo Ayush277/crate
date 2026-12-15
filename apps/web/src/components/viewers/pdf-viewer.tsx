@@ -288,7 +288,7 @@ export default function PdfViewer({ file, blob, editing = false, room = null }: 
           onKeyDown={(e) => {
             if (editing && annotationKeys(e, { notes, selected, setSelected, setTool: (tool) => setSettings((s) => ({ ...s, tool })) })) e.preventDefault();
           }}
-          className="min-h-0 flex-1 overflow-auto bg-sunken outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]"
+          className="crate-pdf-canvas min-h-0 flex-1 overflow-auto outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]"
         >
           <div className="flex flex-col items-center" style={{ gap: GAP, padding: GAP }}>
             {Array.from({ length: pages }, (_, i) => (
@@ -462,7 +462,7 @@ function PdfPage({
       role="group"
       aria-label={`Page ${n}`}
       onContextMenu={onContextMenu}
-      className="relative shrink-0 bg-white shadow-2"
+      className="relative shrink-0 rounded-[3px] bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_4px_rgb(0_0_0/0.06),0_16px_36px_-14px_rgb(0_0_0/0.35)]"
       style={{ width: Math.floor(size.w * scale), height: Math.floor(size.h * scale) }}
     >
       {failed ? (

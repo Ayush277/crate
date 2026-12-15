@@ -1180,10 +1180,11 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
             onPivot={() => setDialog("pivot")}
           />
         ) : null}
-        <div className="flex h-8 shrink-0 items-center gap-2 border-b border-line-subtle bg-app px-2 font-mono text-xs">
-          <span className="w-14 shrink-0 font-medium text-ink" aria-label="Selected cell">
+        <div className="flex h-9 shrink-0 items-center gap-2 border-b border-line-subtle bg-surface px-2 font-mono text-xs">
+          <span className="grid h-6 min-w-14 shrink-0 place-items-center rounded-[6px] border border-line-subtle bg-sunken px-1.5 font-semibold text-ink" aria-label="Selected cell">
             {address}
           </span>
+          <span aria-hidden className="shrink-0 font-sans text-[13px] italic text-ink-3">fx</span>
           {editable ? (
             <input
               ref={bar}
@@ -1246,7 +1247,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
         >
           <div style={{ width: NUM_W + cv.getTotalSize(), height: HEAD_H + rv.getTotalSize(), position: "relative" }}>
             <div role="row" aria-rowindex={1} className="sticky top-0 z-20 flex" style={{ height: HEAD_H, width: NUM_W + cv.getTotalSize() }}>
-              <div role="columnheader" aria-colindex={1} className="sticky left-0 z-30 border-b border-r border-line bg-app" style={{ width: NUM_W }}>
+              <div role="columnheader" aria-colindex={1} className="sticky left-0 z-30 border-b border-r border-line bg-sunken" style={{ width: NUM_W }}>
                 <button
                   type="button"
                   tabIndex={-1}
@@ -1270,7 +1271,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
                   onMouseEnter={() => dragLine("col", c.index)}
                   onContextMenu={(e) => openLineMenu("col", c.index, e)}
                   className={cx(
-                    "absolute top-0 flex cursor-default select-none items-center justify-center border-b border-r border-line bg-app font-medium text-ink-2 hover:text-ink",
+                    "absolute top-0 flex cursor-default select-none items-center justify-center border-b border-r border-line bg-sunken text-2xs font-semibold tracking-wide text-ink-3 hover:text-ink",
                     (c.index === active.c || (multi && c.index >= sel.c1 && c.index <= sel.c2)) && SELECTED_HEAD,
                     colsPicked && c.index >= sel.c1 && c.index <= sel.c2 && "border-b-2 border-b-accent text-accent",
                   )}
@@ -1337,7 +1338,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
                     onMouseEnter={() => dragLine("row", v.index)}
                     onContextMenu={(e) => openLineMenu("row", v.index, e)}
                     className={cx(
-                      "sticky left-0 z-10 flex cursor-default select-none items-center justify-end border-b border-r border-line bg-app pr-2 text-ink-3 hover:text-ink",
+                      "sticky left-0 z-10 flex cursor-default select-none items-center justify-end border-b border-r border-line bg-sunken pr-2 text-2xs tabular-nums text-ink-3 hover:text-ink",
                       "relative",
                       (v.index === active.vr || (multi && v.index >= sel.vr1 && v.index <= sel.vr2)) && SELECTED_HEAD,
                       rowsPicked && v.index >= sel.vr1 && v.index <= sel.vr2 && "border-r-2 border-r-accent text-accent",
@@ -1535,7 +1536,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
         </div>
 
         {stats ? (
-          <div role="status" aria-label={`Summary of ${selLabel}`} className="crate-enter flex shrink-0 flex-wrap items-center justify-end gap-x-4 gap-y-0.5 border-t border-line-subtle bg-app px-3 py-1 font-mono text-2xs text-ink-2">
+          <div role="status" aria-label={`Summary of ${selLabel}`} className="crate-enter flex shrink-0 flex-wrap items-center justify-end gap-x-4 gap-y-0.5 border-t border-line-subtle bg-raised px-3 py-1.5 font-mono text-2xs text-ink-2">
             <span className="mr-auto font-sans text-ink-3">{selLabel}</span>
             {stats.numbers ? (
               <>
@@ -1549,7 +1550,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
           </div>
         ) : null}
         {book.sheets.length > 1 || (editable && isBook) ? (
-          <div role="group" aria-label="Sheets" className="flex shrink-0 items-center gap-0.5 overflow-x-auto border-t border-line-subtle bg-app px-2 py-1">
+          <div role="group" aria-label="Sheets" className="crate-sheet-tabs flex shrink-0 items-center gap-1 overflow-x-auto border-t border-line-subtle bg-raised px-2 py-1.5">
             {book.sheets.map((s, i) => (
               <span
                 key={`${i}:${s.name}`}
