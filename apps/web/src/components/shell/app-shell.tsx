@@ -107,7 +107,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
       </a>
       <aside
         className={cx(
-          "hidden shrink-0 border-r border-line-subtle md:block",
+          "crate-sidebar hidden shrink-0 border-r border-line-subtle md:block",
           focus && "!hidden",
           "w-[var(--sidebar-rail-w)] transition-[width] duration-[var(--motion-slow)] ease-in-out",
           !prefs.sidebarCollapsed && "lg:w-[var(--sidebar-w)]",

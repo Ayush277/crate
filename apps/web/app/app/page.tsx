@@ -2,7 +2,7 @@
 
 import { formatBytes, getFormat, type FileRecord } from "@crate/file-core";
 import { Button, FileTypeIcon, FormatGlyph, Kbd } from "@crate/ui";
-import { Braces, FileText, Keyboard, Library, NotebookPen, Palette, Presentation, Search, Sheet } from "lucide-react";
+import { CalendarCheck, FileText, Keyboard, Library, NotebookPen, Palette, Presentation, Search, Sheet, StickyNote } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useAccount } from "@/components/account/account-context";
@@ -43,7 +43,8 @@ const STARTERS = [
   { kind: "document", label: "Document", hint: "Write with headings and lists", icon: FileText, tint: "text-[#2747D9] bg-[#2747D9]/10" },
   { kind: "presentation", label: "Presentation", hint: "PowerPoint slides", icon: Presentation, tint: "text-[#D2602A] bg-[#D2602A]/10" },
   { kind: "markdown", label: "Markdown note", hint: "Write with a live preview", icon: NotebookPen, tint: "text-[#8e4ec6] bg-[#8e4ec6]/10" },
-  { kind: "json", label: "JSON file", hint: "Query, format, convert", icon: Braces, tint: "text-[#d97706] bg-[#d97706]/10" },
+  { kind: "organizer", label: "Organizer", hint: "Plan the day: lists, calendar", icon: CalendarCheck, tint: "text-[#0e9384] bg-[#0e9384]/10" },
+  { kind: "text", label: "Text note", hint: "Checkboxes, banner, tools", icon: StickyNote, tint: "text-[#64748b] bg-[#64748b]/10" },
 ] as const;
 
 /** A new, empty file of a common kind in two clicks: pick the kind, then name it. */
@@ -59,7 +60,7 @@ function StartNew() {
           Browse templates
         </Link>
       </div>
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         {STARTERS.map(({ kind, label, hint, icon: Icon, tint }) => (
           <button
             key={kind}

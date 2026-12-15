@@ -43,7 +43,7 @@ import { DoodlePad } from "./doodle-pad";
 
 type View = "day" | "week" | "month";
 
-const PRIORITY_COLOUR: Record<Priority, string> = { high: "bg-danger", medium: "bg-warn", low: "bg-accent", none: "bg-line-strong" };
+const PRIORITY_COLOUR: Record<Priority, string> = { high: "bg-danger", medium: "bg-warn", low: "bg-[color:var(--icon-accent)]", none: "bg-line-strong" };
 const PRIORITY_LABEL: Record<Priority, string> = { high: "High", medium: "Medium", low: "Low", none: "None" };
 const REPEAT_LABEL: Record<Repeat, string> = { none: "Doesn't repeat", daily: "Every day", weekdays: "Every weekday", weekly: "Every week", monthly: "Every month" };
 const HOURS = Array.from({ length: 18 }, (_, i) => i + 6); // 6:00–23:00
@@ -364,7 +364,7 @@ function TaskChip({ task, day, onOpen, onSave, compact = false }: { task: Task; 
         checked={done}
         onChange={() => onSave(toggleDone(task, day))}
         aria-label={`${done ? "Mark not done" : "Mark done"}: ${task.title}`}
-        className="size-4 shrink-0 cursor-pointer accent-[var(--accent)]"
+        className="size-4 shrink-0 cursor-pointer accent-[var(--ok)]"
       />
       <button type="button" onClick={() => onOpen(task, day)} className="flex min-w-0 flex-1 items-center gap-1.5 py-1.5 text-left outline-none focus-visible:shadow-focus">
         {task.priority !== "none" ? <span aria-label={`${PRIORITY_LABEL[task.priority]} priority`} className={cx("size-2 shrink-0 rounded-full", PRIORITY_COLOUR[task.priority])} /> : null}

@@ -5,7 +5,10 @@ import { MicButton } from "@/components/voice/mic-button";
 import { countLines, splitName } from "@crate/file-core";
 import { Button, cx, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, useToast } from "@crate/ui";
 import type { EditorView } from "@codemirror/view";
-import { AlertTriangle, Braces, CheckCircle2, ChevronDown, NotebookPen, Type, WrapText } from "lucide-react";
+import { AlertTriangle, Braces, CalendarPlus, CheckCircle2, ChevronDown, ListChecks, ListOrdered, NotebookPen, Search, Type, Wand2, WrapText } from "lucide-react";
+import { openSearchPanel } from "@codemirror/search";
+import { checkboxes, toggleTaskLines } from "@/lib/editing/checkboxes";
+import { NoteHead } from "./note-head";
 import { notebookable, useNotebookCopy } from "@/components/library/notebook-copy";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { sortKeys } from "@/lib/json/tools";
@@ -28,6 +31,9 @@ export default function TextEditor({ file, blob, onReload, room = null }: Viewer
   const [lines, setLines] = useState(0);
   const look = useTextStyle();
   const plainLook = file.formatId === "txt" || file.formatId === "log";
+  const isNote = file.formatId === "txt";
+  const [numbers, setNumbers] = useState(!isNote);
+  const [noteExtras] = useState(() => (isNote ? checkboxes() : []));
   const [wrap, setWrap] = useState(file.formatId === "txt" || file.formatId === "md" || file.formatId === "log");
   const isJson = file.formatId === "json";
   const [view, setView] = useState<EditorView | null>(null);
@@ -35,6 +41,34 @@ export default function TextEditor({ file, blob, onReload, room = null }: Viewer
   const checked = useDeferredValue(current);
   const toast = useToast();
   const jsonState = useMemo(() => (isJson && checked !== null ? parseJson(checked) : null), [isJson, checked]);
+
+  /** Rewrites the selected lines (or every line) as one undo step. */
+  const reline = (how: (lines: string[]) => string[]) => {
+    if (!view) return;
+    const { state } = view;
+    const sel = state.selection.main;
+    const from = sel.empty ? 0 : state.doc.lineAt(sel.from).from;
+    const to = sel.empty ? state.doc.length : state.doc.lineAt(sel.to).to;
+    const before = state.sliceDoc(from, to);
+    const after = how(before.split("\n")).join("\n");
+    if (after !== before) view.dispatch({ changes: { from, to, insert: after } });
+    view.focus();
+  };
+  /** Changes the case of the selection, or of the whole text. */
+  const recase = (how: (t: string) => string) => {
+    if (!view) return;
+    const sel = view.state.selection.main;
+    const from = sel.empty ? 0 : sel.from;
+    const to = sel.empty ? view.state.doc.length : sel.to;
+    view.dispatch({ changes: { from, to, insert: how(view.state.sliceDoc(from, to)) } });
+    view.focus();
+  };
+  const insert = (text: string) => {
+    if (!view) return;
+    view.dispatch(view.state.replaceSelection(text));
+    view.focus();
+  };
+  const now = new Date();
 
   /** Rewrites the whole file as one undo step (Format, Minify, Sort keys). */
   const reshape = (how: "pretty" | "tabs" | "min" | "sorted") => {
@@ -118,6 +152,53 @@ export default function TextEditor({ file, blob, onReload, room = null }: Viewer
             </>
           ) : null}
           <span className="flex-1" />
+          {isNote && view ? (
+            <>
+              <Sep />
+              <Button size="sm" variant="ghost" icon={<Search size={14} aria-hidden />} title="Find and replace (Cmd/Ctrl+F)" onClick={() => openSearchPanel(view)}>
+                Find
+              </Button>
+              <Button size="sm" variant="ghost" icon={<ListChecks size={14} aria-hidden />} title="Add a checkbox to the line, or tick it" onClick={() => toggleTaskLines(view)}>
+                Checkbox
+              </Button>
+              <Menu>
+                <MenuTrigger asChild>
+                  <Button size="sm" variant="ghost" icon={<CalendarPlus size={14} aria-hidden />}>
+                    Insert <ChevronDown size={12} aria-hidden />
+                  </Button>
+                </MenuTrigger>
+                <MenuContent label="Insert">
+                  <MenuItem onSelect={() => insert(now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" }))}>Today&apos;s date</MenuItem>
+                  <MenuItem onSelect={() => insert(now.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }))}>The time</MenuItem>
+                  <MenuItem onSelect={() => insert(`${now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}\n[ ] \n[ ] \n[ ] \n`)}>Today&apos;s to-do list</MenuItem>
+                  <MenuItem onSelect={() => insert("\n────────────────────\n")}>Divider line</MenuItem>
+                </MenuContent>
+              </Menu>
+              <Menu>
+                <MenuTrigger asChild>
+                  <Button size="sm" variant="ghost" icon={<Wand2 size={14} aria-hidden />}>
+                    Tools <ChevronDown size={12} aria-hidden />
+                  </Button>
+                </MenuTrigger>
+                <MenuContent label="Text tools (selection, or the whole file)">
+                  <MenuItem onSelect={() => recase((t) => t.toUpperCase())}>UPPERCASE</MenuItem>
+                  <MenuItem onSelect={() => recase((t) => t.toLowerCase())}>lowercase</MenuItem>
+                  <MenuItem onSelect={() => recase((t) => t.toLowerCase().replace(/(^|[\s([{"'-])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase()))}>Title Case</MenuItem>
+                  <MenuItem onSelect={() => recase((t) => t.toLowerCase().replace(/(^\s*|[.!?]\s+)(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase()))}>Sentence case</MenuItem>
+                  <MenuSeparator />
+                  <MenuItem onSelect={() => reline((l) => [...l].sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" })))}>Sort lines A to Z</MenuItem>
+                  <MenuItem onSelect={() => reline((l) => [...l].reverse())}>Reverse lines</MenuItem>
+                  <MenuItem onSelect={() => reline((l) => l.filter((x, i) => x.trim() === "" || l.indexOf(x) === i))}>Remove duplicate lines</MenuItem>
+                  <MenuItem onSelect={() => reline((l) => l.filter((x) => x.trim() !== ""))}>Remove blank lines</MenuItem>
+                  <MenuItem onSelect={() => reline((l) => l.map((x) => x.replace(/[ \t]+$/, "").replace(/ {2,}/g, " ")))}>Tidy spaces</MenuItem>
+                  <MenuSeparator />
+                  <MenuItem onSelect={() => reline((l) => l.map((x, i) => (x.trim() ? `${i + 1}. ${x.replace(/^\d+\.\s+/, "")}` : x)))}>Number the lines</MenuItem>
+                  <MenuItem onSelect={() => reline((l) => l.map((x) => (x.trim() ? `• ${x.replace(/^[•\-*]\s+/, "")}` : x)))}>Bullet the lines</MenuItem>
+                  <MenuItem onSelect={() => reline((l) => l.filter((x) => !/^\s*(?:[-*]\s+)?\[[xX]\]/.test(x)))}>Clear ticked items</MenuItem>
+                </MenuContent>
+              </Menu>
+            </>
+          ) : null}
           {notebookable(file) ? (
             <Button size="sm" variant="ghost" icon={<NotebookPen size={14} aria-hidden />} title="Plain text has no formatting. A notebook copy is a Crate document with headings, lists, pictures and drawings; this file stays as it is." onClick={() => void notebookCopy(file)}>
               Notebook copy
@@ -153,6 +234,11 @@ export default function TextEditor({ file, blob, onReload, room = null }: Viewer
               </MenuContent>
             </Menu>
           ) : null}
+          {isNote ? (
+            <ToolbarToggle pressed={numbers} onClick={() => setNumbers(!numbers)}>
+              <ListOrdered size={14} aria-hidden /> Line numbers
+            </ToolbarToggle>
+          ) : null}
           <ToolbarToggle pressed={wrap} onClick={() => setWrap(!wrap)}>
             <WrapText size={14} aria-hidden /> Wrap lines
           </ToolbarToggle>
@@ -160,9 +246,10 @@ export default function TextEditor({ file, blob, onReload, room = null }: Viewer
       }
     >
       <div className="flex h-full min-h-0 flex-col">
+        {isNote ? <NoteHead file={file} text={checked ?? initial} editable={!room || room.canEdit} /> : null}
         <ConflictNotice session={session} onReload={onReload} />
         {d.encoding !== "utf-8" ? <ViewerNotice tone="warn">This file is {d.encoding === "windows-1252" ? "Windows-1252" : "UTF-16"} text. Saving changes converts it to UTF-8.</ViewerNotice> : null}
-        <div className={cx("min-h-0 flex-1", plainLook && "crate-txt")} data-paper={plainLook ? look.paper : undefined} style={plainLook ? ({ "--txt-font": FONTS[look.font].css, "--txt-size": `${look.size}px` } as React.CSSProperties) : undefined}>
+        <div className={cx("min-h-0 flex-1", plainLook && "crate-txt", isNote && "crate-note")} data-paper={plainLook ? look.paper : undefined} style={plainLook ? ({ "--txt-font": FONTS[look.font].css, "--txt-size": `${look.size}px` } as React.CSSProperties) : undefined}>
           <CodeEditor
             initial={initial}
             language={languageFor(splitName(file.name).ext)}
@@ -172,9 +259,11 @@ export default function TextEditor({ file, blob, onReload, room = null }: Viewer
             lineSeparator={initial.includes("\r\n") ? "\r\n" : "\n"}
             collab={room ? { text: room.doc.getText(FIELD.text), awareness: room.awareness, readOnly: !room.canEdit } : undefined}
             onReady={setView}
+            extra={noteExtras}
+            numbers={numbers}
             onChange={(t) => {
               setLines(countLines(t));
-              if (isJson) setCurrent(t);
+              if (isJson || isNote) setCurrent(t);
               if (room && !room.synced && !t) return; // the blank text shown before the shared copy arrives
               session.change(t);
             }}

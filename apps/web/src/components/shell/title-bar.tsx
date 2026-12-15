@@ -8,18 +8,22 @@ import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import { useShell } from "./shell-context";
 import { useT } from "@/lib/i18n";
 import { AccountButton } from "@/components/account/account-button";
+import { placeForPath } from "@/lib/places";
+import { placeIcons } from "./use-commands";
 
 const themeIcon = { light: Sun, dark: Moon, system: Monitor } as const;
 
 export function TitleBar() {
   const t = useT();
-  const { href, mac, prefs, setPrefs, setOverlay } = useShell();
+  const { href, path, mac, prefs, setPrefs, setOverlay } = useShell();
   const titleFor = useHrefTitle();
   const paletteKeys = shortcutKeys(getShortcut("palette"), mac);
   const ThemeIcon = themeIcon[prefs.theme];
+  const place = placeForPath(path);
+  const PlaceIcon = place ? placeIcons[place] : null;
 
   return (
-    <header className="flex h-[var(--titlebar-h)] items-center gap-1 border-b border-line-subtle px-2 md:px-3">
+    <header className="crate-titlebar relative z-[2] flex h-[var(--titlebar-h)] items-center gap-1 border-b border-line-subtle px-2 md:px-3">
       <IconButton label={t("Open navigation")} className="md:hidden" onClick={() => setOverlay("drawer")}>
         <MenuIcon size={16} aria-hidden />
       </IconButton>
@@ -45,14 +49,21 @@ export function TitleBar() {
           </IconButton>
         </Tooltip>
       </div>
-      <h1 className="ml-1 truncate text-sm font-medium text-ink">{titleFor(href)}</h1>
+      <h1 className="ml-1 flex min-w-0 items-center gap-2 text-sm font-medium text-ink">
+        {PlaceIcon ? (
+          <span className="grid size-6 shrink-0 place-items-center rounded-[7px] bg-[color:color-mix(in_oklab,var(--accent)_12%,transparent)] text-accent max-sm:hidden">
+            <PlaceIcon size={14} aria-hidden />
+          </span>
+        ) : null}
+        <span className="truncate">{titleFor(href)}</span>
+      </h1>
 
       <div className="flex flex-1 justify-center px-2">
         <button
           type="button"
           onClick={() => setOverlay("palette")}
          
-          className="flex h-8 w-full max-w-[420px] items-center gap-2 rounded-sm border border-line bg-sunken px-2.5 text-sm text-ink-3 outline-none transition-colors duration-[var(--motion-fast)] hover:border-line-strong hover:text-ink-2 focus-visible:shadow-focus max-sm:w-8 max-sm:justify-center max-sm:px-0"
+          className="crate-search flex h-8 w-full max-w-[460px] items-center gap-2 rounded-full border border-line-subtle px-3 text-sm text-ink-3 outline-none transition-[box-shadow,color,border-color] duration-[var(--motion-fast)] hover:border-line hover:text-ink-2 focus-visible:shadow-focus max-sm:w-8 max-sm:justify-center max-sm:px-0"
         >
           <Search size={15} aria-hidden />
           <span className="flex-1 text-left max-sm:sr-only">{t("Search files and commands")}</span>

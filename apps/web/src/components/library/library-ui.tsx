@@ -641,6 +641,7 @@ export const NEW_FILE_KINDS = {
   text: { label: "Text file", ext: "txt", base: "Untitled", note: "Plain text, saved as UTF-8." },
   markdown: { label: "Markdown file", ext: "md", base: "Untitled", note: "Markdown text, shown formatted in View and edited as text." },
   json: { label: "JSON file", ext: "json", base: "data", note: "JSON data, starting as an empty object." },
+  organizer: { label: "Organizer", ext: "crateplan", base: "My day", note: "A page to plan your day: a banner and title, boxes of tick lists, a calendar to mark days, and notes. Links to Google Calendar." },
   canvas: { label: "Canvas", ext: "canvas", base: "Untitled canvas", note: "A board of cards for notes, files and links, joined by labelled lines. Saved as JSON Canvas, which Obsidian also opens." },
 } as const;
 export type NewFileKind = keyof typeof NEW_FILE_KINDS;
@@ -653,6 +654,7 @@ async function starter(kind: NewFileKind, base: string): Promise<Blob> {
     return import("@/lib/docs/to-pptx").then(async (m) => (await m.docToPptx({ type: "doc", content: [{ type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: base }] }, { type: "paragraph", content: [{ type: "text", text: "Subtitle" }] }] }, base)).blob);
   if (kind === "markdown") return new Blob([`# ${base}\n`], { type: "text/markdown" });
   if (kind === "json") return new Blob(["{}\n"], { type: "application/json" });
+  if (kind === "organizer") return import("@/lib/plan/model").then((m) => new Blob([m.serializePlan(m.emptyPlan(base))], { type: "application/json" }));
   if (kind === "canvas") return new Blob(['{\n\t"nodes": [],\n\t"edges": []\n}\n'], { type: "application/json" });
   return new Blob([""], { type: "text/plain" });
 }

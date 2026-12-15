@@ -155,6 +155,10 @@ export interface CodeEditorProps {
   spellcheck?: boolean;
   /** Live editing: the text comes from, and goes to, a shared document; undo is per person. */
   collab?: { text: Y.Text; awareness: Awareness; readOnly: boolean };
+  /** More CodeMirror behaviour, set once when the editor is made (e.g. clickable checkboxes). */
+  extra?: Extension;
+  /** Line numbers in the gutter; on by default, off for notes that should read like a page. */
+  numbers?: boolean;
 }
 
 /**
@@ -162,10 +166,11 @@ export interface CodeEditorProps {
  * can always move on (CodeMirror's own accessibility guidance). The document is created once;
  * the parent receives every change and never pushes text back in.
  */
-export function CodeEditor({ initial, language, label, wrap, onChange, lineSeparator = "\n", onReady, spellcheck = false, collab }: CodeEditorProps) {
+export function CodeEditor({ initial, language, label, wrap, onChange, lineSeparator = "\n", onReady, spellcheck = false, collab, extra = [], numbers = true }: CodeEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const wrapping = useRef(new Compartment());
+  const gutter = useRef(new Compartment());
   const onChangeRef = useRef(onChange);
   const onReadyRef = useRef(onReady);
   useEffect(() => {
@@ -179,7 +184,8 @@ export function CodeEditor({ initial, language, label, wrap, onChange, lineSepar
       state: EditorState.create({
         doc: collab ? collab.text.toString() : initial,
         extensions: [
-          lineNumbers(),
+          gutter.current.of(numbers ? lineNumbers() : []),
+          extra,
           highlightActiveLine(),
           drawSelection(),
           collab
@@ -215,6 +221,10 @@ export function CodeEditor({ initial, language, label, wrap, onChange, lineSepar
   useEffect(() => {
     view.current?.dispatch({ effects: wrapping.current.reconfigure(wrap ? EditorView.lineWrapping : []) });
   }, [wrap]);
+
+  useEffect(() => {
+    view.current?.dispatch({ effects: gutter.current.reconfigure(numbers ? lineNumbers() : []) });
+  }, [numbers]);
 
   return <div ref={host} className="h-full min-h-0" data-testid="code-editor" />;
 }

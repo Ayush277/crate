@@ -105,7 +105,7 @@
 .crate-doc ul[data-type="taskList"] { list-style: none; padding-left: 0.25rem; }
 .crate-doc ul[data-type="taskList"] li { display: flex; align-items: flex-start; gap: 0.5rem; }
 .crate-doc ul[data-type="taskList"] li > label { margin-top: 0.3em; flex: none; }
-.crate-doc ul[data-type="taskList"] li > label input { accent-color: var(--accent); width: 0.95em; height: 0.95em; cursor: pointer; }
+.crate-doc ul[data-type="taskList"] li > label input { accent-color: var(--ok); width: 0.95em; height: 0.95em; cursor: pointer; }
 .crate-doc ul[data-type="taskList"] li > div { flex: 1; min-width: 0; }
 .crate-doc ul[data-type="taskList"] li > div > p { margin: 0; }
 .crate-doc ul[data-type="taskList"] li[data-checked="true"] > div { color: var(--ink-3); text-decoration: line-through; }
@@ -465,3 +465,50 @@
 .crate-paper { box-shadow: 0 0 0 1px color-mix(in oklab, var(--text, #000) 8%, transparent), 0 2px 4px rgb(0 0 0 / 0.05), 0 18px 40px -16px rgb(0 0 0 / 0.3); }
 /* Graph: a faint dot grid behind the canvas. */
 .crate-graph { background-color: var(--bg-surface); background-image: radial-gradient(color-mix(in oklab, var(--text) 9%, transparent) 1px, transparent 1px); background-size: 22px 22px; }
+
+/* Plain-text notes read like a page: a centred column, roomy lines, clickable checkboxes. */
+.crate-note .cm-content { max-width: 860px; margin: 0 auto; padding: 18px 24px 40vh !important; line-height: 1.7; }
+.crate-note .cm-line { padding: 0 2px; }
+.crate-note .cm-activeLine { background: color-mix(in oklab, var(--accent) 5%, transparent); border-radius: 4px; }
+.cm-task-box {
+  appearance: none; width: 15px; height: 15px; margin: 0 6px -2px 0; border-radius: 4px; cursor: pointer;
+  border: 1.5px solid color-mix(in oklab, var(--text) 35%, transparent); background: var(--bg-surface);
+  display: inline-grid; place-content: center; transition: background-color 120ms, border-color 120ms;
+}
+.cm-task-box:hover { border-color: var(--ok); }
+.cm-task-box:checked { background: var(--ok); border-color: var(--ok); }
+.cm-task-box:checked::after { content: ""; width: 8px; height: 4px; border: 2px solid #fff; border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg); }
+.cm-task-done { color: var(--text-3) !important; text-decoration: line-through; text-decoration-color: color-mix(in oklab, var(--text) 30%, transparent); }
+
+/* Navigation: a softly tinted sidebar, an accent pill that slides to the current place, a bright New button. */
+.crate-sidebar { background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 5%, var(--bg-app)) 0%, var(--bg-app) 38%); }
+.crate-nav-mark {
+  background: color-mix(in oklab, var(--accent) 9%, var(--bg-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 16%, transparent), 0 1px 2px rgb(0 0 0 / 0.04);
+}
+.crate-new-btn {
+  background: linear-gradient(135deg, color-mix(in oklab, var(--accent) 88%, #fff) 0%, var(--accent) 55%, color-mix(in oklab, var(--accent) 80%, #000) 100%);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 6px 16px -6px color-mix(in oklab, var(--accent) 75%, transparent);
+  transition: transform 160ms var(--ease-out, ease), box-shadow 160ms, filter 160ms;
+}
+.crate-new-btn:hover { filter: brightness(1.06); box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 10px 22px -8px color-mix(in oklab, var(--accent) 85%, transparent); }
+.crate-new-btn:active { transform: translateY(1px) scale(0.99); }
+.crate-titlebar { background: color-mix(in oklab, var(--bg-app) 82%, transparent); backdrop-filter: saturate(1.4) blur(10px); }
+.crate-search {
+  background: color-mix(in oklab, var(--bg-sunken) 85%, var(--bg-surface));
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.04);
+}
+.crate-search:hover { box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.04), 0 0 0 3px color-mix(in oklab, var(--accent) 10%, transparent); }
+@media (prefers-reduced-motion: reduce) { .crate-new-btn { transition: none; } }
+
+/*
+ * Icons keep their colour in every theme. Monochrome themes (Graphite) turn the accent black or white,
+ * which is right for buttons and text but drained icons, ticks and badges; they use --icon-accent,
+ * which those themes set to a real colour. Ticks are green and warnings red everywhere.
+ */
+:root { --icon-accent: var(--accent); }
+svg.text-accent, .text-accent > svg, .lucide.text-accent { color: var(--icon-accent); }
+svg.text-ok, .text-ok > svg { color: var(--ok); }
+svg.text-danger, .text-danger > svg { color: var(--danger); }
+input[type="checkbox"]:not(.cm-task-box) { accent-color: var(--ok); }
+input[type="radio"], input[type="range"] { accent-color: var(--icon-accent); }

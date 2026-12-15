@@ -7,7 +7,7 @@ import { contrastRatio } from "@crate/design-system";
  */
 
 export type Mode = "light" | "dark";
-type Vars = Partial<Record<"--bg-app" | "--bg-surface" | "--bg-raised" | "--bg-sunken" | "--bg-selected" | "--border-subtle" | "--border" | "--border-strong" | "--text" | "--text-2" | "--text-3" | "--accent" | "--accent-hover" | "--accent-ink", string>>;
+type Vars = Partial<Record<"--bg-app" | "--bg-surface" | "--bg-raised" | "--bg-sunken" | "--bg-selected" | "--border-subtle" | "--border" | "--border-strong" | "--text" | "--text-2" | "--text-3" | "--accent" | "--accent-hover" | "--accent-ink" | "--icon-accent", string>>;
 
 export interface ThemePreset {
   id: string;
@@ -118,8 +118,8 @@ export const THEME_PRESETS: ThemePreset[] = [
     id: "graphite",
     name: "Graphite",
     description: "Monochrome zinc, black on white and white on black.",
-    light: { "--bg-app": "#F4F4F5", "--bg-surface": "#FFFFFF", "--bg-raised": "#FFFFFF", "--bg-sunken": "#EBEBED", "--border-subtle": "#E4E4E7", "--border": "#D4D4D8", "--border-strong": "#A1A1AA", "--text": "#09090B", "--text-2": "#3F3F46", "--text-3": "#52525B", "--accent": "#18181B", "--accent-hover": "#3F3F46", "--accent-ink": "#FFFFFF", "--bg-selected": "#18181B12" },
-    dark: { "--bg-app": "#09090B", "--bg-surface": "#121214", "--bg-raised": "#18181B", "--bg-sunken": "#050506", "--border-subtle": "#222226", "--border": "#2E2E33", "--border-strong": "#46464D", "--text": "#FAFAFA", "--text-2": "#B4B4BB", "--text-3": "#94949C", "--accent": "#F4F4F5", "--accent-hover": "#FFFFFF", "--accent-ink": "#09090B", "--bg-selected": "#F4F4F51F" },
+    light: { "--bg-app": "#F4F4F5", "--bg-surface": "#FFFFFF", "--bg-raised": "#FFFFFF", "--bg-sunken": "#EBEBED", "--border-subtle": "#E4E4E7", "--border": "#D4D4D8", "--border-strong": "#A1A1AA", "--text": "#09090B", "--text-2": "#3F3F46", "--text-3": "#52525B", "--accent": "#18181B", "--accent-hover": "#3F3F46", "--accent-ink": "#FFFFFF", "--bg-selected": "#18181B12", "--icon-accent": "#2747D9" },
+    dark: { "--bg-app": "#09090B", "--bg-surface": "#121214", "--bg-raised": "#18181B", "--bg-sunken": "#050506", "--border-subtle": "#222226", "--border": "#2E2E33", "--border-strong": "#46464D", "--text": "#FAFAFA", "--text-2": "#B4B4BB", "--text-3": "#94949C", "--accent": "#F4F4F5", "--accent-hover": "#FFFFFF", "--accent-ink": "#09090B", "--bg-selected": "#F4F4F51F", "--icon-accent": "#7088FF" },
   },
   {
     id: "contrast",
@@ -185,6 +185,7 @@ export function themeVars(presetId: string, mode: Mode, customAccent: string): R
     vars["--accent-hover"] = a.hover;
     vars["--accent-ink"] = a.ink;
     vars["--bg-selected"] = `${a.accent}${mode === "light" ? "14" : "24"}`;
+    vars["--icon-accent"] = a.accent;
   }
   return vars;
 }

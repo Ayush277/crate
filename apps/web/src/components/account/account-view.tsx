@@ -13,6 +13,8 @@ import { useAccount } from "./account-context";
 import { Avatar } from "./avatar";
 import { FeedbackList } from "./feedback-list";
 import { Wordmark } from "@/components/wordmark";
+import { BannerPicker, BannerStrip } from "@/components/banner/banner-strip";
+import { bannerCss, setBanner, useBanner } from "@/lib/banners";
 
 /** Sign in or create an account with Google, then a profile people see beside your feedback and cursor. */
 export function AccountView() {
@@ -188,11 +190,12 @@ function ProfilePage({ profile }: { profile: Profile }) {
       }
     >
       <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
-        <ProfileCard profile={profile} />
+        <ProfileCard profile={profile} editable />
 
         <div className="grid gap-6">
-          <Card title="Picture" icon={<ImagePlus size={15} />}>
+          <Card title="Picture and banner" icon={<ImagePlus size={15} />}>
             <PictureControls profile={profile} />
+            <ProfileBannerControls />
           </Card>
 
           <Card title="About you" icon={<UserRound size={15} />}>
@@ -380,10 +383,24 @@ function Card({ title, icon, children }: { title: string; icon: ReactNode; child
 }
 
 /** How others see you: the card shown beside feedback, with the picture large enough for a GIF to play. */
-export function ProfileCard({ profile }: { profile: Profile }) {
+export function ProfileCard({ profile, editable = false }: { profile: Profile; editable?: boolean }) {
+  const banner = useBanner("profile");
+  const [picking, setPicking] = useState(false);
+  const note = "A gradient or your own picture. Kept on this device.";
   return (
     <section aria-label="How others see you" className="self-start overflow-hidden rounded-lg border border-line-subtle bg-raised lg:sticky lg:top-4">
-      <div aria-hidden className="h-20 bg-[linear-gradient(120deg,#2747D9,#7088FF_55%,#F5A524)]" />
+      {banner ? (
+        <BannerStrip banner={banner} onChange={(b) => setBanner("profile", b)} editable={editable} note={note} className="h-28" />
+      ) : (
+        <div className="group/banner relative h-28 bg-[linear-gradient(120deg,#2747D9,#7088FF_55%,#F5A524)]">
+          {editable ? (
+            <Button size="xs" icon={<ImagePlus size={12} aria-hidden />} className="absolute bottom-2 right-2 bg-surface/90 opacity-0 transition-opacity group-hover/banner:opacity-100 focus-visible:opacity-100" onClick={() => setPicking(true)}>
+              Add banner
+            </Button>
+          ) : null}
+          <BannerPicker open={picking} onClose={() => setPicking(false)} onPick={(b) => setBanner("profile", b)} note={note} />
+        </div>
+      )}
       <div className="px-5 pb-5">
         <Avatar name={profile.display_name} url={profile.avatar_url} size={96} className="-mt-12 ring-4 ring-raised" />
         <h2 className="mt-3 text-lg font-semibold tracking-[-0.01em]">{profile.display_name || "Your name"}</h2>
@@ -403,6 +420,29 @@ export function ProfileCard({ profile }: { profile: Profile }) {
         <p className="mt-4 text-xs text-ink-3">This is how people see you beside your feedback and when you edit together.</p>
       </div>
     </section>
+  );
+}
+
+function ProfileBannerControls() {
+  const banner = useBanner("profile");
+  const [picking, setPicking] = useState(false);
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line-subtle pt-4">
+      <span aria-hidden className="h-10 w-24 shrink-0 rounded-md shadow-1" style={{ background: banner ? bannerCss(banner) : "linear-gradient(120deg,#2747D9,#7088FF 55%,#F5A524)" }} />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium">Banner</p>
+        <p className="text-xs text-ink-3">Across the top of your profile card. Kept on this device.</p>
+      </div>
+      <Button size="sm" onClick={() => setPicking(true)}>
+        {banner ? "Change banner" : "Add banner"}
+      </Button>
+      {banner ? (
+        <Button size="sm" variant="ghost" onClick={() => setBanner("profile", null)}>
+          Remove
+        </Button>
+      ) : null}
+      <BannerPicker open={picking} onClose={() => setPicking(false)} onPick={(b) => setBanner("profile", b)} note="A gradient or your own picture. Kept on this device." />
+    </div>
   );
 }
 

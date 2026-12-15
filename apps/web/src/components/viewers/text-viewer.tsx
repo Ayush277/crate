@@ -7,6 +7,7 @@ import { outline, slug, stats, type Heading as Head } from "@/lib/markdown/edit"
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { CodeView, languageFor } from "./code-view";
+import { NoteHead } from "@/components/editors/note-head";
 import { Meta, Sep, ToolbarToggle, truncationNotice, ViewerError, ViewerFrame, ViewerNotice, ViewSwitch, type ViewerProps } from "./frame";
 
 /** Reads a blob as text once. */
@@ -48,13 +49,38 @@ export function TextNotices({ d, size }: { d: DecodedText; size: number }) {
 export default function TextViewer({ file, blob }: ViewerProps) {
   const d = useDecoded(blob);
   const [wrap, setWrap] = useState(file.formatId === "txt" || file.formatId === "log");
+  const isNote = file.formatId === "txt";
+  const [mode, setMode] = useState<"page" | "plain">("page");
   const lang = languageFor(splitName(file.name).ext);
   if (d === null) return <p className="p-6 text-sm text-ink-3" role="status">Reading…</p>;
   if ("error" in d) return <ViewerError file={file} title="Couldn't read this file">{d.error}</ViewerError>;
+  if (isNote && mode === "page" && !d.truncated)
+    return (
+      <ViewerFrame
+        toolbar={
+          <>
+            <ViewSwitch label="Text view" value={mode} onChange={setMode} options={[["page", "Page"], ["plain", "Plain"]]} />
+            <Sep />
+            <TextMeta d={d} />
+          </>
+        }
+      >
+        <div className="h-full overflow-auto">
+          <NoteHead file={file} text={d.text} editable={false} />
+          <NotePage text={d.text} />
+        </div>
+      </ViewerFrame>
+    );
   return (
     <ViewerFrame
       toolbar={
         <>
+          {isNote && !d.truncated ? (
+            <>
+              <ViewSwitch label="Text view" value={mode} onChange={setMode} options={[["page", "Page"], ["plain", "Plain"]]} />
+              <Sep />
+            </>
+          ) : null}
           <TextMeta d={d} />
           <span className="flex-1" />
           <ToolbarToggle pressed={wrap} onClick={() => setWrap(!wrap)}>
@@ -70,6 +96,50 @@ export default function TextViewer({ file, blob }: ViewerProps) {
         </div>
       </div>
     </ViewerFrame>
+  );
+}
+
+/** A text file shown as a page: each line as written, "[ ]" and "[x]" as checkboxes, URLs as links. */
+function NotePage({ text }: { text: string }) {
+  const lines = useMemo(() => text.replace(/\r\n?/g, "\n").split("\n"), [text]);
+  return (
+    <div className="mx-auto max-w-[860px] px-6 pb-24 pt-5 text-[15px] leading-[1.75] text-ink">
+      {lines.map((line, i) => {
+        const m = /^(\s*(?:[-*]\s+)?)\[( |x|X)\]\s?(.*)$/.exec(line);
+        if (m) {
+          const done = m[2] !== " ";
+          return (
+            <p key={i} className={done ? "text-ink-3 line-through decoration-ink-3/50" : undefined} style={{ paddingLeft: `${m[1]!.length * 0.5}em` }}>
+              <input type="checkbox" checked={done} readOnly disabled aria-label={done ? "Done" : "Not done"} className="cm-task-box" />
+              <Linked text={m[3]!} />
+            </p>
+          );
+        }
+        if (!line.trim()) return <p key={i} className="h-[1.2em]" aria-hidden />;
+        return (
+          <p key={i} className="whitespace-pre-wrap break-words">
+            <Linked text={line} />
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
+function Linked({ text }: { text: string }) {
+  const parts = text.split(/(https?:\/\/[^\s<>"']+)/g);
+  return (
+    <>
+      {parts.map((p, i) =>
+        i % 2 ? (
+          <a key={i} href={p} target="_blank" rel="noopener noreferrer nofollow" className="text-accent underline underline-offset-2">
+            {p}
+          </a>
+        ) : (
+          p
+        ),
+      )}
+    </>
   );
 }
 

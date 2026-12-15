@@ -35,6 +35,7 @@ import {
   LayoutTemplate,
   CalendarDays,
   Presentation,
+  CalendarCheck,
 } from "lucide-react";
 import { useCallback, useEffect, useEffectEvent, useMemo } from "react";
 import { translate } from "@/lib/i18n";
@@ -192,6 +193,7 @@ export function usePaletteItems(): PaletteItem[] {
       { id: "new-document", group: "Files", label: "New document", keywords: ["create", "write", "doc", "text", "word"], icon: <FilePlus2 size={16} aria-hidden />, shortcut: keys("newDocument"), run: actions.newDocument },
       { id: "new-spreadsheet", group: "Files", label: "New spreadsheet", keywords: ["create", "sheet", "excel", "table", "xlsx"], icon: <Sheet size={16} aria-hidden />, run: () => ui.createNew("spreadsheet") },
       { id: "new-presentation", group: "Files", label: "New presentation", keywords: ["create", "slides", "powerpoint", "pptx", "deck"], icon: <Presentation size={16} aria-hidden />, run: () => ui.createNew("presentation") },
+      { id: "new-organizer", group: "Files", label: "New organizer", keywords: ["create", "plan", "day", "planner", "calendar", "todo", "checklist", "notion", "organizer"], icon: <CalendarCheck size={16} aria-hidden />, run: () => ui.createNew("organizer") },
       { id: "new-canvas", group: "Files", label: "New canvas", keywords: ["create", "board", "mind map", "obsidian", "connect", "whiteboard"], icon: <Waypoints size={16} aria-hidden />, run: () => ui.createNew("canvas") },
       { id: "meeting-notes", group: "Files", label: "Meeting notes…", keywords: ["meeting", "notes", "transcript", "meet", "teams", "zoom", "minutes"], icon: <NotebookPen size={16} aria-hidden />, run: openMeetingNotes },
       { id: "new-text", group: "Files", label: "New text file", keywords: ["create", "txt", "plain"], icon: <FilePlus2 size={16} aria-hidden />, run: () => ui.createNew("text") },
