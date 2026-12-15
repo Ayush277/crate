@@ -133,7 +133,10 @@ function ShellFrame({ children }: { children: ReactNode }) {
           role="tabpanel"
           className="min-h-0 flex-1 overflow-auto bg-surface outline-none"
         >
-          <div key={path} className="crate-page-in min-h-full">
+          {/* h-full, not min-h-full: file viewers fill this with h-full and scroll inside themselves,
+              which only works when this box has a definite height. Taller pages still overflow it
+              and scroll in <main>. */}
+          <div key={path} className="crate-page-in h-full">
             {children}
           </div>
         </main>
