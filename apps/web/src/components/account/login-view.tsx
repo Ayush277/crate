@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formats } from "@crate/file-core";
@@ -72,7 +72,7 @@ export function LoginView() {
             Sign in to Crate <span className="text-[#A3A3A3]">or make your account.</span>
           </h1>
           <p className="cs-rise mt-4 text-[15px] leading-relaxed text-[#525252]" style={{ "--t": "220ms" } as CSSProperties}>
-            One button for both. The first time, Crate makes your free account and asks a couple of questions for your profile.
+            One button for both. The first time, Crate makes your free account and asks a couple of questions for your profile. Then open your first file.
           </p>
 
           <div className="cs-rise mt-8" style={{ "--t": "320ms" } as CSSProperties}>
@@ -101,9 +101,6 @@ export function LoginView() {
                 {error}
               </p>
             ) : null}
-            <Link href="/app/" className="group mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-[12px] bg-[#0A0A0A] text-[14px] font-medium text-white outline-none hover:bg-[#262626] focus-visible:shadow-focus">
-              Try two files without an account <ArrowRight size={14} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
-            </Link>
           </div>
 
           <ul className="cs-rise mt-10 space-y-3 border-t border-black/[0.07] pt-6 text-[14px] text-[#525252]" style={{ "--t": "420ms" } as CSSProperties}>

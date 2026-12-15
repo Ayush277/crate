@@ -3,6 +3,7 @@
 import { FormatGlyph } from "@crate/ui";
 import type { FileFamily } from "@crate/design-system";
 import Link from "next/link";
+import { OPEN_HREF } from "./site/ui";
 import { useEffect, useRef, useState } from "react";
 
 /** Cycles through items every `every` ms, unless the person asks for reduced motion. */
@@ -74,7 +75,7 @@ const NEWS = [
 /** The "New" pill above the headline, cycling through recent features in place. */
 export function NewsPill() {
   return (
-    <Link href="/app/" className="crate-enter inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white py-1 pl-1 pr-3 text-[13px] text-[#404040] shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-colors hover:border-black/15">
+    <Link href={OPEN_HREF} className="crate-enter inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white py-1 pl-1 pr-3 text-[13px] text-[#404040] shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-colors hover:border-black/15">
       <span className="rounded-full bg-[#2747D9] px-2 py-0.5 text-[11px] font-semibold text-white">NEW</span>
       <span className="sr-only">{NEWS.join(". ")}</span>
       <Ticker words={NEWS} every={3400} />

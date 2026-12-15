@@ -8,15 +8,13 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { Wordmark } from "../wordmark";
 import { CreatorCard, SocialIcons } from "../creator-card";
-import { SiteAccount } from "../account/site-account";
-import { accountsEnabled } from "@/lib/account/config";
+import { StarRepo } from "../account/star-repo";
 import { OPEN_HREF } from "./site/ui";
 
 const nav: { href: string; label: string; soon?: boolean }[] = [
   { href: "/features/", label: "Features" },
   { href: "/guide/", label: "How to use" },
   { href: "/why/", label: "Why Crate" },
-  { href: "/pricing/", label: "Pricing" },
   { href: "/open-source/", label: "Open source" },
   { href: "/guide/#faq", label: "FAQ" },
 ];
@@ -59,7 +57,7 @@ export function SiteHeader() {
       <div
         className={cx(
           "mx-auto flex h-12 items-center gap-4 rounded-[14px] border border-white/10 bg-[#111113]/95 pl-4 pr-1.5 text-white shadow-[0_8px_24px_rgb(0_0_0/0.18)] backdrop-blur-md transition-[max-width] duration-300 ease-out",
-          compact ? (accountsEnabled ? "max-w-[920px]" : "max-w-[860px]") : "max-w-[1180px]",
+          compact ? "max-w-[940px]" : "max-w-[1180px]",
         )}
       >
         <Link href="/" aria-label="Crate home" className="rounded-xs outline-none focus-visible:shadow-focus">
@@ -73,17 +71,8 @@ export function SiteHeader() {
             </Link>
           ))}
         </nav>
-        {accountsEnabled ? <SiteAccount compact={compact} /> : (
-        <span className={cx("group/signin relative ml-auto md:ml-0", compact ? "hidden" : "hidden lg:block")}>
-          <button type="button" aria-disabled="true" aria-describedby="signin-soon" onClick={(e) => e.preventDefault()} className="inline-flex h-9 cursor-not-allowed items-center gap-1.5 rounded-[10px] px-2.5 text-[13px] text-white/60 outline-none focus-visible:shadow-focus">
-            Sign in <Soon />
-          </button>
-          <span id="signin-soon" role="tooltip" className="pointer-events-none absolute right-0 top-11 w-56 translate-y-1 rounded-[10px] border border-white/10 bg-[#111113] px-3 py-2 text-[12px] text-white/75 opacity-0 shadow-lg transition-all duration-200 group-hover/signin:translate-y-0 group-hover/signin:opacity-100 group-focus-within/signin:translate-y-0 group-focus-within/signin:opacity-100">
-            Sign-in is coming soon. Crate works fully without an account today.
-          </span>
-        </span>
-        )}
-        <Link href={OPEN_HREF} data-magnet="0.2" className="crate-shine ml-auto inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-[10px] bg-[#2747D9] px-3.5 text-[13px] font-medium text-white outline-none hover:bg-[#3657F0] focus-visible:shadow-focus md:ml-0">
+        <StarRepo dark compact label="Star" className="ml-auto h-9 rounded-[10px] max-sm:hidden md:ml-0" />
+        <Link href={OPEN_HREF} data-magnet="0.2" className="crate-shine inline-flex h-9 shrink-0 max-sm:ml-auto items-center whitespace-nowrap rounded-[10px] bg-[#2747D9] px-3.5 text-[13px] font-medium text-white outline-none hover:bg-[#3657F0] focus-visible:shadow-focus md:ml-0">
           Open Crate
         </Link>
         <button
@@ -108,9 +97,7 @@ export function SiteHeader() {
               {n.soon ? <Soon /> : null}
             </Link>
           ))}
-          <p className="flex items-center gap-2 px-3 py-2 text-sm text-white/50">
-            Sign in <Soon />
-          </p>
+          <StarRepo dark compact label="Star Crate on GitHub" className="mx-1 my-1" />
           <SocialIcons tone="dark" size="sm" className="px-2 pb-1 pt-2" />
         </nav>
       ) : null}
@@ -134,7 +121,6 @@ export function SiteFooter() {
             <li><Link className="hover:text-white" href={OPEN_HREF}>Open Crate</Link></li>
             <li><Link className="hover:text-white" href="/features/">Features</Link></li>
             <li><Link className="hover:text-white" href="/formats/">Format plan</Link></li>
-            <li><Link className="hover:text-white" href="/pricing/">Pricing</Link></li>
           </ul>
           <ul className="space-y-2">
             <li className="pb-1 text-[12px] font-medium uppercase tracking-wider text-white/35">About</li>

@@ -35,7 +35,6 @@ test.describe("marketing site", () => {
       ["/features/", /formats, one workspace/],
       ["/guide/", /Get going in a minute/],
       ["/why/", /Fewer apps/],
-      ["/pricing/", /Free now/],
     ] as const) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(h1);

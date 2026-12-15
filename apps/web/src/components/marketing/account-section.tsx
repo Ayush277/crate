@@ -1,11 +1,10 @@
 "use client";
 
-import { Check, Lock, MessageSquareHeart, Star, UserRound } from "lucide-react";
+import { Check, MessageSquareHeart, Star, UserRound } from "lucide-react";
 import Link from "next/link";
 import { StarRepo } from "@/components/account/star-repo";
-import { GUEST_FILE_LIMIT } from "@/lib/account/guest";
 
-/** The website's "Free with an account" section: guest vs signed up, and the profile. Shown only when accounts exist. */
+/** The website's "Free account" section: what the account unlocks, and the profile. */
 export function AccountSection() {
   return (
     <section data-reveal id="account" aria-labelledby="account-title" className="px-2 md:px-3">
@@ -15,24 +14,15 @@ export function AccountSection() {
           <div>
             <p className="text-[13px] font-medium uppercase tracking-[0.08em] text-[#8FA3FF]">Free account</p>
             <h2 id="account-title" className="mt-3 text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance">
-              Try two files. Sign up free for everything.
+              One free account. Everything unlocked.
             </h2>
             <p className="mt-4 max-w-[46ch] text-[16px] leading-[1.5] text-white/60">
-              One Google button makes your account. Your files still stay on your device: an account adds your profile, the tools and your feedback, never uploads.
+              One Google button makes your account. Your files still stay on your device: the account adds your profile, every tool and your feedback, and never uploads a file.
             </p>
-            <div className="mt-8 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-[16px] border border-white/10 bg-white/[0.03] p-5">
-                <p className="flex items-center gap-2 text-[14px] font-semibold">
-                  <Lock size={14} aria-hidden /> Without an account
-                </p>
-                <ul className="mt-3 grid gap-1.5 text-[13px] text-white/60">
-                  <li>Open {GUEST_FILE_LIMIT} files, view and edit them</li>
-                  <li>Everything stays on this device</li>
-                </ul>
-              </div>
+            <div className="mt-8 grid max-w-[420px] gap-3">
               <div className="rounded-[16px] border border-[#2747D9] bg-[#2747D9]/15 p-5 shadow-[0_0_0_4px_rgb(39_71_217/0.15)]">
                 <p className="flex items-center gap-2 text-[14px] font-semibold">
-                  <Check size={14} aria-hidden /> With a free account
+                  <Check size={14} aria-hidden /> Your free account
                 </p>
                 <ul className="mt-3 grid gap-1.5 text-[13px] text-white/75">
                   <li>Every file, every studio</li>
@@ -44,7 +34,7 @@ export function AccountSection() {
             </div>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link href="/login/" data-magnet="0.25" className="crate-shine inline-flex h-11 items-center rounded-[12px] bg-white px-5 text-[15px] font-medium text-[#0A0A0A] hover:bg-white/90">
-                Sign up free with Google
+                Continue with Google
               </Link>
               <StarRepo dark />
             </div>

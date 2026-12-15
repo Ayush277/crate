@@ -33,7 +33,7 @@ export function useStars(): number | null {
  * "Star Crate on GitHub". Starring happens on GitHub, signed in to GitHub, so this opens the
  * repository; Crate can't star it for anyone and doesn't pretend to know whether they did.
  */
-export function StarRepo({ className, compact = false, dark = false }: { className?: string; compact?: boolean; dark?: boolean }) {
+export function StarRepo({ className, compact = false, dark = false, label = "Star Crate on GitHub" }: { className?: string; compact?: boolean; dark?: boolean; label?: string }) {
   const stars = useStars();
   const [clicked, setClicked] = useState(false);
   return (
@@ -50,7 +50,7 @@ export function StarRepo({ className, compact = false, dark = false }: { classNa
       )}
     >
       <GitHubMark className="size-4" />
-      <span>{clicked ? "Thanks for the star!" : "Star Crate on GitHub"}</span>
+      <span>{clicked ? "Thanks!" : label}</span>
       <span className={cx("inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 font-mono text-xs", dark ? "bg-white/10" : "bg-sunken text-ink-2")}>
         <Star size={12} aria-hidden className={cx("transition-transform duration-300 group-hover/star:rotate-[72deg] group-hover/star:scale-125", clicked ? "fill-[#F5A524] text-[#F5A524]" : "")} />
         {stars === null ? "★" : stars.toLocaleString()}

@@ -1,5 +1,4 @@
 import { FormatGlyph } from "@crate/ui";
-import { accountsEnabled } from "@/lib/account/config";
 import type { FileFamily } from "@crate/design-system";
 import {
   ArrowRight,
@@ -37,7 +36,7 @@ import { LivePreview } from "@/components/marketing/live-preview";
 import { FeedbackWall } from "@/components/account/feedback-wall";
 import { StarRepo } from "@/components/account/star-repo";
 import { FeatureTour } from "@/components/marketing/site/feature-tour";
-import { Compare, Faq, FinalCta, Pricing } from "@/components/marketing/site/sections";
+import { Compare, Faq, FinalCta } from "@/components/marketing/site/sections";
 import { OPEN_HREF } from "@/components/marketing/site/ui";
 
 /* Fixed colours: the page is designed as light and dark bands regardless of the app's theme. */
@@ -317,7 +316,7 @@ export default function HomePage() {
               <Play size={14} aria-hidden /> Watch the 1-minute tour
             </Link>
           </div>
-          <p className={`mt-4 text-[13px] ${INK2}`}>{accountsEnabled ? "Free · Try 2 files without signing up · Works offline" : "Free · No account needed · Works offline"}</p>
+          <p className={`mt-4 text-[13px] ${INK2}`}>Free during the beta · Continue with Google · Your files stay on your device</p>
         </section>
 
         <section aria-label="A working preview of Crate" style={{ animationDelay: "320ms" }} className="crate-enter mx-auto max-w-[1180px] px-3 md:px-8">
@@ -388,7 +387,7 @@ export default function HomePage() {
               <Bento delay={160} tone="accent" title="Local-first by default" body="Crate is a workspace on your device, not a cloud drive.">
                 <ul className="mt-5 grid gap-2 text-[13px]">
                   {[
-                    [<ShieldCheck key="a" size={14} />, "No account needed"],
+                    [<ShieldCheck key="a" size={14} />, "Free account, one click"],
                     [<HardDrive key="b" size={14} />, "Nothing uploaded"],
                     [<WifiOff key="c" size={14} />, "Works offline"],
                   ].map(([icon, text]) => (
@@ -434,7 +433,7 @@ export default function HomePage() {
 
         <LighterSection />
 
-        {accountsEnabled ? <AccountSection /> : null}
+        <AccountSection />
 
         <section data-reveal id="how">
           <div className="mx-auto grid max-w-[1180px] gap-12 px-5 py-24 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:px-8">
@@ -492,8 +491,6 @@ export default function HomePage() {
         </section>
 
         <Compare />
-
-        <Pricing />
 
         <section data-reveal id="open" aria-labelledby="open-title" className="px-2 md:px-3">
           <div className="mx-auto grid max-w-[1180px] gap-8 rounded-[28px] border border-black/[0.06] bg-white px-6 py-14 shadow-[0_1px_0_rgb(0_0_0/0.03),0_20px_60px_rgb(0_0_0/0.04)] md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:items-center md:rounded-[36px] md:px-12">

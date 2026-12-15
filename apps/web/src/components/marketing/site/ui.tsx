@@ -2,15 +2,14 @@ import { cx } from "@crate/ui";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { accountsEnabled } from "@/lib/account/config";
 
 /**
  * Building blocks for Crate's website pages, in the site's light look: warm paper background,
  * white rounded panels, black buttons, Crate blue for accents, and dark panels for product shots.
  */
 
-/** Where "Open Crate" goes: the sign-in page (which sends signed-in people to their profile), or straight into the app on copies without accounts. */
-export const OPEN_HREF = accountsEnabled ? "/login/" : "/app/";
+/** Where "Open Crate" goes: the sign-in page, which sends signed-in people to their profile. */
+export const OPEN_HREF = "/login/";
 
 export const INK = "text-[#0A0A0A]";
 export const INK2 = "text-[#525252]";

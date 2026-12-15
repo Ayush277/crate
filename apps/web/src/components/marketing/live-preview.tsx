@@ -1,6 +1,9 @@
 "use client";
 
+import { FileTypeIcon } from "@crate/ui";
+import { CalendarDays, ChevronLeft, ChevronRight, Clock3, HardDrive, House, LayoutTemplate, Library, MessageSquareText, PanelLeft, Search, Star, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Wordmark } from "./../wordmark";
 
 /* ---------------------------------------------------------------------------------------------
  * A working miniature of Crate for the landing page. Left alone, it plays itself: a cursor
@@ -10,6 +13,21 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 const BLUE = "#2747D9";
 const TABS = ["Q3 vendor invoices.xlsx", "Lease agreement.pdf", "Board update.pptx"] as const;
+const TAB_KIND = [
+  { ext: "xlsx", family: "sheet" },
+  { ext: "pdf", family: "pdf" },
+  { ext: "pptx", family: "slide" },
+] as const;
+const PLACES = [
+  { label: "Home", Icon: House },
+  { label: "Recent", Icon: Clock3 },
+  { label: "Starred", Icon: Star },
+  { label: "Library", Icon: Library },
+  { label: "Ask", Icon: MessageSquareText },
+  { label: "Planner", Icon: CalendarDays },
+  { label: "Templates", Icon: LayoutTemplate },
+  { label: "Trash", Icon: Trash2 },
+] as const;
 const COLS = ["A", "B", "C", "D"] as const;
 const ROWS: (string | number)[][] = [
   ["Vendor", "Invoice", "Due", "Amount"],
@@ -122,17 +140,34 @@ export function LivePreview() {
       onPointerLeave={() => setHovering(false)}
       className="relative select-none overflow-hidden rounded-[18px] border border-white/10 bg-[#0F0F11] text-[12px] text-white/80 shadow-[0_0_0_4px_#F7F6F2,0_30px_80px_rgb(0_0_0/0.22)]"
     >
+      <div className="grid h-11 grid-cols-[200px_minmax(0,1fr)] items-center border-b border-white/[0.07] bg-[#0B0B0C] max-md:grid-cols-1">
+        <div className="flex items-center gap-2 px-4 max-md:hidden">
+          <i className="size-2.5 rounded-full bg-[#FF5F57]" />
+          <i className="size-2.5 rounded-full bg-[#FEBC2E]" />
+          <i className="size-2.5 rounded-full bg-[#28C840]" />
+        </div>
+        <div className="flex items-center gap-3 px-3 text-white/45">
+          <PanelLeft size={14} aria-hidden />
+          <ChevronLeft size={14} aria-hidden />
+          <ChevronRight size={14} aria-hidden />
+          <span className="text-white/80">Library</span>
+          <span className="mx-auto flex h-7 w-[min(360px,50%)] items-center gap-2 rounded-[8px] border border-white/10 bg-white/[0.04] px-2.5 text-white/40 max-sm:hidden">
+            <Search size={13} aria-hidden /> Search files and commands
+            <span className="ml-auto flex gap-0.5 text-[10px]">
+              <kbd className="rounded-[4px] border border-white/10 px-1">⌘</kbd>
+              <kbd className="rounded-[4px] border border-white/10 px-1">K</kbd>
+            </span>
+          </span>
+        </div>
+      </div>
       <div className="grid grid-cols-[200px_minmax(0,1fr)] max-md:grid-cols-1">
-        <aside className="border-r border-white/[0.07] bg-[#0B0B0C] p-3 max-md:hidden">
-          <div className="flex items-center gap-2 px-1.5 pb-3 font-semibold text-white">
-            <span className="grid size-5 place-items-center rounded-[6px] bg-[#2747D9] text-[10px]">▢</span> Crate
+        <aside className="flex flex-col border-r border-white/[0.07] bg-[#0B0B0C] p-3 max-md:hidden">
+          <div className="px-1.5 pb-3">
+            <Wordmark size={18} className="!text-white text-[13px] font-semibold" />
           </div>
-          <div className="mb-3 flex h-7 items-center justify-between rounded-[7px] border border-white/10 px-2 text-white/40">
-            Search <span className="text-[10px]">⌘K</span>
-          </div>
-          {["Home", "Recent", "Starred", "Library", "Trash"].map((p) => (
-            <div key={p} className={`rounded-[7px] px-2 py-1.5 transition-colors ${p === "Library" ? "bg-white/[0.08] text-white" : "text-white/55 hover:bg-white/[0.05] hover:text-white"}`}>
-              {p}
+          {PLACES.map(({ label, Icon }) => (
+            <div key={label} className={`flex items-center gap-2.5 rounded-[7px] px-2 py-1.5 transition-colors ${label === "Library" ? "bg-white/[0.08] text-white" : "text-white/55 hover:bg-white/[0.05] hover:text-white"}`}>
+              <Icon size={14} aria-hidden /> {label}
             </div>
           ))}
           <p className="mt-4 px-2 pb-1 text-[10px] font-medium uppercase tracking-wider text-white/30">Pinned</p>
@@ -144,10 +179,13 @@ export function LivePreview() {
               onClick={() => setS((x) => ({ ...x, tab: i }))}
               className={`flex w-full items-center gap-2 truncate rounded-[7px] px-2 py-1.5 text-left transition-colors ${s.tab === i ? "text-white" : "text-white/55 hover:bg-white/[0.05] hover:text-white"}`}
             >
-              <i className="size-2 shrink-0 rounded-[3px]" style={{ background: ["#30a46c", "#e5484d", "#f76b15"][i] }} />
+              <FileTypeIcon ext={TAB_KIND[i]!.ext} family={TAB_KIND[i]!.family} size={14} />
               <span className="truncate">{t.split(".")[0]}</span>
             </button>
           ))}
+          <p className="mt-auto flex items-center gap-2 px-2 pt-4 text-[11px] text-white/35">
+            <HardDrive size={12} aria-hidden /> Saved on this device
+          </p>
         </aside>
 
         <div className="min-w-0">
@@ -163,7 +201,9 @@ export function LivePreview() {
                 onClick={() => setS((x) => ({ ...x, tab: i }))}
                 className={`relative flex h-8 min-w-0 items-center gap-2 truncate rounded-t-[8px] px-3 transition-colors duration-300 ${s.tab === i ? "bg-[#17171A] text-white" : "text-white/45 hover:text-white/80"}`}
               >
+                <FileTypeIcon ext={TAB_KIND[i]!.ext} family={TAB_KIND[i]!.family} size={14} />
                 {t}
+                {s.tab === i ? <X size={12} aria-hidden className="text-white/40" /> : null}
                 {s.tab === i && playing && !hovering ? <span key={`${i}-${cursor?.click ?? 0}`} aria-hidden className="crate-tab-progress absolute inset-x-2 bottom-0 h-px origin-left bg-[#7088FF]" /> : null}
               </button>
             ))}
