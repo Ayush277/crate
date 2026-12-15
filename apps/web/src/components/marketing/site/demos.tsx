@@ -27,10 +27,10 @@ export function DocDemo() {
     <Pane title="Client proposal.cratedoc" ext="md" family="doc">
       <div className="h-24 bg-[linear-gradient(120deg,#2747D9,#0B1240)] cs-fade" style={at(0.1)} />
       <div className="px-8 py-5 text-white">
-        <span className="cs-pop -mt-12 grid size-14 place-items-center rounded-[12px] border border-white/15 bg-[#171A24] text-[#9DB0FF] shadow-lg" style={at(0.4)}>
+        <span className="cs-pop -mt-12 mb-4 grid size-14 place-items-center rounded-[12px] border border-white/15 bg-[#171A24] text-[#9DB0FF] shadow-lg" style={at(0.4)}>
           <FileText size={26} aria-hidden />
         </span>
-        <h3 className="mt-1 text-[26px] font-semibold tracking-[-0.02em]">
+        <h3 className="mt-1 text-[26px] font-semibold leading-[1.3] tracking-[-0.02em]">
           <span className="cs-type" style={at(0.6, { "--d": "0.9s", "--n": 15 })}>Client proposal</span>
         </h3>
         <p className="mt-3 text-[14px] text-white/60">
@@ -282,7 +282,7 @@ export function AskDemo() {
 }
 
 export const DEMOS = [
-  { id: "docs", label: "Documents", line: "Write with banners, emoji, to-dos, tables and live maths.", Demo: DocDemo },
+  { id: "docs", label: "Documents", line: "Write with banners, page icons, to-dos, tables and live maths.", Demo: DocDemo },
   { id: "sheets", label: "Spreadsheets", line: "Formulas, fills, charts and pivots. Opens and saves .xlsx.", Demo: SheetDemo },
   { id: "pdf", label: "PDFs", line: "Highlight, note and sign, then save the marks into the file.", Demo: PdfDemo },
   { id: "canvas", label: "Canvas", line: "Connect files and ideas on one board, like a mind map.", Demo: CanvasDemo },
