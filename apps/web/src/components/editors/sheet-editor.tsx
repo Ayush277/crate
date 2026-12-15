@@ -1491,7 +1491,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
                             aria-label={`${columnName(c.index)}${r + 1}`}
                             disabled={!editable}
                             onClick={() => toggleBox(r, c.index)}
-                            className={cx("relative grid size-4 shrink-0 place-items-center rounded-[4px] border-2 transition-colors", cell?.v === true ? "border-accent bg-accent text-white" : "border-ink-3 bg-surface")}
+                            className={cx("relative grid size-4 shrink-0 place-items-center rounded-[4px] border-2 transition-colors", cell?.v === true ? "border-[color:var(--ok)] bg-[color:var(--ok)] text-white" : "border-ink-3 bg-surface")}
                           >
                             {cell?.v === true ? <Check size={11} strokeWidth={3.5} aria-hidden className="crate-enter" /> : null}
                           </button>
