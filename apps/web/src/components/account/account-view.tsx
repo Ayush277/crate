@@ -61,41 +61,41 @@ function SignIn() {
     }
   };
   return (
-    <div className="grid min-h-full place-items-center px-4 py-12">
+    <BluePanel>
       <div className="crate-enter w-full max-w-[380px] text-center">
-        <span className="mx-auto grid size-14 place-items-center rounded-[18px] border border-line-subtle bg-raised shadow-1">
-          <Wordmark compact animate size={30} />
+        <span className="mx-auto grid size-14 place-items-center rounded-[18px] bg-white shadow-3">
+          <Wordmark compact animate size={30} className="!text-[#0A0A0A]" />
         </span>
-        <h2 className="mt-6 text-2xl font-semibold tracking-[-0.03em] text-ink">{t("Welcome to Crate")}</h2>
-        <p className="mt-1.5 text-sm text-ink-2">Sign in or create your account. It&apos;s one step.</p>
-        <Button variant="primary" size="lg" className="mt-7 w-full justify-center" disabled={busy} onClick={() => void go()} icon={<GoogleMark />}>
+        <h2 className="mt-6 text-2xl font-semibold tracking-[-0.03em] text-white">{t("Welcome to Crate")}</h2>
+        <p className="mt-1.5 text-sm text-white/75">Sign in or create your account. It&apos;s one step.</p>
+        <Button variant="primary" size="lg" className="mt-7 w-full justify-center !bg-white !text-[#0A0A0A] hover:!bg-[#EEF1FF]" disabled={busy} onClick={() => void go()} icon={<GoogleMark />}>
           {busy ? "Opening Google…" : t("Continue with Google")}
         </Button>
         {error ? (
-          <p role="alert" className="mt-3 text-sm text-danger">
+          <p role="alert" className="mt-3 text-sm text-[#FFD2D4]">
             {error}
           </p>
         ) : null}
-        <ul className="mt-7 grid gap-2.5 text-left text-sm text-ink-2">
+        <ul className="mt-7 grid gap-2.5 text-left text-sm text-white/85">
           {[
             [<HardDrive key="d" size={14} aria-hidden />, "Your files stay on your device. Signing in uploads none of them."],
             [<ShieldCheck key="s" size={14} aria-hidden />, "Free during the beta. Nothing to pay."],
             [<Code2 key="c" size={14} aria-hidden />, "Code public on GitHub, so anyone can check it."],
           ].map(([icon, text]) => (
             <li key={String(text)} className="flex items-center gap-3">
-              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent/10 text-accent">{icon}</span>
+              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white/15 text-white">{icon}</span>
               {text}
             </li>
           ))}
         </ul>
-        <p className="mt-8 text-xs text-ink-3">
+        <p className="mt-8 text-xs text-white/55">
           Google shares your name, email and picture with Crate. Your email is never shown to anyone.{" "}
-          <a href="/privacy/" className="underline underline-offset-2 hover:text-ink">
+          <a href="/privacy/" className="underline underline-offset-2 hover:text-white">
             Privacy
           </a>
         </p>
       </div>
-    </div>
+    </BluePanel>
   );
 }
 
@@ -273,6 +273,19 @@ function ProfilePage({ profile }: { profile: Profile }) {
   );
 }
 
+/** Sign-in and first-time setup sit on a Crate-blue panel, like the website's sign-in page. */
+function BluePanel({ children }: { children: ReactNode }) {
+  return (
+    <div className="min-h-full p-3">
+      <div data-theme="dark" className="relative grid min-h-[calc(100dvh-120px)] place-items-center overflow-hidden rounded-xl px-4 py-12 text-white [color-scheme:dark]">
+        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(120%_80%_at_50%_0%,#4D6BFF_0%,#2747D9_45%,#1A2FA0_100%)]" />
+        <div aria-hidden className="absolute inset-0 opacity-50 [background-image:linear-gradient(#ffffff14_1px,transparent_1px),linear-gradient(90deg,#ffffff14_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_60%_55%_at_50%_42%,#000_10%,transparent_75%)]" />
+        <div className="relative flex w-full justify-center">{children}</div>
+      </div>
+    </div>
+  );
+}
+
 /**
  * The first visit after making an account: one calm step for a name and what you do, then into
  * Crate. Everything else about the profile can wait for the Profile page.
@@ -302,7 +315,7 @@ function Setup({ profile, onDone }: { profile: Profile; onDone: () => void }) {
     }
   };
   return (
-    <div className="grid min-h-full place-items-center px-4 py-12">
+    <BluePanel>
       <form
         className="crate-enter w-full max-w-[400px] text-center"
         onSubmit={(e) => {
@@ -310,27 +323,27 @@ function Setup({ profile, onDone }: { profile: Profile; onDone: () => void }) {
           void save();
         }}
       >
-        <Avatar name={edit.display_name || profile.display_name} url={profile.avatar_url} size={72} className="mx-auto ring-4 ring-selected" />
-        <h2 className="mt-5 text-2xl font-semibold tracking-[-0.03em] text-ink">You&apos;re in{first ? `, ${first}` : ""}.</h2>
-        <p className="mt-1.5 text-sm text-ink-2">Two quick details for your profile. You can change them any time.</p>
-        <div className="mt-7 grid gap-3 text-left">
+        <Avatar name={edit.display_name || profile.display_name} url={profile.avatar_url} size={72} className="mx-auto ring-4 ring-white/25" />
+        <h2 className="mt-5 text-2xl font-semibold tracking-[-0.03em] text-white">You&apos;re in{first ? `, ${first}` : ""}.</h2>
+        <p className="mt-1.5 text-sm text-white/75">Two quick details for your profile. You can change them any time.</p>
+        <div className="mt-7 grid gap-3 text-left [&_input]:!border-white/25 [&_input]:!bg-white/10 [&_input]:!text-white [&_input]:placeholder:!text-white/50 [&_label]:!text-white/90">
           <TextField label="Your name" maxLength={LIMITS.name} required autoComplete="name" value={edit.display_name} onChange={(e) => setEdit((p) => ({ ...p, display_name: e.target.value }))} error={problems.display_name ?? null} />
           <TextField label="What you do (optional)" placeholder="Student, designer, founder…" maxLength={LIMITS.role} autoComplete="organization-title" value={edit.role} onChange={(e) => setEdit((p) => ({ ...p, role: e.target.value }))} error={problems.role ?? null} />
         </div>
         {error ? (
-          <p role="alert" className="mt-3 text-sm text-danger">
+          <p role="alert" className="mt-3 text-sm text-[#FFD2D4]">
             {error}
           </p>
         ) : null}
-        <Button type="submit" variant="primary" className="mt-6 h-11 w-full justify-center" disabled={busy || Object.keys(problems).length > 0}>
+        <Button type="submit" variant="primary" className="mt-6 h-11 w-full justify-center !bg-white !text-[#0A0A0A] hover:!bg-[#EEF1FF]" disabled={busy || Object.keys(problems).length > 0}>
           {busy ? "Saving…" : "Enter Crate"}
         </Button>
-        <button type="button" onClick={enter} className="mt-3 rounded-xs text-sm text-ink-3 outline-none hover:text-ink focus-visible:shadow-focus">
+        <button type="button" onClick={enter} className="mt-3 rounded-xs text-sm text-white/65 outline-none hover:text-white focus-visible:shadow-focus">
           Skip for now
         </button>
-        <p className="mt-8 text-xs text-ink-3">Your name and picture appear beside your feedback and when you edit together. Your email stays private.</p>
+        <p className="mt-8 text-xs text-white/55">Your name and picture appear beside your feedback and when you edit together. Your email stays private.</p>
       </form>
-    </div>
+    </BluePanel>
   );
 }
 
