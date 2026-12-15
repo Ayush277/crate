@@ -8,6 +8,7 @@ import { accountsEnabled } from "@/lib/account/config";
 import * as api from "@/lib/account/api";
 import type { Profile, ProfileEdit } from "@/lib/account/profile";
 import type { LockedFeature } from "@/lib/account/guest";
+import { forgetProfile, saveProfile, savedProfile, savedUser } from "@/lib/account/session-hint";
 
 const FeedbackDialog = lazy(() => import("./feedback-dialog"));
 const SignUpWall = lazy(() => import("./sign-up-wall"));
@@ -69,10 +70,20 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     const sb = supabase();
     if (!sb) return;
     let cancelled = false;
+    // Signed in on this device before: show the saved profile at once; the checks below confirm it.
+    const known = savedUser();
+    const cached = known ? savedProfile(known.id) : null;
+    if (known && cached) {
+      setUser(known);
+      setProfile(cached.profile);
+      setAdmin(cached.admin);
+      setStatus("signed-in");
+    }
     const apply = async (u: User | null) => {
       if (cancelled) return;
       setUser(u);
       if (!u) {
+        forgetProfile();
         setProfile(null);
         setAdmin(false);
         setStatus("signed-out");
@@ -97,6 +108,11 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       sub.subscription.unsubscribe();
     };
   }, []);
+
+  // Remember the profile on this device, so the next visit can show it before the network answers.
+  useEffect(() => {
+    if (status === "signed-in" && user && profile) saveProfile(user.id, profile, admin);
+  }, [status, user, profile, admin]);
 
   const need = useCallback(() => {
     const sb = supabase();

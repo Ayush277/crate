@@ -5,6 +5,8 @@ import { creator } from "@/lib/creator";
 import { PointerFx } from "../motion/pointer-fx";
 import { SmoothScroll } from "../motion/smooth-scroll";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { isSignedInHere } from "@/lib/account/session-hint";
 import { useEffect, useState, type ReactNode } from "react";
 import { Wordmark } from "../wordmark";
 import { CreatorCard, SocialIcons } from "../creator-card";
@@ -42,6 +44,22 @@ function Soon({ dark = true }: { dark?: boolean }) {
 export function SiteHeader() {
   const [compact, setCompact] = useState(false);
   const [open, setOpen] = useState(false);
+  const router = useRouter();
+  // Every "Open Crate" link leads to sign-in; someone already signed in on this device skips it
+  // and lands on their profile straight away.
+  useEffect(() => {
+    if (!isSignedInHere()) return;
+    router.prefetch("/app/account/");
+    const onClick = (e: globalThis.MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.('a[href="/login/"]');
+      if (!a || !isSignedInHere()) return;
+      e.preventDefault();
+      router.push("/app/account/");
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, [router]);
   useEffect(() => {
     const onScroll = () => setCompact(window.scrollY > 40);
     onScroll();

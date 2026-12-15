@@ -9,6 +9,7 @@ import { Wordmark } from "@/components/wordmark";
 import { supabase } from "@/lib/account/client";
 import { accountsEnabled } from "@/lib/account/config";
 import { onDesktop } from "@/lib/desktop/native";
+import { isSignedInHere } from "@/lib/account/session-hint";
 import { GoogleMark } from "./google-mark";
 
 /**
@@ -27,15 +28,12 @@ export function LoginView() {
       router.replace("/app/");
       return;
     }
-    let live = true;
-    void sb.auth.getSession().then(({ data }) => {
-      if (!live) return;
-      if (data.session) router.replace("/app/account/");
-      else setState("signed-out");
-    });
-    return () => {
-      live = false;
-    };
+    if (isSignedInHere()) {
+      router.replace("/app/account/");
+      return;
+    }
+    // No saved session on this device: show the Google button right away.
+    setState("signed-out"); // eslint-disable-line react-hooks/set-state-in-effect
   }, [router]);
 
   const google = async () => {
