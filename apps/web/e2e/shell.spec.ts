@@ -15,14 +15,43 @@ const heading = (page: Page) => page.locator("main h2").first();
 test.describe("marketing site", () => {
   test("home links into the app and the format plan", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Everything in one workspace.");
-    await page.getByRole("link", { name: "See the format plan" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Every file you own. One calm workspace.");
+    await page.getByRole("contentinfo").getByRole("link", { name: "Formats" }).click();
     await expect(page).toHaveURL(/\/formats\/$/);
     const plan = page.getByRole("table");
     await expect(plan.getByRole("row").filter({ hasText: "PowerPoint" })).toContainText("Available");
     await expect(plan.getByRole("row").filter({ hasText: "OpenDocument text & slides" })).toContainText("Unsupported");
+    // Open Crate goes to sign-in on copies with accounts, straight into the app otherwise.
     await page.getByRole("banner").getByRole("link", { name: "Open Crate" }).click();
-    await expect(page).toHaveURL(/\/app\/$/);
+    await expect(page).toHaveURL(/\/(app|login)\/$/);
+  });
+
+  test("the product tour switches demos and the site pages load", async ({ page }) => {
+    await page.goto("/");
+    const tour = page.getByRole("tablist", { name: "Features" });
+    await tour.getByRole("tab", { name: /Planner/ }).click();
+    await expect(tour.getByRole("tab", { name: /Planner/ })).toHaveAttribute("aria-selected", "true");
+    for (const [path, h1] of [
+      ["/features/", /formats, one workspace/],
+      ["/guide/", /Get going in a minute/],
+      ["/why/", /Fewer apps/],
+      ["/pricing/", /Free now/],
+    ] as const) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(h1);
+    }
+  });
+
+  test("the first visit shows a welcome note that stays closed", async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, "webdriver", { get: () => false }));
+    await page.goto("/app/");
+    const note = page.getByRole("dialog", { name: /Welcome/ });
+    await expect(note).toBeVisible();
+    await note.getByRole("button", { name: "Get started" }).click();
+    await expect(note).toBeHidden();
+    await page.reload();
+    await page.waitForTimeout(1200);
+    await expect(note).toBeHidden();
   });
 });
 

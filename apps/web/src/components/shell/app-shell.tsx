@@ -2,7 +2,7 @@
 
 import { IconPickerHost } from "@/components/library/custom-icon";
 import { MeetingNotesHost } from "@/components/meetings/meeting-notes";
-import { ProductTour } from "./product-tour";
+import { Welcome } from "./welcome";
 import { PlannerReminders } from "@/components/planner/reminders";
 import { HoverNames } from "./hover-names";
 import { PointerFx } from "@/components/motion/pointer-fx";
@@ -142,7 +142,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
       <MeetingNotesHost />
       <IconPickerHost />
       <NavDrawer />
-      <ProductTour />
+      <Welcome />
       <PlannerReminders />
     </div>
   );

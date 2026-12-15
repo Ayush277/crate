@@ -1,0 +1,131 @@
+import type { Metadata } from "next";
+import {
+  Archive,
+  AudioLines,
+  Braces,
+  CalendarDays,
+  Command,
+  FileSpreadsheet,
+  FileText,
+  Highlighter,
+  Languages,
+  LayoutTemplate,
+  Link2,
+  Mic,
+  Monitor,
+  Palette,
+  PanelsTopLeft,
+  Presentation,
+  Repeat2,
+  ScanText,
+  Share2,
+  ShieldCheck,
+  Sparkles,
+  Users,
+  Waypoints,
+  WifiOff,
+} from "lucide-react";
+import type { ComponentType } from "react";
+import { RevealOnScroll } from "@/components/marketing/reveal";
+import { FeatureTour } from "@/components/marketing/site/feature-tour";
+import { FinalCta } from "@/components/marketing/site/sections";
+import { Frame, Head, SitePageDark } from "@/components/marketing/site/ui";
+import { formats } from "@crate/file-core";
+import { TEMPLATES } from "@/lib/templates/catalog";
+
+export const metadata: Metadata = { title: "Features", description: "Everything Crate does: open, edit, connect, plan and share every file you own, privately on your device." };
+
+type Feature = { icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }>; title: string; body: string };
+
+const GROUPS: { id: string; tag: string; title: string; dim: string; side: string; items: Feature[] }[] = [
+  {
+    id: "edit",
+    tag: "Edit",
+    title: "Real editors,",
+    dim: "for every kind of file.",
+    side: "Not previews. Each kind of file gets a studio with the tools it needs, and everything saves as you type.",
+    items: [
+      { icon: FileText, title: "Documents", body: "Banners, a page icon, to-dos, tables, page breaks, a table of contents and sums worked out as you type. Export to Word or PDF." },
+      { icon: FileSpreadsheet, title: "Spreadsheets", body: "A formula bar with 140+ functions, including VLOOKUP, XLOOKUP and SUMIFS, references across sheets, charts, fill down and cell notes. Opens and saves .xlsx." },
+      { icon: Highlighter, title: "PDFs", body: "Pen, highlighter, shapes, text and sticky notes. Sign on the page, bookmark pages, then save the marks into the same PDF or keep a copy." },
+      { icon: Presentation, title: "Slides", body: "Edit the words on PowerPoint slides and in speaker notes. Everything else in the deck stays exactly as it was." },
+      { icon: Braces, title: "Markdown, data and code", body: "Markdown with a live preview. CSV and JSON you can query, format and convert. Code with highlighting." },
+      { icon: AudioLines, title: "Images, audio and video", body: "View photos, play audio and video, and look inside ZIP archives without unpacking them first." },
+    ],
+  },
+  {
+    id: "canvas",
+    tag: "Connect & plan",
+    title: "Think in one place,",
+    dim: "not seven.",
+    side: "Link files and ideas, plan your week, and turn talk into notes, right beside the files they're about.",
+    items: [
+      { icon: Waypoints, title: "Canvas and connections", body: "Put files, notes and links on one board and connect them with labelled lines, like a mind map. Saved as JSON Canvas, so Obsidian opens it too." },
+      { icon: CalendarDays, title: "Planner", body: "Days, weeks and months. Type “Call Sam tomorrow 3pm” and it lands on the right hour. Drag tasks, set repeats and reminders, doodle notes." },
+      { icon: LayoutTemplate, title: `${TEMPLATES.length} templates`, body: "Journals, to-dos, budgets, trackers, planners and meeting notes. Each makes a normal file you can edit, and you can save your own." },
+      { icon: Mic, title: "Speak instead of typing", body: "Mic buttons in the editors turn speech into text, using your browser's own speech recognition." },
+      { icon: Users, title: "Meeting notes", body: "Take notes and, if everyone agrees, transcribe what your microphone hears. Get a summary, decisions and action items from the AI you choose." },
+      { icon: PanelsTopLeft, title: "Tabs, groups and split view", body: "Keep files open in tabs, pin them, put them in named, coloured groups, or work on two side by side." },
+    ],
+  },
+  {
+    id: "find",
+    tag: "Find & share",
+    title: "Find anything.",
+    dim: "Share without uploading.",
+    side: "Search reaches inside your files, and sharing keeps the file in the link instead of on a server.",
+    items: [
+      { icon: Command, title: "⌘K finds everything", body: "File names, the words inside files and every command, from anywhere in Crate." },
+      { icon: ScanText, title: "Reads scanned pages", body: "Text in scanned PDFs and photos is read on your device (OCR), so search finds it too." },
+      { icon: Sparkles, title: "Ask your files", body: "Ask a question and get an answer from your own files, with the page it came from. Uses Claude with your key, or a model on your own computer, or nothing." },
+      { icon: Repeat2, title: "Convert on your device", body: "Between formats, PDF to Word included, without sending the file anywhere." },
+      { icon: Share2, title: "Read-only links", body: "The file is packed into the link itself, the part browsers never send to a server, so nothing is uploaded." },
+      { icon: Link2, title: "Edit together, live", body: "Documents, Word, sheets, PDFs and code. Changes and cursors appear as people type, encrypted on each device first." },
+    ],
+  },
+  {
+    id: "yours",
+    tag: "Private & yours",
+    title: "Your device.",
+    dim: "Your look. Your rules.",
+    side: "Crate is a workspace on your device, not a cloud drive. Make it look and speak the way you like.",
+    items: [
+      { icon: ShieldCheck, title: "Nothing uploaded", body: "Files live in your browser's storage or on your Mac's disk. Crate runs no server that sees them." },
+      { icon: WifiOff, title: "Works offline", body: "Once loaded, Crate keeps working without a connection." },
+      { icon: Monitor, title: "Browser or Mac app", body: "Use it in any modern browser, or build the 9 MB Mac app with native Open and Save and Finder drag-in." },
+      { icon: Palette, title: "Themes and colours", body: "Colour presets, your own accent colour, light or dark, density, custom file icons and document banners." },
+      { icon: Languages, title: "Four languages", body: "Menus and settings in English, Hindi, Spanish and French." },
+      { icon: Archive, title: "Archive, don't delete", body: "Clear old files out of the way and restore them whenever you like. Versions let you go back and compare." },
+    ],
+  },
+];
+
+export default function FeaturesPage() {
+  return (
+    <SitePageDark tag="Features" title={`${formats.length} formats, one workspace.`} dim="Here's everything it does." lead="Open, edit, connect, plan and share every file you own, privately, in your browser or on your Mac.">
+      <RevealOnScroll />
+      <Frame id="tour" label="Product tour">
+        <div className="border-t border-white/[0.07]">
+          <FeatureTour />
+        </div>
+      </Frame>
+      {GROUPS.map((g) => (
+        <Frame key={g.id} id={g.id} label={g.tag}>
+          <Head tag={g.tag} title={g.title} dim={g.dim} side={g.side} />
+          <ul className="grid border-t border-white/[0.07] sm:grid-cols-2 lg:grid-cols-3">
+            {g.items.map(({ icon: Icon, title, body }, i) => (
+              <li key={title} data-reveal data-reveal-delay={(i % 3) * 70} data-spot className="border-b border-white/[0.07] p-8 sm:[&:nth-child(odd)]:border-r lg:[&:nth-child(odd)]:border-r-0 lg:[&:not(:nth-child(3n))]:border-r md:p-10">
+                <span className="grid size-10 place-items-center rounded-[10px] border border-white/10 bg-white/[0.04] text-[#9DB0FF]">
+                  <Icon size={18} aria-hidden />
+                </span>
+                <h3 className="mt-5 text-[18px] font-medium tracking-[-0.015em] text-white">{title}</h3>
+                <p className="mt-2 text-[14.5px] leading-relaxed text-white/55">{body}</p>
+              </li>
+            ))}
+          </ul>
+        </Frame>
+      ))}
+      <FinalCta />
+    </SitePageDark>
+  );
+}

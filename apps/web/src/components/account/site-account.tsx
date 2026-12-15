@@ -35,12 +35,12 @@ export function SiteAccount({ compact = false }: { compact?: boolean }) {
   if (!accountsEnabled || me === undefined) return null;
   if (!me)
     return (
-      <Link href="/app/account/" className={cx("ml-auto h-9 items-center rounded-[10px] px-2.5 text-[13px] text-white/70 outline-none hover:text-white focus-visible:shadow-focus md:ml-0", compact ? "hidden" : "hidden lg:inline-flex")}>
+      <Link href="/login/" className={cx("h-10 items-center rounded-[8px] px-3 text-[14px] text-white/70 outline-none hover:text-white focus-visible:shadow-focus md:ml-0", compact ? "hidden" : "hidden lg:inline-flex")}>
         Sign in
       </Link>
     );
   return (
-    <Link href="/app/account/" title={me.display_name} aria-label={`Your profile: ${me.display_name}`} className="ml-auto shrink-0 rounded-full outline-none ring-2 ring-white/15 focus-visible:shadow-focus md:ml-0">
+    <Link href="/app/account/" title={me.display_name} aria-label={`Your profile: ${me.display_name}`} className="shrink-0 rounded-full outline-none ring-2 ring-white/15 focus-visible:shadow-focus">
       <Avatar name={me.display_name} url={me.avatar_url} size={30} />
     </Link>
   );

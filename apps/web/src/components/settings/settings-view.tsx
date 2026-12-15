@@ -7,7 +7,7 @@ import { Button, cx, Dialog, FormatGlyph, Segmented, useToast } from "@crate/ui"
 import { Check, Monitor, Moon, Sun, X } from "lucide-react";
 import { BASE, isHex, presetById, readableAccent, THEME_PRESETS } from "@/lib/themes";
 import { resolveTheme } from "@/lib/prefs";
-import { startTour } from "@/components/shell/product-tour";
+import { showWelcome } from "@/components/shell/welcome";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AppPage } from "@/components/shell/page";
@@ -270,9 +270,9 @@ function Appearance() {
       <Row label="Accent colour" hint="Buttons, links, selection and focus. Crate darkens or lightens it if needed so text on it stays readable.">
         <AccentPicker />
       </Row>
-      <Row label="Product tour" hint="A one-minute walk through Crate's main areas.">
-        <Button size="sm" onClick={startTour}>
-          Take the tour
+      <Row label="Welcome note" hint="The short note with tips on how to begin, shown on your first visit.">
+        <Button size="sm" onClick={showWelcome}>
+          Show it again
         </Button>
       </Row>
       <Row label="Files open with" hint="Hide parts you don't need while working, so the file gets more of the screen.">

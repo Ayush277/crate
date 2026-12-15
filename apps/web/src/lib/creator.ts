@@ -14,6 +14,9 @@ export const creator = {
   tea: null as string | null,
 };
 
+/** Crate's public code. */
+export const REPO_URL = "https://github.com/Ayush277/crate";
+
 export type SocialId = "github" | "portfolio" | "linkedin" | "x";
 
 export const socials: { id: SocialId; label: string; href: string }[] = [

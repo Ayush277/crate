@@ -44,7 +44,7 @@ const STARTERS = [
 function StartNew() {
   const ui = useLibraryUI();
   return (
-    <section aria-labelledby="start-heading" data-tour="start" className="mt-2">
+    <section aria-labelledby="start-heading" className="mt-2">
       <div className="mb-2 flex items-baseline justify-between">
         <h3 id="start-heading" className="text-sm font-semibold text-ink">
           Start something new
