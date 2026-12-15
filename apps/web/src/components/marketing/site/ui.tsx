@@ -5,57 +5,67 @@ import type { ReactNode } from "react";
 import { accountsEnabled } from "@/lib/account/config";
 
 /**
- * Building blocks of Crate's website: a dark page drawn inside thin frame lines, small mono tags,
- * two-column section heads whose second half fades, and plain buttons.
+ * Building blocks for Crate's website pages, in the site's light look: warm paper background,
+ * white rounded panels, black buttons, Crate blue for accents, and dark panels for product shots.
  */
 
 /** Where "Open Crate" goes: the sign-in page (which sends signed-in people to their profile), or straight into the app on copies without accounts. */
 export const OPEN_HREF = accountsEnabled ? "/login/" : "/app/";
 
-export const BLUE = "#2747D9";
+export const INK = "text-[#0A0A0A]";
+export const INK2 = "text-[#525252]";
 
-export function Tag({ children, className }: { children: ReactNode; className?: string }) {
+export function Tag({ children, dark = false, className }: { children: ReactNode; dark?: boolean; className?: string }) {
   return (
-    <span className={cx("inline-flex items-center gap-2 rounded-[6px] border border-white/10 bg-white/[0.04] px-2 py-1 font-mono text-[10.5px] uppercase tracking-[0.14em] text-white/70", className)}>
-      <i aria-hidden className="size-1.5 rounded-[1px] bg-[#4A66F0] shadow-[0_0_8px_#4A66F0]" />
+    <span className={cx("inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-[12px] font-medium", dark ? "border-white/10 bg-white/[0.06] text-white/70" : "border-black/[0.08] bg-white text-[#525252]", className)}>
+      <i aria-hidden className="size-1.5 rounded-full bg-[#2747D9]" />
       {children}
     </span>
   );
 }
 
-/** A full-width band; its content sits in the centred column whose side lines run down the page. */
-export function Frame({ id, children, className, label }: { id?: string; children: ReactNode; className?: string; label?: string }) {
+/** A rounded panel on the page: white by default, or the site's dark panel for product shots. */
+export function Frame({ id, children, className, label, dark = false }: { id?: string; children: ReactNode; className?: string; label?: string; dark?: boolean }) {
   return (
-    <section id={id} aria-label={label} className="scroll-mt-24 border-b border-white/[0.07]">
-      <div className={cx("relative mx-auto max-w-[1240px] border-x border-white/[0.07]", className)}>{children}</div>
+    <section id={id} aria-label={label} className="scroll-mt-24 px-2 pt-4 md:px-3 md:pt-5">
+      <div
+        className={cx(
+          "relative mx-auto max-w-[1180px] overflow-hidden rounded-[24px] md:rounded-[32px]",
+          dark ? "crate-panel bg-[#0B0B0C] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]" : "border border-black/[0.06] bg-white shadow-[0_1px_0_rgb(0_0_0/0.03),0_20px_60px_rgb(0_0_0/0.04)]",
+          className,
+        )}
+      >
+        {dark ? <div aria-hidden className="pointer-events-none absolute left-1/2 top-0 h-[360px] w-[min(1000px,120%)] -translate-x-1/2 -translate-y-1/2 rounded-[50%] bg-[radial-gradient(closest-side,#3B5BFF4D,transparent)]" /> : null}
+        <div className="relative">{children}</div>
+      </div>
     </section>
   );
 }
 
-/** Section heading: a tag, a title whose last words are dimmed, and a short note on the right. */
-export function Head({ tag, title, dim, side, as: H = "h2", className }: { tag: string; title: ReactNode; dim?: ReactNode; side?: ReactNode; as?: "h1" | "h2"; className?: string }) {
+/** Section heading: a tag, a title whose last words are quieter, and a short note on the right. */
+export function Head({ tag, title, dim, side, as: H = "h2", dark = false, className }: { tag: string; title: ReactNode; dim?: ReactNode; side?: ReactNode; as?: "h1" | "h2"; dark?: boolean; className?: string }) {
   return (
-    <div data-reveal className={cx("grid gap-6 px-6 pb-14 pt-20 md:grid-cols-[1.25fr_1fr] md:items-end md:px-12 md:pt-28", className)}>
+    <div data-reveal className={cx("grid gap-6 px-6 pb-10 pt-12 md:grid-cols-[1.25fr_1fr] md:items-end md:px-12 md:pb-12 md:pt-16", className)}>
       <div>
-        <Tag>{tag}</Tag>
-        <H className="mt-6 text-balance text-[clamp(32px,4.2vw,52px)] font-medium leading-[1.04] tracking-[-0.035em] text-white">
+        <Tag dark={dark}>{tag}</Tag>
+        <H className={cx("mt-5 text-balance text-[clamp(30px,4vw,48px)] font-semibold leading-[1.04] tracking-[-0.035em]", dark ? "text-white" : INK)}>
           {title}
-          {dim ? <span className="text-white/40"> {dim}</span> : null}
+          {dim ? <span className={dark ? "text-white/40" : "text-[#A3A3A3]"}> {dim}</span> : null}
         </H>
       </div>
-      {side ? <p className="max-w-[40ch] text-[17px] leading-relaxed text-white/55 md:justify-self-end">{side}</p> : null}
+      {side ? <p className={cx("max-w-[42ch] text-[16px] leading-relaxed md:justify-self-end", dark ? "text-white/55" : INK2)}>{side}</p> : null}
     </div>
   );
 }
 
-export function Btn({ href, children, tone = "light", className, arrow = true }: { href: string; children: ReactNode; tone?: "light" | "ghost" | "blue"; className?: string; arrow?: boolean }) {
+export function Btn({ href, children, tone = "dark", className, arrow = true }: { href: string; children: ReactNode; tone?: "dark" | "ghost" | "light"; className?: string; arrow?: boolean }) {
   const tones = {
-    light: "bg-white text-[#0B0C0E] hover:bg-[#E9ECF5]",
-    ghost: "border border-white/12 bg-white/[0.05] text-white hover:bg-white/[0.1]",
-    blue: "bg-[#2747D9] text-white shadow-[0_8px_30px_-8px_rgb(39_71_217/0.9)] hover:bg-[#3657F0]",
+    dark: "bg-[#0A0A0A] text-white shadow-[0_6px_16px_rgb(0_0_0/0.18)] hover:bg-[#262626]",
+    ghost: "border border-black/10 bg-white text-[#0A0A0A] hover:bg-[#FAFAFA]",
+    light: "bg-white text-[#0A0A0A] hover:bg-white/90",
   };
   const external = href.startsWith("http");
-  const cls = cx("group/btn inline-flex h-11 items-center gap-2 rounded-[8px] px-5 text-[14.5px] font-medium outline-none transition-colors focus-visible:shadow-focus", tones[tone], className);
+  const cls = cx("group/btn inline-flex h-11 items-center gap-2 rounded-[12px] px-5 text-[15px] font-medium outline-none transition-colors focus-visible:shadow-focus", tones[tone], className);
   const body = (
     <>
       {children}
@@ -73,48 +83,28 @@ export function Btn({ href, children, tone = "light", className, arrow = true }:
   );
 }
 
-/** A plain website page in the framed style: a heading band, then the content. */
-export function SitePageDark({ tag, title, dim, lead, children }: { tag: string; title: ReactNode; dim?: ReactNode; lead?: ReactNode; children: ReactNode }) {
+/** A website page: a heading in the site's style, then panels. */
+export function SitePageLight({ tag, title, dim, lead, children }: { tag: string; title: ReactNode; dim?: ReactNode; lead?: ReactNode; children: ReactNode }) {
   return (
-    <main id="main">
-      <Frame>
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(60%_80%_at_50%_0%,rgb(39_71_217/0.28),transparent_70%)]" />
-        <Head as="h1" tag={tag} title={title} dim={dim} side={lead} className="relative" />
-      </Frame>
-      {children}
+    <main id="main" className="relative pb-4">
+      <div className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-[520px] overflow-hidden" aria-hidden>
+        <div className="absolute inset-0 [background-image:linear-gradient(#0000000d_1px,transparent_1px),linear-gradient(90deg,#0000000d_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_30%,#000_20%,transparent_75%)]" />
+      </div>
+      <div className="relative mx-auto max-w-[1180px] px-5 pb-10 pt-16 md:px-8 md:pt-24">
+        <span className="crate-enter inline-block">
+          <Tag>{tag}</Tag>
+        </span>
+        <h1 className={`crate-enter mt-5 max-w-[20ch] text-balance text-[clamp(38px,5.4vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] ${INK}`} style={{ animationDelay: "70ms" }}>
+          {title}
+          {dim ? <span className="text-[#A3A3A3]"> {dim}</span> : null}
+        </h1>
+        {lead ? (
+          <p className={`crate-enter mt-5 max-w-[58ch] text-[clamp(17px,1.5vw,19px)] leading-[1.5] ${INK2}`} style={{ animationDelay: "140ms" }}>
+            {lead}
+          </p>
+        ) : null}
+      </div>
+      <div className="relative">{children}</div>
     </main>
-  );
-}
-
-/** A misty range of hills in Crate blue, drawn in SVG, slowly drifting. Sits behind the hero. */
-export function Scenery({ className }: { className?: string }) {
-  return (
-    <div aria-hidden className={cx("pointer-events-none absolute inset-0 overflow-hidden", className)}>
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,#0B0D14_0%,#121A33_38%,#1B2550_58%,#0C0D10_100%)]" />
-      <div className="absolute left-1/2 top-[-18%] h-[70%] w-[90%] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(120_140_255/0.35),transparent)] blur-2xl" />
-      <svg className="absolute inset-x-0 bottom-0 h-[78%] w-full" viewBox="0 0 1440 600" preserveAspectRatio="xMidYMax slice">
-        <defs>
-          <linearGradient id="cs-h1" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#3B4F9C" stopOpacity="0.55" />
-            <stop offset="1" stopColor="#0C0D10" stopOpacity="0.2" />
-          </linearGradient>
-          <linearGradient id="cs-h2" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#24305E" />
-            <stop offset="1" stopColor="#0C0D10" />
-          </linearGradient>
-          <linearGradient id="cs-h3" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#151A2E" />
-            <stop offset="0.7" stopColor="#0C0D10" />
-          </linearGradient>
-        </defs>
-        <path className="cs-mist-2" fill="url(#cs-h1)" d="M-80 300 C 120 210, 220 250, 360 190 S 620 120, 760 200 S 1000 260, 1150 170 S 1400 150, 1540 230 V600 H-80Z" />
-        <ellipse className="cs-mist" cx="520" cy="330" rx="520" ry="46" fill="#AFC0FF" opacity="0.12" filter="blur(18px)" />
-        <path fill="url(#cs-h2)" d="M-80 390 C 140 300, 260 360, 420 300 S 700 250, 860 330 S 1120 380, 1260 300 S 1460 290, 1540 340 V600 H-80Z" />
-        <ellipse className="cs-mist-2" cx="1000" cy="420" rx="620" ry="50" fill="#AFC0FF" opacity="0.1" filter="blur(22px)" />
-        <path fill="url(#cs-h3)" d="M-80 470 C 160 410, 320 450, 520 420 S 860 400, 1040 450 S 1320 470, 1540 430 V600 H-80Z" />
-      </svg>
-      <div className="cs-grain absolute inset-0 opacity-[0.08] mix-blend-overlay" />
-      <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-[#0C0D10]" />
-    </div>
   );
 }

@@ -15,7 +15,7 @@ const heading = (page: Page) => page.locator("main h2").first();
 test.describe("marketing site", () => {
   test("home links into the app and the format plan", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Every file you own. One calm workspace.");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("All your files, opened and edited in one place");
     await page.getByRole("contentinfo").getByRole("link", { name: "Formats" }).click();
     await expect(page).toHaveURL(/\/formats\/$/);
     const plan = page.getByRole("table");

@@ -1,184 +1,158 @@
 "use client";
 
 import { cx } from "@crate/ui";
-import { ArrowRight } from "lucide-react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
-import { REPO_URL } from "@/lib/creator";
+import { creator } from "@/lib/creator";
 import { PointerFx } from "../motion/pointer-fx";
 import { SmoothScroll } from "../motion/smooth-scroll";
+import Link from "next/link";
+import { useEffect, useState, type ReactNode } from "react";
 import { Wordmark } from "../wordmark";
-import { CreatorCard } from "../creator-card";
+import { CreatorCard, SocialIcons } from "../creator-card";
 import { SiteAccount } from "../account/site-account";
+import { accountsEnabled } from "@/lib/account/config";
 import { OPEN_HREF } from "./site/ui";
 
-const nav = [
+const nav: { href: string; label: string; soon?: boolean }[] = [
   { href: "/features/", label: "Features" },
   { href: "/guide/", label: "How to use" },
   { href: "/why/", label: "Why Crate" },
   { href: "/pricing/", label: "Pricing" },
   { href: "/open-source/", label: "Open source" },
+  { href: "/guide/#faq", label: "FAQ" },
 ];
 
-/** One line of news above the header. */
-function NewsBar() {
+/** Thin strip above the header: who made Crate, with every social link. */
+function CreatorBar() {
   return (
-    <div className="relative z-[1] border-b border-black/10 bg-[#F2F3F7] text-[12.5px] text-[#2A2D35]">
-      <Link href="/features/#canvas" className="group mx-auto flex h-8 max-w-[1240px] items-center justify-center gap-2 px-4 outline-none focus-visible:underline">
-        <span className="rounded-[4px] bg-[#2747D9] px-1.5 py-px font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-white">New</span>
-        <span className="truncate">Canvas, voice input and meeting notes are in Crate</span>
-        <span className="inline-flex items-center gap-1 font-medium text-[#2747D9]">
-          See what&apos;s new <ArrowRight size={12} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
+    <div className="crate-enter relative z-[1] mx-auto flex max-w-[1180px] items-center justify-center gap-3 px-5 pt-2.5 text-[12px] text-[#525252] md:justify-between md:px-8">
+      <a href={creator.github} target="_blank" rel="noopener noreferrer" className="group inline-flex items-center gap-2 rounded-full outline-none focus-visible:shadow-focus">
+        <img src="/creator/ayush277.jpg" alt="" width={20} height={20} className="size-5 rounded-full object-cover ring-1 ring-black/10 transition-transform duration-300 group-hover:rotate-[-8deg] group-hover:scale-110" />
+        <span>
+          Built by <b className="font-semibold text-[#0A0A0A]">{creator.name}</b> <span className="font-mono text-[#737373] group-hover:text-[#0A0A0A]">@{creator.handle}</span>
         </span>
-      </Link>
+      </a>
+      <SocialIcons tone="light" size="sm" className="max-md:hidden" />
     </div>
   );
 }
 
-/** The site header: logo, the menu in the middle, and Open Crate. It firms up once the page scrolls. */
+function Soon({ dark = true }: { dark?: boolean }) {
+  return <span className={cx("rounded-full px-1.5 py-px text-[10px] font-semibold uppercase tracking-wider", dark ? "bg-white/10 text-white/70" : "bg-[#2747D9]/10 text-[#2747D9]")}>Soon</span>;
+}
+
+/** Floating dark bar; it narrows into a compact pill once the page scrolls. */
 export function SiteHeader() {
-  const [scrolled, setScrolled] = useState(false);
+  const [compact, setCompact] = useState(false);
   const [open, setOpen] = useState(false);
-  const path = usePathname();
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () => setCompact(window.scrollY > 40);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-  useEffect(() => setOpen(false), [path]); // eslint-disable-line react-hooks/set-state-in-effect
   return (
     <>
-      <PointerFx />
-      <SmoothScroll />
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-black">
-        Skip to content
-      </a>
-      <NewsBar />
-      <header className={cx("sticky top-0 z-[var(--z-sticky)] border-b transition-colors duration-300", scrolled ? "border-white/[0.08] bg-[#0C0D10]/85 backdrop-blur-xl" : "border-transparent bg-[#0C0D10]/40 backdrop-blur-sm")}>
-        <div className="mx-auto grid h-16 max-w-[1240px] grid-cols-[1fr_auto_1fr] items-center px-5 md:px-8">
-          <Link href="/" aria-label="Crate home" className="justify-self-start rounded-xs outline-none focus-visible:shadow-focus">
-            <Wordmark className="!text-white" animate />
-          </Link>
-          <nav aria-label="Site" className="flex gap-1 max-lg:hidden">
-            {nav.map((n) => {
-              const here = path?.startsWith(n.href);
-              return (
-                <Link
-                  key={n.href}
-                  href={n.href}
-                  aria-current={here ? "page" : undefined}
-                  className={cx("rounded-[8px] px-3.5 py-2 text-[14px] outline-none transition-colors hover:text-white focus-visible:shadow-focus", here ? "text-white" : "text-white/60")}
-                >
-                  {n.label}
-                </Link>
-              );
-            })}
-          </nav>
-          <div className="flex items-center gap-2 justify-self-end max-lg:col-start-3">
-            <SiteAccount />
-            <Link href={OPEN_HREF} data-magnet="0.2" className="crate-shine group inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-[8px] border border-white/15 bg-white/[0.06] px-4 text-[14px] font-medium text-white outline-none transition-colors hover:bg-white hover:text-[#0B0C0E] focus-visible:shadow-focus">
-              Open Crate <ArrowRight size={14} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
+    <PointerFx />
+    <SmoothScroll />
+    <CreatorBar />
+    <header className="sticky top-3 z-[var(--z-sticky)] mt-2 px-3">
+      <div
+        className={cx(
+          "mx-auto flex h-12 items-center gap-4 rounded-[14px] border border-white/10 bg-[#111113]/95 pl-4 pr-1.5 text-white shadow-[0_8px_24px_rgb(0_0_0/0.18)] backdrop-blur-md transition-[max-width] duration-300 ease-out",
+          compact ? (accountsEnabled ? "max-w-[920px]" : "max-w-[860px]") : "max-w-[1180px]",
+        )}
+      >
+        <Link href="/" aria-label="Crate home" className="rounded-xs outline-none focus-visible:shadow-focus">
+          <Wordmark className="!text-white" animate />
+        </Link>
+        <nav aria-label="Site" className="mx-auto flex gap-0.5 max-md:hidden">
+          {nav.map((n) => (
+            <Link key={n.href} href={n.href} className="relative inline-flex items-center gap-1.5 whitespace-nowrap rounded-[9px] px-2.5 py-1.5 text-[13px] text-white/70 outline-none transition-colors after:absolute after:inset-x-2.5 after:bottom-0.5 after:h-px after:origin-left after:scale-x-0 after:bg-white/60 after:transition-transform after:duration-300 hover:text-white hover:after:scale-x-100 focus-visible:shadow-focus">
+              {n.label}
+              {n.soon ? <Soon /> : null}
             </Link>
-            <button
-              type="button"
-              aria-expanded={open}
-              aria-controls="site-menu"
-              onClick={() => setOpen((o) => !o)}
-              className="grid size-10 place-items-center rounded-[8px] text-white/80 outline-none hover:bg-white/10 focus-visible:shadow-focus lg:hidden"
-            >
-              <span className="sr-only">Menu</span>
-              <span aria-hidden className="flex flex-col gap-1.5">
-                <i className={cx("block h-px w-4 bg-current transition-transform", open && "translate-y-[3.5px] rotate-45")} />
-                <i className={cx("block h-px w-4 bg-current transition-transform", open && "-translate-y-[3.5px] -rotate-45")} />
-              </span>
-            </button>
-          </div>
-        </div>
-        {open ? (
-          <nav id="site-menu" aria-label="Site" className="border-t border-white/[0.08] bg-[#0C0D10] px-5 pb-4 pt-2 lg:hidden">
-            {nav.map((n) => (
-              <Link key={n.href} href={n.href} className="block border-b border-white/[0.06] py-3 text-[15px] text-white/80">
-                {n.label}
-              </Link>
-            ))}
-          </nav>
-        ) : null}
-      </header>
+          ))}
+        </nav>
+        {accountsEnabled ? <SiteAccount compact={compact} /> : (
+        <span className={cx("group/signin relative ml-auto md:ml-0", compact ? "hidden" : "hidden lg:block")}>
+          <button type="button" aria-disabled="true" aria-describedby="signin-soon" onClick={(e) => e.preventDefault()} className="inline-flex h-9 cursor-not-allowed items-center gap-1.5 rounded-[10px] px-2.5 text-[13px] text-white/60 outline-none focus-visible:shadow-focus">
+            Sign in <Soon />
+          </button>
+          <span id="signin-soon" role="tooltip" className="pointer-events-none absolute right-0 top-11 w-56 translate-y-1 rounded-[10px] border border-white/10 bg-[#111113] px-3 py-2 text-[12px] text-white/75 opacity-0 shadow-lg transition-all duration-200 group-hover/signin:translate-y-0 group-hover/signin:opacity-100 group-focus-within/signin:translate-y-0 group-focus-within/signin:opacity-100">
+            Sign-in is coming soon. Crate works fully without an account today.
+          </span>
+        </span>
+        )}
+        <Link href={OPEN_HREF} data-magnet="0.2" className="crate-shine ml-auto inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-[10px] bg-[#2747D9] px-3.5 text-[13px] font-medium text-white outline-none hover:bg-[#3657F0] focus-visible:shadow-focus md:ml-0">
+          Open Crate
+        </Link>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="site-menu"
+          onClick={() => setOpen((o) => !o)}
+          className="grid size-9 place-items-center rounded-[10px] text-white/80 outline-none hover:bg-white/10 focus-visible:shadow-focus md:hidden"
+        >
+          <span className="sr-only">Menu</span>
+          <span aria-hidden className="flex flex-col gap-1">
+            <i className="block h-px w-4 bg-current" />
+            <i className="block h-px w-4 bg-current" />
+          </span>
+        </button>
+      </div>
+      {open ? (
+        <nav id="site-menu" aria-label="Site" className="mx-auto mt-2 max-w-[1180px] rounded-[14px] border border-white/10 bg-[#111113] p-2 md:hidden">
+          {nav.map((n) => (
+            <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-[9px] px-3 py-2 text-sm text-white/80 hover:bg-white/10">
+              {n.label}
+              {n.soon ? <Soon /> : null}
+            </Link>
+          ))}
+          <p className="flex items-center gap-2 px-3 py-2 text-sm text-white/50">
+            Sign in <Soon />
+          </p>
+          <SocialIcons tone="dark" size="sm" className="px-2 pb-1 pt-2" />
+        </nav>
+      ) : null}
+    </header>
     </>
   );
 }
 
-const FOOT: { title: string; links: { href: string; label: string }[] }[] = [
-  {
-    title: "Product",
-    links: [
-      { href: OPEN_HREF, label: "Open Crate" },
-      { href: "/features/", label: "Features" },
-      { href: "/formats/", label: "Formats" },
-      { href: "/pricing/", label: "Pricing" },
-    ],
-  },
-  {
-    title: "Learn",
-    links: [
-      { href: "/guide/", label: "How to use" },
-      { href: "/shortcuts/", label: "Shortcuts" },
-      { href: "/guide/#faq", label: "FAQ" },
-      { href: "/why/", label: "Why Crate" },
-    ],
-  },
-  {
-    title: "Open",
-    links: [
-      { href: REPO_URL, label: "Code on GitHub" },
-      { href: `${REPO_URL}/issues`, label: "Report a problem" },
-      { href: "/open-source/", label: "Open-source licences" },
-      { href: "/privacy/", label: "Privacy" },
-    ],
-  },
-];
-
 export function SiteFooter() {
   return (
-    <footer className="overflow-hidden">
-      <div className="mx-auto max-w-[1240px] border-x border-white/[0.07]">
-        <div className="grid gap-12 px-6 pb-12 pt-16 md:grid-cols-[1.3fr_2fr] md:px-12">
-          <div>
-            <Wordmark className="!text-white" animate />
-            <p className="mt-4 max-w-[34ch] text-[14px] leading-relaxed text-white/50">Every file you own, in one calm workspace. Free while in beta, and your files stay on your device.</p>
-            <p className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/10 px-3 py-1 font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#7FE3A6]">
-              <i className="size-1.5 rounded-full bg-[#7FE3A6]" /> Beta · free
-            </p>
-          </div>
-          <nav aria-label="Footer" className="grid grid-cols-3 gap-8">
-            {FOOT.map((col) => (
-              <ul key={col.title} className="space-y-2.5 text-[14px]">
-                <li className="pb-1 font-mono text-[10.5px] uppercase tracking-[0.14em] text-white/30">{col.title}</li>
-                {col.links.map((l) => (
-                  <li key={l.label}>
-                    {l.href.startsWith("http") ? (
-                      <a href={l.href} target="_blank" rel="noopener noreferrer" className="text-white/60 hover:text-white">
-                        {l.label}
-                      </a>
-                    ) : (
-                      <Link href={l.href} className="text-white/60 hover:text-white">
-                        {l.label}
-                      </Link>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            ))}
-          </nav>
+    <footer className="px-2 pb-2 pt-8 md:px-3 md:pb-3">
+      <div className="crate-panel relative overflow-hidden rounded-[28px] bg-[#0B0B0C] text-white/60 shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] md:rounded-[44px]">
+      <div className="mx-auto flex max-w-[1180px] flex-wrap items-start justify-between gap-10 px-5 pt-16 text-sm md:px-8">
+        <div>
+          <Wordmark className="!text-white" animate />
+          <p className="mt-3 max-w-[36ch] text-[13px] text-white/55">A local-first workspace for your files. Free to use, and your files stay on your device.</p>
         </div>
-        <div className="border-t border-white/[0.07] px-6 py-8 md:px-12">
-          <CreatorCard tone="dark" />
-        </div>
-        <p aria-hidden className="select-none bg-gradient-to-b from-[#9DB0FF]/30 to-transparent bg-clip-text px-3 pt-6 text-center text-[clamp(96px,24vw,330px)] font-semibold leading-[0.76] tracking-[-0.07em] text-transparent">
-          crate
-        </p>
+        <nav aria-label="Footer" className="flex gap-14">
+          <ul className="space-y-2">
+            <li className="pb-1 text-[12px] font-medium uppercase tracking-wider text-white/35">Product</li>
+            <li><Link className="hover:text-white" href={OPEN_HREF}>Open Crate</Link></li>
+            <li><Link className="hover:text-white" href="/features/">Features</Link></li>
+            <li><Link className="hover:text-white" href="/formats/">Format plan</Link></li>
+            <li><Link className="hover:text-white" href="/pricing/">Pricing</Link></li>
+          </ul>
+          <ul className="space-y-2">
+            <li className="pb-1 text-[12px] font-medium uppercase tracking-wider text-white/35">About</li>
+            <li><Link className="hover:text-white" href="/guide/">How to use</Link></li>
+            <li><Link className="hover:text-white" href="/why/">Why Crate</Link></li>
+            <li><Link className="hover:text-white" href="/shortcuts/">Shortcuts</Link></li>
+            <li><Link className="hover:text-white" href="/guide/#faq">FAQ</Link></li>
+            <li><Link className="hover:text-white" href="/open-source/">Open source</Link></li>
+            <li><Link className="hover:text-white" href="/privacy/">Privacy</Link></li>
+          </ul>
+        </nav>
+      </div>
+      <div className="mx-auto mt-12 max-w-[1180px] border-t border-white/[0.08] px-5 pt-8 md:px-8">
+        <CreatorCard tone="dark" />
+      </div>
+      <p aria-hidden className="mx-auto max-w-[1180px] select-none px-3 pt-10 text-center text-[clamp(96px,24vw,340px)] font-semibold leading-[0.78] tracking-[-0.06em] text-white/[0.06] md:px-8">
+        crate
+      </p>
       </div>
     </footer>
   );
@@ -187,12 +161,12 @@ export function SiteFooter() {
 /** A plain website page; the header and footer come from the site layout around it. */
 export function SitePage({ title, lead, children }: { title: string; lead: ReactNode; children: ReactNode }) {
   return (
-    <main id="main" className="mx-auto max-w-[1240px] border-x border-white/[0.07] px-6 py-16 md:px-12 md:py-24">
-      <h1 className="crate-enter text-[clamp(32px,4.4vw,52px)] font-medium leading-[1.04] tracking-[-0.035em] text-white">{title}</h1>
-      <p className="crate-enter mt-4 max-w-[62ch] text-lg text-white/55" style={{ animationDelay: "70ms" }}>
+    <main className="mx-auto max-w-[1180px] px-5 py-14 md:px-8 md:py-20">
+      <h1 className="crate-enter text-[clamp(32px,4.4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-ink">{title}</h1>
+      <p className="crate-enter mt-3 max-w-[62ch] text-lg text-ink-2" style={{ animationDelay: "70ms" }}>
         {lead}
       </p>
-      <div className="crate-enter mt-12" style={{ animationDelay: "140ms" }}>
+      <div className="crate-enter mt-10" style={{ animationDelay: "140ms" }}>
         {children}
       </div>
     </main>

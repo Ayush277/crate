@@ -1,5 +1,5 @@
 import { FileTypeIcon } from "@crate/ui";
-import { Check, Mic } from "lucide-react";
+import { Check, FileText, Flag, Mic, StickyNote } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
 /**
@@ -24,29 +24,29 @@ function Pane({ title, ext, family, children, right }: { title: string; ext: str
 
 export function DocDemo() {
   return (
-    <Pane title="Trip to Goa.cratedoc" ext="md" family="doc">
+    <Pane title="Client proposal.cratedoc" ext="md" family="doc">
       <div className="h-24 bg-[linear-gradient(120deg,#2747D9,#0B1240)] cs-fade" style={at(0.1)} />
       <div className="px-8 py-5 text-white">
-        <p className="cs-pop -mt-12 text-[40px]" style={at(0.4)}>
-          🏝️
-        </p>
+        <span className="cs-pop -mt-12 grid size-14 place-items-center rounded-[12px] border border-white/15 bg-[#171A24] text-[#9DB0FF] shadow-lg" style={at(0.4)}>
+          <FileText size={26} aria-hidden />
+        </span>
         <h3 className="mt-1 text-[26px] font-semibold tracking-[-0.02em]">
-          <span className="cs-type" style={at(0.6, { "--d": "0.8s", "--n": 11 })}>Trip to Goa</span>
+          <span className="cs-type" style={at(0.6, { "--d": "0.9s", "--n": 15 })}>Client proposal</span>
         </h3>
         <p className="mt-3 text-[14px] text-white/60">
-          <span className="cs-type" style={at(1.5, { "--d": "1.4s", "--n": 38 })}>Four nights by the sea, leaving 3 March.</span>
+          <span className="cs-type" style={at(1.5, { "--d": "1.5s", "--n": 50 })}>Scope, timeline and cost for the website redesign.</span>
         </p>
         <ul className="mt-4 space-y-2 text-[14px] text-white/80">
           <li className="cs-pop flex items-center gap-2" style={at(3)}>
-            <span className="grid size-4 place-items-center rounded-[4px] bg-[#2747D9]"><Check size={11} /></span> Book the flights
+            <span className="grid size-4 place-items-center rounded-[4px] bg-[#2747D9]"><Check size={11} /></span> Send the first draft
           </li>
           <li className="cs-pop flex items-center gap-2" style={at(3.3)}>
-            <span className="size-4 rounded-[4px] border border-white/30" /> Pack the camera
+            <span className="size-4 rounded-[4px] border border-white/30" /> Confirm the budget
           </li>
         </ul>
         <p className="mt-4 font-mono text-[13px] text-white/60">
-          <span className="cs-type" style={at(3.8, { "--d": "0.9s", "--n": 17 })}>Hotel 4 × 3200 = </span>
-          <span className="cs-pop ml-1 rounded-[4px] bg-[#4A66F0]/35 px-1.5 text-white" style={at(4.8)}>12800</span>
+          <span className="cs-type" style={at(3.8, { "--d": "0.9s", "--n": 24 })}>Design 12 days × 4500 = </span>
+          <span className="cs-pop ml-1 rounded-[4px] bg-[#4A66F0]/35 px-1.5 text-white" style={at(4.8)}>54000</span>
           <span className="cs-fade ml-3 font-sans text-[11px] text-white/40" style={at(5.1)}>worked out as you type</span>
         </p>
         <div className="cs-pop absolute bottom-6 right-6 w-48 rounded-[10px] border border-white/10 bg-[#171A24] p-1.5 text-[12.5px] shadow-xl" style={at(5.8)}>
@@ -174,10 +174,10 @@ export function CanvasDemo() {
         <FileTypeIcon ext="xlsx" family="sheet" size={16} /> Costs.xlsx
       </span>
       <span className={`${node} cs-pop left-[330px] top-[176px] border-[#4A66F0] shadow-[0_0_24px_-4px_rgb(74_102_240/0.8)]`} style={at(0.8)}>
-        🚀 Launch · March 3
+        <Flag size={14} aria-hidden className="text-[#9DB0FF]" /> Launch · March 3
       </span>
       <span className={`${node} cs-pop left-[640px] top-[92px] max-md:hidden`} style={at(2.6)}>
-        📝 Press notes
+        <StickyNote size={14} aria-hidden className="text-[#9DB0FF]" /> Press notes
       </span>
       <span className="cs-pop absolute left-[205px] top-[118px] rounded-[5px] border border-[#4A66F0]/50 bg-[#0F1117] px-1.5 py-0.5 font-mono text-[10px] text-[#9DB0FF]" style={at(1.9)}>
         depends on
