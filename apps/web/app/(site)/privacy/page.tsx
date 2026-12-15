@@ -75,7 +75,7 @@ export default function PrivacyPage() {
         <Section title="Analytics and cookies">
           <p>
             The website counts page visits with Vercel Web Analytics, which uses no cookies. Only the page&apos;s path (such as /app/library/) is sent: never the rest of the
-            address, and never anything about your files. The Mac app sends no analytics.
+            address, and never anything about your files. The Mac app, when it arrives, sends no analytics.
           </p>
           <p>Crate sets no advertising or tracking cookies. When you sign in, your session is kept in your browser&apos;s storage so you stay signed in.</p>
         </Section>

@@ -120,12 +120,12 @@ export function LighterSection() {
               A whole office in a fraction of the memory
             </h2>
             <p className="mt-4 max-w-[46ch] text-[16px] leading-[1.5] text-[#525252]">
-              Office suites ask for gigabytes before you open a file. Crate runs in a browser tab you already have, or as a 9 MB Mac app, and opens documents, sheets, slides and PDFs in one window.
+              Office suites ask for gigabytes before you open a file. Crate runs in a browser tab you already have (a 9 MB Mac app is coming soon) and opens documents, sheets, slides and PDFs in one window.
             </p>
           </div>
           <dl className="grid grid-cols-3 gap-3 text-center">
             {[
-              { n: 9, s: " MB", l: "Mac app download" },
+              { n: 9, s: " MB", l: "Mac app, coming soon" },
               { n: 20, s: "×", l: "less memory than Microsoft 365’s 4 GB minimum" },
               { n: 1100, s: "×", l: "smaller than the 10 GB Microsoft 365 needs on a Mac" },
             ].map((x) => (

@@ -62,7 +62,7 @@ const formats: { family: FileFamily; ext: string }[] = [
 const GLANCE: { icon: ReactNode; title: string; body: string; href: string; cta: string }[] = [
   { icon: <FolderOpen size={18} />, title: "Open anything", body: "PDFs, Word, Excel, PowerPoint, Markdown, data, images, audio, video and archives, in one library with tabs.", href: "/formats/", cta: "Every format" },
   { icon: <Wand2 size={18} />, title: "Edit and connect", body: "Real editors for documents, sheets, slides and PDFs. Link files on a canvas, plan your week, take meeting notes.", href: "/features/", cta: "Every feature" },
-  { icon: <ShieldCheck size={18} />, title: "Keep it private", body: "Files stay in your browser or on your Mac. Nothing is uploaded, and AI stays off until you choose one.", href: "/why/", cta: "Why Crate" },
+  { icon: <ShieldCheck size={18} />, title: "Keep it private", body: "Files stay on your device. Nothing is uploaded, and AI stays off until you choose one.", href: "/why/", cta: "Why Crate" },
 ];
 
 /* ---------------------------------------------------------------------------------------------
@@ -414,7 +414,7 @@ export default function HomePage() {
                 [<Printer key="pr" size={18} />, "Print or save as PDF", "From documents, notes and spreadsheets, through your browser's own print dialog."],
                 [<Languages key="la" size={18} />, "Your language", "Menus and settings in English, Hindi, Spanish or French."],
                 [<SpellCheck key="sc" size={18} />, "Spell check", "Underlines typos in documents, notes and cells, never in code or formulas."],
-                [<Laptop key="l" size={18} />, "Web and Mac", "The same workspace in the browser or as a 9 MB Mac app."],
+                [<Laptop key="l" size={18} />, "Web now, Mac soon", "Use Crate in your browser today. A 9 MB Mac app is coming soon."],
                 [<Link2 key="sl" size={18} />, "Short share links", "A 60-character link for chat and email. The file is encrypted before it's stored; the key is only in the link."],
                 [<UserRound key="pr" size={18} />, "Your profile", "Sign up with Google: your picture (GIFs too), role and organisation, beside your cursor and feedback."],
                 [<Star key="st" size={18} />, "Rate what you like", "Stars and the features you love, in about ten seconds. Shown on this page."],

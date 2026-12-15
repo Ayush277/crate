@@ -12,13 +12,12 @@ import { Wordmark } from "./../wordmark";
  */
 
 const BLUE = "#2747D9";
-const TABS = ["Q3 vendor invoices.xlsx", "Lease agreement.pdf", "Board update.pptx", "Launch plan.docx", "Studio shoot.png", "pricing.json"] as const;
+const TABS = ["Q3 vendor invoices.xlsx", "Lease agreement.pdf", "Board update.pptx", "Launch plan.docx", "pricing.json"] as const;
 const TAB_KIND = [
   { ext: "xlsx", family: "sheet" },
   { ext: "pdf", family: "pdf" },
   { ext: "pptx", family: "slide" },
   { ext: "docx", family: "doc" },
-  { ext: "png", family: "media" },
   { ext: "json", family: "code" },
 ] as const;
 const PLACES = [
@@ -57,10 +56,9 @@ interface DemoState {
   note: boolean;
   slide: number;
   bold: boolean;
-  zoom: boolean;
   line: number;
 }
-const START: DemoState = { tab: 0, cell: "D7", marked: false, note: false, slide: 0, bold: false, zoom: false, line: 3 };
+const START: DemoState = { tab: 0, cell: "D7", marked: false, note: false, slide: 0, bold: false, line: 3 };
 
 /** The autoplay script: where the cursor goes, then what clicking there does. */
 const SCRIPT: { at: string; apply: (s: DemoState) => DemoState }[] = [
@@ -75,9 +73,7 @@ const SCRIPT: { at: string; apply: (s: DemoState) => DemoState }[] = [
   { at: "slide-2", apply: (s) => ({ ...s, slide: 2 }) },
   { at: "tab-3", apply: (s) => ({ ...s, tab: 3, bold: false }) },
   { at: "doc-bold", apply: (s) => ({ ...s, bold: true }) },
-  { at: "tab-4", apply: (s) => ({ ...s, tab: 4, zoom: false }) },
-  { at: "img-zoom", apply: (s) => ({ ...s, zoom: true }) },
-  { at: "tab-5", apply: (s) => ({ ...s, tab: 5, line: 3 }) },
+  { at: "tab-4", apply: (s) => ({ ...s, tab: 4, line: 3 }) },
   { at: "code-6", apply: (s) => ({ ...s, line: 6 }) },
   { at: "tab-0", apply: (s) => ({ ...s, tab: 0, cell: "D7" }) },
 ];
@@ -228,8 +224,7 @@ export function LivePreview() {
               {s.tab === 1 ? <Pdf marked={s.marked} note={s.note} onMark={() => setS((x) => ({ ...x, marked: true }))} onNote={() => setS((x) => ({ ...x, note: !x.note }))} /> : null}
               {s.tab === 2 ? <Slides slide={s.slide} onSlide={(n) => setS((x) => ({ ...x, slide: n }))} /> : null}
               {s.tab === 3 ? <Doc bold={s.bold} onBold={() => setS((x) => ({ ...x, bold: !x.bold }))} /> : null}
-              {s.tab === 4 ? <Photo zoom={s.zoom} onZoom={() => setS((x) => ({ ...x, zoom: !x.zoom }))} /> : null}
-              {s.tab === 5 ? <Code line={s.line} onLine={(n) => setS((x) => ({ ...x, line: n }))} /> : null}
+              {s.tab === 4 ? <Code line={s.line} onLine={(n) => setS((x) => ({ ...x, line: n }))} /> : null}
             </div>
           </div>
         </div>
@@ -445,40 +440,6 @@ function Doc({ bold, onBold }: { bold: boolean; onBold: () => void }) {
             ))}
           </ul>
         </div>
-      </div>
-    </div>
-  );
-}
-
-function Photo({ zoom, onZoom }: { zoom: boolean; onZoom: () => void }) {
-  return (
-    <div className="flex h-full flex-col">
-      <Toolbar name="Studio shoot.png">
-        {["Crop", "Rotate", "Fit"].map((b) => (
-          <span key={b} className="rounded-[6px] border border-white/10 px-2 py-1">
-            {b}
-          </span>
-        ))}
-        <button type="button" tabIndex={-1} data-demo="img-zoom" onClick={onZoom} className={`rounded-[6px] border px-2 py-1 transition-colors ${zoom ? "border-[#7088FF] bg-[#2747D9]/20 text-white" : "border-white/10"}`}>
-          {zoom ? "200%" : "100%"}
-        </button>
-      </Toolbar>
-      <div className="relative flex-1 overflow-hidden bg-[repeating-conic-gradient(#1d1d20_0_25%,#18181b_0_50%)] bg-[length:16px_16px]">
-        <svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" className="absolute inset-4 h-[calc(100%-32px)] w-[calc(100%-32px)] rounded-[6px] shadow-[0_20px_50px_rgb(0_0_0/0.45)] transition-transform duration-700 ease-out" style={{ transform: zoom ? "scale(1.6) translate(-8%, 6%)" : "scale(1)" }} aria-hidden>
-          <defs>
-            <linearGradient id="lp-sky" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#F7B267" />
-              <stop offset="0.55" stopColor="#F4845F" />
-              <stop offset="1" stopColor="#7B5EA7" />
-            </linearGradient>
-          </defs>
-          <rect width="400" height="220" fill="url(#lp-sky)" />
-          <circle cx="290" cy="92" r="30" fill="#FFE8A3" opacity="0.9" />
-          <path d="M0 150 L70 95 L130 140 L200 80 L270 135 L330 100 L400 140 V220 H0Z" fill="#5B3F8C" />
-          <path d="M0 180 L90 135 L170 175 L250 130 L320 170 L400 150 V220 H0Z" fill="#3B2A63" />
-          <path d="M0 205 Q120 185 220 200 T400 195 V220 H0Z" fill="#241A40" />
-        </svg>
-        <span className="absolute bottom-3 left-4 rounded-[6px] bg-black/50 px-2 py-1 text-[10px] text-white/80">3024 × 1664 · 2.4 MB</span>
       </div>
     </div>
   );

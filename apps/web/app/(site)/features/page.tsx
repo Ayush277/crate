@@ -90,9 +90,9 @@ const GROUPS: { id: string; tag: string; title: string; dim: string; side: strin
     dim: "Your look. Your rules.",
     side: "Crate is a workspace on your device, not a cloud drive. Make it look and speak the way you like.",
     items: [
-      { icon: ShieldCheck, title: "Nothing uploaded", body: "Files live in your browser's storage or on your Mac's disk. Crate runs no server that sees them." },
+      { icon: ShieldCheck, title: "Nothing uploaded", body: "Files live in your browser's storage on your device. Crate runs no server that sees them." },
       { icon: WifiOff, title: "Works offline", body: "Once loaded, Crate keeps working without a connection." },
-      { icon: Monitor, title: "Browser or Mac app", body: "Use it in any modern browser, or build the 9 MB Mac app with native Open and Save and Finder drag-in." },
+      { icon: Monitor, title: "Browser now, Mac app soon", body: "Use it in any modern browser today. A 9 MB Mac app with native Open and Save and Finder drag-in is coming soon." },
       { icon: Palette, title: "Themes and colours", body: "Colour presets, your own accent colour, light or dark, density, custom file icons and document banners." },
       { icon: Languages, title: "Four languages", body: "Menus and settings in English, Hindi, Spanish and French." },
       { icon: Archive, title: "Archive, don't delete", body: "Clear old files out of the way and restore them whenever you like. Versions let you go back and compare." },
