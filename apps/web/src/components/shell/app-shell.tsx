@@ -1,5 +1,6 @@
 "use client";
 
+import { useOnlineNow } from "@/lib/account/live-stats";
 import { IconPickerHost } from "@/components/library/custom-icon";
 import { MeetingNotesHost } from "@/components/meetings/meeting-notes";
 import { Welcome } from "./welcome";
@@ -47,6 +48,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 function ShellFrame({ children }: { children: ReactNode }) {
   const { prefs, overlay, setOverlay, tabs, focus, setFocus, path, href } = useShell();
+  // Counts this tab in the website's "online now" number (a random id per tab, nothing else).
+  useOnlineNow();
   // Screen readers and the browser's spell check follow the page's language.
   useEffect(() => {
     document.documentElement.lang = prefs.language;
