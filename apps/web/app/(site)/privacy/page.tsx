@@ -54,7 +54,6 @@ export default function PrivacyPage() {
             </li>
             <li>Your feedback, if you give any: stars, the features you like and an optional comment. It&apos;s shown publicly on the website unless it&apos;s hidden by moderation.</li>
             <li>The encrypted bytes of short links you make.</li>
-            <li>While the website or Crate is open, the tab joins a live count of people online, using a random id made for that tab. No name, email or file goes with it, and the tab drops out of the count when it closes. The website also shows how many accounts exist, as a number only.</li>
           </ul>
           <p>
             Crate asks Google only for your basic profile and email address. It doesn&apos;t read your Gmail, Drive, contacts or anything else in your Google account, and it

@@ -29,7 +29,6 @@ import {
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { RevealOnScroll } from "@/components/marketing/reveal";
-import { LiveStats } from "@/components/marketing/live-stats";
 import { FormatMarquee, NewsPill, Ticker } from "@/components/marketing/hero-fx";
 import { LighterSection } from "@/components/marketing/lighter";
 import { AccountSection } from "@/components/marketing/account-section";
@@ -318,7 +317,6 @@ export default function HomePage() {
             </Link>
           </div>
           <p className={`mt-4 text-[13px] ${INK2}`}>Free during the beta · Continue with Google · Your files stay on your device</p>
-          <LiveStats />
         </section>
 
         <section aria-label="A working preview of Crate" style={{ animationDelay: "320ms" }} className="crate-enter mx-auto max-w-[1180px] px-3 md:px-8">
