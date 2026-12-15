@@ -2,7 +2,7 @@
 
 import { FileTypeIcon } from "@crate/ui";
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3, HardDrive, House, LayoutTemplate, Library, MessageSquareText, PanelLeft, Search, Star, Trash2, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Wordmark } from "./../wordmark";
 
 /* ---------------------------------------------------------------------------------------------
@@ -12,11 +12,14 @@ import { Wordmark } from "./../wordmark";
  */
 
 const BLUE = "#2747D9";
-const TABS = ["Q3 vendor invoices.xlsx", "Lease agreement.pdf", "Board update.pptx"] as const;
+const TABS = ["Q3 vendor invoices.xlsx", "Lease agreement.pdf", "Board update.pptx", "Launch plan.docx", "Studio shoot.png", "pricing.json"] as const;
 const TAB_KIND = [
   { ext: "xlsx", family: "sheet" },
   { ext: "pdf", family: "pdf" },
   { ext: "pptx", family: "slide" },
+  { ext: "docx", family: "doc" },
+  { ext: "png", family: "media" },
+  { ext: "json", family: "code" },
 ] as const;
 const PLACES = [
   { label: "Home", Icon: House },
@@ -53,8 +56,11 @@ interface DemoState {
   marked: boolean;
   note: boolean;
   slide: number;
+  bold: boolean;
+  zoom: boolean;
+  line: number;
 }
-const START: DemoState = { tab: 0, cell: "D7", marked: false, note: false, slide: 0 };
+const START: DemoState = { tab: 0, cell: "D7", marked: false, note: false, slide: 0, bold: false, zoom: false, line: 3 };
 
 /** The autoplay script: where the cursor goes, then what clicking there does. */
 const SCRIPT: { at: string; apply: (s: DemoState) => DemoState }[] = [
@@ -67,6 +73,12 @@ const SCRIPT: { at: string; apply: (s: DemoState) => DemoState }[] = [
   { at: "tab-2", apply: (s) => ({ ...s, tab: 2, slide: 0 }) },
   { at: "slide-1", apply: (s) => ({ ...s, slide: 1 }) },
   { at: "slide-2", apply: (s) => ({ ...s, slide: 2 }) },
+  { at: "tab-3", apply: (s) => ({ ...s, tab: 3, bold: false }) },
+  { at: "doc-bold", apply: (s) => ({ ...s, bold: true }) },
+  { at: "tab-4", apply: (s) => ({ ...s, tab: 4, zoom: false }) },
+  { at: "img-zoom", apply: (s) => ({ ...s, zoom: true }) },
+  { at: "tab-5", apply: (s) => ({ ...s, tab: 5, line: 3 }) },
+  { at: "code-6", apply: (s) => ({ ...s, line: 6 }) },
   { at: "tab-0", apply: (s) => ({ ...s, tab: 0, cell: "D7" }) },
 ];
 const STEP_MS = 1700;
@@ -188,8 +200,8 @@ export function LivePreview() {
           </p>
         </aside>
 
-        <div className="min-w-0">
-          <div role="tablist" aria-label="Open files" className="flex h-10 items-end gap-1 border-b border-white/[0.07] px-2">
+        <div className="flex min-w-0 flex-col">
+          <div role="tablist" aria-label="Open files" className="flex h-10 items-end gap-1 overflow-hidden border-b border-white/[0.07] px-2">
             <span className="mb-1.5 grid size-6 place-items-center rounded-[6px] text-white/50">+</span>
             {TABS.map((t, i) => (
               <button
@@ -199,22 +211,25 @@ export function LivePreview() {
                 aria-selected={s.tab === i}
                 data-demo={`tab-${i}`}
                 onClick={() => setS((x) => ({ ...x, tab: i }))}
-                className={`relative flex h-8 min-w-0 items-center gap-2 truncate rounded-t-[8px] px-3 transition-colors duration-300 ${s.tab === i ? "bg-[#17171A] text-white" : "text-white/45 hover:text-white/80"}`}
+                className={`relative flex h-8 min-w-0 max-w-[170px] shrink items-center gap-2 rounded-t-[8px] px-3 transition-colors duration-300 ${s.tab === i ? "bg-[#17171A] text-white" : "text-white/45 hover:text-white/80"}`}
               >
                 <FileTypeIcon ext={TAB_KIND[i]!.ext} family={TAB_KIND[i]!.family} size={14} />
-                {t}
+                <span className="truncate">{t}</span>
                 {s.tab === i ? <X size={12} aria-hidden className="text-white/40" /> : null}
                 {s.tab === i && playing && !hovering ? <span key={`${i}-${cursor?.click ?? 0}`} aria-hidden className="crate-tab-progress absolute inset-x-2 bottom-0 h-px origin-left bg-[#7088FF]" /> : null}
               </button>
             ))}
           </div>
 
-          {/* A fixed height, so switching files never makes the page jump. */}
-          <div className="relative h-[330px] overflow-hidden bg-[#131315]">
+          {/* Fills the window at a fixed size, so switching files never makes the page jump. */}
+          <div className="relative min-h-[330px] flex-1 overflow-hidden bg-[#131315]">
             <div key={s.tab} className="crate-preview-in absolute inset-0">
               {s.tab === 0 ? <Sheet cell={s.cell} value={cellValue(s.cell)} onCell={(id) => setS((x) => ({ ...x, cell: id }))} /> : null}
               {s.tab === 1 ? <Pdf marked={s.marked} note={s.note} onMark={() => setS((x) => ({ ...x, marked: true }))} onNote={() => setS((x) => ({ ...x, note: !x.note }))} /> : null}
               {s.tab === 2 ? <Slides slide={s.slide} onSlide={(n) => setS((x) => ({ ...x, slide: n }))} /> : null}
+              {s.tab === 3 ? <Doc bold={s.bold} onBold={() => setS((x) => ({ ...x, bold: !x.bold }))} /> : null}
+              {s.tab === 4 ? <Photo zoom={s.zoom} onZoom={() => setS((x) => ({ ...x, zoom: !x.zoom }))} /> : null}
+              {s.tab === 5 ? <Code line={s.line} onLine={(n) => setS((x) => ({ ...x, line: n }))} /> : null}
             </div>
           </div>
         </div>
@@ -361,8 +376,12 @@ function Slides({ slide, onSlide }: { slide: number; onSlide: (n: number) => voi
             className={`flex aspect-video flex-col justify-center rounded-[6px] bg-white px-2 text-left transition-[box-shadow,transform] duration-300 ${i === slide ? "shadow-[0_0_0_2px_#7088FF] scale-[1.02]" : "opacity-60 hover:opacity-100"}`}
           >
             <span className="truncate text-[8px] font-semibold text-[#111]">{sl.title}</span>
-            <span className="mt-1 h-1 w-3/4 rounded bg-black/10" />
-            <span className="mt-0.5 h-1 w-1/2 rounded bg-black/10" />
+            {sl.points.map((pt) => (
+              <span key={pt} className="mt-0.5 flex items-center gap-1 truncate text-[5.5px] leading-[1.3] text-[#555]">
+                <i className="size-[3px] shrink-0 rounded-full" style={{ background: BLUE }} />
+                {pt}
+              </span>
+            ))}
           </button>
         ))}
       </div>
@@ -381,6 +400,136 @@ function Slides({ slide, onSlide }: { slide: number; onSlide: (n: number) => voi
         <p className="mt-3 truncate text-[11px] text-white/45">
           Slide {slide + 1} of {SLIDES.length} · Speaker notes: keep this under a minute.
         </p>
+      </div>
+    </div>
+  );
+}
+
+function Toolbar({ name, children }: { name: string; children?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.07] bg-[#17171A] px-4 py-2.5">
+      <span className="text-[15px] font-semibold text-white">{name}</span>
+      <span className="rounded-[5px] bg-[#1E8449]/25 px-1.5 py-0.5 text-[10px] font-medium text-[#6FDC9A]">Saved</span>
+      <span className="ml-auto flex gap-1.5 text-white/50 max-sm:hidden">{children}</span>
+    </div>
+  );
+}
+
+function Doc({ bold, onBold }: { bold: boolean; onBold: () => void }) {
+  return (
+    <div className="flex h-full flex-col">
+      <Toolbar name="Launch plan.docx">
+        {["H1", "B", "I", "List", "Export"].map((b) => (
+          <span key={b} className={`rounded-[6px] border px-2 py-1 transition-colors ${b === "B" && bold ? "border-[#7088FF] bg-[#2747D9]/20 text-white" : "border-white/10"}`}>
+            {b}
+          </span>
+        ))}
+      </Toolbar>
+      <div className="flex flex-1 justify-center overflow-hidden bg-[#1B1B1E] px-4 pt-5">
+        <div className="w-full max-w-[520px] rounded-t-[8px] bg-white px-8 pt-6 text-[#1f1f1f] shadow-[0_20px_50px_rgb(0_0_0/0.45)]">
+          <p className="text-[18px] font-semibold tracking-[-0.02em]">Launch plan</p>
+          <p className="mt-1 text-[10px] text-[#888]">Draft · edited just now</p>
+          <p className="mt-3 text-[11px] leading-5 text-[#444]">
+            We open the beta on{" "}
+            <button type="button" tabIndex={-1} data-demo="doc-bold" onClick={onBold} className={`rounded-[2px] px-0.5 transition-colors ${bold ? "bg-[#2747D9]/10 font-bold text-[#111]" : ""}`}>
+              Tuesday 12 January
+            </button>{" "}
+            with a short video, a post for each community, and a page that answers the five questions people ask most.
+          </p>
+          <ul className="mt-2 space-y-1 text-[11px] text-[#444]">
+            {["Record the one-minute tour", "Write the FAQ", "Invite the first 50 testers"].map((t, i) => (
+              <li key={t} className="flex items-center gap-2">
+                <span className={`grid size-3 place-items-center rounded-[3px] border ${i === 0 ? "border-[#2747D9] bg-[#2747D9] text-white" : "border-black/25"}`}>{i === 0 ? <span className="text-[8px] leading-none">✓</span> : null}</span>
+                {t}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Photo({ zoom, onZoom }: { zoom: boolean; onZoom: () => void }) {
+  return (
+    <div className="flex h-full flex-col">
+      <Toolbar name="Studio shoot.png">
+        {["Crop", "Rotate", "Fit"].map((b) => (
+          <span key={b} className="rounded-[6px] border border-white/10 px-2 py-1">
+            {b}
+          </span>
+        ))}
+        <button type="button" tabIndex={-1} data-demo="img-zoom" onClick={onZoom} className={`rounded-[6px] border px-2 py-1 transition-colors ${zoom ? "border-[#7088FF] bg-[#2747D9]/20 text-white" : "border-white/10"}`}>
+          {zoom ? "200%" : "100%"}
+        </button>
+      </Toolbar>
+      <div className="relative flex-1 overflow-hidden bg-[repeating-conic-gradient(#1d1d20_0_25%,#18181b_0_50%)] bg-[length:16px_16px]">
+        <svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" className="absolute inset-4 h-[calc(100%-32px)] w-[calc(100%-32px)] rounded-[6px] shadow-[0_20px_50px_rgb(0_0_0/0.45)] transition-transform duration-700 ease-out" style={{ transform: zoom ? "scale(1.6) translate(-8%, 6%)" : "scale(1)" }} aria-hidden>
+          <defs>
+            <linearGradient id="lp-sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#F7B267" />
+              <stop offset="0.55" stopColor="#F4845F" />
+              <stop offset="1" stopColor="#7B5EA7" />
+            </linearGradient>
+          </defs>
+          <rect width="400" height="220" fill="url(#lp-sky)" />
+          <circle cx="290" cy="92" r="30" fill="#FFE8A3" opacity="0.9" />
+          <path d="M0 150 L70 95 L130 140 L200 80 L270 135 L330 100 L400 140 V220 H0Z" fill="#5B3F8C" />
+          <path d="M0 180 L90 135 L170 175 L250 130 L320 170 L400 150 V220 H0Z" fill="#3B2A63" />
+          <path d="M0 205 Q120 185 220 200 T400 195 V220 H0Z" fill="#241A40" />
+        </svg>
+        <span className="absolute bottom-3 left-4 rounded-[6px] bg-black/50 px-2 py-1 text-[10px] text-white/80">3024 × 1664 · 2.4 MB</span>
+      </div>
+    </div>
+  );
+}
+
+const CODE = [
+  "{",
+  '  "plan": "Crate beta",',
+  '  "price": 0,',
+  '  "formats": 31,',
+  '  "storage": "this device",',
+  '  "ai": "your own key",',
+  '  "openSource": true',
+  "}",
+];
+
+function Code({ line, onLine }: { line: number; onLine: (n: number) => void }) {
+  const tint = (t: string) =>
+    t.split(/("[^"]*")/).map((part, i) =>
+      part.startsWith('"') ? (
+        <span key={i} className={i === 1 ? "text-[#9DB0FF]" : "text-[#6FDC9A]"}>
+          {part}
+        </span>
+      ) : (
+        <span key={i} className={/\d|true/.test(part) ? "text-[#F5A524]" : "text-white/60"}>
+          {part}
+        </span>
+      ),
+    );
+  return (
+    <div className="flex h-full flex-col">
+      <Toolbar name="pricing.json">
+        {["Format", "Validate", "Tree"].map((b) => (
+          <span key={b} className="rounded-[6px] border border-white/10 px-2 py-1">
+            {b}
+          </span>
+        ))}
+      </Toolbar>
+      <div className="flex-1 overflow-hidden bg-[#131315] py-3 font-mono text-[12px] leading-[22px]">
+        {CODE.map((t, i) => (
+          <div
+            key={i}
+            data-demo={`code-${i}`}
+            onPointerEnter={() => onLine(i)}
+            className={`flex transition-colors duration-200 ${i === line ? "bg-[#2747D9]/15 shadow-[inset_2px_0_0_#7088FF]" : ""}`}
+          >
+            <span className={`w-10 shrink-0 pr-3 text-right ${i === line ? "text-[#9DB0FF]" : "text-white/25"}`}>{i + 1}</span>
+            <span className="whitespace-pre">{tint(t)}</span>
+          </div>
+        ))}
+        <p className="mt-3 px-4 text-[11px] text-[#6FDC9A]">✓ Valid JSON · 7 keys</p>
       </div>
     </div>
   );

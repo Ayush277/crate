@@ -104,6 +104,23 @@ function ProfilePage({ profile }: { profile: Profile }) {
   const t = useT();
   const toast = useToast();
   const { user, isAdmin, canGiveFeedback, openFeedback, signOut, saveProfile } = useAccount();
+  const { navigate } = useShell();
+  // Back from signing in on the website: people who already have a profile go straight to Home;
+  // a brand-new account first gets the one-step setup, which then goes Home too.
+  const [leaving] = useState(() => {
+    if (!new URLSearchParams(window.location.search).has("welcome")) return false;
+    window.history.replaceState(window.history.state, "", window.location.pathname);
+    let setUp = false;
+    try {
+      setUp = window.localStorage.getItem(`crate.setup.${profile.id}`) === "1";
+    } catch {
+      // Unknown: treat as not set up yet.
+    }
+    return !!profile.role || !!profile.organization || setUp;
+  });
+  useEffect(() => {
+    if (leaving) navigate("/app/");
+  }, [leaving, navigate]);
   // From the website's "Give feedback": open it straight away.
   useEffect(() => {
     if (!canGiveFeedback || !new URLSearchParams(window.location.search).has("feedback")) return;
@@ -145,6 +162,7 @@ function ProfilePage({ profile }: { profile: Profile }) {
     error: edit[k] !== profile[k] ? (problems[k] ?? null) : null,
   });
 
+  if (leaving) return null;
   if (newcomer && !setupDone)
     return (
       <Setup

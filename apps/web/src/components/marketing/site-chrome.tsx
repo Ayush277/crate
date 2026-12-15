@@ -46,16 +46,16 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const router = useRouter();
   // Every "Open Crate" link leads to sign-in; someone already signed in on this device skips it
-  // and lands on their profile straight away.
+  // and lands on Home straight away.
   useEffect(() => {
     if (!isSignedInHere()) return;
-    router.prefetch("/app/account/");
+    router.prefetch("/app/");
     const onClick = (e: globalThis.MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element | null)?.closest?.('a[href="/login/"]');
       if (!a || !isSignedInHere()) return;
       e.preventDefault();
-      router.push("/app/account/");
+      router.push("/app/");
     };
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);

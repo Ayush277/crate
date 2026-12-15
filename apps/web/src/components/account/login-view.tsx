@@ -12,7 +12,7 @@ import { isSignedInHere } from "@/lib/account/session-hint";
 import { GoogleMark } from "./google-mark";
 
 /**
- * Where the website's "Open Crate" leads. Signed in already: straight to your profile. Signed out:
+ * Where the website's "Open Crate" leads. Signed in already: straight to Home. Signed out:
  * one Google button, which makes the account the first time and comes back to the profile. Copies of
  * Crate without accounts, and the Mac app, go straight into the app.
  */
@@ -34,7 +34,7 @@ export function LoginView() {
       return;
     }
     if (isSignedInHere()) {
-      router.replace("/app/account/");
+      router.replace("/app/");
       return;
     }
     // No saved session on this device: show the Google button right away.
@@ -46,7 +46,7 @@ export function LoginView() {
     if (!sb) return;
     setError(null);
     setState("leaving");
-    const { error: e } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/app/account/` } });
+    const { error: e } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/app/account/?welcome=1` } });
     if (e) {
       setError("Couldn't start signing in with Google. Try again in a moment.");
       setState("signed-out");
