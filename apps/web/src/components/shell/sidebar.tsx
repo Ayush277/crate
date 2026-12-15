@@ -4,7 +4,7 @@ import { CustomOr } from "@/components/library/custom-icon";
 import { cx, Kbd, Tooltip, FileTypeIcon } from "@crate/ui";
 import { FolderSync, HardDrive, Pin, X } from "lucide-react";
 import Link from "next/link";
-import type { MouseEvent } from "react";
+import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { hrefParam, normalizePath, places, placeForPath } from "@/lib/places";
 import { connectedHref } from "@/lib/connections/connections";
 import { useConnections } from "@/components/connections/connections-context";
@@ -32,6 +32,21 @@ export function Sidebar({ variant }: { variant: "auto" | "drawer" }) {
   const rail = variant === "auto" && prefs.sidebarCollapsed;
   const main = places.filter((p) => p.id !== "settings");
   const settings = places.find((p) => p.id === "settings")!;
+  // One highlight that slides to the current place, instead of each item lighting up on its own.
+  const listRef = useRef<HTMLUListElement>(null);
+  const [mark, setMark] = useState<{ y: number; h: number } | null>(null);
+  useLayoutEffect(() => {
+    const ul = listRef.current;
+    if (!ul) return;
+    const measure = () => {
+      const a = ul.querySelector<HTMLElement>('[aria-current="page"]');
+      setMark(a ? { y: a.getBoundingClientRect().top - ul.getBoundingClientRect().top, h: a.offsetHeight } : null);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(ul);
+    return () => ro.disconnect();
+  }, [current, rail, variant]);
 
   const item = (p: (typeof places)[number]) => {
     const Icon = placeIcons[p.id];
@@ -47,9 +62,9 @@ export function Sidebar({ variant }: { variant: "auto" | "drawer" }) {
         aria-current={active ? "page" : undefined}
         data-spot
         className={cx(
-          "group flex h-8 items-center gap-2.5 rounded-sm px-2 text-sm outline-none transition-colors duration-[var(--motion-fast)]",
+          "group relative z-[1] flex h-8 items-center gap-2.5 rounded-sm px-2 text-sm outline-none transition-colors duration-[var(--motion-fast)]",
           "focus-visible:shadow-focus",
-          active ? "bg-selected font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink",
+          active ? cx("font-medium text-ink", !mark && "bg-selected") : "text-ink-2 hover:bg-hover hover:text-ink",
           rail ? "justify-center px-0 lg:justify-center" : "max-lg:justify-center max-lg:px-0",
           variant === "drawer" && "!justify-start !px-2",
         )}
@@ -81,7 +96,12 @@ export function Sidebar({ variant }: { variant: "auto" | "drawer" }) {
           <Wordmark compact={rail || undefined} nameClassName={variant === "auto" ? "max-lg:hidden" : undefined} animate />
         </Link>
       </div>
-      <ul className="flex flex-col gap-0.5">{main.map(item)}</ul>
+      <ul ref={listRef} className="relative flex flex-col gap-0.5">
+        <li aria-hidden className="pointer-events-none absolute inset-x-0 top-0 rounded-sm bg-selected transition-[transform,height,opacity] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none" style={{ transform: `translateY(${mark?.y ?? 0}px)`, height: mark?.h ?? 32, opacity: mark ? 1 : 0 }}>
+          <span className="absolute bottom-2 left-0 top-2 w-[2px] rounded-full bg-accent" />
+        </li>
+        {main.map(item)}
+      </ul>
       <PinnedLinks rail={rail} variant={variant} />
       <ConnectedLinks rail={rail} variant={variant} />
       <div className="mt-auto flex flex-col gap-2">

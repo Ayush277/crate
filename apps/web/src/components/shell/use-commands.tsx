@@ -42,6 +42,7 @@ import { fileHref, folderHref, markPage, places, settingsSections, type PlaceId 
 import { useTextIndex } from "@/components/search/text-index";
 import { fileActive, folderHidden, folderMap, folderPath } from "@/lib/library/ops";
 import { useLibrary } from "@/components/library/library-context";
+import { PaletteFilePreview } from "@/components/library/file-preview";
 import { useLibraryUI } from "@/components/library/library-ui";
 import { useHrefTitle } from "@/components/library/use-href-title";
 import { listenDesktop } from "@/lib/desktop/native";
@@ -168,6 +169,7 @@ export function usePaletteItems(): PaletteItem[] {
           hint: where,
           keywords: [getFormat(f.formatId).kind, where],
           icon: <FileTypeIcon ext={f.name.includes(".") ? f.name.slice(f.name.lastIndexOf(".") + 1) : f.formatId} family={getFormat(f.formatId).family} size={16} />,
+          preview: () => <PaletteFilePreview file={f} where={where} />,
           run: () => navigate(fileHref(f.id)),
         };
       });

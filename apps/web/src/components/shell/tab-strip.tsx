@@ -80,11 +80,12 @@ export function TabStrip() {
         key={tab.id}
         role="presentation"
         className={cx(
-          "group relative flex h-[30px] shrink-0 items-center rounded-t-sm border border-b-0 text-sm",
+          "crate-tab-in group relative flex h-[30px] shrink-0 items-center rounded-t-sm border border-b-0 text-sm",
           pinned ? "w-9 justify-center" : "min-w-[120px] max-w-[220px]",
           active ? "border-line-subtle bg-surface text-ink" : "border-transparent text-ink-2 hover:bg-hover hover:text-ink",
         )}
       >
+        {active ? <span aria-hidden className="crate-tab-active absolute inset-x-2 top-0 h-[2px] rounded-full bg-accent" /> : null}
         {group ? <span aria-hidden className="absolute inset-x-1 bottom-0 h-[2px] rounded-full" style={{ background: colourHex(group.colour) ?? undefined }} /> : null}
         <button
           type="button"

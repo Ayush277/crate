@@ -4,9 +4,10 @@ import { CustomIconView, useCustomIcon } from "./custom-icon";
 import { formatBytes, getFormat, splitName } from "@crate/file-core";
 import { cx, FormatGlyph, Menu, MenuContent, MenuTrigger } from "@crate/ui";
 import { AlertTriangle, ArrowDown, ArrowUp, Check, Folder as FolderIcon, MoreHorizontal, Star } from "lucide-react";
-import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { folderMap, folderPath, itemId, itemName, type Item, type SortKey, type SortSpec } from "@/lib/library/ops";
 import { useLibrary } from "./library-context";
+import { canPreview, FilePreview } from "./file-preview";
 import { useShell } from "@/components/shell/shell-context";
 import { colourHex } from "@/lib/pins";
 import { ActionMenuItems, useItemActions, useOpenItem, type Action, type ListContext } from "./item-actions";
@@ -49,6 +50,12 @@ export function ItemGlyph({ item, large }: { item: Item; large?: boolean }) {
   if (item.type === "folder") return <FolderGlyph id={item.folder.id} large={large} />;
   const f = getFormat(item.file.formatId);
   return <FormatGlyph family={f.family} ext={glyphExt(item.file.name, f.id)} size={large ? "lg" : "sm"} className={cx("shrink-0", !large && "w-[64px]")} />;
+}
+
+/** A card's picture: the file's preview where Crate can draw one, otherwise its glyph. */
+function CardPicture({ item, size, children }: { item: Item; size: "sm" | "md"; children: ReactNode }) {
+  if (item.type === "folder" || !canPreview(item.file)) return <div className="grid h-full w-full place-items-center">{children}</div>;
+  return <FilePreview file={item.file} size={size} fallback={children} />;
 }
 
 /** List and Compact are rows with columns; Grid and Gallery are cards (Gallery's are larger, with more detail). */
@@ -452,10 +459,12 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
             )}
           >
             <div role="gridcell" className="flex min-w-0 flex-col">
-              <div className="grid h-32 place-items-center bg-sunken">
-                <span className="scale-125 transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:scale-[1.4]">
-                  <ItemGlyph item={item} large />
-                </span>
+              <div className="h-32 bg-sunken">
+                <CardPicture item={item} size="md">
+                  <span className="scale-125 transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:scale-[1.4]">
+                    <ItemGlyph item={item} large />
+                  </span>
+                </CardPicture>
               </div>
               <div className="flex min-w-0 flex-col gap-1 p-3">
                 <span className="flex min-w-0 items-center gap-1">
@@ -502,10 +511,12 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
             )}
           >
             <div role="gridcell" className="flex min-w-0 flex-col gap-3">
-              <div className="grid h-14 place-items-center rounded-sm bg-sunken">
-                <span className="transition-transform duration-300 ease-out group-hover:-translate-y-0.5 group-hover:scale-110">
-                  <ItemGlyph item={item} large />
-                </span>
+              <div className="h-20 overflow-hidden rounded-sm bg-sunken">
+                <CardPicture item={item} size="sm">
+                  <span className="transition-transform duration-300 ease-out group-hover:-translate-y-0.5 group-hover:scale-110">
+                    <ItemGlyph item={item} large />
+                  </span>
+                </CardPicture>
               </div>
               <span className="flex min-w-0 items-center gap-1">
                 <span className="truncate text-sm font-medium" title={itemName(item)}>

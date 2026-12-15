@@ -434,3 +434,23 @@
   .cs-mist, .cs-mist-2, .cs-rise, .cs-tilt-in, .cs-type, .cs-pop, .cs-fade, .cs-draw, .cs-grow-x, .cs-grow-y, .cs-drop, .cs-wave, .cs-cursor, .cs-dots i, .cs-caret::after { animation: none !important; }
   .cs-progress, .cs-progress-tab { animation: none !important; }
 }
+
+/* ---- App motion: previews, Home, pages, tabs and the drop overlay ---- */
+@keyframes crate-fade-up { from { opacity: 0; transform: translateY(6px); } }
+@keyframes crate-tab-grow { from { opacity: 0; transform: translateY(4px) scale(0.96); } }
+@keyframes crate-line-in { from { transform: scaleX(0); } }
+@keyframes crate-drop-pop { from { opacity: 0; transform: scale(0.985); } }
+@keyframes crate-ring { from { transform: scale(0.9); opacity: 0.7; } to { transform: scale(1.9); opacity: 0; } }
+@keyframes crate-bob { 50% { transform: translateY(-5px); } }
+.crate-preview-fade { animation: crate-fade 0.35s ease-out both; }
+.crate-stagger { animation: crate-fade-up 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 60ms); }
+.crate-page-in { animation: crate-fade-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.crate-home-hero { animation: crate-fade-up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.crate-tab-in { animation: crate-tab-grow 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: bottom center; }
+.crate-tab-active { animation: crate-line-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.crate-drop-in { animation: crate-drop-pop 0.18s ease-out both; }
+.crate-drop-ring { animation: crate-ring 1.2s ease-out infinite; }
+.crate-drop-bob { animation: crate-bob 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .crate-preview-fade, .crate-stagger, .crate-page-in, .crate-home-hero, .crate-tab-in, .crate-tab-active, .crate-drop-in, .crate-drop-ring, .crate-drop-bob { animation: none; }
+}

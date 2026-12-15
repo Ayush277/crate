@@ -133,7 +133,9 @@ function ShellFrame({ children }: { children: ReactNode }) {
           role="tabpanel"
           className="min-h-0 flex-1 overflow-auto bg-surface outline-none"
         >
-          {children}
+          <div key={path} className="crate-page-in min-h-full">
+            {children}
+          </div>
         </main>
       </div>
 

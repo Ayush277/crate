@@ -1,16 +1,22 @@
 "use client";
 
-import { Button } from "@crate/ui";
-import { Braces, FileText, Keyboard, NotebookPen, Palette, Presentation, Sheet } from "lucide-react";
+import { formatBytes, getFormat, type FileRecord } from "@crate/file-core";
+import { Button, FileTypeIcon, FormatGlyph, Kbd } from "@crate/ui";
+import { Braces, FileText, Keyboard, Library, NotebookPen, Palette, Presentation, Search, Sheet } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useAccount } from "@/components/account/account-context";
+import { FilePreview } from "@/components/library/file-preview";
+import { glyphExt } from "@/components/library/file-list";
+import { Wordmark } from "@/components/wordmark";
+import { fileHref } from "@/lib/places";
 import { AddButtons, DropZone, SelectionBar, ViewSwitch } from "@/components/library/browser";
 import { FileList } from "@/components/library/file-list";
 import { useLibrary } from "@/components/library/library-context";
 import { useLibraryUI } from "@/components/library/library-ui";
 import { AppPage } from "@/components/shell/page";
 import { useShell } from "@/components/shell/shell-context";
-import { itemId, recentFiles, recentlyAdded, recentlyEdited, type Item } from "@/lib/library/ops";
+import { fileActive, folderMap, itemId, recentFiles, recentlyAdded, recentlyEdited, type Item } from "@/lib/library/ops";
 
 const asItems = (files: ReturnType<typeof recentFiles>): Item[] => files.map((file) => ({ type: "file", file }));
 
@@ -76,6 +82,115 @@ function StartNew() {
   );
 }
 
+
+const greetingFor = (h: number) => (h < 5 ? "Working late" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening");
+const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" });
+const since = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+function ago(t: number, now: number): string {
+  const m = Math.round((t - now) / 60000);
+  if (m > -1) return "just now";
+  if (m > -60) return since.format(m, "minute");
+  const h = Math.round(m / 60);
+  if (h > -24) return since.format(h, "hour");
+  return since.format(Math.round(h / 24), "day");
+}
+
+/** The top of Home: a greeting, today's date and what's in the library, in the accent colour's light. */
+function HomeHero({ files, bytes, starred }: { files: number; bytes: number; starred: number }) {
+  const { setOverlay, navigate } = useShell();
+  const { profile } = useAccount();
+  // The clock is read after hydration, so the static page and first paint agree.
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => setNow(Date.now()), []); // eslint-disable-line react-hooks/set-state-in-effect
+  const first = profile?.display_name?.trim().split(/\s+/)[0];
+  return (
+    <section aria-labelledby="home-hello" className="crate-home-hero relative isolate overflow-hidden rounded-xl border border-line-subtle bg-surface p-6 shadow-1 md:p-8">
+      <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(120%_140%_at_100%_0%,color-mix(in_oklab,var(--accent)_22%,transparent),transparent_60%)]" />
+      <div aria-hidden className="crate-home-grid absolute inset-0 -z-10 opacity-60 [background-image:linear-gradient(color-mix(in_oklab,var(--accent)_10%,transparent)_1px,transparent_1px),linear-gradient(90deg,color-mix(in_oklab,var(--accent)_10%,transparent)_1px,transparent_1px)] [background-size:28px_28px] [mask-image:radial-gradient(70%_90%_at_90%_10%,#000,transparent)]" />
+      <span aria-hidden className="pointer-events-none absolute -right-6 -top-8 opacity-[0.14] max-sm:hidden">
+        <Wordmark compact animate size={190} className="!text-ink" />
+      </span>
+      <p className="text-xs font-medium text-ink-3">{now === null ? "\u00a0" : dayFmt.format(now)}</p>
+      <h2 id="home-hello" className="mt-1 text-[clamp(24px,3vw,32px)] font-semibold tracking-[-0.03em] text-ink">
+        {now === null ? "Welcome back" : greetingFor(new Date(now).getHours())}
+        {first ? <span className="text-accent">, {first}</span> : null}
+      </h2>
+      <p className="mt-1.5 max-w-[52ch] text-sm text-ink-2">Every file you own, in one calm place. Pick up where you left off, or start something new.</p>
+      <dl className="mt-5 flex flex-wrap gap-2 text-xs">
+        {[
+          [String(files), files === 1 ? "file" : "files"],
+          [formatBytes(bytes), "on this device"],
+          [String(starred), "starred"],
+        ].map(([n, l]) => (
+          <div key={l} className="flex items-baseline gap-1.5 rounded-full border border-line-subtle bg-raised/70 px-3 py-1 backdrop-blur">
+            <dt className="sr-only">{l}</dt>
+            <dd className="font-semibold tabular-nums text-ink">{n}</dd>
+            <span className="text-ink-2">{l}</span>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-5 flex flex-wrap gap-2">
+        <Button variant="primary" icon={<Library size={14} aria-hidden />} onClick={() => navigate("/app/library/")}>
+          Open Library
+        </Button>
+        <Button icon={<Search size={14} aria-hidden />} onClick={() => setOverlay("palette")}>
+          Search <Kbd keys={["⌘", "K"]} className="ml-1" />
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+/** The few files opened last, as large cards with a preview, so going back is one click. */
+function ContinueRow({ files }: { files: FileRecord[] }) {
+  const { navigate } = useShell();
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => setNow(Date.now()), []); // eslint-disable-line react-hooks/set-state-in-effect
+  if (!files.length) return null;
+  return (
+    <section aria-labelledby="continue-heading" className="mt-8">
+      <div className="mb-2 flex items-baseline justify-between">
+        <h3 id="continue-heading" className="text-sm font-semibold text-ink">
+          Continue where you left off
+        </h3>
+        <Link href="/app/recent/" className="text-xs font-medium text-accent hover:underline">
+          See all
+        </Link>
+      </div>
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {files.map((f, i) => {
+          const fmt = getFormat(f.formatId);
+          const glyph = <FormatGlyph family={fmt.family} ext={glyphExt(f.name, f.formatId)} size="lg" />;
+          return (
+            <li key={f.id} className="crate-stagger" style={{ "--i": i } as CSSProperties}>
+              <button
+                type="button"
+                data-spot
+                onClick={() => navigate(fileHref(f.id))}
+                className="group flex w-full flex-col overflow-hidden rounded-lg border border-line-subtle bg-surface text-left outline-none transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-2 focus-visible:shadow-focus motion-reduce:hover:translate-y-0"
+              >
+                <span className="block h-28 bg-sunken">
+                  <FilePreview file={f} fallback={<span className="transition-transform duration-300 group-hover:scale-110">{glyph}</span>} />
+                </span>
+                <span className="flex min-w-0 items-center gap-2 p-3">
+                  <FileTypeIcon ext={glyphExt(f.name, f.formatId)} family={fmt.family} size={16} />
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium text-ink">{f.name}</span>
+                    <span className="block truncate text-xs text-ink-3">
+                      {fmt.kind}
+                      {now !== null && f.openedAt ? ` · opened ${ago(f.openedAt, now)}` : ""}
+                    </span>
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export default function HomePage() {
   const { setOverlay, navigate } = useShell();
   const { snapshot, status } = useLibrary();
@@ -83,6 +198,12 @@ export default function HomePage() {
   const added = useMemo(() => asItems(recentlyAdded(snapshot, 6)), [snapshot]);
   const edited = useMemo(() => asItems(recentlyEdited(snapshot, 6)), [snapshot]);
   const empty = status.state === "ready" && snapshot.files.every((f) => f.trashedAt !== null);
+  const continueFiles = useMemo(() => recentFiles(snapshot, 4), [snapshot]);
+  const totals = useMemo(() => {
+    const fm = folderMap(snapshot.folders);
+    const live = snapshot.files.filter((f) => fileActive(fm, f));
+    return { files: live.length, bytes: live.reduce((n, f) => n + f.size, 0), starred: live.filter((f) => f.starred).length };
+  }, [snapshot]);
   // One selection across both lists (a file can be in both), so several can be deleted or starred at once.
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const chosen = useMemo(() => {
@@ -103,12 +224,15 @@ export default function HomePage() {
         )
       }
     >
+      {empty ? null : <HomeHero {...totals} />}
       {empty ? <DropZone folderId={null} title="Add your first files" /> : null}
-      <StartNew />
+      <ContinueRow files={continueFiles} />
+      <div className="mt-8">
+        <StartNew />
+      </div>
       <div className="mt-6">
         <SelectionBar items={chosen} context="home" onClear={() => setSelected(new Set())} />
       </div>
-      <Section id="recent" title="Recently opened" href="/app/recent/" items={recent} context="recent" selected={selected} onSelect={setSelected} />
       <Section id="edited" title="Recently edited" href="/app/library/" items={edited} context="library" selected={selected} onSelect={setSelected} />
       <Section id="added" title="Recently added" href="/app/library/" items={added} context="home" selected={selected} onSelect={setSelected} />
 

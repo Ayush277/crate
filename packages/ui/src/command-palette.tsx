@@ -23,6 +23,8 @@ export interface PaletteItem {
    * bulk items when the query is empty and its best matches otherwise, so the list stays fast.
    */
   bulk?: boolean;
+  /** Shown beside the list while this item is highlighted, e.g. a file's preview. Built only when needed. */
+  preview?: () => ReactNode;
   run: () => void;
 }
 
@@ -77,6 +79,11 @@ export function CommandPalette({ open, onOpenChange, items, placeholder = "Type 
   const first = shown[0]?.[1][0]?.id ?? "";
   const stillShown = picked !== null && picked.query === query && shown.some(([, list]) => list.some((i) => i.id === picked.id));
   const value = stillShown ? picked.id : first;
+  const current = useMemo(() => {
+    for (const [, list] of shown) for (const i of list) if (i.id === value) return i;
+    return null;
+  }, [shown, value]);
+  const count = shown.reduce((n, [, list]) => n + list.length, 0);
 
   const close = (next: boolean) => {
     onOpenChange(next);
@@ -89,26 +96,29 @@ export function CommandPalette({ open, onOpenChange, items, placeholder = "Type 
   return (
     <RD.Root open={open} onOpenChange={close}>
       <RD.Portal>
-        <RD.Overlay className="fixed inset-0 z-[var(--z-overlay)] bg-black/20" />
+        <RD.Overlay className="fixed inset-0 z-[var(--z-overlay)] bg-black/25 backdrop-blur-[3px] data-[state=open]:animate-[crate-fade_var(--motion-base)_ease-out]" />
         <RD.Content
           aria-describedby={undefined}
-          className="fixed left-1/2 top-[16%] z-[var(--z-palette)] w-[calc(100vw-32px)] max-w-[640px] -translate-x-1/2 overflow-hidden rounded-lg bg-raised text-ink shadow-3 focus:outline-none data-[state=open]:animate-[crate-pop_var(--motion-base)_var(--ease-out)]"
+          className="fixed left-1/2 top-[14%] z-[var(--z-palette)] w-[calc(100vw-32px)] max-w-[760px] -translate-x-1/2 overflow-hidden rounded-xl border border-line-subtle bg-raised text-ink shadow-3 focus:outline-none data-[state=open]:animate-[crate-pop_var(--motion-base)_var(--ease-out)]"
         >
           <VisuallyHidden>
             <RD.Title>Command palette</RD.Title>
           </VisuallyHidden>
           <Command label="Command palette" loop shouldFilter={false} value={value} onValueChange={(id) => setPicked({ query, id })}>
-            <div className="flex items-center gap-2 border-b border-line-subtle px-4">
-              <Search size={16} className="text-ink-3" aria-hidden />
+            <div className="flex items-center gap-3 border-b border-line-subtle px-4">
+              <span className="grid size-7 place-items-center rounded-md bg-accent/10 text-accent">
+                <Search size={15} aria-hidden />
+              </span>
               <Command.Input
                 value={query}
                 onValueChange={setQuery}
                 placeholder={placeholder}
-                className="h-12 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-ink-3"
+                className="h-14 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-3"
               />
               <Kbd keys={["Esc"]} />
             </div>
-            <Command.List className="max-h-[min(420px,60vh)] overflow-y-auto p-2">
+            <div className="flex">
+            <Command.List className="max-h-[min(440px,60vh)] min-w-0 flex-1 overflow-y-auto p-2">
               <Command.Empty className="px-3 py-8 text-center text-sm text-ink-2">
                 No commands match “{query}”.
               </Command.Empty>
@@ -116,7 +126,7 @@ export function CommandPalette({ open, onOpenChange, items, placeholder = "Type 
                 <Command.Group
                   key={g}
                   heading={g}
-                  className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-ink-3"
+                  className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-ink-3"
                 >
                   {list.map((i) => (
                       <Command.Item
@@ -126,9 +136,10 @@ export function CommandPalette({ open, onOpenChange, items, placeholder = "Type 
                           close(false);
                           i.run();
                         }}
-                        className={`flex cursor-default items-center gap-3 rounded-sm px-2 text-sm text-ink data-[selected=true]:bg-selected ${i.detail ? "py-1.5" : "h-9"}`}
+                        className={`group/item relative flex cursor-default items-center gap-3 rounded-md px-2 text-sm text-ink transition-colors duration-100 data-[selected=true]:bg-selected ${i.detail ? "py-1.5" : "h-10"}`}
                       >
-                        <span className={`grid w-4 place-items-center text-ink-2 ${i.detail ? "self-start pt-0.5" : ""}`}>{i.icon}</span>
+                        <span aria-hidden className="absolute bottom-2 left-0 top-2 w-[2px] rounded-full bg-accent opacity-0 transition-opacity group-data-[selected=true]/item:opacity-100" />
+                        <span className={`grid size-7 shrink-0 place-items-center rounded-md bg-sunken text-ink-2 transition-colors group-data-[selected=true]/item:bg-accent/10 group-data-[selected=true]/item:text-accent ${i.detail ? "self-start" : ""}`}>{i.icon}</span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate">
                             {i.label}
@@ -142,6 +153,21 @@ export function CommandPalette({ open, onOpenChange, items, placeholder = "Type 
                 </Command.Group>
               ))}
             </Command.List>
+            {current?.preview ? (
+              <aside aria-hidden className="hidden w-[260px] shrink-0 border-l border-line-subtle bg-surface/60 md:block">
+                {current.preview()}
+              </aside>
+            ) : null}
+            </div>
+            <div className="flex items-center gap-4 border-t border-line-subtle bg-surface/60 px-4 py-2 text-xs text-ink-3">
+              <span className="flex items-center gap-1.5">
+                <Kbd keys={["↑", "↓"]} /> move
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Kbd keys={["↵"]} /> open
+              </span>
+              <span className="ml-auto tabular-nums">{count === 1 ? "1 result" : `${count} results`}</span>
+            </div>
           </Command>
         </RD.Content>
       </RD.Portal>

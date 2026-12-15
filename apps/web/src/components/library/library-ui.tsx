@@ -251,10 +251,16 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
         }}
       />
       {dragging ? (
-        <div className="pointer-events-none fixed inset-2 z-[var(--z-overlay)] grid place-items-center rounded-lg border-2 border-dashed border-accent bg-selected/90 backdrop-blur-[2px]">
+        <div className="crate-drop-in pointer-events-none fixed inset-2 z-[var(--z-overlay)] grid place-items-center rounded-lg border-2 border-dashed border-accent bg-selected/90 backdrop-blur-[3px]">
           <div className="flex flex-col items-center gap-2 text-accent">
-            <Upload size={28} aria-hidden />
-            <p className="text-md font-semibold">Drop to add to {targetName}</p>
+            <span className="relative grid size-16 place-items-center">
+              <span aria-hidden className="crate-drop-ring absolute inset-0 rounded-full border-2 border-accent" />
+              <span aria-hidden className="crate-drop-ring absolute inset-0 rounded-full border-2 border-accent [animation-delay:0.6s]" />
+              <span className="crate-drop-bob grid size-14 place-items-center rounded-full bg-accent text-accent-ink shadow-3">
+                <Upload size={26} aria-hidden />
+              </span>
+            </span>
+            <p className="mt-2 text-md font-semibold">Drop to add to {targetName}</p>
             <p className="text-sm text-ink-2">Files stay in {where.place}. Nothing is uploaded.</p>
           </div>
         </div>
