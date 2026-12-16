@@ -7,12 +7,11 @@ import { useEffect } from "react";
 const NATIVE = "textarea, input, [contenteditable='true'], [data-lenis-prevent], .ProseMirror, iframe";
 
 /**
- * Eased, momentum-style scrolling (Lenis). On the website it smooths the page, including in-page
- * links such as "#faq". In the app (`nested`), the page itself doesn't scroll, so each scrolling
- * panel (the library, settings, a document) gets its own smoothed scrolling the first time it's
- * scrolled. Skipped for reduced motion and on touch screens, whose own scrolling is already smooth.
+ * Eased, momentum-style scrolling (Lenis) for the website: it smooths the page, including in-page
+ * links such as "#faq". The app doesn't use it (see app-shell.tsx). Skipped for reduced motion and
+ * on touch screens, whose own scrolling is already smooth.
  */
-export function SmoothScroll({ nested = false }: { nested?: boolean }) {
+export function SmoothScroll() {
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
@@ -24,8 +23,8 @@ export function SmoothScroll({ nested = false }: { nested?: boolean }) {
         lerp: 0.1,
         wheelMultiplier: 0.95,
         autoRaf: true,
-        anchors: nested ? false : { offset: -84 },
-        allowNestedScroll: nested ? "smooth" : true,
+        anchors: { offset: -84 },
+        allowNestedScroll: true,
         prevent: (node) => node.matches?.(NATIVE) || !!node.closest?.(NATIVE),
       });
       stop = () => lenis.destroy();
@@ -34,6 +33,6 @@ export function SmoothScroll({ nested = false }: { nested?: boolean }) {
       cancelled = true;
       stop();
     };
-  }, [nested]);
+  }, []);
   return null;
 }
