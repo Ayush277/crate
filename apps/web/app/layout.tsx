@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { SiteAnalytics } from "@/components/site-analytics";
 import { themeBootScript } from "@/lib/prefs";
+import { directBootScript } from "@/lib/boot";
 import "./globals.css";
 import { readAccountConfig } from "@/lib/account/config";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/seo";
@@ -71,6 +72,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {process.env.NODE_ENV === "production" ? <meta httpEquiv="Content-Security-Policy" content={CSP} /> : null}
         {/* Sets data-theme and data-density before first paint. */}
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+        {/* Signed in on this device before: skip the website and open Crate behind a splash. */}
+        <script dangerouslySetInnerHTML={{ __html: directBootScript }} />
       </head>
       <body>
         {children}

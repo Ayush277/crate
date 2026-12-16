@@ -492,3 +492,42 @@ svg.text-ok, .text-ok > svg { color: var(--ok); }
 svg.text-danger, .text-danger > svg { color: var(--danger); }
 input[type="checkbox"]:not(.cm-task-box) { accent-color: var(--ok); }
 input[type="radio"], input[type="range"] { accent-color: var(--icon-accent); }
+
+/*
+ * Opening Crate from the website's address when signed in on this device (src/lib/boot.ts): the website
+ * never paints, then the workspace starts behind a black splash where "crate" fills with blue, and the
+ * splash clears like frosted glass to show the app.
+ */
+html[data-boot="app"] { background: #000; }
+html[data-boot="app"] body { visibility: hidden; }
+html[data-splash] body::before {
+  content: ""; position: fixed; inset: 0; z-index: 2147483646; pointer-events: none;
+  background: #000; -webkit-backdrop-filter: blur(28px); backdrop-filter: blur(28px);
+  animation: crate-splash-veil 2.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+html[data-splash] body::after {
+  content: "crate"; position: fixed; left: 50%; top: 50%; z-index: 2147483647; pointer-events: none;
+  transform: translate(-50%, -50%);
+  font: 600 clamp(64px, 11vw, 132px)/1 var(--font-sans, system-ui), system-ui, sans-serif; letter-spacing: -0.06em;
+  color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(90deg, #2747D9 0%, #4D6BFF 55%, #8FA4FF 100%), linear-gradient(rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.13));
+  background-repeat: no-repeat; background-position: 0 0, 0 0; background-size: 0% 100%, 100% 100%;
+  filter: drop-shadow(0 0 28px rgb(77 107 255 / 0.35));
+  animation: crate-splash-fill 1.25s cubic-bezier(0.65, 0, 0.35, 1) 0.15s forwards, crate-splash-word 2.5s ease forwards;
+}
+@keyframes crate-splash-fill { to { background-size: 100% 100%, 100% 100%; } }
+@keyframes crate-splash-word {
+  0% { opacity: 0; transform: translate(-50%, -46%) scale(0.98); }
+  12% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  62% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.06); }
+}
+@keyframes crate-splash-veil {
+  0%, 58% { background: #000; -webkit-backdrop-filter: blur(28px); backdrop-filter: blur(28px); opacity: 1; }
+  80% { background: rgb(0 0 0 / 0.35); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); opacity: 1; }
+  100% { background: rgb(0 0 0 / 0); -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-splash] body::before { animation: crate-splash-veil 1.2s linear forwards; }
+  html[data-splash] body::after { animation: crate-splash-word 1.2s linear forwards; background-size: 100% 100%, 100% 100%; }
+}

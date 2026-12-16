@@ -1,5 +1,6 @@
 "use client";
 
+import { rememberSignedIn } from "@/lib/boot";
 import type { User } from "@supabase/supabase-js";
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { onDesktop } from "@/lib/desktop/native";
@@ -82,6 +83,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     const apply = async (u: User | null) => {
       if (cancelled) return;
       setUser(u);
+      rememberSignedIn(!!u);
       if (!u) {
         forgetProfile();
         setProfile(null);
