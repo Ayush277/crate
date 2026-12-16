@@ -3,7 +3,7 @@ import { SitePage } from "@/components/marketing/site-chrome";
 import { FormatTable } from "@/components/settings/settings-view";
 import { CURRENT_PHASE } from "@/lib/format-plan";
 
-export const metadata: Metadata = { title: "Format plan" };
+export const metadata: Metadata = { title: "Format plan", alternates: { canonical: "/formats/" } };
 
 export default function FormatsPage() {
   return (

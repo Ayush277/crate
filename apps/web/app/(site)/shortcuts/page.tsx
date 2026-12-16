@@ -3,7 +3,7 @@ import { SitePage } from "@/components/marketing/site-chrome";
 import { ShortcutTable } from "@/components/shell/app-shell";
 import { shortcuts } from "@/lib/shortcuts";
 
-export const metadata: Metadata = { title: "Keyboard shortcuts" };
+export const metadata: Metadata = { title: "Keyboard shortcuts", alternates: { canonical: "/shortcuts/" } };
 
 export default function ShortcutsPage() {
   return (

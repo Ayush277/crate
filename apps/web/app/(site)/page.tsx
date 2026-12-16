@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
 import { FormatGlyph } from "@crate/ui";
 import type { FileFamily } from "@crate/design-system";
 import {
@@ -286,9 +288,35 @@ const story: { icon: ReactNode; title: string; body: string; shot: ReactNode }[]
   },
 ];
 
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+const SITE_LD = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: SITE_NAME,
+    url: `${SITE_URL}/`,
+    description: SITE_DESCRIPTION,
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: SITE_NAME,
+    url: `${SITE_URL}/`,
+    description: SITE_DESCRIPTION,
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Any (web browser)",
+    browserRequirements: "Requires a modern web browser",
+    isAccessibleForFree: true,
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    featureList: ["Open and edit Excel spreadsheets", "Open and edit Word documents", "View, annotate and sign PDFs", "View and present PowerPoint decks", "CSV, Markdown, JSON and text editors", "Daily planner with Google Calendar links", "Files stay on your device"],
+  },
+];
+
 export default function HomePage() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_LD).replace(/</g, "\\u003c") }} />
       <div className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-[980px] overflow-hidden" aria-hidden>
         {/* Crate's own backdrop: a faint grid of file "cells" fading out, with a soft blue light below. */}
         <div className="absolute inset-0 [background-image:linear-gradient(#0000000d_1px,transparent_1px),linear-gradient(90deg,#0000000d_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_70%_55%_at_50%_38%,#000_20%,transparent_75%)]" />

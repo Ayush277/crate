@@ -5,7 +5,7 @@ import { BeforeAfter } from "@/components/marketing/site/before-after";
 import { Compare, FinalCta } from "@/components/marketing/site/sections";
 import { Frame, Head, SitePageLight } from "@/components/marketing/site/ui";
 
-export const metadata: Metadata = { title: "Why Crate", description: "Why Crate is better than juggling an app per file: one place, nothing uploaded, light on memory, free in beta." };
+export const metadata: Metadata = { title: "Why Crate", description: "Why Crate is better than juggling an app per file: one place, nothing uploaded, light on memory, free in beta.", alternates: { canonical: "/why/" } };
 
 const REASONS = [
   { icon: Layers, title: "One place, every file", body: "A PDF reader, an office suite, a notes app, a whiteboard, a planner, a recorder and an AI chat, replaced by one workspace that knows how to open each file." },

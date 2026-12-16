@@ -8,7 +8,7 @@ import { Faq, FinalCta } from "@/components/marketing/site/sections";
 import { Btn, Frame, Head, OPEN_HREF, SitePageLight } from "@/components/marketing/site/ui";
 import { REPO_URL } from "@/lib/creator";
 
-export const metadata: Metadata = { title: "How to use Crate", description: "Get started with Crate in a minute: add files, edit, plan, connect and share. Tips for every studio, shortcuts and answers." };
+export const metadata: Metadata = { title: "How to use Crate", description: "Get started with Crate in a minute: add files, edit, plan, connect and share. Tips for every studio, shortcuts and answers.", alternates: { canonical: "/guide/" } };
 
 const START: { title: string; body: ReactNode }[] = [
   { title: "Open Crate", body: <>Click Open Crate on this site and continue with Google. It's free, and the first time makes your account.</> },

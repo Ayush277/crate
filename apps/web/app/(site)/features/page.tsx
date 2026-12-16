@@ -33,7 +33,7 @@ import { Frame, Head, SitePageLight } from "@/components/marketing/site/ui";
 import { formats } from "@crate/file-core";
 import { TEMPLATES } from "@/lib/templates/catalog";
 
-export const metadata: Metadata = { title: "Features", description: "Everything Crate does: open, edit, connect, plan and share every file you own, privately on your device." };
+export const metadata: Metadata = { title: "Features", description: "Everything Crate does: open, edit, connect, plan and share every file you own, privately on your device.", alternates: { canonical: "/features/" } };
 
 type Feature = { icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }>; title: string; body: string };
 

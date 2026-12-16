@@ -6,7 +6,7 @@ import { Btn, Frame, Head, SitePageLight } from "@/components/marketing/site/ui"
 import { LicenceTable } from "@/components/settings/settings-view";
 import { REPO_URL } from "@/lib/creator";
 
-export const metadata: Metadata = { title: "Open source", description: "Crate's code is public on GitHub, and it's built on open-source software, listed here with each licence." };
+export const metadata: Metadata = { title: "Open source", description: "Crate's code is public on GitHub, and it's built on open-source software, listed here with each licence.", alternates: { canonical: "/open-source/" } };
 
 export default function OpenSourcePage() {
   return (

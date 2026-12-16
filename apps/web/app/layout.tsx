@@ -6,11 +6,25 @@ import { SiteAnalytics } from "@/components/site-analytics";
 import { themeBootScript } from "@/lib/prefs";
 import "./globals.css";
 import { readAccountConfig } from "@/lib/account/config";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/seo";
+
+const GOOGLE_VERIFICATION = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
+const BING_VERIFICATION = process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION;
 
 export const metadata: Metadata = {
-  title: { default: "Crate — Everything in one workspace", template: "%s · Crate" },
-  description:
-    "Crate is a local-first workspace for your files on the web and macOS: open, edit, mark up, convert and search spreadsheets, documents, slides and PDFs, and edit together live with end-to-end encryption.",
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_TITLE, template: "%s · Crate" },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: ["open excel online", "xlsx viewer", "edit word document online", "docx viewer", "pdf editor online free", "pptx viewer", "csv viewer", "markdown editor", "json viewer", "online notepad", "daily planner", "file workspace", "local-first"],
+  openGraph: { type: "website", siteName: SITE_NAME, title: SITE_TITLE, description: SITE_DESCRIPTION, url: "/", locale: "en_US" },
+  twitter: { card: "summary_large_image", title: SITE_TITLE, description: SITE_DESCRIPTION },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
+  verification: {
+    ...(GOOGLE_VERIFICATION ? { google: GOOGLE_VERIFICATION } : {}),
+    ...(BING_VERIFICATION ? { other: { "msvalidate.01": BING_VERIFICATION } } : {}),
+  },
+  category: "productivity",
 };
 
 export const viewport: Viewport = {

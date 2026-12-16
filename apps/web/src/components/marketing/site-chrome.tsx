@@ -5,6 +5,7 @@ import { creator } from "@/lib/creator";
 import { PointerFx } from "../motion/pointer-fx";
 import { SmoothScroll } from "../motion/smooth-scroll";
 import Link from "next/link";
+import { TOOLS } from "@/lib/seo";
 import { useRouter } from "next/navigation";
 import { isSignedInHere } from "@/lib/account/session-hint";
 import { useEffect, useState, type ReactNode } from "react";
@@ -133,12 +134,19 @@ export function SiteFooter() {
           <Wordmark className="!text-white" animate />
           <p className="mt-3 max-w-[36ch] text-[13px] text-white/55">A local-first workspace for your files. Free to use, and your files stay on your device.</p>
         </div>
-        <nav aria-label="Footer" className="flex gap-14">
+        <nav aria-label="Footer" className="flex flex-wrap gap-10 md:gap-14">
           <ul className="space-y-2">
             <li className="pb-1 text-[12px] font-medium uppercase tracking-wider text-white/35">Product</li>
             <li><Link className="hover:text-white" href={OPEN_HREF}>Open Crate</Link></li>
             <li><Link className="hover:text-white" href="/features/">Features</Link></li>
             <li><Link className="hover:text-white" href="/formats/">Format plan</Link></li>
+            <li><Link className="hover:text-white" href="/tools/">Free tools</Link></li>
+          </ul>
+          <ul className="space-y-2">
+            <li className="pb-1 text-[12px] font-medium uppercase tracking-wider text-white/35">Open online</li>
+            {TOOLS.slice(0, 6).map((t) => (
+              <li key={t.slug}><Link className="hover:text-white" href={`/tools/${t.slug}/`}>{t.name}</Link></li>
+            ))}
           </ul>
           <ul className="space-y-2">
             <li className="pb-1 text-[12px] font-medium uppercase tracking-wider text-white/35">About</li>

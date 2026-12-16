@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { SitePage } from "@/components/marketing/site-chrome";
 
-export const metadata: Metadata = { title: "Privacy policy" };
+export const metadata: Metadata = { title: "Privacy policy", alternates: { canonical: "/privacy/" } };
 
 const UPDATED = "12 December 2026";
 const ISSUES = "https://github.com/Ayush277/crate/issues";
