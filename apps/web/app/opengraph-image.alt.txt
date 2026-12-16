@@ -1,1 +1,1 @@
-Crate: open and edit Excel, Word, PDF and PowerPoint files in your browser
+Crate: open Excel, Word, PDF and PowerPoint files, free in your browser

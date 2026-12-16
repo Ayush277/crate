@@ -31,7 +31,7 @@ import {
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { RevealOnScroll } from "@/components/marketing/reveal";
-import { FormatMarquee, NewsPill, Ticker } from "@/components/marketing/hero-fx";
+import { FormatMarquee, NewsPill } from "@/components/marketing/hero-fx";
 import { LighterSection } from "@/components/marketing/lighter";
 import { AccountSection } from "@/components/marketing/account-section";
 import { LivePreview } from "@/components/marketing/live-preview";
@@ -326,12 +326,9 @@ export default function HomePage() {
       <main className="relative">
         <section id="home" className="relative mx-auto max-w-[1180px] px-5 pb-14 pt-16 text-center md:px-8 md:pt-24">
           <NewsPill />
-          <h1 style={{ animationDelay: "80ms" }} className={`crate-enter mx-auto mt-6 text-[clamp(40px,6vw,72px)] font-semibold leading-[1.02] tracking-[-0.045em] ${INK}`}>
-            <span className="sr-only">All your files, opened and edited in one place</span>
-            <span aria-hidden className="block whitespace-nowrap">
-              All your <Ticker words={["files", "PDFs", "spreadsheets", "documents", "slides"]} className="text-[#2747D9]" />
-            </span>
-            <span aria-hidden className="block text-balance">opened and edited in one place</span>
+          <h1 style={{ animationDelay: "80ms" }} className={`crate-enter mx-auto mt-6 max-w-[17ch] text-[clamp(36px,5.2vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] ${INK}`}>
+            <span className="block text-balance">Open Excel, Word, PDF and PowerPoint files,</span>
+            <span className="block text-balance text-[#2747D9]">free in your browser.</span>
           </h1>
           <p style={{ animationDelay: "160ms" }} className={`crate-enter mx-auto mt-5 max-w-[52ch] text-[clamp(17px,1.6vw,20px)] leading-[1.45] ${INK2}`}>
             Spreadsheets, documents, slides, PDFs and data files in one calm workspace. Local-first: your files stay on your device unless you choose to send them.

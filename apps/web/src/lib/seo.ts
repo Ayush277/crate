@@ -4,7 +4,7 @@
  */
 export const SITE_URL = "https://cratefiles.vercel.app";
 export const SITE_NAME = "Crate";
-export const SITE_TITLE = "Crate: free online workspace to open and edit Excel, Word, PDF and PowerPoint files";
+export const SITE_TITLE = "Crate: open Excel, Word, PDF and PowerPoint files, free in your browser";
 export const SITE_DESCRIPTION =
   "Open, edit, convert and organise Excel, Word, PDF, PowerPoint, CSV, Markdown and text files in your browser. Free, no install, and your files stay on your device.";
 
