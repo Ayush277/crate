@@ -9,8 +9,6 @@ import { INTRO_SEEN_KEY } from "@/lib/boot";
 import { supabase } from "@/lib/account/client";
 import { accountsEnabled } from "@/lib/account/config";
 
-/** What Crate is, in three short lines, shown one after another on the black intro. */
-const LINES = ["One home for every file.", "Excel, Word, PDF and slides, opened and edited in your browser.", "Nothing uploaded. Free to use."];
 const PERKS = [
   { icon: Sparkles, text: "Every file type, every tool, in one tab" },
   { icon: HardDrive, text: "Your files stay on your device" },
@@ -20,15 +18,14 @@ const PERKS = [
 type Phase = "intro" | "signup" | "leaving" | "closed";
 
 /**
- * The first time someone opens the website's home page on a device (and hasn't signed in there),
- * Crate introduces itself on black, then the black clears to a frosted view of the website with the
- * sign-up card on top. "Explore the website first" puts the website in front. Shown once per device;
+ * The first time someone opens the website's home page on a device (and hasn't signed in there):
+ * Crate's loading screen ("crate" filling with blue on black), then the black clears to a frosted view
+ * of the website with the sign-up card on top. "Explore the website first" puts the website in front. Shown once per device;
  * search engines and link previews never see it. The boot script (src/lib/boot.ts) decides before
  * first paint and covers the page so the website doesn't flash.
  */
 export function FirstVisit() {
   const [phase, setPhase] = useState<Phase>("closed");
-  const [line, setLine] = useState(-1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -40,12 +37,9 @@ export function FirstVisit() {
     setPhase("intro"); // eslint-disable-line react-hooks/set-state-in-effect
     // The component now covers the page itself, so the boot cover can go.
     requestAnimationFrame(() => root.removeAttribute("data-intro"));
-    const at = quick ? [400, 400, 400, 1200] : [1500, 2900, 4300, 5900];
-    const timers = [
-      ...LINES.map((_, i) => window.setTimeout(() => setLine(i), at[i])),
-      window.setTimeout(() => setPhase("signup"), at[3]),
-    ];
-    return () => timers.forEach(clearTimeout);
+    // The same loading screen as opening the app: "crate" fills with blue, then the website shows.
+    const t = window.setTimeout(() => setPhase("signup"), quick ? 900 : 2100);
+    return () => clearTimeout(t);
   }, []);
 
   const close = useCallback(() => {
@@ -113,28 +107,12 @@ export function FirstVisit() {
     >
       {intro ? (
         <>
-          <div className="relative flex flex-col items-center text-center">
-            <p aria-hidden className="crate-first-word select-none text-[clamp(64px,11vw,128px)] font-semibold leading-none tracking-[-0.06em]">
-              crate
-            </p>
-            <div className="relative mt-8 h-[3.2em] w-[min(92vw,640px)] text-[clamp(18px,2.2vw,24px)] leading-snug text-white/85">
-              {LINES.map((l, i) => (
-                <p key={l} className="crate-first-line absolute inset-x-0 top-0 text-balance" data-on={line === i ? "" : undefined} data-past={line > i ? "" : undefined}>
-                  {l}
-                </p>
-              ))}
-            </div>
-            <h2 id="crate-first-title" className="sr-only">
-              Crate: {LINES.join(" ")}
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={() => setPhase("signup")}
-            className="absolute right-5 top-5 rounded-full px-3 py-1.5 text-[13px] text-white/55 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:shadow-focus"
-          >
-            Skip
-          </button>
+          <p aria-hidden className="crate-first-word select-none text-[clamp(64px,11vw,128px)] font-semibold leading-none tracking-[-0.06em]">
+            crate
+          </p>
+          <h2 id="crate-first-title" className="sr-only">
+            Crate
+          </h2>
         </>
       ) : (
         <div className="crate-first-card relative my-auto w-full max-w-[400px] rounded-[28px] border border-white/60 bg-white/[0.86] p-7 text-center shadow-[0_40px_100px_-30px_rgb(0_0_30/0.55)] backdrop-blur-xl md:p-8">
