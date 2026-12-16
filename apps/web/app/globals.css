@@ -531,3 +531,37 @@ html[data-splash] body::after {
   html[data-splash] body::before { animation: crate-splash-veil 1.2s linear forwards; }
   html[data-splash] body::after { animation: crate-splash-word 1.2s linear forwards; background-size: 100% 100%, 100% 100%; }
 }
+
+/*
+ * First visit to the home page (src/components/marketing/first-visit.tsx): black intro where "crate"
+ * fills with blue and three lines say what Crate is, then the black clears to a frosted view of the
+ * website with the sign-up card on top. html[data-intro] covers the page from the first paint until the
+ * component takes over.
+ */
+html[data-intro] body::before { content: ""; position: fixed; inset: 0; z-index: 2147483646; background: #000; }
+html[data-intro] body { overflow: hidden; }
+.crate-first {
+  background: #000; -webkit-backdrop-filter: blur(16px) saturate(1.1); backdrop-filter: blur(16px) saturate(1.1);
+  transition: background-color 1s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.45s ease;
+}
+.crate-first[data-phase="signup"] { background-color: rgb(10 10 14 / 0.38); }
+.crate-first[data-phase="leaving"] { background-color: rgb(10 10 14 / 0); opacity: 0; pointer-events: none; }
+.crate-first-word {
+  color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(90deg, #2747D9 0%, #4D6BFF 55%, #8FA4FF 100%), linear-gradient(rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.13));
+  background-repeat: no-repeat; background-size: 0% 100%, 100% 100%;
+  filter: drop-shadow(0 0 28px rgb(77 107 255 / 0.35));
+  animation: crate-first-in 0.6s ease both, crate-splash-fill 1.2s cubic-bezier(0.65, 0, 0.35, 1) 0.2s forwards;
+}
+.crate-first-line { opacity: 0; transform: translateY(10px); filter: blur(4px); transition: opacity 0.7s ease, transform 0.7s ease, filter 0.7s ease; }
+.crate-first-line[data-on] { opacity: 1; transform: none; filter: none; transition-delay: 0.35s; }
+.crate-first-line[data-past] { opacity: 0; transform: translateY(-10px); filter: blur(4px); transition-duration: 0.35s; }
+.crate-first-card { animation: crate-first-card 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s both; }
+@keyframes crate-first-in { from { opacity: 0; transform: scale(0.98); } }
+@keyframes crate-first-card { from { opacity: 0; transform: translateY(18px) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) {
+  .crate-first, .crate-first-line { transition-duration: 0.2s; }
+  .crate-first-line, .crate-first-line[data-past] { transform: none; filter: none; }
+  .crate-first-word { animation: none; background-size: 100% 100%, 100% 100%; }
+  .crate-first-card { animation: none; }
+}

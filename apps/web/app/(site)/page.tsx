@@ -32,6 +32,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { RevealOnScroll } from "@/components/marketing/reveal";
 import { FormatMarquee, NewsPill } from "@/components/marketing/hero-fx";
+import { FirstVisit } from "@/components/marketing/first-visit";
 import { LighterSection } from "@/components/marketing/lighter";
 import { AccountSection } from "@/components/marketing/account-section";
 import { LivePreview } from "@/components/marketing/live-preview";
@@ -323,6 +324,7 @@ export default function HomePage() {
         <div className="absolute left-1/2 top-[430px] h-[520px] w-[1100px] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,#2747D933,transparent)]" />
       </div>
       <RevealOnScroll />
+      <FirstVisit />
       <main className="relative">
         <section id="home" className="relative mx-auto max-w-[1180px] px-5 pb-14 pt-16 text-center md:px-8 md:pt-24">
           <NewsPill />
