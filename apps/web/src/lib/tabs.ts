@@ -98,6 +98,12 @@ export function tabsReducer(s: TabsState, a: TabsAction): TabsState {
     case "navigate": {
       const href = normalizeHref(a.href);
       if (activeTab(s).href === href) return s;
+      // Opening a file gets its own tab (or switches to the tab it's already open in), so Home or the
+      // page you came from stays open behind it. If no more tabs fit, the current tab moves instead.
+      if (isFileHref(href)) {
+        const opened = tabsReducer(s, { type: "open", href });
+        if (opened !== s) return opened;
+      }
       return { ...s, tabs: s.tabs.map((t) => (t.id === s.activeId ? { ...t, href } : t)) };
     }
     case "open": {
