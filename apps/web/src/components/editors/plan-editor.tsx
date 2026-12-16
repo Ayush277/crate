@@ -2,9 +2,9 @@
 
 import type { FileRecord } from "@crate/file-core";
 import { Button, cx, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, useToast } from "@crate/ui";
-import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, Download, ImagePlus, MoreHorizontal, Plus, Smile, Trash2, Upload, X } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
-import { BannerPicker, BannerStrip, IconPicker } from "@/components/banner/banner-strip";
+import { Bell, BellRing, CalendarDays, CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, Clock, Download, Flame, ImagePlus, MoreHorizontal, Palette, Plus, Smile, Star, Trash2, Upload, X } from "lucide-react";
+import { useMemo, useRef, useState, type CSSProperties } from "react";
+import { BannerPicker, BannerStrip } from "@/components/banner/banner-strip";
 import { Meta, Sep, ViewerError, type ViewerProps, ViewerFrame } from "@/components/viewers/frame";
 import { useDecoded } from "@/components/viewers/text-viewer";
 import { downloadBlob } from "@/lib/download";
@@ -23,14 +23,21 @@ import {
   progress,
   serializePlan,
   toIcs,
+  logTick,
+  streak,
+  timedThings,
   type PlanBox,
   type PlanColor,
   type PlanDoc,
   type PlanItem,
+  type PlanLook,
 } from "@/lib/plan/model";
+import { askToNotify, cardClass, confetti, FocusCard, FONT_CSS, greeting, IconDialog, inWords, LookDialog, lookOf, PageIcon, useNow, useReminders } from "./plan-extras";
 import { ConflictNotice, RecoveryPrompt, SaveStatus, useEditorSession } from "./session";
 
-const BANNER_NOTE = "A gradient or your own picture, saved inside this organizer.";
+const BANNER_NOTE = "A colour, a moving banner, or your own picture or GIF, saved inside this organizer.";
+const BOX_EMOJIS = ["📌", "✅", "🔥", "💡", "🛒", "🏋️", "📚", "💼", "🎯", "🌱", "🎉", "❤️"];
+const MOODS = ["🤩", "😄", "🙂", "😐", "😴", "😣"];
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 /** An organizer page: banner, icon and title, boxes of tick lists, and a calendar with marked days. */
@@ -49,8 +56,9 @@ export default function PlanEditor({ file, blob, onReload, editable = true }: Vi
 function Organizer({ file, initial, session, onReload, editable }: { file: FileRecord; initial: PlanDoc; session: ReturnType<typeof useEditorSession<string>>; onReload: () => void; editable: boolean }) {
   const toast = useToast();
   const [doc, setDoc] = useState<PlanDoc>(() => (initial.title ? initial : { ...initial, title: file.name.replace(/\.crateplan$/i, "") }));
-  const [picking, setPicking] = useState<"banner" | "icon" | null>(null);
-  const today = dayKey(new Date());
+  const [picking, setPicking] = useState<"banner" | "icon" | "look" | null>(null);
+  const now = useNow();
+  const today = dayKey(now);
   const [selected, setSelected] = useState(today);
   const icsInput = useRef<HTMLInputElement>(null);
 
@@ -64,6 +72,28 @@ function Organizer({ file, initial, session, onReload, editable }: { file: FileR
   };
   const updateBox = (id: string, fn: (b: PlanBox) => PlanBox) => update((d) => ({ ...d, boxes: d.boxes.map((b) => (b.id === id ? fn(b) : b)) }));
   const p = progress(doc);
+  const look = lookOf(doc);
+  const accent = COLOR_CSS[look.accent];
+  const card = cardClass(look);
+  const days = streak(doc.log, today);
+  const next = timedThings(doc).find((t) => !t.done && t.at.getTime() > now.getTime());
+  const reminders = timedThings(doc).filter((t) => t.remind && !t.done && t.at.getTime() > now.getTime()).length;
+  useReminders(doc);
+  const onTick = (box: PlanBox, item: PlanItem, at: HTMLElement) => {
+    const done = !item.done;
+    update((d) => {
+      const next = { ...d, boxes: d.boxes.map((b) => (b.id === box.id ? { ...b, items: b.items.map((i) => (i.id === item.id ? { ...i, done } : i)) } : b)) };
+      return done ? logTick(next, dayKey(new Date())) : next;
+    });
+    if (!done || !look.confetti) return;
+    const real = box.items.filter((i) => i.text.trim());
+    const left = real.filter((i) => !i.done && i.id !== item.id).length;
+    if (real.length > 1 && left === 0) {
+      const r = at.getBoundingClientRect();
+      confetti(r.left + r.width / 2, r.top + r.height / 2, [COLOR_CSS[box.color], accent, "#f6c344", "#ff6b9a", "#4fd1c5"]);
+      toast.show({ message: `${box.emoji ?? "🎉"} ${box.title || "List"} is all done!` });
+    }
+  };
 
   return (
     <ViewerFrame
@@ -73,8 +103,14 @@ function Organizer({ file, initial, session, onReload, editable }: { file: FileR
           <Sep />
           <Meta>
             {p.done}/{p.total} done · {doc.marks.length} marked {doc.marks.length === 1 ? "day" : "days"}
+            {reminders ? ` · ${reminders} ${reminders === 1 ? "reminder" : "reminders"} set` : ""}
           </Meta>
           <span className="flex-1" />
+          {editable ? (
+            <Button size="sm" variant="ghost" icon={<Palette size={14} aria-hidden />} onClick={() => setPicking("look")}>
+              Customize
+            </Button>
+          ) : null}
           {editable ? (
             <Button size="sm" variant="ghost" icon={<Plus size={14} aria-hidden />} disabled={doc.boxes.length >= MAX_BOXES} onClick={() => update((d) => ({ ...d, boxes: [...d.boxes, { id: newId(), title: "New list", color: PLAN_COLORS[d.boxes.length % PLAN_COLORS.length]!, items: [] }] }))}>
               Add box
@@ -123,14 +159,17 @@ function Organizer({ file, initial, session, onReload, editable }: { file: FileR
     >
       <div className="flex h-full min-h-0 flex-col">
         <ConflictNotice session={session} onReload={onReload} />
-        <div className="min-h-0 flex-1 overflow-auto bg-surface">
+        <div
+          className="plan-page min-h-0 flex-1 overflow-auto bg-surface"
+          style={{ "--plan-accent": accent, fontFamily: FONT_CSS[look.font], backgroundImage: look.cards === "glass" ? `radial-gradient(80% 60% at 10% 30%, color-mix(in oklab, ${accent} 16%, transparent), transparent 70%), radial-gradient(70% 50% at 90% 70%, color-mix(in oklab, #ff6b9a 12%, transparent), transparent 70%)` : undefined } as CSSProperties}
+        >
           {/* Banner, icon and title */}
           <div className="group/head">
-            <BannerStrip banner={doc.banner} onChange={(b) => update((d) => ({ ...d, banner: b }))} editable={editable} note={BANNER_NOTE} className="h-40" />
+            <BannerStrip banner={doc.banner} onChange={(b) => update((d) => ({ ...d, banner: b }))} editable={editable} note={BANNER_NOTE} className={look.banner === "tall" ? "h-64" : "h-44"} />
             <div className={cx("mx-auto max-w-[1180px] px-6", doc.banner && doc.icon ? "-mt-10" : "pt-6")}>
               {doc.icon ? (
-                <button type="button" disabled={!editable} onClick={() => setPicking("icon")} aria-label="Change page icon" className="relative text-[56px] leading-none drop-shadow-sm transition-transform enabled:hover:scale-105 motion-reduce:transition-none">
-                  {doc.icon}
+                <button type="button" disabled={!editable} onClick={() => setPicking("icon")} aria-label="Change page icon" className="relative drop-shadow-sm transition-transform enabled:hover:scale-105 motion-reduce:transition-none">
+                  <PageIcon icon={doc.icon} motion={doc.iconMotion} size={68} />
                 </button>
               ) : null}
               {editable ? (
@@ -156,13 +195,29 @@ function Organizer({ file, initial, session, onReload, editable }: { file: FileR
                 className="w-full bg-transparent text-[34px] font-bold leading-tight tracking-[-0.025em] text-ink outline-none placeholder:text-ink-3"
               />
               <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-2">
-                <span className="rounded-full bg-sunken px-2.5 py-0.5">{new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span>
+                <span className="rounded-full bg-sunken px-2.5 py-1 font-medium text-ink">
+                  {greeting(now)} <span className="ml-1 tabular-nums text-ink-3">{now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</span>
+                </span>
+                <span className="rounded-full bg-sunken px-2.5 py-1">{now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span>
                 {p.total ? (
-                  <span className="inline-flex items-center gap-2 rounded-full bg-sunken px-2.5 py-0.5">
+                  <span className="inline-flex items-center gap-2 rounded-full bg-sunken px-2.5 py-1">
                     <span className="relative h-1.5 w-24 overflow-hidden rounded-full bg-[color:var(--border)]">
-                      <span className="absolute inset-y-0 left-0 rounded-full bg-[#1f9d55] transition-[width] duration-300" style={{ width: `${(p.done / p.total) * 100}%` }} />
+                      <span className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-500" style={{ width: `${(p.done / p.total) * 100}%`, background: accent }} />
                     </span>
                     {Math.round((p.done / p.total) * 100)}% done
+                  </span>
+                ) : null}
+                <span className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1", days ? "bg-[#fff1e6] font-medium text-[#c2410c] dark:bg-[#3a1d0a] dark:text-[#fdba74]" : "bg-sunken text-ink-3")} title="Days in a row with something ticked off">
+                  <Flame size={13} aria-hidden className={days ? "plan-flame" : undefined} />
+                  {days ? `${days}-day streak` : "Tick something to start a streak"}
+                </span>
+                {next ? (
+                  <span className="inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-white" style={{ background: COLOR_CSS[next.color] }}>
+                    <Clock size={13} aria-hidden />
+                    <span className="truncate">
+                      Next: {next.text} · {inWords(next.at.getTime() - now.getTime())}
+                    </span>
+                    {next.remind ? <BellRing size={12} aria-hidden /> : null}
                   </span>
                 ) : null}
               </div>
@@ -175,6 +230,8 @@ function Organizer({ file, initial, session, onReload, editable }: { file: FileR
                 <BoxCard
                   key={b.id}
                   box={b}
+                  card={card}
+                  onTick={(item, at) => onTick(b, item, at)}
                   editable={editable}
                   first={i === 0}
                   last={i === doc.boxes.length - 1}
@@ -194,7 +251,7 @@ function Organizer({ file, initial, session, onReload, editable }: { file: FileR
                 <button
                   type="button"
                   onClick={() => update((d) => ({ ...d, boxes: [...d.boxes, { id: newId(), title: "New list", color: PLAN_COLORS[d.boxes.length % PLAN_COLORS.length]!, items: [] }] }))}
-                  className="grid min-h-[140px] place-items-center rounded-xl border border-dashed border-line text-sm text-ink-3 transition-colors hover:border-accent hover:text-accent focus-visible:shadow-focus"
+                  className="grid min-h-[140px] place-items-center rounded-2xl border-2 border-dashed border-line text-sm text-ink-3 transition-colors hover:border-[color:var(--plan-accent)] hover:text-[color:var(--plan-accent)] focus-visible:shadow-focus"
                 >
                   <span className="inline-flex items-center gap-1.5">
                     <Plus size={15} aria-hidden /> Add a box
@@ -204,9 +261,10 @@ function Organizer({ file, initial, session, onReload, editable }: { file: FileR
             </section>
 
             <aside className="grid content-start gap-4">
-              <MonthCard doc={doc} selected={selected} today={today} onSelect={setSelected} />
-              <DayCard doc={doc} day={selected} editable={editable} update={update} />
-              <section className="rounded-xl border border-line-subtle bg-raised p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
+              <MonthCard doc={doc} card={card} selected={selected} today={today} onSelect={setSelected} />
+              <DayCard doc={doc} card={card} day={selected} editable={editable} update={update} />
+              <FocusCard className={card} accent={accent} />
+              <section className={cx(card, "p-4")}>
                 <h2 className="mb-2 text-sm font-semibold">Notes</h2>
                 <textarea
                   value={doc.notes}
@@ -222,12 +280,26 @@ function Organizer({ file, initial, session, onReload, editable }: { file: FileR
         </div>
       </div>
       <BannerPicker open={picking === "banner"} onClose={() => setPicking(null)} onPick={(b) => update((d) => ({ ...d, banner: b }))} note={BANNER_NOTE} />
-      <IconPicker open={picking === "icon"} current={doc.icon} onClose={() => setPicking(null)} onPick={(icon) => update((d) => ({ ...d, icon }))} />
+      <IconDialog
+        open={picking === "icon"}
+        icon={doc.icon}
+        motion={doc.iconMotion}
+        onClose={() => setPicking(null)}
+        onPick={(icon, motion) =>
+          update((d) => {
+            const next: PlanDoc = { ...d, icon };
+            if (motion === "none") delete next.iconMotion;
+            else next.iconMotion = motion;
+            return next;
+          })
+        }
+      />
+      <LookDialog open={picking === "look"} look={look} onClose={() => setPicking(null)} onChange={(l: PlanLook) => update((d) => ({ ...d, look: l }))} />
     </ViewerFrame>
   );
 }
 
-function BoxCard({ box, editable, first, last, onChange, onMove, onDelete }: { box: PlanBox; editable: boolean; first: boolean; last: boolean; onChange: (fn: (b: PlanBox) => PlanBox) => void; onMove: (dir: -1 | 1) => void; onDelete: () => void }) {
+function BoxCard({ box, card, onTick, editable, first, last, onChange, onMove, onDelete }: { box: PlanBox; card: string; onTick: (item: PlanItem, at: HTMLElement) => void; editable: boolean; first: boolean; last: boolean; onChange: (fn: (b: PlanBox) => PlanBox) => void; onMove: (dir: -1 | 1) => void; onDelete: () => void }) {
   const [draft, setDraft] = useState("");
   const tint = COLOR_CSS[box.color];
   const real = box.items.filter((i) => i.text.trim());
@@ -241,10 +313,16 @@ function BoxCard({ box, editable, first, last, onChange, onMove, onDelete }: { b
   };
 
   return (
-    <section aria-label={box.title || "List"} className="group/box relative flex flex-col overflow-hidden rounded-xl border border-line-subtle bg-raised shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-16px_rgb(0_0_0/0.18)]">
-      <span aria-hidden className="h-1" style={{ background: tint }} />
+    <section aria-label={box.title || "List"} className={cx("group/box relative flex flex-col overflow-hidden transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0", card)}>
+      <span aria-hidden className="h-1.5" style={{ background: `linear-gradient(90deg, ${tint}, color-mix(in oklab, ${tint} 45%, white))` }} />
       <header className="flex items-center gap-2 px-3.5 pt-3">
-        <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: tint }} />
+        {box.emoji ? (
+          <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-lg text-base" style={{ background: `color-mix(in oklab, ${tint} 14%, transparent)` }}>
+            {box.emoji}
+          </span>
+        ) : (
+          <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: tint }} />
+        )}
         <input
           value={box.title}
           readOnly={!editable}
@@ -258,6 +336,9 @@ function BoxCard({ box, editable, first, last, onChange, onMove, onDelete }: { b
             {done}/{real.length}
           </span>
         ) : null}
+        <IconButton label={box.collapsed ? `Show ${box.title || "list"}` : `Hide ${box.title || "list"}`} size="xs" className="opacity-60 group-hover/box:opacity-100" onClick={() => onChange((b) => ({ ...b, collapsed: !b.collapsed }))} disabled={!editable}>
+          <ChevronDown size={14} aria-hidden className={cx("transition-transform", box.collapsed && "-rotate-90")} />
+        </IconButton>
         {editable ? (
           <Menu>
             <MenuTrigger asChild>
@@ -271,6 +352,30 @@ function BoxCard({ box, editable, first, last, onChange, onMove, onDelete }: { b
                   <button key={c} type="button" aria-label={c} aria-pressed={box.color === c} onClick={() => onChange((b) => ({ ...b, color: c }))} className={cx("size-5 rounded-full ring-offset-2 ring-offset-raised", box.color === c && "ring-2 ring-[color:var(--text-2)]")} style={{ background: COLOR_CSS[c] }} />
                 ))}
               </div>
+              <div className="grid grid-cols-6 gap-0.5 px-1.5 pb-1.5" role="group" aria-label="List emoji">
+                {BOX_EMOJIS.map((e) => (
+                  <button key={e} type="button" aria-label={e} aria-pressed={box.emoji === e} onClick={() => onChange((b) => ({ ...b, emoji: e }))} className={cx("grid size-7 place-items-center rounded-sm text-base hover:bg-sunken", box.emoji === e && "bg-selected")}>
+                    {e}
+                  </button>
+                ))}
+              </div>
+              {box.emoji ? (
+                <MenuItem
+                  onSelect={() =>
+                    onChange((b) => {
+                      const n = { ...b };
+                      delete n.emoji;
+                      return n;
+                    })
+                  }
+                >
+                  Remove emoji
+                </MenuItem>
+              ) : null}
+              <MenuSeparator />
+              <MenuItem onSelect={() => onChange((b) => ({ ...b, items: [...b.items].sort((x, y) => Number(!!y.star) - Number(!!x.star)) }))}>Starred first</MenuItem>
+              <MenuItem onSelect={() => onChange((b) => ({ ...b, items: [...b.items].sort((x, y) => Number(x.done) - Number(y.done)) }))}>Undone first</MenuItem>
+              <MenuItem onSelect={() => onChange((b) => ({ ...b, items: [...b.items].sort((x, y) => `${x.date ?? "9999"}${x.time ?? ""}`.localeCompare(`${y.date ?? "9999"}${y.time ?? ""}`)) }))}>By date</MenuItem>
               <MenuSeparator />
               {!first ? <MenuItem onSelect={() => onMove(-1)}>Move earlier</MenuItem> : null}
               {!last ? <MenuItem onSelect={() => onMove(1)}>Move later</MenuItem> : null}
@@ -285,11 +390,12 @@ function BoxCard({ box, editable, first, last, onChange, onMove, onDelete }: { b
         ) : null}
       </header>
       {real.length ? (
-        <div className="mx-3.5 mt-2 h-1 overflow-hidden rounded-full bg-sunken">
-          <div className="h-full rounded-full transition-[width] duration-300" style={{ width: `${(done / real.length) * 100}%`, background: tint }} />
+        <div className="mx-3.5 mt-2 h-1.5 overflow-hidden rounded-full bg-sunken">
+          <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${(done / real.length) * 100}%`, background: tint }} />
         </div>
       ) : null}
-      <ul className="flex-1 px-2 py-2">
+      {box.collapsed ? <p className="px-3.5 pb-3 pt-2 text-xs text-ink-3">{real.length ? `${real.length - done} left` : "Empty"} · hidden</p> : null}
+      <ul className={cx("flex-1 px-2 py-2", box.collapsed && "hidden")}>
         {box.items.map((i) => (
           <li key={i.id} className="group/item flex items-start gap-2 rounded-md px-1.5 py-1 hover:bg-sunken/60">
             <button
@@ -298,8 +404,8 @@ function BoxCard({ box, editable, first, last, onChange, onMove, onDelete }: { b
               aria-checked={i.done}
               aria-label={i.done ? `Untick ${i.text}` : `Tick ${i.text}`}
               disabled={!editable}
-              onClick={() => setItem(i.id, { done: !i.done })}
-              className={cx("mt-[3px] grid size-[17px] shrink-0 place-items-center rounded-[5px] border-[1.5px] transition-colors focus-visible:shadow-focus", i.done ? "text-white" : "border-[color:var(--text-3)] bg-surface enabled:hover:border-[color:var(--accent)]")}
+              onClick={(e) => onTick(i, e.currentTarget)}
+              className={cx("mt-[3px] grid size-[18px] shrink-0 place-items-center rounded-[6px] border-[1.5px] transition-colors focus-visible:shadow-focus", i.done ? "plan-pop text-white" : "border-[color:var(--text-3)] bg-surface enabled:hover:border-[color:var(--plan-accent)]")}
               style={i.done ? { background: tint, borderColor: tint } : undefined}
             >
               {i.done ? (
@@ -320,33 +426,61 @@ function BoxCard({ box, editable, first, last, onChange, onMove, onDelete }: { b
                 className={cx("w-full bg-transparent text-sm leading-6 outline-none", i.done ? "text-ink-3 line-through decoration-[color:var(--text-3)]" : "text-ink")}
               />
               {i.date ? (
-                <span className="mt-0.5 inline-flex items-center gap-1 text-2xs text-ink-3">
+                <span className="mt-0.5 inline-flex flex-wrap items-center gap-1 text-2xs text-ink-3">
                   <CalendarDays size={11} aria-hidden />
                   {new Date(`${i.date}T00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}
                   {i.time ? ` · ${i.time}` : ""}
+                  {i.remind ? <BellRing size={11} aria-label="Reminder on" className="text-[color:var(--plan-accent)]" /> : null}
                   <a href={googleCalendarLink(i.text, i.date, i.time)} target="_blank" rel="noopener noreferrer" className="ml-1 text-accent hover:underline">
                     Add to Google Calendar
                   </a>
                 </span>
               ) : null}
             </div>
+            {i.star && !editable ? <Star size={13} aria-label="Starred" className="mt-1.5 shrink-0 fill-[#f6b73c] text-[#f6b73c]" /> : null}
             {editable ? (
-              <div className="flex shrink-0 items-center opacity-0 transition-opacity group-hover/item:opacity-100 focus-within:opacity-100">
+              <div className="flex shrink-0 items-center">
+                <button type="button" aria-label={i.star ? `Unstar ${i.text}` : `Star ${i.text}`} aria-pressed={!!i.star} onClick={() => setItem(i.id, { star: !i.star })} className={cx("grid size-6 place-items-center rounded-sm hover:bg-sunken", i.star ? "text-[#f6b73c]" : "text-ink-3 opacity-0 transition-opacity group-hover/item:opacity-100 focus-visible:opacity-100")}>
+                  <Star size={13} aria-hidden className={i.star ? "fill-current" : undefined} />
+                </button>
+                <div className="flex items-center opacity-0 transition-opacity group-hover/item:opacity-100 focus-within:opacity-100">
                 <label className="relative grid size-6 cursor-pointer place-items-center rounded-sm text-ink-3 hover:bg-sunken hover:text-ink" title={i.date ? "Change the date" : "Give it a date"}>
                   <CalendarPlus size={13} aria-hidden />
                   <span className="sr-only">Date</span>
-                  <input type="date" value={i.date ?? ""} onChange={(e) => setItem(i.id, { date: e.target.value || undefined })} className="absolute inset-0 cursor-pointer opacity-0" />
+                  <input type="date" value={i.date ?? ""} onChange={(e) => setItem(i.id, e.target.value ? { date: e.target.value } : { date: undefined, time: undefined, remind: undefined })} className="absolute inset-0 cursor-pointer opacity-0" />
                 </label>
+                {i.date ? (
+                  <label className="relative grid size-6 cursor-pointer place-items-center rounded-sm text-ink-3 hover:bg-sunken hover:text-ink" title={i.time ? "Change the time" : "Give it a time"}>
+                    <Clock size={13} aria-hidden />
+                    <span className="sr-only">Time</span>
+                    <input type="time" value={i.time ?? ""} onChange={(e) => setItem(i.id, e.target.value ? { time: e.target.value } : { time: undefined, remind: undefined })} className="absolute inset-0 cursor-pointer opacity-0" />
+                  </label>
+                ) : null}
+                <button
+                  type="button"
+                  aria-label={i.remind ? `Turn off the reminder for ${i.text}` : `Remind me about ${i.text}`}
+                  aria-pressed={!!i.remind}
+                  title={i.remind ? "Reminder on" : "Remind me (rings while Crate is open)"}
+                  onClick={() => {
+                    if (i.remind) return setItem(i.id, { remind: undefined });
+                    askToNotify();
+                    setItem(i.id, { remind: true, date: i.date ?? dayKey(new Date()), time: i.time ?? nextHour() });
+                  }}
+                  className={cx("grid size-6 place-items-center rounded-sm hover:bg-sunken", i.remind ? "text-[color:var(--plan-accent)]" : "text-ink-3 hover:text-ink")}
+                >
+                  {i.remind ? <BellRing size={13} aria-hidden /> : <Bell size={13} aria-hidden />}
+                </button>
                 <button type="button" aria-label={`Remove ${i.text}`} onClick={() => onChange((b) => ({ ...b, items: b.items.filter((x) => x.id !== i.id) }))} className="grid size-6 place-items-center rounded-sm text-ink-3 hover:bg-sunken hover:text-ink">
                   <X size={13} aria-hidden />
                 </button>
+                </div>
               </div>
             ) : null}
           </li>
         ))}
         {!box.items.length && !editable ? <li className="px-2 py-1 text-sm text-ink-3">Nothing here yet.</li> : null}
       </ul>
-      {editable ? (
+      {editable && !box.collapsed ? (
         <form
           className="flex items-center gap-2 border-t border-line-subtle px-3.5 py-2"
           onSubmit={(e) => {
@@ -362,7 +496,7 @@ function BoxCard({ box, editable, first, last, onChange, onMove, onDelete }: { b
   );
 }
 
-function MonthCard({ doc, selected, today, onSelect }: { doc: PlanDoc; selected: string; today: string; onSelect: (day: string) => void }) {
+function MonthCard({ doc, card, selected, today, onSelect }: { doc: PlanDoc; card: string; selected: string; today: string; onSelect: (day: string) => void }) {
   const [month, setMonth] = useState(() => {
     const [y, m] = selected.split("-").map(Number) as [number, number];
     return { y, m: m - 1 };
@@ -379,7 +513,7 @@ function MonthCard({ doc, selected, today, onSelect }: { doc: PlanDoc; selected:
   const label = new Date(month.y, month.m, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
 
   return (
-    <section aria-label="Calendar" className="rounded-xl border border-line-subtle bg-raised p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
+    <section aria-label="Calendar" className={cx(card, "p-4")}>
       <header className="mb-3 flex items-center gap-1">
         <h2 className="flex-1 text-sm font-semibold">{label}</h2>
         <Button
@@ -420,10 +554,15 @@ function MonthCard({ doc, selected, today, onSelect }: { doc: PlanDoc; selected:
               className={cx(
                 "relative grid h-9 place-items-center rounded-md text-xs tabular-nums transition-colors focus-visible:shadow-focus",
                 out ? "text-ink-3/60" : "text-ink-2",
-                k === selected ? "bg-[color:var(--icon-accent)] font-semibold text-white" : k === today ? "bg-[color:color-mix(in_oklab,var(--icon-accent)_14%,transparent)] font-semibold text-[color:var(--icon-accent)]" : "hover:bg-sunken",
+                k === selected ? "bg-[color:var(--plan-accent)] font-semibold text-white" : k === today ? "bg-[color:color-mix(in_oklab,var(--plan-accent)_14%,transparent)] font-semibold text-[color:var(--plan-accent)]" : "hover:bg-sunken",
               )}
             >
               {d.getDate()}
+              {doc.moods?.[k] ? (
+                <span aria-hidden className="absolute -right-0.5 -top-1 text-[10px] leading-none">
+                  {doc.moods[k]}
+                </span>
+              ) : null}
               {dots.length ? (
                 <span className="absolute bottom-1 flex gap-0.5">
                   {dots.slice(0, 3).map((c, i) => (
@@ -439,17 +578,44 @@ function MonthCard({ doc, selected, today, onSelect }: { doc: PlanDoc; selected:
   );
 }
 
-function DayCard({ doc, day, editable, update }: { doc: PlanDoc; day: string; editable: boolean; update: (fn: (d: PlanDoc) => PlanDoc) => void }) {
+function DayCard({ doc, card, day, editable, update }: { doc: PlanDoc; card: string; day: string; editable: boolean; update: (fn: (d: PlanDoc) => PlanDoc) => void }) {
   const [label, setLabel] = useState("");
   const [time, setTime] = useState("");
+  const [remind, setRemind] = useState(false);
   const [color, setColor] = useState<PlanColor>("rose");
   const marks = doc.marks.filter((m) => m.date === day).sort((a, b) => (a.time ?? "").localeCompare(b.time ?? ""));
   const due = doc.boxes.flatMap((b) => b.items.filter((i) => i.date === day && i.text.trim()).map((i) => ({ ...i, box: b })));
   const title = new Date(`${day}T00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 
   return (
-    <section aria-label={`On ${title}`} className="rounded-xl border border-line-subtle bg-raised p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
+    <section aria-label={`On ${title}`} className={cx(card, "p-4")}>
       <h2 className="text-sm font-semibold">{title}</h2>
+      <div className="mt-2 flex items-center gap-1" role="group" aria-label="How was this day?">
+        <span className="mr-1 text-xs text-ink-3">Mood</span>
+        {MOODS.map((m) => {
+          const on = doc.moods?.[day] === m;
+          return (
+            <button
+              key={m}
+              type="button"
+              aria-label={m}
+              aria-pressed={on}
+              disabled={!editable}
+              onClick={() =>
+                update((d) => {
+                  const moods = { ...(d.moods ?? {}) };
+                  if (on) delete moods[day];
+                  else moods[day] = m;
+                  return { ...d, moods };
+                })
+              }
+              className={cx("grid size-7 place-items-center rounded-full text-base transition-transform enabled:hover:scale-110", on ? "bg-selected scale-110" : "opacity-60 enabled:hover:opacity-100")}
+            >
+              {m}
+            </button>
+          );
+        })}
+      </div>
       <ul className="mt-2 grid gap-1">
         {marks.map((m) => (
           <li key={m.id} className="group/mark flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-sunken/60">
@@ -458,6 +624,22 @@ function DayCard({ doc, day, editable, update }: { doc: PlanDoc; day: string; ed
               {m.time ? <span className="mr-1.5 tabular-nums text-ink-3">{m.time}</span> : null}
               {m.label || "Marked"}
             </span>
+            {editable && m.time ? (
+              <button
+                type="button"
+                aria-label={m.remind ? `Turn off the reminder for ${m.label}` : `Remind me about ${m.label}`}
+                aria-pressed={!!m.remind}
+                onClick={() => {
+                  if (!m.remind) askToNotify();
+                  update((d) => ({ ...d, marks: d.marks.map((x) => (x.id === m.id ? { ...x, remind: !m.remind || undefined } : x)) }));
+                }}
+                className={cx("grid size-6 shrink-0 place-items-center rounded-sm hover:bg-sunken", m.remind ? "text-[color:var(--plan-accent)]" : "text-ink-3 hover:text-ink")}
+              >
+                {m.remind ? <BellRing size={13} aria-hidden /> : <Bell size={13} aria-hidden />}
+              </button>
+            ) : m.remind ? (
+              <BellRing size={13} aria-label="Reminder on" className="shrink-0 text-[color:var(--plan-accent)]" />
+            ) : null}
             <a href={googleCalendarLink(m.label, m.date, m.time)} target="_blank" rel="noopener noreferrer" title="Open in Google Calendar to save it there" className="grid size-6 shrink-0 place-items-center rounded-sm text-ink-3 hover:bg-sunken hover:text-accent">
               <CalendarPlus size={13} aria-hidden />
               <span className="sr-only">Add to Google Calendar</span>
@@ -484,9 +666,11 @@ function DayCard({ doc, day, editable, update }: { doc: PlanDoc; day: string; ed
           onSubmit={(e) => {
             e.preventDefault();
             if (!label.trim()) return;
-            update((d) => ({ ...d, marks: [...d.marks, { id: newId(), date: day, label: label.trim().slice(0, 300), color, ...(time ? { time } : {}) }].slice(0, MAX_MARKS) }));
+            if (remind && time) askToNotify();
+            update((d) => ({ ...d, marks: [...d.marks, { id: newId(), date: day, label: label.trim().slice(0, 300), color, ...(time ? { time } : {}), ...(remind && time ? { remind: true } : {}) }].slice(0, MAX_MARKS) }));
             setLabel("");
             setTime("");
+            setRemind(false);
           }}
         >
           <div className="flex gap-2">
@@ -498,6 +682,10 @@ function DayCard({ doc, day, editable, update }: { doc: PlanDoc; day: string; ed
               <button key={c} type="button" aria-label={c} aria-pressed={color === c} onClick={() => setColor(c)} className={cx("size-4 rounded-full ring-offset-2 ring-offset-raised", color === c && "ring-2 ring-[color:var(--text-2)]")} style={{ background: COLOR_CSS[c] }} />
             ))}
             <span className="flex-1" />
+            <label className={cx("inline-flex items-center gap-1 text-xs", time ? "text-ink-2" : "text-ink-3")} title={time ? "Ring at this time while Crate is open" : "Pick a time to set a reminder"}>
+              <input type="checkbox" checked={remind && !!time} disabled={!time} onChange={(e) => setRemind(e.target.checked)} className="size-3.5" />
+              <Bell size={12} aria-hidden /> Remind
+            </label>
             <Button size="xs" variant="primary" type="submit" disabled={!label.trim()}>
               Mark
             </Button>
@@ -506,4 +694,10 @@ function DayCard({ doc, day, editable, update }: { doc: PlanDoc; day: string; ed
       ) : null}
     </section>
   );
+}
+
+/** The next whole hour, as HH:MM: a sensible first time for a new reminder. */
+function nextHour(): string {
+  const d = new Date();
+  return `${String((d.getHours() + 1) % 24).padStart(2, "0")}:00`;
 }

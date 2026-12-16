@@ -1,7 +1,7 @@
 "use client";
 
 import { Waypoints } from "lucide-react";
-import { NotebookPen } from "lucide-react";
+import { CalendarCheck, NotebookPen } from "lucide-react";
 import { openMeetingNotes } from "@/components/meetings/meeting-notes";
 import { familyLabels } from "@crate/file-core";
 import type { FileFamily } from "@crate/design-system";
@@ -342,6 +342,9 @@ export function AddButtons({ folderId, showFolder = true }: { folderId: string |
           </MenuItem>
           <MenuItem icon={<Waypoints size={14} aria-hidden />} onSelect={() => ui.createNew("canvas", folderId)}>
             Canvas
+          </MenuItem>
+          <MenuItem icon={<CalendarCheck size={14} aria-hidden />} onSelect={() => ui.createNew("organizer", folderId)}>
+            Organizer
           </MenuItem>
           <MenuSeparator />
           <MenuItem icon={<NotebookPen size={14} aria-hidden />} onSelect={openMeetingNotes}>

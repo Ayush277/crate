@@ -4,25 +4,43 @@ import { Button, cx, Dialog, IconButton, useToast } from "@crate/ui";
 import { ChevronDown, ChevronUp, ImagePlus } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { GRADIENTS } from "@/lib/docs/cover";
-import { bannerCss, shrinkPicture, type Banner } from "@/lib/banners";
+import { bannerClass, bannerCss, bannerPicture, MAX_GIF_BYTES, MOTION_BANNERS, type Banner } from "@/lib/banners";
 
 export const PAGE_ICONS = ["📄", "📝", "📒", "📚", "🗓️", "✅", "🎯", "💡", "🚀", "🧠", "📊", "💼", "🎨", "🌱", "⭐", "🔥", "☕", "🏠", "✈️", "🎓"];
 
-/** Opens the banner chooser: ten gradients or your own picture. */
+/** Opens the banner chooser: gradients, moving banners, or your own picture (GIFs keep moving). */
 export function BannerPicker({ open, onClose, onPick, note }: { open: boolean; onClose: () => void; onPick: (b: Banner) => void; note: string }) {
   const upload = useRef<HTMLInputElement>(null);
   const toast = useToast();
   if (!open) return null;
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title="Banner" description={note} width={520}>
+      <p className="mb-1.5 text-xs font-medium text-ink-3">Colours</p>
       <div className="grid grid-cols-5 gap-2">
         {GRADIENTS.map((g) => (
           <button key={g.id} type="button" aria-label={g.name} title={g.name} onClick={() => (onPick({ kind: "gradient", id: g.id }), onClose())} className="h-14 rounded-md shadow-1 outline-none ring-accent transition-transform hover:scale-[1.04] focus-visible:ring-2 motion-reduce:transition-none" style={{ background: g.css }} />
         ))}
       </div>
-      <Button className="mt-3 w-full" icon={<ImagePlus size={14} aria-hidden />} onClick={() => upload.current?.click()}>
-        Upload a picture
+      <p className="mb-1.5 mt-4 text-xs font-medium text-ink-3">Moving</p>
+      <div className="grid grid-cols-3 gap-2">
+        {MOTION_BANNERS.map((g) => (
+          <button
+            key={g.id}
+            type="button"
+            aria-label={`${g.name} (moving)`}
+            title={g.name}
+            onClick={() => (onPick({ kind: "motion", id: g.id }), onClose())}
+            className={cx("relative h-14 overflow-hidden rounded-md shadow-1 outline-none ring-accent transition-transform hover:scale-[1.04] focus-visible:ring-2 motion-reduce:transition-none", `crate-motion crate-motion-${g.id}`)}
+            style={{ background: g.css }}
+          >
+            <span className="absolute bottom-1 left-1.5 text-[11px] font-medium text-white drop-shadow">{g.name}</span>
+          </button>
+        ))}
+      </div>
+      <Button className="mt-4 w-full" icon={<ImagePlus size={14} aria-hidden />} onClick={() => upload.current?.click()}>
+        Upload a picture or GIF
       </Button>
+      <p className="mt-1.5 text-center text-2xs text-ink-3">GIFs up to {MAX_GIF_BYTES / 1024 / 1024} MB keep moving; bigger pictures are saved as a still.</p>
       <input
         ref={upload}
         type="file"
@@ -33,7 +51,7 @@ export function BannerPicker({ open, onClose, onPick, note }: { open: boolean; o
           e.target.value = "";
           if (!f) return;
           if (!/^image\/(png|gif|jpeg|webp)$/.test(f.type) || f.size > 25 * 1024 * 1024) return toast.show({ message: "Use a PNG, GIF, JPEG or WebP picture under 25 MB.", tone: "danger" });
-          void shrinkPicture(f)
+          void bannerPicture(f)
             .then((src) => (onPick({ kind: "image", src, y: 50 }), onClose()))
             .catch(() => toast.show({ message: "Couldn't read that picture.", tone: "danger" }));
         }}
@@ -47,7 +65,7 @@ export function BannerStrip({ banner, onChange, editable, className, note, child
   const [picking, setPicking] = useState(false);
   if (!banner) return null;
   return (
-    <div className={cx("group/banner crate-enter relative overflow-hidden", className)} style={{ background: bannerCss(banner) }} role="img" aria-label="Banner">
+    <div className={cx("group/banner crate-enter relative overflow-hidden", bannerClass(banner), className)} style={{ background: bannerCss(banner) }} role="img" aria-label="Banner">
       {children}
       {editable ? (
         <div className="absolute bottom-2 right-2 flex gap-1 opacity-0 transition-opacity group-hover/banner:opacity-100 focus-within:opacity-100">

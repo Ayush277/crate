@@ -556,3 +556,38 @@ html[data-intro] body { overflow: hidden; }
   .crate-first { transition-duration: 0.2s; }
   .crate-first-word { animation: none; background-size: 100% 100%, 100% 100%; }
 }
+
+/* Moving banners (src/lib/banners.ts MOTION_BANNERS). */
+.crate-motion { background-size: 300% 300% !important; animation: crate-motion-pan 18s ease-in-out infinite alternate; }
+.crate-motion-starry { background-size: 100% 100% !important; animation: crate-motion-twinkle 4s ease-in-out infinite alternate; }
+.crate-motion-lava { background-size: 160% 160% !important; animation: crate-motion-lava 14s ease-in-out infinite alternate; }
+@keyframes crate-motion-pan { 0% { background-position: 0% 50%; } 100% { background-position: 100% 50%; } }
+@keyframes crate-motion-twinkle { 0% { filter: brightness(0.85); } 100% { filter: brightness(1.15) saturate(1.2); } }
+@keyframes crate-motion-lava { 0% { background-position: 0% 0%; } 50% { background-position: 100% 60%; } 100% { background-position: 30% 100%; } }
+@media (prefers-reduced-motion: reduce) { .crate-motion { animation: none; } }
+
+/* Organizer (src/components/editors/plan-editor.tsx): moving page icons, tick pop, streak flame, confetti. */
+.plan-icon-bounce { animation: plan-bounce 1.6s cubic-bezier(0.3, 0, 0.3, 1) infinite; }
+.plan-icon-wiggle { animation: plan-wiggle 2.4s ease-in-out infinite; transform-origin: 50% 80%; }
+.plan-icon-pulse { animation: plan-pulse 1.8s ease-in-out infinite; }
+.plan-icon-float { animation: plan-float 3.2s ease-in-out infinite; }
+.plan-icon-spin { animation: plan-spin 6s linear infinite; }
+@keyframes plan-bounce { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(-12%); } 50% { transform: translateY(0) scale(1.04, 0.96); } 65% { transform: translateY(-4%); } }
+@keyframes plan-wiggle { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(-10deg); } 20%, 40% { transform: rotate(10deg); } }
+@keyframes plan-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+@keyframes plan-float { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-8%) rotate(2deg); } }
+@keyframes plan-spin { to { transform: rotate(360deg); } }
+.plan-pop { animation: plan-pop 0.32s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes plan-pop { 0% { transform: scale(0.6); } 100% { transform: scale(1); } }
+.plan-flame { animation: plan-flame 1.4s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes plan-flame { 0%, 100% { transform: scale(1) rotate(-4deg); } 50% { transform: scale(1.15) rotate(4deg); } }
+.plan-confetti-layer { position: fixed; inset: 0; pointer-events: none; z-index: 9999; overflow: hidden; }
+.plan-confetti { position: absolute; width: 6px; height: 11px; border-radius: 2px; animation: plan-confetti 1.25s cubic-bezier(0.15, 0.6, 0.35, 1) both; }
+@keyframes plan-confetti {
+  0% { transform: translate(-50%, -50%) rotate(0); opacity: 1; }
+  45% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(calc(var(--r) * 0.5)); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx) * 1.3), calc(-50% + var(--dy) + 260px)) rotate(var(--r)); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plan-icon-bounce, .plan-icon-wiggle, .plan-icon-pulse, .plan-icon-float, .plan-icon-spin, .plan-pop, .plan-flame { animation: none; }
+}
