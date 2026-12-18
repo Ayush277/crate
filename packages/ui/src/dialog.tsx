@@ -14,14 +14,16 @@ export interface DialogProps {
   children?: ReactNode;
   footer?: ReactNode;
   width?: number;
+  /** Hides the page behind completely, for pop-ups that should be the only thing on screen. */
+  solid?: boolean;
 }
 
 /** Modal dialog with a title, optional description, body and footer. Esc and the close button dismiss it. */
-export function Dialog({ open, onOpenChange, title, description, children, footer, width = 440 }: DialogProps) {
+export function Dialog({ open, onOpenChange, title, description, children, footer, width = 440, solid = false }: DialogProps) {
   return (
     <RD.Root open={open} onOpenChange={onOpenChange}>
       <RD.Portal>
-        <RD.Overlay className="crate-scrim fixed inset-0 z-[var(--z-overlay)] data-[state=open]:animate-[crate-fade_var(--motion-base)_var(--ease-out)]" />
+        <RD.Overlay className={cx("crate-scrim fixed inset-0 z-[var(--z-overlay)] data-[state=open]:animate-[crate-fade_var(--motion-base)_var(--ease-out)]", solid && "crate-scrim-solid")} />
         <RD.Content
           style={{ maxWidth: width }}
           className={cx(

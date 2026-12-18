@@ -25,7 +25,8 @@ export function SmoothScroll() {
         autoRaf: true,
         anchors: { offset: -84 },
         allowNestedScroll: true,
-        prevent: (node) => node.matches?.(NATIVE) || !!node.closest?.(NATIVE),
+        // A pop-up is open (Radix marks the body): the page behind must stay still.
+        prevent: (node) => document.body.hasAttribute("data-scroll-locked") || node.matches?.(NATIVE) || !!node.closest?.(NATIVE),
       });
       stop = () => lenis.destroy();
     });

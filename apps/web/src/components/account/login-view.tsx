@@ -4,7 +4,7 @@ import { ArrowLeft, Code2, HardDrive, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties } from "react";
-import { Wordmark } from "@/components/wordmark";
+import { CrateFill } from "@/components/crate-fill";
 import { supabase } from "@/lib/account/client";
 import { accountsEnabled } from "@/lib/account/config";
 import { onDesktop } from "@/lib/desktop/native";
@@ -65,10 +65,10 @@ export function LoginView() {
       </Link>
 
       <div className="relative my-auto w-full max-w-[380px] py-12 text-center">
-        <span className="cs-rise mx-auto grid size-16 place-items-center rounded-[20px] bg-white shadow-[0_20px_50px_-15px_rgb(0_0_20/0.5)]">
-          <Wordmark animate compact size={34} className="!text-[#0A0A0A]" />
+        <span className="cs-rise inline-block">
+          <CrateFill size={104} onBlue />
         </span>
-        <h1 className="cs-rise mt-7 text-[30px] font-semibold leading-[1.1] tracking-[-0.035em] text-white" style={{ "--t": "100ms" } as CSSProperties}>
+        <h1 className="cs-rise mt-6 text-[30px] font-semibold leading-[1.1] tracking-[-0.035em] text-white" style={{ "--t": "100ms" } as CSSProperties}>
           Welcome to Crate
         </h1>
         <p className="cs-rise mt-2 text-[15px] text-white/75" style={{ "--t": "180ms" } as CSSProperties}>

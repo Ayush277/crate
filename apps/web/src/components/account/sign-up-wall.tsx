@@ -1,9 +1,10 @@
 "use client";
 
 import { Button, Dialog } from "@crate/ui";
-import { Check, Lock } from "lucide-react";
+import { Check } from "lucide-react";
 import { useState } from "react";
 import { GUEST_FILE_LIMIT, LOCKED, type LockedFeature } from "@/lib/account/guest";
+import { CrateFill } from "@/components/crate-fill";
 import { useAccount } from "./account-context";
 import { GoogleMark } from "./google-mark";
 import { StarRepo } from "./star-repo";
@@ -33,8 +34,8 @@ export function SignUpPrompt({ feature, onDone }: { feature: LockedFeature; onDo
   return (
     <div className="crate-enter space-y-5">
       <div className="flex items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-selected text-accent">
-          <Lock size={18} aria-hidden />
+        <span className="-mt-3 shrink-0">
+          <CrateFill size={56} />
         </span>
         <div>
           <p className="text-md font-semibold text-ink">{feature === "files" ? `Guests can open ${GUEST_FILE_LIMIT} files` : `${LOCKED[feature]} needs a free account`}</p>
@@ -74,7 +75,7 @@ export function SignUpPrompt({ feature, onDone }: { feature: LockedFeature; onDo
 
 export default function SignUpWall({ feature, onClose }: { feature: LockedFeature; onClose: () => void }) {
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title="Sign up to keep going">
+    <Dialog open solid onOpenChange={(o) => !o && onClose()} title="Sign up to keep going">
       <SignUpPrompt feature={feature} onDone={onClose} />
     </Dialog>
   );

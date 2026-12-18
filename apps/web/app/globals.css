@@ -671,11 +671,48 @@ html[data-intro] body { overflow: hidden; }
     linear-gradient(90deg, rgb(255 255 255 / 0.03) 1px, transparent 1px) 0 0 / 56px 56px,
     rgb(14 15 18 / 0.72);
 }
-/* File icons drifting left and right behind the install guide. */
-.crate-drift { position: absolute; inset: 0; overflow: hidden; pointer-events: none; display: flex; flex-direction: column; justify-content: space-around; opacity: 0.55; }
-.crate-drift-row { display: flex; gap: 72px; width: max-content; animation: crate-drift 46s linear infinite; }
-.crate-drift-row:nth-child(even) { animation-direction: reverse; animation-duration: 58s; }
-.crate-drift-row > span { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: #fff; box-shadow: 0 1px 0 rgb(0 0 0 / 0.04), 0 8px 24px rgb(16 24 64 / 0.06); }
-@keyframes crate-drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-@media (prefers-reduced-motion: reduce) { .crate-drift-row { animation: none; } }
-.crate-guide.crate-scrim { background-color: rgb(246 247 250 / 0.94); }
+/* Still and solid: the page behind can't be seen moving. For the install guide and the sign-up pop-up. */
+.crate-scrim.crate-scrim-solid { background-color: #F6F7FA; backdrop-filter: none; }
+[data-theme="dark"] .crate-scrim.crate-scrim-solid { background-color: #0E0F12; }
+
+/* Files dropping into the Crate box, which fills as they land (CrateFill). Plays once, ends full. */
+.crate-fill { --fill-line: #0A0A0A; --fill-face: #FFFFFF; --fill-in: #E3E8FC; --fill-a: #3F5FF0; --fill-b: #2747D9; display: inline-flex; flex-direction: column; align-items: center; }
+[data-theme="dark"] .crate-fill { --fill-line: #F5F5F5; --fill-face: #1B1D22; --fill-in: #2A2E3D; }
+.crate-fill[data-on-blue] { --fill-line: #FFFFFF; --fill-face: #2747D9; --fill-in: #1A2FA0; --fill-a: #B9C6FF; --fill-b: #93A7FF; }
+.crate-fill-scene { position: relative; display: block; width: var(--s); height: calc(var(--s) * 1.28); }
+.crate-fill-box { position: absolute; left: 0; bottom: 0; width: var(--s); height: var(--s); overflow: visible; }
+.crate-fill-inside { fill: var(--fill-in); }
+.crate-fill-front { fill: var(--fill-face); }
+.crate-fill-line { fill: none; stroke: var(--fill-line); stroke-width: 0.8; stroke-linejoin: round; stroke-linecap: round; }
+.crate-fill[data-on-blue] .crate-fill-file { background: #FFFFFF; border-radius: 6px; padding: 2px; }
+.crate-fill-left { fill: var(--fill-a); }
+.crate-fill-right { fill: var(--fill-b); }
+.crate-fill-level { animation: crate-fill-level 2.9s ease-in-out both; }
+.crate-fill-file { position: absolute; top: 0; left: 50%; margin-left: calc(var(--s) * -0.15); opacity: 0; line-height: 0; animation: crate-fill-drop 0.7s cubic-bezier(0.5, 0, 0.75, 0.6) both; }
+.crate-fill-word {
+  margin-top: calc(var(--s) * 0.08); font-size: calc(var(--s) * 0.3); font-weight: 600; line-height: 1.2; letter-spacing: -0.045em; color: transparent;
+  background: linear-gradient(var(--fill-b), var(--fill-b)) no-repeat 0 0 / 100% 100%, linear-gradient(#D4D4D8, #D4D4D8);
+  -webkit-background-clip: text; background-clip: text;
+  animation: crate-fill-word 2.9s ease-in-out both;
+}
+@keyframes crate-fill-drop {
+  0% { transform: translateY(0); opacity: 0; }
+  25% { opacity: 1; }
+  96% { opacity: 1; }
+  100% { transform: translateY(calc(var(--s) * 0.62)); opacity: 0; }
+}
+@keyframes crate-fill-level {
+  0%, 30% { transform: translateY(7.2px); }
+  38%, 49% { transform: translateY(5.2px); }
+  57%, 68% { transform: translateY(3.5px); }
+  76%, 87% { transform: translateY(1.75px); }
+  97%, 100% { transform: translateY(0); }
+}
+@keyframes crate-fill-word {
+  0%, 30% { background-size: 0% 100%, 100% 100%; }
+  38%, 49% { background-size: 25% 100%, 100% 100%; }
+  57%, 68% { background-size: 50% 100%, 100% 100%; }
+  76%, 87% { background-size: 75% 100%, 100% 100%; }
+  97%, 100% { background-size: 100% 100%, 100% 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .crate-fill-level, .crate-fill-word, .crate-fill-file { animation: none; } }

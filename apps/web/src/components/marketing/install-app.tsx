@@ -3,9 +3,7 @@
 import { ArrowDownToLine, Check, Info, MousePointerClick, MonitorDown, MousePointer2, Undo2, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { FileTypeIcon } from "@crate/ui";
-import type { FileFamily } from "@crate/design-system";
-import { Wordmark } from "@/components/wordmark";
+import { CrateFill } from "@/components/crate-fill";
 
 interface InstallPrompt extends Event {
   prompt: () => Promise<void>;
@@ -23,7 +21,7 @@ function remember(installed: boolean) {
     // Storage blocked: the button just can't remember between visits.
   }
 }
-type State = "checking" | "ready" | "installed" | "unsupported";
+type State = "checking" | "ready" | "installed" | "no-offer";
 
 function readInstalled() {
   try {
@@ -33,11 +31,20 @@ function readInstalled() {
   }
 }
 
+/**
+ * Chrome, Comet, Edge, Brave and others share one engine, and all of them can install Crate. Some don't
+ * send an install offer (or only send it later), so a missing offer doesn't mean "can't".
+ */
+function chromium() {
+  const brands = (navigator as Navigator & { userAgentData?: { brands?: { brand: string }[] } }).userAgentData?.brands;
+  return brands?.some((b) => b.brand === "Chromium") ?? /Chrome\//.test(navigator.userAgent);
+}
+
 function standalone() {
   return window.matchMedia?.("(display-mode: standalone)").matches ?? false;
 }
 
-/** Install state, and an install() that shows Chrome's or Edge's own install window when it can. */
+/** Install state, and an install() that shows the browser's own install window when it can. */
 function useInstall() {
   const [state, setState] = useState<State>("checking");
 
@@ -48,14 +55,14 @@ function useInstall() {
         remember(false);
         setState("ready");
       } else if (standalone() || readInstalled()) setState("installed");
-      else setState("unsupported");
+      else setState("no-offer");
     };
     const installed = () => {
       w.__crateInstall = null;
       remember(true);
       setState("installed");
     };
-    // Chrome sends its install offer a moment after load; until then the button waits.
+    // Browsers send their install offer a moment after load; until then the button waits.
     const t = setTimeout(sync, w.__crateInstall ? 0 : 1500);
     addEventListener("crate:installable", sync);
     addEventListener("appinstalled", installed);
@@ -71,28 +78,32 @@ function useInstall() {
     const w = window as W;
     if (state === "installed") return "already";
     const offer = w.__crateInstall;
-    if (!offer) return "unsupported";
-    await offer.prompt();
-    const { outcome } = await offer.userChoice;
-    w.__crateInstall = null;
-    if (outcome === "accepted") {
+    if (offer) {
+      await offer.prompt();
+      const { outcome } = await offer.userChoice;
+      w.__crateInstall = null;
+      if (outcome !== "accepted") {
+        setState("no-offer");
+        return "dismissed";
+      }
       remember(true);
       setState("installed");
       return "installed";
     }
-    setState("unsupported");
-    return "dismissed";
+    // Don't call navigator.install() here: in Comet 158 it closes the whole browser, and Comet can't
+    // be told apart from Chrome.
+    return chromium() ? "menu" : "unsupported";
   };
 
   return { state, install };
 }
 
-type Outcome = "installed" | "already" | "dismissed" | "unsupported";
+type Outcome = "installed" | "already" | "dismissed" | "menu" | "unsupported";
 
 /**
- * The website's Install button. Chrome and Edge offer to install Crate as an app (the boot script keeps
- * that offer); clicking shows their install window, then a guide: making Crate the opener, what not
- * to do, and how to undo it. `compact` is the header's version.
+ * The website's Install button. Chrome, Comet and Edge offer to install Crate as an app (the boot script
+ * keeps that offer); clicking shows their install window, then a guide: making Crate the opener, what
+ * not to do, and how to undo it. Without an offer the guide shows where the browser's menu has it. `compact` is the header's version.
  */
 export function InstallApp({ compact = false }: { compact?: boolean }) {
   const { state, install } = useInstall();
@@ -142,10 +153,17 @@ type OS = "mac" | "windows";
 
 const HEAD: Record<Outcome, { title: string; body: string }> = {
   installed: { title: "Crate is installed", body: "It's in your Applications (Mac) or Start menu (Windows), with its own window. Now make it the app your files open in." },
-  already: { title: "Crate is already installed", body: "Here's how to open your files with it, and how to undo it." },
+  already: { title: "Crate is already installed", body: "Here's how to open your files with it, and how to undo it. Removed it since? Use Install in your browser's menu to add it again." },
   dismissed: { title: "Crate wasn't installed", body: "The install window was closed. Click Install again whenever you like; here's what happens after." },
-  unsupported: { title: "Install Crate from Chrome or Edge", body: "This browser can't install Crate. Open cratefiles.vercel.app in Chrome or Edge on a Mac, Windows PC or Chromebook, then click Install. Safari and Firefox can't do it yet." },
+  menu: { title: "Install Crate from your browser's menu", body: "Your browser can install Crate, but didn't open its install window. It takes two clicks from the menu instead." },
+  unsupported: { title: "Open Crate in Chrome, Comet or Edge", body: "This browser can't install Crate. Open cratefiles.vercel.app in Chrome, Comet or Edge on a computer, then click Install." },
 };
+
+const MENU_STEPS = [
+  "Open the browser's menu at the top right of the window (⋮ or ⋯).",
+  "Find Install page as app. In most browsers it's under Cast, save and share; in Edge it's under Apps. An install icon may also show in the address bar.",
+  "Click Install. If Crate is already installed, the menu offers to open it instead.",
+];
 
 const DEFAULT_STEPS: Record<OS, string[]> = {
   mac: [
@@ -165,7 +183,7 @@ const DEFAULT_STEPS: Record<OS, string[]> = {
 const UNDO: Record<OS, string[]> = {
   mac: [
     "Stop opening a type with Crate: Get Info on a file → Open with → pick Excel, Preview or another app → Change All.",
-    "Remove Crate: open Crate, click ⋮ at the top right of its window, then Uninstall Crate. Your library stays in Chrome unless you also clear its data.",
+    "Remove Crate: open Crate, click ⋮ at the top right of its window, then Uninstall Crate. Your library stays in your browser unless you also clear its data.",
   ],
   windows: [
     "Stop opening a type with Crate: right-click a file → Open with → Choose another app → pick Excel or another app → Always.",
@@ -175,42 +193,9 @@ const UNDO: Record<OS, string[]> = {
 
 const DONT = [
   "Don't expect edits to go back into the original file on your computer. Opening a file adds it to Crate's library; save your changes back with Download.",
-  "Don't install from Safari or Firefox: only Chrome and Edge can open files with Crate.",
-  "Don't clear Chrome's site data for Crate unless you mean to: that empties your Crate library on this computer.",
+  "Install from Chrome, Comet or Edge. Safari and Firefox can't open files with Crate.",
+  "Don't clear your browser's site data for Crate unless you mean to: that empties your Crate library on this computer.",
 ];
-
-const DRIFT: { ext: string; family: FileFamily }[] = [
-  { ext: "xlsx", family: "sheet" },
-  { ext: "docx", family: "doc" },
-  { ext: "pdf", family: "pdf" },
-  { ext: "pptx", family: "slide" },
-  { ext: "csv", family: "sheet" },
-  { ext: "md", family: "doc" },
-  { ext: "json", family: "code" },
-  { ext: "png", family: "media" },
-];
-
-/** Rows of file icons drifting left and right behind the guide: Crate's files, not a dark screen. */
-function Drift() {
-  const rows = [0, 3, 5, 1];
-  return (
-    <div className="crate-drift" aria-hidden>
-      {rows.map((shift) => {
-        const row = [...DRIFT.slice(shift), ...DRIFT.slice(0, shift)];
-        const twice = [...row, ...row, ...row, ...row];
-        return (
-          <div key={shift} className="crate-drift-row">
-            {twice.map((f, i) => (
-              <span key={i}>
-                <FileTypeIcon ext={f.ext} family={f.family} size={26} />
-              </span>
-            ))}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
 
 function InstallGuide({ outcome, onClose }: { outcome: Outcome; onClose: () => void }) {
   const [os, setOs] = useState<OS>(() => (/Win/i.test(navigator.userAgent) ? "windows" : "mac"));
@@ -226,10 +211,8 @@ function InstallGuide({ outcome, onClose }: { outcome: Outcome; onClose: () => v
     };
   }, [onClose]);
   const head = HEAD[outcome];
-  const ok = outcome === "installed" || outcome === "already";
   return createPortal(
-    <div className="crate-guide crate-scrim fixed inset-0 z-[1000] overflow-y-auto p-4" onClick={onClose}>
-      <Drift />
+    <div data-lenis-prevent className="crate-guide crate-scrim crate-scrim-solid fixed inset-0 z-[1000] overflow-y-auto overscroll-contain p-4" onClick={onClose}>
       <div className="relative grid min-h-full place-items-center">
         <div
           role="dialog"
@@ -238,25 +221,23 @@ function InstallGuide({ outcome, onClose }: { outcome: Outcome; onClose: () => v
           onClick={(e) => e.stopPropagation()}
           className="crate-guide-card relative my-8 w-full max-w-[600px] overflow-hidden rounded-[24px] border border-black/[0.06] bg-white text-left text-[#0A0A0A] shadow-[0_1px_0_rgb(0_0_0/0.04),0_24px_70px_rgb(16_24_64/0.14)]"
         >
-          <div className="relative border-b border-black/[0.06] bg-[linear-gradient(180deg,#F4F6FF,#FFFFFF)] px-6 pb-6 pt-5 md:px-8">
-            <div className="flex items-center justify-between">
-              <Wordmark animate size={18} />
-              <button type="button" onClick={onClose} aria-label="Close" className="grid size-8 place-items-center rounded-full text-[#737373] outline-none hover:bg-black/[0.05] hover:text-[#0A0A0A] focus-visible:shadow-focus">
-                <X size={17} />
-              </button>
-            </div>
-            <div className="mt-6 flex items-start gap-4">
-              <span className={`grid size-11 shrink-0 place-items-center rounded-[13px] text-white shadow-[0_6px_16px_rgb(39_71_217/0.25)] ${ok ? "bg-[#16A34A]" : "bg-[#2747D9]"}`} aria-hidden>
-                {ok ? <Check size={20} strokeWidth={2.6} /> : <ArrowDownToLine size={20} strokeWidth={2.4} />}
-              </span>
-              <div>
-                <h2 id="crate-guide-title" className="text-[22px] font-semibold leading-tight tracking-[-0.025em]">{head.title}</h2>
-                <p className="mt-1.5 text-[14.5px] leading-[1.55] text-[#525252]">{head.body}</p>
-              </div>
-            </div>
+          <div className="relative border-b border-black/[0.06] bg-[linear-gradient(180deg,#F4F6FF,#FFFFFF)] px-6 pb-6 pt-7 text-center md:px-8">
+            <button type="button" onClick={onClose} aria-label="Close" className="absolute right-4 top-4 grid size-8 place-items-center rounded-full text-[#737373] outline-none hover:bg-black/[0.05] hover:text-[#0A0A0A] focus-visible:shadow-focus">
+              <X size={17} />
+            </button>
+            <CrateFill size={104} word />
+            <h2 id="crate-guide-title" className="mt-4 text-[22px] font-semibold leading-tight tracking-[-0.025em]">{head.title}</h2>
+            <p className="mx-auto mt-1.5 max-w-[46ch] text-[14.5px] leading-[1.55] text-[#525252]">{head.body}</p>
           </div>
 
           <div className="px-6 pb-6 pt-5 md:px-8">
+            {outcome === "menu" ? (
+              <div className="mb-5">
+                <GuideBlock icon={<MonitorDown size={15} />} title="Install it" tone="blue">
+                  <Steps steps={MENU_STEPS} />
+                </GuideBlock>
+              </div>
+            ) : null}
             <div className="inline-flex rounded-[11px] border border-black/[0.06] bg-[#F5F5F5] p-1" role="tablist" aria-label="Your computer">
               {(["mac", "windows"] as const).map((o) => (
                 <button
@@ -273,14 +254,7 @@ function InstallGuide({ outcome, onClose }: { outcome: Outcome; onClose: () => v
             </div>
 
             <GuideBlock icon={<MousePointerClick size={15} />} title="Make Crate open your files" tone="blue">
-              <ol className="grid gap-2.5">
-                {DEFAULT_STEPS[os].map((t, i) => (
-                  <li key={t} className="flex gap-3">
-                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#EEF1FD] text-[12px] font-semibold text-[#2747D9]">{i + 1}</span>
-                    <span>{t}</span>
-                  </li>
-                ))}
-              </ol>
+              <Steps steps={DEFAULT_STEPS[os]} />
               <p className="mt-3 text-[#737373]">Then double-click any of those files: the crate splash plays and the file opens in its own tab.</p>
             </GuideBlock>
 
@@ -317,6 +291,19 @@ function InstallGuide({ outcome, onClose }: { outcome: Outcome; onClose: () => v
   );
 }
 
+function Steps({ steps }: { steps: string[] }) {
+  return (
+    <ol className="grid gap-2.5">
+      {steps.map((t, i) => (
+        <li key={t} className="flex gap-3">
+          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#EEF1FD] text-[12px] font-semibold text-[#2747D9]">{i + 1}</span>
+          <span>{t}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function GuideBlock({ icon, title, tone, children }: { icon: ReactNode; title: string; tone: "blue" | "amber" | "grey"; children: ReactNode }) {
   const colour = tone === "blue" ? "text-[#2747D9]" : tone === "amber" ? "text-[#B45309]" : "text-[#737373]";
   return (
@@ -331,7 +318,7 @@ function GuideBlock({ icon, title, tone, children }: { icon: ReactNode; title: s
 }
 
 const STEPS = [
-  { icon: MonitorDown, title: "Install Crate", body: "One click in Chrome or Edge. Crate gets its own window and icon, like any app." },
+  { icon: MonitorDown, title: "Install Crate", body: "One click in Chrome, Comet or Edge. Crate gets its own window and icon, like any app." },
   { icon: MousePointerClick, title: "Make it the opener", body: "Right-click a file, choose Open with, then Crate. On a Mac, Get Info → Open with → Change All makes it the default." },
   { icon: MousePointer2, title: "Double-click, done", body: "The file opens straight into Crate, behind the crate splash. No uploading, no browser tabs." },
 ];
@@ -352,7 +339,7 @@ export function InstallSection() {
           <div className="mt-8">
             <InstallApp />
           </div>
-          <p className="mt-4 text-[12.5px] text-white/45">Works in Chrome and Edge on Mac, Windows and Chromebook. Phone apps come later.</p>
+          <p className="mt-4 text-[12.5px] text-white/45">Works in Chrome, Comet and Edge on Mac, Windows and Chromebook. Phone apps come later.</p>
         </div>
         <ol className="grid gap-3">
           {STEPS.map((s, i) => (
