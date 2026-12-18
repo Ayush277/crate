@@ -642,3 +642,14 @@ html[data-intro] body { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .crate-install::before, .crate-install-glow, .crate-install-shine::before, .crate-install:hover .crate-install-arrow { animation: none; }
 }
+.crate-install-compact { height: 36px; gap: 7px; padding: 0 13px; border-radius: 10px; font-size: 13px; font-weight: 500; }
+.crate-install-compact::before { border-radius: 11.5px; inset: -1.5px; }
+.crate-install-compact::after { border-radius: 10px; }
+.crate-install-compact .crate-install-glow { inset: -3px; border-radius: 13px; filter: blur(10px); opacity: 0.45; }
+.crate-install-compact .crate-install-ring { border-radius: 10px; }
+.crate-install-compact:hover { transform: translateY(-1px); }
+.crate-guide { animation: crate-guide-fade 200ms ease-out; }
+.crate-guide-card { animation: crate-guide-rise 320ms cubic-bezier(.2,.8,.2,1); }
+@keyframes crate-guide-fade { from { opacity: 0; } }
+@keyframes crate-guide-rise { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) { .crate-guide, .crate-guide-card { animation: none; } }

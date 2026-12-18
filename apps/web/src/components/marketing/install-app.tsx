@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowDownToLine, Check, MousePointerClick, MonitorDown, MousePointer2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowDownToLine, Ban, Check, MousePointerClick, MonitorDown, MousePointer2, Undo2, X } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 interface InstallPrompt extends Event {
   prompt: () => Promise<void>;
@@ -33,15 +34,9 @@ function standalone() {
   return window.matchMedia?.("(display-mode: standalone)").matches ?? false;
 }
 
-/**
- * The website's Install button. Chrome and Edge offer to install Crate as an app (the boot script keeps
- * that offer); once installed, files can be opened with Crate from Finder or File Explorer. Other
- * browsers can't install it, so the button says where it works instead.
- */
-export function InstallApp() {
+/** Install state, and an install() that shows Chrome's or Edge's own install window when it can. */
+function useInstall() {
   const [state, setState] = useState<State>("checking");
-  const [note, setNote] = useState<string | null>(null);
-  const [pop, setPop] = useState(0);
 
   useEffect(() => {
     const w = window as W;
@@ -68,32 +63,62 @@ export function InstallApp() {
     };
   }, []);
 
-  const click = async () => {
-    setPop((n) => n + 1);
+  /** Returns what happened, for the guide to say. */
+  const install = async (): Promise<Outcome> => {
     const w = window as W;
-    if (state === "installed") {
-      setNote("Crate is installed. Right-click any file, choose Open with, then Crate.");
-      return;
-    }
+    if (state === "installed") return "already";
     const offer = w.__crateInstall;
-    if (!offer) {
-      setNote("Open this page in Chrome or Edge on a Mac, Windows PC or Chromebook to install Crate.");
-      return;
-    }
+    if (!offer) return "unsupported";
     await offer.prompt();
     const { outcome } = await offer.userChoice;
     w.__crateInstall = null;
     if (outcome === "accepted") {
       remember(true);
       setState("installed");
-      setNote(null);
-    } else setState("unsupported");
+      return "installed";
+    }
+    setState("unsupported");
+    return "dismissed";
+  };
+
+  return { state, install };
+}
+
+type Outcome = "installed" | "already" | "dismissed" | "unsupported";
+
+/**
+ * The website's Install button. Chrome and Edge offer to install Crate as an app (the boot script keeps
+ * that offer); clicking shows their install window, then a guide: making Crate the opener, what not
+ * to do, and how to undo it. `compact` is the header's version.
+ */
+export function InstallApp({ compact = false }: { compact?: boolean }) {
+  const { state, install } = useInstall();
+  const [guide, setGuide] = useState<Outcome | null>(null);
+  const [pop, setPop] = useState(0);
+
+  const click = async () => {
+    setPop((n) => n + 1);
+    setGuide(await install());
   };
 
   const done = state === "installed";
+  const guideEl = guide ? <InstallGuide outcome={guide} onClose={() => setGuide(null)} /> : null;
+  if (compact) {
+    return (
+      <>
+        <button type="button" onClick={click} data-state={state} className="crate-install crate-install-compact">
+          <span className="crate-install-glow" aria-hidden />
+          {pop ? <span key={pop} className="crate-install-ring" aria-hidden /> : null}
+          {done ? <Check size={14} strokeWidth={2.6} aria-hidden /> : <ArrowDownToLine size={14} strokeWidth={2.4} className="crate-install-arrow" aria-hidden />}
+          {done ? "Installed" : "Install app"}
+        </button>
+        {guideEl}
+      </>
+    );
+  }
   return (
-    <div className="flex flex-col items-center gap-3 md:items-start">
-      <button type="button" onClick={click} data-state={state} className="crate-install group" aria-describedby={note ? "crate-install-note" : undefined}>
+    <>
+      <button type="button" onClick={click} data-state={state} className="crate-install group">
         <span className="crate-install-glow" aria-hidden />
         <span className="crate-install-shine" aria-hidden />
         {pop ? <span key={pop} className="crate-install-ring" aria-hidden /> : null}
@@ -102,15 +127,156 @@ export function InstallApp() {
         </span>
         <span className="flex flex-col items-start leading-tight">
           <span className="text-[16px] font-semibold tracking-[-0.01em]">{done ? "Crate is installed" : "Install Crate"}</span>
-          <span className="text-[12.5px] font-normal text-white/65">{done ? "Open any file with Crate" : "Free · opens your files with a double-click"}</span>
+          <span className="text-[12.5px] font-normal text-white/65">{done ? "See how to open files with it" : "Free · opens your files with a double-click"}</span>
         </span>
       </button>
-      {note ? (
-        <p id="crate-install-note" role="status" className="max-w-[40ch] text-center text-[13px] leading-[1.45] text-[#525252] md:text-left">
-          {note}
-        </p>
-      ) : null}
-    </div>
+      {guideEl}
+    </>
+  );
+}
+
+type OS = "mac" | "windows";
+
+const HEAD: Record<Outcome, { title: string; body: string }> = {
+  installed: { title: "Crate is installed", body: "It's in your Applications (Mac) or Start menu (Windows), with its own window. Now make it the app your files open in." },
+  already: { title: "Crate is already installed", body: "Here's how to open your files with it, and how to undo it." },
+  dismissed: { title: "Crate wasn't installed", body: "The install window was closed. Click Install again whenever you like; here's what happens after." },
+  unsupported: { title: "Install Crate from Chrome or Edge", body: "This browser can't install Crate. Open cratefiles.vercel.app in Chrome or Edge on a Mac, Windows PC or Chromebook, then click Install. Safari and Firefox can't do it yet." },
+};
+
+const DEFAULT_STEPS: Record<OS, string[]> = {
+  mac: [
+    "In Finder, right-click an Excel, Word, PDF or PowerPoint file and choose Get Info.",
+    "Under Open with, pick Crate.",
+    "Click Change All…, then Continue. Every file of that type now opens in Crate.",
+    "Do this once for each type you want: .xlsx, .docx, .pdf, .pptx, .csv, .md.",
+  ],
+  windows: [
+    "In File Explorer, right-click an Excel, Word, PDF or PowerPoint file.",
+    "Choose Open with → Choose another app.",
+    "Pick Crate, then click Always. Every file of that type now opens in Crate.",
+    "Do this once for each type you want: .xlsx, .docx, .pdf, .pptx, .csv, .md.",
+  ],
+};
+
+const UNDO: Record<OS, string[]> = {
+  mac: [
+    "Stop opening a type with Crate: Get Info on a file → Open with → pick Excel, Preview or another app → Change All.",
+    "Remove Crate: open Crate, click ⋮ at the top right of its window, then Uninstall Crate. Your library stays in Chrome unless you also clear its data.",
+  ],
+  windows: [
+    "Stop opening a type with Crate: right-click a file → Open with → Choose another app → pick Excel or another app → Always.",
+    "Remove Crate: open Crate, click ⋮ at the top right of its window, then Uninstall Crate. Or Settings → Apps → Crate → Uninstall.",
+  ],
+};
+
+const DONT = [
+  "Don't expect edits to go back into the original file on your computer. Opening a file adds it to Crate's library; save your changes back with Download.",
+  "Don't install from Safari or Firefox: only Chrome and Edge can open files with Crate.",
+  "Don't clear Chrome's site data for Crate unless you mean to: that empties your Crate library on this computer.",
+];
+
+function InstallGuide({ outcome, onClose }: { outcome: Outcome; onClose: () => void }) {
+  const [os, setOs] = useState<OS>(() => (/Win/i.test(navigator.userAgent) ? "windows" : "mac"));
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    addEventListener("keydown", key);
+    const html = document.documentElement;
+    const was = html.style.overflow;
+    html.style.overflow = "hidden";
+    return () => {
+      removeEventListener("keydown", key);
+      html.style.overflow = was;
+    };
+  }, [onClose]);
+  const head = HEAD[outcome];
+  const ok = outcome === "installed" || outcome === "already";
+  return createPortal(
+    <div className="crate-guide fixed inset-0 z-[1000] grid place-items-center overflow-y-auto bg-black/55 p-4 backdrop-blur-sm" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="crate-guide-title"
+        onClick={(e) => e.stopPropagation()}
+        className="crate-guide-card relative my-8 w-full max-w-[620px] rounded-[24px] border border-white/10 bg-[#0E0F12] p-6 text-left text-white shadow-[0_30px_90px_rgb(0_0_0/0.5)] md:p-8"
+      >
+        <button type="button" onClick={onClose} aria-label="Close" className="absolute right-4 top-4 grid size-9 place-items-center rounded-full text-white/60 outline-none hover:bg-white/10 hover:text-white focus-visible:shadow-focus">
+          <X size={18} />
+        </button>
+        <span className={`grid size-12 place-items-center rounded-[14px] ${ok ? "bg-[#16A34A]" : "bg-[#2747D9]"}`} aria-hidden>
+          {ok ? <Check size={22} strokeWidth={2.6} /> : <ArrowDownToLine size={22} strokeWidth={2.4} />}
+        </span>
+        <h2 id="crate-guide-title" className="mt-4 text-[26px] font-semibold tracking-[-0.03em]">{head.title}</h2>
+        <p className="mt-2 text-[15px] leading-[1.55] text-white/70">{head.body}</p>
+
+        <div className="mt-6 inline-flex rounded-[12px] bg-white/[0.06] p-1" role="tablist" aria-label="Your computer">
+          {(["mac", "windows"] as const).map((o) => (
+            <button
+              key={o}
+              type="button"
+              role="tab"
+              aria-selected={os === o}
+              onClick={() => setOs(o)}
+              className={`rounded-[9px] px-4 py-1.5 text-[13px] font-medium outline-none focus-visible:shadow-focus ${os === o ? "bg-white text-[#0A0A0A]" : "text-white/70 hover:text-white"}`}
+            >
+              {o === "mac" ? "Mac" : "Windows"}
+            </button>
+          ))}
+        </div>
+
+        <GuideBlock icon={<MousePointerClick size={16} />} title="Make Crate open your files" tone="blue">
+          <ol className="grid gap-2">
+            {DEFAULT_STEPS[os].map((t, i) => (
+              <li key={t} className="flex gap-3">
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#2747D9] text-[12px] font-semibold">{i + 1}</span>
+                <span>{t}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-3 text-white/55">Then double-click any of those files: the crate splash plays and the file opens in its own tab.</p>
+        </GuideBlock>
+
+        <GuideBlock icon={<Ban size={16} />} title="Don't" tone="red">
+          <ul className="grid gap-2">
+            {DONT.map((t) => (
+              <li key={t} className="flex gap-3">
+                <span className="mt-[9px] size-1.5 shrink-0 rounded-full bg-[#F87171]" aria-hidden />
+                <span>{t}</span>
+              </li>
+            ))}
+          </ul>
+        </GuideBlock>
+
+        <GuideBlock icon={<Undo2 size={16} />} title="Change your mind" tone="grey">
+          <ul className="grid gap-2">
+            {UNDO[os].map((t) => (
+              <li key={t} className="flex gap-3">
+                <span className="mt-[9px] size-1.5 shrink-0 rounded-full bg-white/40" aria-hidden />
+                <span>{t}</span>
+              </li>
+            ))}
+          </ul>
+        </GuideBlock>
+
+        <button type="button" onClick={onClose} className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-[12px] bg-white text-[15px] font-semibold text-[#0A0A0A] outline-none hover:bg-white/90 focus-visible:shadow-focus">
+          Got it
+        </button>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+function GuideBlock({ icon, title, tone, children }: { icon: ReactNode; title: string; tone: "blue" | "red" | "grey"; children: ReactNode }) {
+  const colour = tone === "blue" ? "text-[#7C9BFF]" : tone === "red" ? "text-[#F87171]" : "text-white/60";
+  return (
+    <section className="mt-5 rounded-[16px] border border-white/[0.08] bg-white/[0.03] p-5 text-[14px] leading-[1.55] text-white/80">
+      <h3 className={`mb-3 flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.1em] ${colour}`}>
+        {icon}
+        {title}
+      </h3>
+      {children}
+    </section>
   );
 }
 

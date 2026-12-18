@@ -1,6 +1,7 @@
 "use client";
 
 import { cx } from "@crate/ui";
+import { InstallApp } from "./install-app";
 import { creator } from "@/lib/creator";
 import { PointerFx } from "../motion/pointer-fx";
 import { SmoothScroll } from "../motion/smooth-scroll";
@@ -90,7 +91,10 @@ export function SiteHeader() {
             </Link>
           ))}
         </nav>
-        <StarRepo dark compact label="Star" className="ml-auto h-9 rounded-[10px] max-sm:hidden md:ml-0" />
+        <StarRepo dark compact label="Star" className="ml-auto h-9 rounded-[10px] max-lg:hidden md:ml-0" />
+        <span className="max-sm:hidden max-md:ml-auto">
+          <InstallApp compact />
+        </span>
         <Link href={OPEN_HREF} data-magnet="0.2" className="crate-shine inline-flex h-9 shrink-0 max-sm:ml-auto items-center whitespace-nowrap rounded-[10px] bg-[#2747D9] px-3.5 text-[13px] font-medium text-white outline-none hover:bg-[#3657F0] focus-visible:shadow-focus md:ml-0">
           Open Crate
         </Link>
