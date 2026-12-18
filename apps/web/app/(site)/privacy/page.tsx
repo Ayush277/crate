@@ -41,6 +41,11 @@ export default function PrivacyPage() {
               <b>Ask and Extract.</b> Only if you set them up: with your own Anthropic API key, the passages shown next to your question are sent straight from your device to
               Anthropic. With Ollama, nothing leaves your computer. Your API key is kept in your browser only.
             </li>
+            <li>
+              <b>Google Drive sync.</b> Only if you turn it on in Profile → Sync: your files, folders and their details are copied to a &ldquo;Crate&rdquo; folder in your own
+              Google Drive, straight from your browser. Crate asks only for access to files it creates there, can&apos;t see the rest of your Drive, and never sends your files to
+              its own servers. Google&apos;s access is kept in the open tab only. Turn sync off at any time; the copy in your Drive stays until you delete it.
+            </li>
           </ul>
         </Section>
 

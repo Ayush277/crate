@@ -19,6 +19,7 @@ const nav: { href: string; label: string; soon?: boolean }[] = [
   { href: "/features/", label: "Features" },
   { href: "/guide/", label: "How to use" },
   { href: "/why/", label: "Why Crate" },
+  { href: "/pricing/", label: "Pricing" },
   { href: "/open-source/", label: "Open source" },
   { href: "/guide/#faq", label: "FAQ" },
 ];
@@ -145,6 +146,7 @@ export function SiteFooter() {
             <li><Link className="hover:text-white" href="/features/">Features</Link></li>
             <li><Link className="hover:text-white" href="/formats/">Format plan</Link></li>
             <li><Link className="hover:text-white" href="/tools/">Free tools</Link></li>
+            <li><Link className="hover:text-white" href="/pricing/">Pricing</Link></li>
           </ul>
           <ul className="space-y-2">
             <li className="pb-1 text-[12px] font-medium uppercase tracking-wider text-white/35">Open online</li>

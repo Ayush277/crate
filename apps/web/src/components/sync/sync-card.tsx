@@ -1,0 +1,109 @@
+"use client";
+
+import { Button } from "@crate/ui";
+import { Check, Cloud, HardDrive, Loader2, RefreshCw, Server } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useSync } from "./sync-context";
+
+function ago(t: number, now: number): string {
+  const s = Math.max(0, Math.round((now - t) / 1000));
+  if (s < 45) return "just now";
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} h ago`;
+  return new Date(t).toLocaleDateString();
+}
+
+/** Profile → Sync: Google Drive (free, on straight away) and Crate Server (paid plans). Both can be on. */
+export function SyncCard() {
+  const sync = useSync();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, []);
+
+  const status = (() => {
+    if (!sync.driveSetUp) return "Not set up on this copy of Crate yet.";
+    if (!sync.driveOn) return "Off";
+    if (sync.state === "connecting") return "Connecting to Google Drive…";
+    if (sync.state === "syncing") return sync.progress && sync.progress.total ? `Syncing ${sync.progress.done} of ${sync.progress.total}…` : "Syncing…";
+    if (sync.state === "reconnect") return "Paused: Google Drive needs reconnecting.";
+    if (sync.state === "error") return sync.message ?? "Sync didn't finish.";
+    return sync.lastSyncedAt ? `Synced ${ago(sync.lastSyncedAt, now)}` : "On";
+  })();
+  const busy = sync.state === "connecting" || sync.state === "syncing";
+
+  return (
+    <section className="rounded-lg border border-line-subtle bg-raised p-5" aria-labelledby="sync-title">
+      <h2 id="sync-title" className="mb-1 flex items-center gap-2 text-sm font-semibold">
+        <span className="text-ink-3">
+          <RefreshCw size={15} />
+        </span>
+        Sync
+      </h2>
+      <p className="mb-4 text-sm text-ink-3">Keep your library the same on every computer you sign in on. Use one, or both.</p>
+      <div className="grid gap-3 md:grid-cols-2">
+        <div className={`flex flex-col rounded-lg border p-4 ${sync.driveOn ? "border-accent/50 bg-accent/[0.04]" : "border-line-subtle"}`}>
+          <div className="flex items-start gap-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-md bg-[#E8F0FE] text-[#1A73E8]" aria-hidden>
+              <HardDrive size={17} />
+            </span>
+            <div className="min-w-0">
+              <h3 className="flex items-center gap-2 text-sm font-semibold">
+                Google Drive
+                <span className="rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[11px] font-medium text-[#166534]">Free</span>
+              </h3>
+              <p className="mt-0.5 text-[13px] text-ink-3">Saved in a “Crate” folder in your own Google Drive. Crate can only see that folder.</p>
+            </div>
+          </div>
+          <p className="mt-3 flex items-center gap-1.5 text-[13px] text-ink-2" role="status">
+            {busy ? <Loader2 size={13} className="animate-spin" aria-hidden /> : sync.driveOn && sync.state === "synced" ? <Check size={13} className="text-[#16A34A]" aria-hidden /> : null}
+            {status}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {!sync.driveOn ? (
+              <Button variant="primary" disabled={!sync.driveSetUp} onClick={() => void sync.turnOnDrive()}>
+                Turn on
+              </Button>
+            ) : (
+              <>
+                <Button variant={sync.state === "reconnect" ? "primary" : "secondary"} disabled={busy} onClick={() => void sync.syncNow()}>
+                  {sync.state === "reconnect" ? "Reconnect" : "Sync now"}
+                </Button>
+                <Button variant="ghost" onClick={sync.turnOffDrive}>
+                  Turn off
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-col rounded-lg border border-line-subtle p-4">
+          <div className="flex items-start gap-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-md bg-[#EEF1FD] text-[#2747D9]" aria-hidden>
+              <Server size={17} />
+            </span>
+            <div className="min-w-0">
+              <h3 className="flex items-center gap-2 text-sm font-semibold">
+                Crate Server
+                <span className="rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-medium text-[#92400E]">Coming soon</span>
+              </h3>
+              <p className="mt-0.5 text-[13px] text-ink-3">Encrypted so only you can read your files, with 30 days of version history. No Google account needed.</p>
+            </div>
+          </div>
+          <p className="mt-3 flex items-center gap-1.5 text-[13px] text-ink-2">
+            <Cloud size={13} aria-hidden /> From ₹79 a month
+          </p>
+          <div className="mt-3">
+            <a href="/pricing/" className="inline-flex h-8 items-center rounded-md border border-line-subtle px-3 text-sm font-medium hover:bg-hover">
+              See plans
+            </a>
+          </div>
+        </div>
+      </div>
+      <p className="mt-3 text-[12.5px] text-ink-3">Sync copies your files, folders, stars, trash and archive. Drafts, version history and PDF notes stay on each computer.</p>
+    </section>
+  );
+}

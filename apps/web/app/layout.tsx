@@ -44,6 +44,7 @@ export const viewport: Viewport = {
 /** The optional account service (decision 0072), when this build has one. */
 const ACCOUNTS = readAccountConfig()?.url ?? "";
 
+const GOOGLE_DRIVE = !!process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 const CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
@@ -57,9 +58,11 @@ const CSP = [
   // (decision 0069), which only ever receives end-to-end encrypted data. wss: has to be open because
   // the relay's address is theirs to pick; plain ws: only to this computer.
   // The account service, when there is one, for sign-in, profiles and feedback.
-  `connect-src 'self' blob: data: ipc: http://ipc.localhost https://api.anthropic.com https://api.github.com http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:* wss:${ACCOUNTS ? ` ${ACCOUNTS}` : ""}`,
+  // Google Drive, for sync, only when someone turns it on (and only the "Crate" folder there).
+  `connect-src 'self' blob: data: ipc: http://ipc.localhost https://api.anthropic.com https://api.github.com http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:* wss:${ACCOUNTS ? ` ${ACCOUNTS}` : ""}${GOOGLE_DRIVE ? " https://www.googleapis.com" : ""}`,
   "worker-src 'self' blob:",
-  "frame-src 'self' blob: data:",
+  // Google's sign-in, in a hidden frame, to renew Drive access for sync without a pop-up.
+  `frame-src 'self' blob: data:${GOOGLE_DRIVE ? " https://accounts.google.com" : ""}`,
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'none'",

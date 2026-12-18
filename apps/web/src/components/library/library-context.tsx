@@ -44,6 +44,8 @@ interface LibraryValue {
   cancelImport: () => void;
   /** folderFor, when given, picks each file's folder (archive extraction keeps its folders). */
   importFiles: (files: File[], folderId: string | null, folderFor?: (index: number) => string | null) => Promise<ImportOutcome[]>;
+  /** Runs `fn` on the store itself (sync), then reloads the library and tells other tabs. */
+  withBackend: <T>(fn: (store: LibraryBackend) => Promise<T>) => Promise<T>;
   createFolder: (name: string, parentId: string | null) => Promise<Folder | { error: string }>;
   rename: (item: Item, name: string) => Promise<string | null>;
   move: (items: Item[], target: string | null) => Promise<string | null>;
@@ -160,6 +162,20 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   }, [reload]);
 
   const announce = useCallback(() => channelRef.current?.postMessage("changed"), []);
+
+  const withBackend = useCallback(
+    async <T,>(fn: (store: LibraryBackend) => Promise<T>): Promise<T> => {
+      const store = storeRef.current;
+      if (!store) throw new Error("Crate's storage isn't ready yet.");
+      try {
+        return await fn(store);
+      } finally {
+        await reload().catch(() => {});
+        announce();
+      }
+    },
+    [reload, announce],
+  );
 
   // Messages from code without a toast of its own, such as native saves in the Mac app.
   useEffect(() => {
@@ -605,6 +621,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       dismissJob: () => setJob((j) => (j?.results ? null : j)),
       cancelImport: () => abortRef.current?.abort(),
       importFiles: doImport,
+      withBackend,
       createFolder,
       rename,
       move,
@@ -629,7 +646,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       drafts,
       annotations,
     }),
-    [status, snapshot, storageKind, job, doImport, createFolder, rename, move, duplicate, setStarred, setTemplate, setDashboard, trash, restore, archive, unarchive, deleteForever, emptyTrash, markOpened, getBytes, download, eraseAll, createFile, saveContent, restoreVersion, checkpoint, drafts, annotations],
+    [status, snapshot, storageKind, job, doImport, withBackend, createFolder, rename, move, duplicate, setStarred, setTemplate, setDashboard, trash, restore, archive, unarchive, deleteForever, emptyTrash, markOpened, getBytes, download, eraseAll, createFile, saveContent, restoreVersion, checkpoint, drafts, annotations],
   );
 
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;

@@ -18,6 +18,7 @@ import { ConnectionsProvider } from "@/components/connections/connections-contex
 import { TextIndexProvider } from "@/components/search/text-index";
 import { ShellProvider, useShell } from "./shell-context";
 import { AccountProvider } from "@/components/account/account-context";
+import { SyncProvider } from "@/components/sync/sync-context";
 import { Sidebar } from "./sidebar";
 import { TabStrip } from "./tab-strip";
 import { TitleBar } from "./title-bar";
@@ -30,6 +31,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <LibraryProvider>
           <ShellProvider>
             <AccountProvider>
+            <SyncProvider>
             <TextIndexProvider>
               <LibraryUIProvider>
                 <ConnectionsProvider>
@@ -37,6 +39,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </ConnectionsProvider>
               </LibraryUIProvider>
             </TextIndexProvider>
+            </SyncProvider>
             </AccountProvider>
           </ShellProvider>
         </LibraryProvider>

@@ -1,6 +1,7 @@
 "use client";
 
 import { GoogleMark } from "./google-mark";
+import { SyncCard } from "@/components/sync/sync-card";
 import { Button, Dialog, EmptyState, TextField, useToast } from "@crate/ui";
 import { Building2, Code2, Globe, HardDrive, ImagePlus, KeyRound, Laptop, LogOut, MessageSquareHeart, ShieldCheck, Trash2, UserRound } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -244,6 +245,7 @@ function ProfilePage({ profile }: { profile: Profile }) {
             </form>
           </Card>
 
+          <SyncCard />
           <Card title={t("Give feedback")} icon={<MessageSquareHeart size={15} />}>
             {canGiveFeedback ? (
               <div className="flex flex-wrap items-center justify-between gap-3">
