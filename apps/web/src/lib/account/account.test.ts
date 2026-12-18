@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readAccountConfig } from "./config";
-import { checkAvatar, isAvatarUrl, profileProblems, sniffImage } from "./profile";
+import { checkAvatar, initials, isAvatarUrl, profileProblems, sniffImage } from "./profile";
 import { feedbackProblem } from "./feedback";
 
 const blob = (bytes: number[], size = bytes.length) => new Blob([new Uint8Array([...bytes, ...new Array(Math.max(0, size - bytes.length)).fill(0)])]);
@@ -57,4 +57,16 @@ describe("profile and feedback checks", () => {
     expect(feedbackProblem({ stars: 0, features: [], comment: "" })).toBeTruthy();
     expect(feedbackProblem({ stars: 4, features: [], comment: "x".repeat(501) })).toBeTruthy();
   });
+});
+
+describe("initials", () => {
+  it.each([
+    ["Ayush (Kr)", "AK"],
+    ["Ada Lovelace King", "AL"],
+    ["ada", "A"],
+    ["Sam - Lee", "SL"],
+    ["आयुष कुमार", "आक"],
+    ["(!)", "?"],
+    ["", "?"],
+  ])("%s", (name, want) => expect(initials(name)).toBe(want));
 });

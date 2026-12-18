@@ -404,7 +404,7 @@ export function ProfileCard({ profile, editable = false }: { profile: Profile; e
         </div>
       )}
       <div className="px-5 pb-5">
-        <Avatar name={profile.display_name} url={profile.avatar_url} size={96} className="-mt-12 ring-4 ring-raised" />
+        <Avatar name={profile.display_name} url={profile.avatar_url} size={96} className="relative -mt-12 ring-4 ring-raised" />
         <h2 className="mt-3 text-lg font-semibold tracking-[-0.01em]">{profile.display_name || "Your name"}</h2>
         {profile.role || profile.organization ? (
           <p className="mt-0.5 flex items-center gap-1.5 text-sm text-ink-2">

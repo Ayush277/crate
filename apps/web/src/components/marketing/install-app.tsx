@@ -32,7 +32,7 @@ function readInstalled() {
 }
 
 /**
- * Chrome, Comet, Edge, Brave and others share one engine, and all of them can install Crate. Some don't
+ * Chrome, Edge, Comet, Brave and others share one engine that can install Crate. Some (Comet 158) don't
  * send an install offer (or only send it later), so a missing offer doesn't mean "can't".
  */
 function chromium() {
@@ -101,7 +101,7 @@ function useInstall() {
 type Outcome = "installed" | "already" | "dismissed" | "menu" | "unsupported";
 
 /**
- * The website's Install button. Chrome, Comet and Edge offer to install Crate as an app (the boot script
+ * The website's Install button. Chrome and Edge offer to install Crate as an app (the boot script
  * keeps that offer); clicking shows their install window, then a guide: making Crate the opener, what
  * not to do, and how to undo it. Without an offer the guide shows where the browser's menu has it. `compact` is the header's version.
  */
@@ -155,13 +155,13 @@ const HEAD: Record<Outcome, { title: string; body: string }> = {
   installed: { title: "Crate is installed", body: "It's in your Applications (Mac) or Start menu (Windows), with its own window. Now make it the app your files open in." },
   already: { title: "Crate is already installed", body: "Here's how to open your files with it, and how to undo it. Removed it since? Use Install in your browser's menu to add it again." },
   dismissed: { title: "Crate wasn't installed", body: "The install window was closed. Click Install again whenever you like; here's what happens after." },
-  menu: { title: "Install Crate from your browser's menu", body: "Your browser can install Crate, but didn't open its install window. It takes a few clicks from the menu instead." },
-  unsupported: { title: "Open Crate in Chrome, Comet or Edge", body: "This browser can't install Crate. Open cratefiles.vercel.app in Chrome, Comet or Edge on a computer, then click Install." },
+  menu: { title: "Install Crate from your browser's menu", body: "Your browser didn't offer its install window. Look for it in the menu instead." },
+  unsupported: { title: "Open Crate in Chrome or Edge", body: "This browser can't install Crate. Open cratefiles.vercel.app in Chrome or Edge on a computer, then click Install." },
 };
 
 const MENU_STEPS = [
   "Open the browser's menu at the top right of the window. In Comet it's the small ⌄ arrow beside your profile picture; in Chrome it's ⋮, in Edge it's ⋯.",
-  "Choose Install page as app. In Comet and Chrome it's under Cast, save, and share (or Save and share); in Edge it's under Apps.",
+  "Choose Install page as app. In Chrome it's under Cast, save, and share; in Edge it's under Apps. Not there? Some browsers, Comet among them, may not offer it: open Crate in Chrome or Edge instead.",
   "Click Install. If Crate is already installed, the menu offers to open it instead.",
 ];
 
@@ -193,7 +193,7 @@ const UNDO: Record<OS, string[]> = {
 
 const DONT = [
   "Don't expect edits to go back into the original file on your computer. Opening a file adds it to Crate's library; save your changes back with Download.",
-  "Install from Chrome, Comet or Edge. Safari and Firefox can't open files with Crate.",
+  "Install from Chrome or Edge. Safari and Firefox can't open files with Crate.",
   "Don't clear your browser's site data for Crate unless you mean to: that empties your Crate library on this computer.",
 ];
 
@@ -318,7 +318,7 @@ function GuideBlock({ icon, title, tone, children }: { icon: ReactNode; title: s
 }
 
 const STEPS = [
-  { icon: MonitorDown, title: "Install Crate", body: "One click in Chrome, Comet or Edge. Crate gets its own window and icon, like any app." },
+  { icon: MonitorDown, title: "Install Crate", body: "One click in Chrome or Edge. Crate gets its own window and icon, like any app." },
   { icon: MousePointerClick, title: "Make it the opener", body: "Right-click a file, choose Open with, then Crate. On a Mac, Get Info → Open with → Change All makes it the default." },
   { icon: MousePointer2, title: "Double-click, done", body: "The file opens straight into Crate, behind the crate splash. No uploading, no browser tabs." },
 ];
@@ -339,7 +339,7 @@ export function InstallSection() {
           <div className="mt-8">
             <InstallApp />
           </div>
-          <p className="mt-4 text-[12.5px] text-white/45">Works in Chrome, Comet and Edge on Mac, Windows and Chromebook. Phone apps come later.</p>
+          <p className="mt-4 text-[12.5px] text-white/45">Works in Chrome and Edge on Mac, Windows and Chromebook. Phone apps come later.</p>
         </div>
         <ol className="grid gap-3">
           {STEPS.map((s, i) => (

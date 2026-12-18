@@ -72,10 +72,11 @@ export function sniffImage(b: Uint8Array): AvatarType | null {
   return null;
 }
 
+/** The first letter or number of the first two words: "Ayush (Kr)" gives "AK". */
 export const initials = (name: string) =>
   name
     .split(/\s+/)
-    .filter(Boolean)
+    .flatMap((w) => w.match(/[\p{L}\p{N}]/u)?.[0] ?? [])
     .slice(0, 2)
-    .map((w) => [...w][0]!.toUpperCase())
-    .join("") || "?";
+    .join("")
+    .toUpperCase() || "?";
