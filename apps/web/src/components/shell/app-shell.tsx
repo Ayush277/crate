@@ -202,7 +202,7 @@ function NavDrawer() {
   return (
     <RD.Root open={overlay === "drawer"} onOpenChange={(o) => setOverlay(o ? "drawer" : null)}>
       <RD.Portal>
-        <RD.Overlay className="fixed inset-0 z-[var(--z-overlay)] bg-black/30 md:hidden" />
+        <RD.Overlay className="crate-scrim fixed inset-0 z-[var(--z-overlay)] md:hidden" />
         <RD.Content
           aria-describedby={undefined}
           className="fixed inset-y-0 left-0 z-[var(--z-dialog)] w-[min(280px,85vw)] border-r border-line bg-app shadow-3 outline-none md:hidden data-[state=open]:animate-[crate-fade_var(--motion-base)_var(--ease-out)]"

@@ -653,3 +653,29 @@ html[data-intro] body { overflow: hidden; }
 @keyframes crate-guide-fade { from { opacity: 0; } }
 @keyframes crate-guide-rise { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
 @media (prefers-reduced-motion: reduce) { .crate-guide, .crate-guide-card { animation: none; } }
+
+/* Pop-up backdrop in Crate's own look: a light wash with a soft blue glow and the faint file grid,
+   instead of a dark, blurred screen. Dark theme gets a dark version of the same. */
+.crate-scrim {
+  background:
+    radial-gradient(60% 50% at 50% 40%, rgb(39 71 217 / 0.10), transparent 70%),
+    linear-gradient(rgb(10 10 10 / 0.035) 1px, transparent 1px) 0 0 / 56px 56px,
+    linear-gradient(90deg, rgb(10 10 10 / 0.035) 1px, transparent 1px) 0 0 / 56px 56px,
+    rgb(246 247 250 / 0.78);
+  backdrop-filter: saturate(1.1);
+}
+[data-theme="dark"] .crate-scrim {
+  background:
+    radial-gradient(60% 50% at 50% 40%, rgb(91 120 255 / 0.14), transparent 70%),
+    linear-gradient(rgb(255 255 255 / 0.03) 1px, transparent 1px) 0 0 / 56px 56px,
+    linear-gradient(90deg, rgb(255 255 255 / 0.03) 1px, transparent 1px) 0 0 / 56px 56px,
+    rgb(14 15 18 / 0.72);
+}
+/* File icons drifting left and right behind the install guide. */
+.crate-drift { position: absolute; inset: 0; overflow: hidden; pointer-events: none; display: flex; flex-direction: column; justify-content: space-around; opacity: 0.55; }
+.crate-drift-row { display: flex; gap: 72px; width: max-content; animation: crate-drift 46s linear infinite; }
+.crate-drift-row:nth-child(even) { animation-direction: reverse; animation-duration: 58s; }
+.crate-drift-row > span { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: #fff; box-shadow: 0 1px 0 rgb(0 0 0 / 0.04), 0 8px 24px rgb(16 24 64 / 0.06); }
+@keyframes crate-drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .crate-drift-row { animation: none; } }
+.crate-guide.crate-scrim { background-color: rgb(246 247 250 / 0.94); }

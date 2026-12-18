@@ -96,7 +96,7 @@ export function CommandPalette({ open, onOpenChange, items, placeholder = "Type 
   return (
     <RD.Root open={open} onOpenChange={close}>
       <RD.Portal>
-        <RD.Overlay className="fixed inset-0 z-[var(--z-overlay)] bg-black/25 backdrop-blur-[3px] data-[state=open]:animate-[crate-fade_var(--motion-base)_ease-out]" />
+        <RD.Overlay className="crate-scrim fixed inset-0 z-[var(--z-overlay)] data-[state=open]:animate-[crate-fade_var(--motion-base)_ease-out]" />
         <RD.Content
           aria-describedby={undefined}
           className="fixed left-1/2 top-[14%] z-[var(--z-palette)] w-[calc(100vw-32px)] max-w-[760px] -translate-x-1/2 overflow-hidden rounded-xl border border-line-subtle bg-raised text-ink shadow-3 focus:outline-none data-[state=open]:animate-[crate-pop_var(--motion-base)_var(--ease-out)]"

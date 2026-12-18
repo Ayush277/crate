@@ -1,8 +1,11 @@
 "use client";
 
-import { ArrowDownToLine, Ban, Check, MousePointerClick, MonitorDown, MousePointer2, Undo2, X } from "lucide-react";
+import { ArrowDownToLine, Check, Info, MousePointerClick, MonitorDown, MousePointer2, Undo2, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { FileTypeIcon } from "@crate/ui";
+import type { FileFamily } from "@crate/design-system";
+import { Wordmark } from "@/components/wordmark";
 
 interface InstallPrompt extends Event {
   prompt: () => Promise<void>;
@@ -176,6 +179,39 @@ const DONT = [
   "Don't clear Chrome's site data for Crate unless you mean to: that empties your Crate library on this computer.",
 ];
 
+const DRIFT: { ext: string; family: FileFamily }[] = [
+  { ext: "xlsx", family: "sheet" },
+  { ext: "docx", family: "doc" },
+  { ext: "pdf", family: "pdf" },
+  { ext: "pptx", family: "slide" },
+  { ext: "csv", family: "sheet" },
+  { ext: "md", family: "doc" },
+  { ext: "json", family: "code" },
+  { ext: "png", family: "media" },
+];
+
+/** Rows of file icons drifting left and right behind the guide: Crate's files, not a dark screen. */
+function Drift() {
+  const rows = [0, 3, 5, 1];
+  return (
+    <div className="crate-drift" aria-hidden>
+      {rows.map((shift) => {
+        const row = [...DRIFT.slice(shift), ...DRIFT.slice(0, shift)];
+        const twice = [...row, ...row, ...row, ...row];
+        return (
+          <div key={shift} className="crate-drift-row">
+            {twice.map((f, i) => (
+              <span key={i}>
+                <FileTypeIcon ext={f.ext} family={f.family} size={26} />
+              </span>
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function InstallGuide({ outcome, onClose }: { outcome: Outcome; onClose: () => void }) {
   const [os, setOs] = useState<OS>(() => (/Win/i.test(navigator.userAgent) ? "windows" : "mac"));
   useEffect(() => {
@@ -192,86 +228,100 @@ function InstallGuide({ outcome, onClose }: { outcome: Outcome; onClose: () => v
   const head = HEAD[outcome];
   const ok = outcome === "installed" || outcome === "already";
   return createPortal(
-    <div className="crate-guide fixed inset-0 z-[1000] grid place-items-center overflow-y-auto bg-black/55 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="crate-guide-title"
-        onClick={(e) => e.stopPropagation()}
-        className="crate-guide-card relative my-8 w-full max-w-[620px] rounded-[24px] border border-white/10 bg-[#0E0F12] p-6 text-left text-white shadow-[0_30px_90px_rgb(0_0_0/0.5)] md:p-8"
-      >
-        <button type="button" onClick={onClose} aria-label="Close" className="absolute right-4 top-4 grid size-9 place-items-center rounded-full text-white/60 outline-none hover:bg-white/10 hover:text-white focus-visible:shadow-focus">
-          <X size={18} />
-        </button>
-        <span className={`grid size-12 place-items-center rounded-[14px] ${ok ? "bg-[#16A34A]" : "bg-[#2747D9]"}`} aria-hidden>
-          {ok ? <Check size={22} strokeWidth={2.6} /> : <ArrowDownToLine size={22} strokeWidth={2.4} />}
-        </span>
-        <h2 id="crate-guide-title" className="mt-4 text-[26px] font-semibold tracking-[-0.03em]">{head.title}</h2>
-        <p className="mt-2 text-[15px] leading-[1.55] text-white/70">{head.body}</p>
+    <div className="crate-guide crate-scrim fixed inset-0 z-[1000] overflow-y-auto p-4" onClick={onClose}>
+      <Drift />
+      <div className="relative grid min-h-full place-items-center">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="crate-guide-title"
+          onClick={(e) => e.stopPropagation()}
+          className="crate-guide-card relative my-8 w-full max-w-[600px] overflow-hidden rounded-[24px] border border-black/[0.06] bg-white text-left text-[#0A0A0A] shadow-[0_1px_0_rgb(0_0_0/0.04),0_24px_70px_rgb(16_24_64/0.14)]"
+        >
+          <div className="relative border-b border-black/[0.06] bg-[linear-gradient(180deg,#F4F6FF,#FFFFFF)] px-6 pb-6 pt-5 md:px-8">
+            <div className="flex items-center justify-between">
+              <Wordmark animate size={18} />
+              <button type="button" onClick={onClose} aria-label="Close" className="grid size-8 place-items-center rounded-full text-[#737373] outline-none hover:bg-black/[0.05] hover:text-[#0A0A0A] focus-visible:shadow-focus">
+                <X size={17} />
+              </button>
+            </div>
+            <div className="mt-6 flex items-start gap-4">
+              <span className={`grid size-11 shrink-0 place-items-center rounded-[13px] text-white shadow-[0_6px_16px_rgb(39_71_217/0.25)] ${ok ? "bg-[#16A34A]" : "bg-[#2747D9]"}`} aria-hidden>
+                {ok ? <Check size={20} strokeWidth={2.6} /> : <ArrowDownToLine size={20} strokeWidth={2.4} />}
+              </span>
+              <div>
+                <h2 id="crate-guide-title" className="text-[22px] font-semibold leading-tight tracking-[-0.025em]">{head.title}</h2>
+                <p className="mt-1.5 text-[14.5px] leading-[1.55] text-[#525252]">{head.body}</p>
+              </div>
+            </div>
+          </div>
 
-        <div className="mt-6 inline-flex rounded-[12px] bg-white/[0.06] p-1" role="tablist" aria-label="Your computer">
-          {(["mac", "windows"] as const).map((o) => (
-            <button
-              key={o}
-              type="button"
-              role="tab"
-              aria-selected={os === o}
-              onClick={() => setOs(o)}
-              className={`rounded-[9px] px-4 py-1.5 text-[13px] font-medium outline-none focus-visible:shadow-focus ${os === o ? "bg-white text-[#0A0A0A]" : "text-white/70 hover:text-white"}`}
-            >
-              {o === "mac" ? "Mac" : "Windows"}
+          <div className="px-6 pb-6 pt-5 md:px-8">
+            <div className="inline-flex rounded-[11px] border border-black/[0.06] bg-[#F5F5F5] p-1" role="tablist" aria-label="Your computer">
+              {(["mac", "windows"] as const).map((o) => (
+                <button
+                  key={o}
+                  type="button"
+                  role="tab"
+                  aria-selected={os === o}
+                  onClick={() => setOs(o)}
+                  className={`rounded-[8px] px-4 py-1.5 text-[13px] font-medium outline-none transition-colors focus-visible:shadow-focus ${os === o ? "bg-white text-[#0A0A0A] shadow-[0_1px_2px_rgb(0_0_0/0.08)]" : "text-[#737373] hover:text-[#0A0A0A]"}`}
+                >
+                  {o === "mac" ? "Mac" : "Windows"}
+                </button>
+              ))}
+            </div>
+
+            <GuideBlock icon={<MousePointerClick size={15} />} title="Make Crate open your files" tone="blue">
+              <ol className="grid gap-2.5">
+                {DEFAULT_STEPS[os].map((t, i) => (
+                  <li key={t} className="flex gap-3">
+                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#EEF1FD] text-[12px] font-semibold text-[#2747D9]">{i + 1}</span>
+                    <span>{t}</span>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-3 text-[#737373]">Then double-click any of those files: the crate splash plays and the file opens in its own tab.</p>
+            </GuideBlock>
+
+            <GuideBlock icon={<Info size={15} />} title="Good to know" tone="amber">
+              <ul className="grid gap-2">
+                {DONT.map((t) => (
+                  <li key={t} className="flex gap-3">
+                    <span className="mt-[9px] size-1.5 shrink-0 rounded-full bg-[#D97706]" aria-hidden />
+                    <span>{t}</span>
+                  </li>
+                ))}
+              </ul>
+            </GuideBlock>
+
+            <GuideBlock icon={<Undo2 size={15} />} title="Change your mind" tone="grey">
+              <ul className="grid gap-2">
+                {UNDO[os].map((t) => (
+                  <li key={t} className="flex gap-3">
+                    <span className="mt-[9px] size-1.5 shrink-0 rounded-full bg-[#A3A3A3]" aria-hidden />
+                    <span>{t}</span>
+                  </li>
+                ))}
+              </ul>
+            </GuideBlock>
+
+            <button type="button" onClick={onClose} className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-[12px] bg-[#2747D9] text-[15px] font-semibold text-white shadow-[0_6px_16px_rgb(39_71_217/0.25)] outline-none hover:bg-[#3657F0] focus-visible:shadow-focus">
+              Got it
             </button>
-          ))}
+          </div>
         </div>
-
-        <GuideBlock icon={<MousePointerClick size={16} />} title="Make Crate open your files" tone="blue">
-          <ol className="grid gap-2">
-            {DEFAULT_STEPS[os].map((t, i) => (
-              <li key={t} className="flex gap-3">
-                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#2747D9] text-[12px] font-semibold">{i + 1}</span>
-                <span>{t}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-3 text-white/55">Then double-click any of those files: the crate splash plays and the file opens in its own tab.</p>
-        </GuideBlock>
-
-        <GuideBlock icon={<Ban size={16} />} title="Don't" tone="red">
-          <ul className="grid gap-2">
-            {DONT.map((t) => (
-              <li key={t} className="flex gap-3">
-                <span className="mt-[9px] size-1.5 shrink-0 rounded-full bg-[#F87171]" aria-hidden />
-                <span>{t}</span>
-              </li>
-            ))}
-          </ul>
-        </GuideBlock>
-
-        <GuideBlock icon={<Undo2 size={16} />} title="Change your mind" tone="grey">
-          <ul className="grid gap-2">
-            {UNDO[os].map((t) => (
-              <li key={t} className="flex gap-3">
-                <span className="mt-[9px] size-1.5 shrink-0 rounded-full bg-white/40" aria-hidden />
-                <span>{t}</span>
-              </li>
-            ))}
-          </ul>
-        </GuideBlock>
-
-        <button type="button" onClick={onClose} className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-[12px] bg-white text-[15px] font-semibold text-[#0A0A0A] outline-none hover:bg-white/90 focus-visible:shadow-focus">
-          Got it
-        </button>
       </div>
     </div>,
     document.body,
   );
 }
 
-function GuideBlock({ icon, title, tone, children }: { icon: ReactNode; title: string; tone: "blue" | "red" | "grey"; children: ReactNode }) {
-  const colour = tone === "blue" ? "text-[#7C9BFF]" : tone === "red" ? "text-[#F87171]" : "text-white/60";
+function GuideBlock({ icon, title, tone, children }: { icon: ReactNode; title: string; tone: "blue" | "amber" | "grey"; children: ReactNode }) {
+  const colour = tone === "blue" ? "text-[#2747D9]" : tone === "amber" ? "text-[#B45309]" : "text-[#737373]";
   return (
-    <section className="mt-5 rounded-[16px] border border-white/[0.08] bg-white/[0.03] p-5 text-[14px] leading-[1.55] text-white/80">
-      <h3 className={`mb-3 flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.1em] ${colour}`}>
+    <section className="mt-4 rounded-[16px] border border-black/[0.06] bg-[#FAFAFA] p-5 text-[14px] leading-[1.55] text-[#404040]">
+      <h3 className={`mb-3 flex items-center gap-2 text-[12.5px] font-semibold uppercase tracking-[0.08em] ${colour}`}>
         {icon}
         {title}
       </h3>

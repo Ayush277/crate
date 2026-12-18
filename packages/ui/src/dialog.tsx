@@ -21,7 +21,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
   return (
     <RD.Root open={open} onOpenChange={onOpenChange}>
       <RD.Portal>
-        <RD.Overlay className="fixed inset-0 z-[var(--z-overlay)] bg-black/30 data-[state=open]:animate-[crate-fade_var(--motion-base)_var(--ease-out)]" />
+        <RD.Overlay className="crate-scrim fixed inset-0 z-[var(--z-overlay)] data-[state=open]:animate-[crate-fade_var(--motion-base)_var(--ease-out)]" />
         <RD.Content
           style={{ maxWidth: width }}
           className={cx(
