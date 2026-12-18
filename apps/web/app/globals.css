@@ -664,7 +664,7 @@ html[data-intro] body { overflow: hidden; }
     rgb(246 247 250 / 0.78);
   backdrop-filter: saturate(1.1);
 }
-[data-theme="dark"] .crate-scrim {
+[data-theme="dark"] .crate-scrim:not(.crate-guide) {
   background:
     radial-gradient(60% 50% at 50% 40%, rgb(91 120 255 / 0.14), transparent 70%),
     linear-gradient(rgb(255 255 255 / 0.03) 1px, transparent 1px) 0 0 / 56px 56px,
@@ -673,11 +673,13 @@ html[data-intro] body { overflow: hidden; }
 }
 /* Still and solid: the page behind can't be seen moving. For the install guide and the sign-up pop-up. */
 .crate-scrim.crate-scrim-solid { background-color: #F6F7FA; backdrop-filter: none; }
-[data-theme="dark"] .crate-scrim.crate-scrim-solid { background-color: #0E0F12; }
+[data-theme="dark"] .crate-scrim.crate-scrim-solid:not(.crate-guide) { background-color: #0E0F12; }
 
 /* Files dropping into the Crate box, which fills as they land (CrateFill). Plays once, ends full. */
 .crate-fill { --fill-line: #0A0A0A; --fill-face: #FFFFFF; --fill-in: #E3E8FC; --fill-a: #3F5FF0; --fill-b: #2747D9; display: inline-flex; flex-direction: column; align-items: center; }
 [data-theme="dark"] .crate-fill { --fill-line: #F5F5F5; --fill-face: #1B1D22; --fill-in: #2A2E3D; }
+/* The install guide is light in both themes, like the website it opens on. */
+[data-theme="dark"] .crate-guide .crate-fill { --fill-line: #0A0A0A; --fill-face: #FFFFFF; --fill-in: #E3E8FC; }
 .crate-fill[data-on-blue] { --fill-line: #FFFFFF; --fill-face: #2747D9; --fill-in: #1A2FA0; --fill-a: #B9C6FF; --fill-b: #93A7FF; }
 .crate-fill-scene { position: relative; display: block; width: var(--s); height: calc(var(--s) * 1.28); }
 .crate-fill-box { position: absolute; left: 0; bottom: 0; width: var(--s); height: var(--s); overflow: visible; }

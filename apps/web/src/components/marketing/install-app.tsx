@@ -155,13 +155,13 @@ const HEAD: Record<Outcome, { title: string; body: string }> = {
   installed: { title: "Crate is installed", body: "It's in your Applications (Mac) or Start menu (Windows), with its own window. Now make it the app your files open in." },
   already: { title: "Crate is already installed", body: "Here's how to open your files with it, and how to undo it. Removed it since? Use Install in your browser's menu to add it again." },
   dismissed: { title: "Crate wasn't installed", body: "The install window was closed. Click Install again whenever you like; here's what happens after." },
-  menu: { title: "Install Crate from your browser's menu", body: "Your browser can install Crate, but didn't open its install window. It takes two clicks from the menu instead." },
+  menu: { title: "Install Crate from your browser's menu", body: "Your browser can install Crate, but didn't open its install window. It takes a few clicks from the menu instead." },
   unsupported: { title: "Open Crate in Chrome, Comet or Edge", body: "This browser can't install Crate. Open cratefiles.vercel.app in Chrome, Comet or Edge on a computer, then click Install." },
 };
 
 const MENU_STEPS = [
-  "Open the browser's menu at the top right of the window (⋮ or ⋯).",
-  "Find Install page as app. In most browsers it's under Cast, save and share; in Edge it's under Apps. An install icon may also show in the address bar.",
+  "Open the browser's menu at the top right of the window. In Comet it's the small ⌄ arrow beside your profile picture; in Chrome it's ⋮, in Edge it's ⋯.",
+  "Choose Install page as app. In Comet and Chrome it's under Cast, save, and share (or Save and share); in Edge it's under Apps.",
   "Click Install. If Crate is already installed, the menu offers to open it instead.",
 ];
 
