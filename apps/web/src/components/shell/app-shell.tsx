@@ -5,6 +5,7 @@ import { MeetingNotesHost } from "@/components/meetings/meeting-notes";
 import { Welcome } from "./welcome";
 import { PlannerReminders } from "@/components/planner/reminders";
 import { HoverNames } from "./hover-names";
+import { LaunchFiles } from "./launch-files";
 import { PointerFx } from "@/components/motion/pointer-fx";
 import { CommandPalette, cx, Dialog, Kbd, ToastProvider, TooltipProvider } from "@crate/ui";
 import * as RD from "@radix-ui/react-dialog";
@@ -97,6 +98,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
     <div className="flex h-dvh overflow-hidden bg-app text-ink">
       <PointerFx />
       <HoverNames />
+      <LaunchFiles />
       {/* No smoothed scrolling in the app: it measured each panel once, so a page that grew after it
           was first scrolled (Home filling in its files) could stop scrolling. Native scrolling is
           already smooth on trackpads and mice. The website keeps its smoothing. */}

@@ -33,6 +33,7 @@ import type { ReactNode } from "react";
 import { RevealOnScroll } from "@/components/marketing/reveal";
 import { FormatMarquee, NewsPill } from "@/components/marketing/hero-fx";
 import { FirstVisit } from "@/components/marketing/first-visit";
+import { InstallSection } from "@/components/marketing/install-app";
 import { LighterSection } from "@/components/marketing/lighter";
 import { AccountSection } from "@/components/marketing/account-section";
 import { LivePreview } from "@/components/marketing/live-preview";
@@ -356,6 +357,8 @@ export default function HomePage() {
           </h2>
           <FormatMarquee formats={formats} />
         </section>
+
+        <InstallSection />
 
 
         <section data-reveal id="what" aria-labelledby="what-title" className="mx-auto max-w-[1180px] scroll-mt-24 px-5 pb-20 md:px-8">

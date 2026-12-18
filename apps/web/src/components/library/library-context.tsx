@@ -43,7 +43,7 @@ interface LibraryValue {
   dismissJob: () => void;
   cancelImport: () => void;
   /** folderFor, when given, picks each file's folder (archive extraction keeps its folders). */
-  importFiles: (files: File[], folderId: string | null, folderFor?: (index: number) => string | null) => Promise<void>;
+  importFiles: (files: File[], folderId: string | null, folderFor?: (index: number) => string | null) => Promise<ImportOutcome[]>;
   createFolder: (name: string, parentId: string | null) => Promise<Folder | { error: string }>;
   rename: (item: Item, name: string) => Promise<string | null>;
   move: (items: Item[], target: string | null) => Promise<string | null>;
@@ -197,16 +197,16 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   );
 
   const doImport = useCallback(
-    async (files: File[], folderId: string | null, folderFor?: (index: number) => string | null) => {
-      if (files.length === 0) return;
+    async (files: File[], folderId: string | null, folderFor?: (index: number) => string | null): Promise<ImportOutcome[]> => {
+      if (files.length === 0) return [];
       if (abortRef.current) {
         toast.show({ message: "Wait for the current import to finish." });
-        return;
+        return [];
       }
       const store = storeRef.current;
       if (!store) {
         toast.show({ message: "Crate's storage isn't ready yet. Try again in a moment.", tone: "danger" });
-        return;
+        return [];
       }
       const ac = new AbortController();
       abortRef.current = ac;
@@ -252,6 +252,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         }
         // Ask once for durable storage so the browser doesn't evict files under pressure.
         if (added && !onDesktop() && navigator.storage?.persist) void navigator.storage.persisted().then((p) => (p ? null : navigator.storage.persist()));
+        return results;
       } finally {
         flush();
         abortRef.current = null;
