@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-defaults-status"
+description = "Enables the defaults_status command without any pre-configured scope."
+commands.allow = ["defaults_status"]
+
+[[permission]]
+identifier = "deny-defaults-status"
+description = "Denies the defaults_status command without any pre-configured scope."
+commands.deny = ["defaults_status"]

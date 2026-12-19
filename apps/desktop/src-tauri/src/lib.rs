@@ -4,17 +4,20 @@
 
 pub mod ai;
 pub mod connections;
+pub mod defaults;
 pub mod grants;
+pub mod originals;
 pub mod store;
 
 use grants::{Grants, Selection};
+use originals::{Opened, OpenedSelection, OriginStatus};
 use serde_json::Value;
 use std::path::PathBuf;
 use store::{Snapshot, Store, StoreError, Usage};
 use tauri::ipc::{InvokeBody, Request, Response};
 use tauri::menu::{AboutMetadata, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::webview::NewWindowResponse;
-use tauri::{AppHandle, DragDropEvent, Emitter, Manager, Runtime, State, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, DragDropEvent, Emitter, Manager, RunEvent, Runtime, State, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_dialog::DialogExt;
 
 type CmdResult<T> = Result<T, StoreError>;
@@ -216,6 +219,55 @@ async fn conn_reveal(store: State<'_, Store>, id: String) -> CmdResult<()> {
     Ok(())
 }
 
+// ---- Files opened from Finder ----------------------------------------------------------------
+
+/// Files double-clicked in Finder since the last call. The page asks when it's ready, and again on "crate:opened".
+#[tauri::command]
+async fn take_opened(opened: State<'_, Opened>, grants: State<'_, Grants>, store: State<'_, Store>) -> CmdResult<OpenedSelection> {
+    opened.take(&grants, &store)
+}
+
+#[tauri::command]
+async fn origin_link(opened: State<'_, Opened>, store: State<'_, Store>, id: String, token: String, version: String) -> CmdResult<()> {
+    opened.link(&store, &id, &token, &version)
+}
+
+#[tauri::command]
+async fn origin_status(store: State<'_, Store>, id: String) -> CmdResult<Option<OriginStatus>> {
+    originals::status(&store, &id)
+}
+
+#[tauri::command]
+async fn origin_write(store: State<'_, Store>, request: Request<'_>) -> CmdResult<()> {
+    let force = header(&request, "x-crate-force")? == "1";
+    originals::write(&store, header(&request, "x-crate-id")?, header(&request, "x-crate-version")?, force, raw_body(&request)?)
+}
+
+/// Shows the original in Finder. The path comes from Rust, never from the page.
+#[tauri::command]
+async fn origin_reveal(store: State<'_, Store>, id: String) -> CmdResult<()> {
+    let origin = store.origin(&id)?.ok_or_else(|| failed("Crate doesn't know where this file came from.".into()))?;
+    std::process::Command::new("/usr/bin/open").arg("-R").arg(origin.path).spawn().map_err(|e| failed(format!("Couldn't open Finder: {e}")))?;
+    Ok(())
+}
+
+// ---- Default app -----------------------------------------------------------------------------
+
+#[tauri::command]
+async fn defaults_status() -> CmdResult<Vec<defaults::KindStatus>> {
+    defaults::status().map_err(failed)
+}
+
+/// Makes Crate open these kinds of file (or gives them back), then says how things stand.
+#[tauri::command]
+async fn defaults_set<R: Runtime>(app: AppHandle<R>, kinds: Vec<String>, on: bool) -> CmdResult<Vec<defaults::KindStatus>> {
+    let memory = app.path().app_data_dir().map_err(|e| failed(e.to_string()))?.join("defaults.json");
+    tauri::async_runtime::spawn_blocking(move || defaults::set(&kinds, on, &memory).and_then(|()| defaults::status()))
+        .await
+        .map_err(|e| failed(e.to_string()))?
+        .map_err(failed)
+}
+
 // ---- Menus -----------------------------------------------------------------------------------
 // Item ids are the web app's shortcut ids; choosing one sends it to the page, which runs the same
 // action as the keyboard shortcut or palette command.
@@ -237,6 +289,7 @@ fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             &PredefinedMenuItem::about(app, Some("About Crate"), Some(about))?,
             &sep()?,
             &item("goSettings", "Settings…", Some("CmdOrCtrl+Comma"))?,
+            &item("defaultApp", "Open Files with Crate…", None)?,
             &sep()?,
             &PredefinedMenuItem::services(app, None)?,
             &sep()?,
@@ -257,6 +310,7 @@ fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             &item("newTab", "New Tab", Some("CmdOrCtrl+T"))?,
             &sep()?,
             &item("addFiles", "Add Files…", Some("CmdOrCtrl+O"))?,
+            &item("saveOriginal", "Save to Original", Some("CmdOrCtrl+Alt+S"))?,
             &sep()?,
             &item("reopenTab", "Reopen Closed Tab", Some("CmdOrCtrl+Shift+T"))?,
             &item("closeTab", "Close Tab", Some("CmdOrCtrl+W"))?,
@@ -336,6 +390,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(Grants::default())
+        .manage(Opened::default())
         .menu(menu)
         .on_menu_event(|app, event| {
             let _ = app.emit("crate:menu", event.id().as_ref());
@@ -415,10 +470,32 @@ pub fn run() {
             conn_remove,
             conn_list_dir,
             conn_read_file,
-            conn_reveal
+            conn_reveal,
+            take_opened,
+            origin_link,
+            origin_status,
+            origin_write,
+            origin_reveal,
+            defaults_status,
+            defaults_set
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Crate");
+        .build(tauri::generate_context!())
+        .expect("error while starting Crate")
+        .run(|app, event| {
+            // Double-click in Finder, Open With → Crate, or a drop on the Dock icon. This can arrive before
+            // the window exists, so the files wait until the page collects them.
+            #[cfg(target_os = "macos")]
+            if let RunEvent::Opened { urls } = event {
+                app.state::<Opened>().push(urls.iter().filter_map(|u| u.to_file_path().ok()));
+                let _ = app.emit("crate:opened", ());
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.unminimize();
+                    let _ = window.set_focus();
+                }
+            }
+            #[cfg(not(target_os = "macos"))]
+            let _ = (app, event);
+        });
 }
 
 #[cfg(test)]
@@ -432,7 +509,7 @@ mod tests {
         let caps = include_str!("../capabilities/default.json");
         let list = &build[build.find("COMMANDS").unwrap()..build.find("];").unwrap()];
         let commands: Vec<&str> = list.split('"').skip(1).step_by(2).collect();
-        assert_eq!(commands.len(), 28);
+        assert_eq!(commands.len(), 41);
         for c in commands {
             let permission = format!("\"allow-{}\"", c.replace('_', "-"));
             assert!(caps.contains(&permission), "{c} isn't granted in capabilities/default.json");

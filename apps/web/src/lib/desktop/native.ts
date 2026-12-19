@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import type { FileRecord } from "@crate/file-core";
 
 /**
  * The Mac app's native services. The page never names a path on disk: files come from an Open
@@ -72,6 +73,8 @@ export interface DesktopEvents {
   /** Files are being dragged over the window (true) or left it (false). */
   drag?: (over: boolean) => void;
   drop?: (sel: NativeSelection) => void;
+  /** Files were opened from Finder; collect them with takeOpened(). */
+  opened?: () => void;
 }
 
 /** Subscribes to the Mac app's menu, drag and drop events. Returns an unsubscribe function. */
@@ -81,7 +84,78 @@ export function listenDesktop(events: DesktopEvents): () => void {
   if (events.menu) offs.push(listen<string>("crate:menu", (e) => events.menu!(e.payload)));
   if (events.drag) offs.push(listen<boolean>("crate:drag", (e) => events.drag!(e.payload)));
   if (events.drop) offs.push(listen<NativeSelection>("crate:drop", (e) => events.drop!(e.payload)));
+  if (events.opened) offs.push(listen("crate:opened", () => events.opened!()));
   return () => offs.forEach((p) => void p.then((off) => off()));
+}
+
+export interface OpenedFile {
+  file: File;
+  token: string;
+  /** The library file already made from this original, when the original hasn't changed since. */
+  knownId: string | null;
+}
+
+/** Files double-clicked in Finder (or opened with Crate) since the last call. */
+export async function takeOpened(): Promise<{ files: OpenedFile[]; problems: string[] }> {
+  const sel = await call<NativeSelection & { known: Record<string, string> }>("take_opened");
+  const problems = sel.skipped.map((name) => `Couldn't open “${name}”.`);
+  const files: OpenedFile[] = [];
+  for (const g of sel.files) {
+    try {
+      const [file] = await readSelection({ files: [g], skipped: [] });
+      files.push({ file: file!, token: g.token, knownId: sel.known[g.token] ?? null });
+    } catch (e) {
+      problems.push(commandError(e).message);
+    }
+  }
+  return { files, problems };
+}
+
+/** Names one state of a library file's contents, to tell whether the original has them yet. */
+export const originVersion = (f: Pick<FileRecord, "sha256" | "modifiedAt">) => f.sha256 ?? `t${f.modifiedAt}`;
+
+export interface Origin {
+  name: string;
+  /** The original's place, for showing: "~/Downloads/budget.xlsx". */
+  shown: string;
+  state: "same" | "changed" | "missing";
+  version: string;
+}
+
+/** Remembers which original a library file was opened from. */
+export async function linkOrigin(file: Pick<FileRecord, "id" | "sha256" | "modifiedAt">, token: string): Promise<void> {
+  await call("origin_link", { id: file.id, token, version: originVersion(file) });
+  window.dispatchEvent(new Event("crate:origin"));
+}
+
+export function originOf(id: string): Promise<Origin | null> {
+  return call("origin_status", { id });
+}
+
+/** Replaces the original on disk. Without `force`, refuses when another app has changed it. */
+export async function saveToOrigin(file: FileRecord, blob: Blob, force: boolean): Promise<void> {
+  await call("origin_write", await bytesOf(blob), { headers: { "x-crate-id": file.id, "x-crate-version": originVersion(file), "x-crate-force": force ? "1" : "0" } });
+}
+
+export function revealOrigin(id: string): Promise<void> {
+  return call("origin_reveal", { id });
+}
+
+export interface DefaultKind {
+  id: string;
+  extensions: string[];
+  crateOpens: boolean;
+  /** Another app that opens some of these now. */
+  current: string | null;
+}
+
+export function defaultApps(): Promise<DefaultKind[]> {
+  return call("defaults_status");
+}
+
+/** Makes Crate the app that opens these kinds, or gives them back to the app used before. */
+export function setDefaultApps(kinds: string[], on: boolean): Promise<DefaultKind[]> {
+  return call("defaults_set", { kinds, on });
 }
 
 /** Where the Mac app keeps the library, and how much it uses. */

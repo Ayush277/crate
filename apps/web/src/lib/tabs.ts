@@ -49,7 +49,7 @@ export type TabsAction =
 
 export const HOME = "/app/";
 const MAX_CLOSED = 10;
-const MAX_TABS = 20;
+export const MAX_TABS = 20;
 export const MAX_GROUPS = 8;
 const GROUP_COLOURS = ["blue", "green", "orange", "purple", "pink", "teal", "yellow", "red"];
 
@@ -98,6 +98,9 @@ export function tabsReducer(s: TabsState, a: TabsAction): TabsState {
     case "navigate": {
       const href = normalizeHref(a.href);
       if (activeTab(s).href === href) return s;
+      // The router changes the path a moment before the query, so a file's address first arrives without
+      // its id. Following it would replace the page behind the file with an empty "File" tab.
+      if (href === "/app/file/") return s;
       // Opening a file gets its own tab (or switches to the tab it's already open in), so Home or the
       // page you came from stays open behind it. If no more tabs fit, the current tab moves instead.
       if (isFileHref(href)) {

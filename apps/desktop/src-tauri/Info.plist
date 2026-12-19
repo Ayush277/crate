@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSDownloadsFolderUsageDescription</key>
+  <string>Crate reads files you open from Downloads, and saves your changes back when you ask.</string>
+  <key>NSDocumentsFolderUsageDescription</key>
+  <string>Crate reads files you open from Documents, and saves your changes back when you ask.</string>
+  <key>NSDesktopFolderUsageDescription</key>
+  <string>Crate reads files you open from the Desktop, and saves your changes back when you ask.</string>
+  <key>NSRemovableVolumesUsageDescription</key>
+  <string>Crate reads files you open from external drives, and saves your changes back when you ask.</string>
+</dict>
+</plist>

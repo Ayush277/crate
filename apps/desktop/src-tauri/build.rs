@@ -33,6 +33,13 @@ const COMMANDS: &[&str] = &[
     "conn_list_dir",
     "conn_read_file",
     "conn_reveal",
+    "take_opened",
+    "origin_link",
+    "origin_status",
+    "origin_write",
+    "origin_reveal",
+    "defaults_status",
+    "defaults_set",
 ];
 
 fn main() {

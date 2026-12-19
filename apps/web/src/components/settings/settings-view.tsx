@@ -28,6 +28,7 @@ import { useConnections } from "@/components/connections/connections-context";
 import { connectedHref } from "@/lib/connections/connections";
 import { useAccount } from "@/components/account/account-context";
 import { Avatar } from "@/components/account/avatar";
+import { DefaultAppsSetting } from "@/components/desktop/default-apps";
 
 export function SettingsView({ section }: { section: SettingsSectionId }) {
   const t = useT();
@@ -574,11 +575,13 @@ export function FormatTable() {
 }
 
 function Formats() {
+  const desktop = useOnDesktop();
   return (
     <Section title="Formats">
+      <DefaultAppsSetting />
       <p className="mb-4 max-w-[62ch] text-sm text-ink-2">
         What Crate does with each format, and in which phase. This build (Phase {CURRENT_PHASE}) can import any file: it is
-        stored in this browser, checked by its contents, and can be downloaded again. Viewers and editors arrive in later phases.
+        stored {desktop ? "on this Mac" : "in this browser"}, checked by its contents, and can be downloaded again. Viewers and editors arrive in later phases.
       </p>
       <FormatTable />
     </Section>

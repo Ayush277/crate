@@ -13,7 +13,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-const SCHEMA_VERSION: i32 = 3;
+const SCHEMA_VERSION: i32 = 4;
 
 #[derive(Debug, Serialize, PartialEq)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -92,6 +92,16 @@ pub struct Store {
     files: PathBuf,
 }
 
+/// The file on disk a library file was opened from.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Origin {
+    pub path: PathBuf,
+    /// The original's size and modified time when Crate last read or wrote it.
+    pub stamp: String,
+    /// The library version it matched then.
+    pub version: String,
+}
+
 impl Store {
     pub fn open(root: &Path) -> Result<Store> {
         let files = root.join("files");
@@ -126,6 +136,14 @@ impl Store {
                 "BEGIN;
                  CREATE TABLE IF NOT EXISTS connections (id TEXT PRIMARY KEY, name TEXT NOT NULL, path TEXT NOT NULL, added_at REAL NOT NULL);
                  PRAGMA user_version = 3;
+                 COMMIT;",
+            )?;
+        }
+        if version < 4 {
+            conn.execute_batch(
+                "BEGIN;
+                 CREATE TABLE IF NOT EXISTS origins (file_id TEXT PRIMARY KEY, path TEXT NOT NULL, stamp TEXT NOT NULL, version TEXT NOT NULL);
+                 PRAGMA user_version = 4;
                  COMMIT;",
             )?;
         }
@@ -344,6 +362,34 @@ impl Store {
         }
     }
 
+    /// Where a library file was opened from. One original belongs to one library file: the latest.
+    pub fn put_origin(&self, id: &str, origin: &Origin) -> Result<()> {
+        check_id(id)?;
+        let path = origin.path.to_string_lossy();
+        let mut conn = self.conn();
+        let tx = conn.transaction()?;
+        tx.execute("DELETE FROM origins WHERE path = ?1", [&path])?;
+        tx.execute("INSERT OR REPLACE INTO origins (file_id, path, stamp, version) VALUES (?1, ?2, ?3, ?4)", params![id, path, origin.stamp, origin.version])?;
+        tx.commit()?;
+        Ok(())
+    }
+
+    pub fn origin(&self, id: &str) -> Result<Option<Origin>> {
+        check_id(id)?;
+        Ok(self
+            .conn()
+            .query_row("SELECT path, stamp, version FROM origins WHERE file_id = ?1", [id], |r| Ok(Origin { path: PathBuf::from(r.get::<_, String>(0)?), stamp: r.get(1)?, version: r.get(2)? }))
+            .optional()?)
+    }
+
+    pub fn origin_at(&self, path: &Path) -> Result<Option<(String, Origin)>> {
+        let id: Option<String> = self.conn().query_row("SELECT file_id FROM origins WHERE path = ?1", [path.to_string_lossy()], |r| r.get(0)).optional()?;
+        match id {
+            Some(id) => Ok(self.origin(&id)?.map(|o| (id, o))),
+            None => Ok(None),
+        }
+    }
+
     /// Removes records first, then contents: an interrupted delete leaves orphaned contents, never a broken record.
     pub fn delete_forever(&self, file_ids: &[String], folder_ids: &[String]) -> Result<()> {
         for id in file_ids.iter().chain(folder_ids) {
@@ -356,6 +402,7 @@ impl Store {
                 tx.execute("DELETE FROM files WHERE id = ?1", [id])?;
                 tx.execute("DELETE FROM drafts WHERE file_id = ?1", [id])?;
                 tx.execute("DELETE FROM annotations WHERE file_id = ?1", [id])?;
+                tx.execute("DELETE FROM origins WHERE file_id = ?1", [id])?;
             }
             for id in folder_ids {
                 tx.execute("DELETE FROM folders WHERE id = ?1", [id])?;
@@ -369,7 +416,7 @@ impl Store {
     }
 
     pub fn erase_all(&self) -> Result<()> {
-        self.conn().execute_batch("BEGIN; DELETE FROM files; DELETE FROM folders; DELETE FROM drafts; DELETE FROM annotations; COMMIT;")?;
+        self.conn().execute_batch("BEGIN; DELETE FROM files; DELETE FROM folders; DELETE FROM drafts; DELETE FROM annotations; DELETE FROM origins; COMMIT;")?;
         for entry in fs::read_dir(&self.files)? {
             let entry = entry?;
             if entry.file_type()?.is_file() {

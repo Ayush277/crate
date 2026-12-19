@@ -25,6 +25,7 @@ import { useRoom } from "@/components/live/use-room";
 import { useLiveFiles } from "@/lib/live/rooms";
 import { AssistantPane } from "@/components/assistant/assistant-pane";
 import { canConvert } from "@/lib/convert/convert";
+import { OriginalButton } from "@/components/desktop/original-button";
 import { placeWords, useOnDesktop } from "@/lib/desktop/native";
 import { glyphExt } from "./file-list";
 import { LayoutToggle, parseWith, SplitPane, SplitPicker, splitHref } from "./split-view";
@@ -236,6 +237,7 @@ export function FileView() {
                         Share
                       </Button>
                     </Tooltip>
+                    <OriginalButton key={file.id} file={file} />
                     <Button size="sm" icon={<Download size={14} aria-hidden />} onClick={() => void download(file)}>
                       Download
                     </Button>

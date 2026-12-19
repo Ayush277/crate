@@ -58,6 +58,7 @@ export const licences: readonly LicenceEntry[] = [
   { name: "tauri", licence: "MIT or Apache-2.0", url: "https://github.com/tauri-apps/tauri", use: "Mac app: window, menus and web view" },
   { name: "tauri-plugin-dialog", licence: "MIT or Apache-2.0", url: "https://github.com/tauri-apps/plugins-workspace", use: "Mac app: Open and Save dialogs" },
   { name: "rusqlite", licence: "MIT (bundles SQLite, public domain)", url: "https://github.com/rusqlite/rusqlite", use: "Mac app: library database" },
+  { name: "objc2, block2 and Apple framework bindings", licence: "Zlib, MIT or Apache-2.0", url: "https://github.com/madsmtm/objc2", use: "Mac app: asking macOS which app opens each file type" },
   { name: "serde", licence: "MIT or Apache-2.0", url: "https://github.com/serde-rs/serde", use: "Mac app: reading and writing records" },
   { name: "serde_json", licence: "MIT or Apache-2.0", url: "https://github.com/serde-rs/json", use: "Mac app: reading and writing records" },
 ];

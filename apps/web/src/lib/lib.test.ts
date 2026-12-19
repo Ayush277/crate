@@ -318,3 +318,11 @@ describe("closing several tabs", () => {
     expect(tabsReducer(left, { type: "closeRight", id: left.tabs[0]!.id })).toBe(left);
   });
 });
+
+it("a file address that arrives without its id first leaves the page behind it alone", () => {
+  let s = tabsReducer(initialTabs("/app/"), { type: "navigate", href: "/app/file/" });
+  s = tabsReducer(s, { type: "navigate", href: "/app/file/?id=a" });
+  expect(s.tabs.map((t) => t.href)).toEqual(["/app/", "/app/file/?id=a"]);
+  s = tabsReducer(s, { type: "navigate", href: "/app/file/" });
+  expect(s.tabs.map((t) => t.href)).toEqual(["/app/", "/app/file/?id=a"]);
+});

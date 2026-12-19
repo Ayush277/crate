@@ -43,6 +43,13 @@
     "allow-conn-remove",
     "allow-conn-list-dir",
     "allow-conn-read-file",
-    "allow-conn-reveal"
+    "allow-conn-reveal",
+    "allow-take-opened",
+    "allow-origin-link",
+    "allow-origin-status",
+    "allow-origin-write",
+    "allow-origin-reveal",
+    "allow-defaults-status",
+    "allow-defaults-set"
   ]
 }

@@ -2,6 +2,10 @@
 
 ## Unreleased (upgrades)
 
+- Mac app: double-click a file in Finder (or Open With → Crate, or drop it on the Dock icon) and it opens in its own tab, behind the crate splash. One button makes Crate the default for Excel, Word, PowerPoint, PDF, CSV and Markdown files (macOS may ask you to confirm each kind), and switching it off gives them back to the app you used before (Settings → Formats).
+- Opening a file no longer turns the Home tab behind it into an empty “File” tab, and opening several files at once gives each its own tab.
+- Mac app: “Save to original” (⌥⌘S) puts an edited file back where it was opened from. Crate asks first if another app changed the original. The library database moves to version 4; older builds of the Mac app can't open it afterwards.
+
 - Canvas files: a board of note, file, link and group cards joined by labelled connections (arrows, dashed or dotted lines, colours), with pan, zoom, minimap, search, align, group and undo. Saved as JSON Canvas, which Obsidian also opens. New → Canvas.
 - Connected files: Details lists the canvases a file is on, what it's connected to there, and documents that pin it.
 - New file icons for every kind of file, and your own icon (emoji, PNG, GIF, JPEG or WebP) for any file or folder: right-click → Change icon.
