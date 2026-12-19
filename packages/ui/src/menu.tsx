@@ -11,7 +11,7 @@ export const MenuTrigger = DM.Trigger;
 
 const panel =
   "z-[var(--z-dropdown)] min-w-[200px] rounded-md bg-raised p-1 text-sm text-ink shadow-2 " +
-  "data-[state=open]:animate-[crate-pop_var(--motion-base)_var(--ease-out)]";
+  "data-[state=open]:animate-[crate-pop_var(--motion-base)_var(--ease-out)] data-[state=closed]:animate-[crate-pop-out_110ms_ease-in_forwards]";
 
 const item =
   "relative flex h-7 cursor-default select-none items-center gap-2 rounded-sm px-2 outline-none " +

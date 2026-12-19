@@ -33,7 +33,7 @@ export function AccountSection() {
               </div>
             </div>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link href="/login/" data-magnet="0.25" className="crate-shine inline-flex h-11 items-center rounded-[12px] bg-white px-5 text-[15px] font-medium text-[#0A0A0A] hover:bg-white/90">
+              <Link href="/login/" className="crate-shine inline-flex h-11 items-center rounded-[12px] bg-white px-5 text-[15px] font-medium text-[#0A0A0A] hover:bg-white/90">
                 Continue with Google
               </Link>
               <StarRepo dark />

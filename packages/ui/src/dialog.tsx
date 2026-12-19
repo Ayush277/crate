@@ -23,12 +23,12 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
   return (
     <RD.Root open={open} onOpenChange={onOpenChange}>
       <RD.Portal>
-        <RD.Overlay className={cx("crate-scrim fixed inset-0 z-[var(--z-overlay)] data-[state=open]:animate-[crate-fade_var(--motion-base)_var(--ease-out)]", solid && "crate-scrim-solid")} />
+        <RD.Overlay className={cx("crate-scrim fixed inset-0 z-[var(--z-overlay)] data-[state=open]:animate-[crate-fade_var(--motion-base)_var(--ease-out)] data-[state=closed]:animate-[crate-fade-out_130ms_ease-in_forwards]", solid && "crate-scrim-solid")} />
         <RD.Content
           style={{ maxWidth: width }}
           className={cx(
             "fixed left-1/2 top-[18%] z-[var(--z-dialog)] w-[calc(100vw-32px)] -translate-x-1/2 rounded-lg bg-raised text-ink shadow-3",
-            "focus:outline-none data-[state=open]:animate-[crate-pop_var(--motion-base)_var(--ease-out)]",
+            "focus:outline-none data-[state=open]:animate-[crate-pop_240ms_cubic-bezier(.2,.8,.2,1)] data-[state=closed]:animate-[crate-pop-out_130ms_ease-in_forwards]",
           )}
         >
           <div className="flex items-start justify-between gap-4 px-5 pt-4">

@@ -14,16 +14,16 @@ const FILES: { ext: string; family: FileFamily }[] = [
  * "crate", with `word`) fills a quarter with each. It plays once and stays full; with reduced motion
  * it's simply full. Decorative, so hidden from screen readers. Styles: `.crate-fill` in globals.css.
  */
-export function CrateFill({ size = 96, word = false, onBlue = false }: { size?: number; word?: boolean; onBlue?: boolean }) {
+export function CrateFill({ size = 96, word = false, onBlue = false, again = false }: { size?: number; word?: boolean; onBlue?: boolean; /** Already full: empty smoothly, then fill. */ again?: boolean }) {
   const id = useId();
   return (
-    <span aria-hidden className="crate-fill" data-on-blue={onBlue || undefined} style={{ "--s": `${size}px` } as CSSProperties}>
+    <span aria-hidden className="crate-fill" data-on-blue={onBlue || undefined} data-again={again || undefined} style={{ "--s": `${size}px` } as CSSProperties}>
       <span className="crate-fill-scene">
         <svg viewBox="2 2 16 16" className="crate-fill-box">
           <path className="crate-fill-inside" d="M3 6.5 10 3l7 3.5L10 10Z" />
         </svg>
         {FILES.map((f, i) => (
-          <span key={f.ext} className="crate-fill-file" style={{ animationDelay: `${350 + i * 550}ms` }}>
+          <span key={f.ext} className="crate-fill-file" style={{ animationDelay: `${(again ? 750 : 350) + i * 550}ms` }}>
             <FileTypeIcon ext={f.ext} family={f.family} size={Math.round(size * 0.3)} />
           </span>
         ))}

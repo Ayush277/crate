@@ -6,7 +6,7 @@
   <b>All your files, opened and edited in one place.</b><br>
   Spreadsheets, documents, slides, PDFs and data files in one calm workspace.<br>
   Your files stay on your device: nothing is uploaded. Free: try two files with no account, or sign up free with Google for everything.<br>
-  <b><a href="https://cratefiles.vercel.app">Try it at cratefiles.vercel.app</a></b>
+  <b><a href="https://cratefiles.vercel.app">Open it in your browser</a> · <a href="https://cratefiles.vercel.app/download/">Download for Mac</a></b>
 </p>
 
 <p align="center">
@@ -20,6 +20,7 @@
 
 <p align="center">
   <a href="https://cratefiles.vercel.app">Live site</a> ·
+  <a href="#get-the-mac-app">Mac app</a> ·
   <a href="#run-it">Run it</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="https://cratefiles.vercel.app/privacy/">Privacy</a>
@@ -46,6 +47,16 @@
 - **Your language.** Menus, navigation, the library and settings in English, हिन्दी (Hindi), Español or Français. Settings → Appearance → Language.
 
 Every studio says what it can't keep before you save or export. The full list is in the [format registry](packages/file-core/src/formats.ts), which the website's format plan is built from.
+
+## Get the Mac app
+
+**[Download Crate for Mac](https://cratefiles.vercel.app/download/)**: free, 15 MB, for Apple silicon Macs (M1 or newer) on macOS 13 or later. The page has a working model of the install, so you can try the steps first.
+
+1. Open the downloaded file and drag **Crate** onto **Applications**.
+2. Open Crate. macOS stops it the first time, because Crate isn't in Apple's paid developer programme yet: click **Done**, then **System Settings → Privacy & Security → Open Anyway**.
+3. In Crate, go to **Settings → Formats** and choose **Use Crate for all documents**.
+
+Your files then open in Crate with a double-click, **Save to original** (⌥⌘S) puts edits back where the file came from, and the app offers an update when a new version is out. On an Intel Mac, Windows or a Chromebook, install Crate from the browser instead; the same page shows how.
 
 ## Calm by design
 
@@ -127,9 +138,9 @@ every text/background pair is checked for WCAG AA contrast in both themes.
 
 ## Project status
 
-**Latest:** live editing on Word, spreadsheets, PDFs and code, encrypted short share links, guest mode (two files, then sign up free), optional Google sign-in with profiles (GIF pictures too) and public feedback, live team editing with an end-to-end encrypted relay, app languages (Hindi, Spanish, French), print or save as PDF, PDF to Word with OCR, spell check, search inside files with OCR, Ask and Extract, PDF forms and compression, cross-sheet formulas and share links. See the [changelog](CHANGELOG.md). Accounts are live on the website (Google sign-in through Supabase's free plan), with a [privacy policy](https://cratefiles.vercel.app/privacy/). Live editing uses a shared relay on Render's free plan (it sleeps when idle, so the first connection can take up to a minute). Team spaces and sync are not built yet.
+**Latest:** a Mac app you can download, which opens files from Finder, signs in through your browser and updates itself; an interactive overview on the website; full-colour file icons; smoother clicks, menus and scrolling. Before that: live editing on Word, spreadsheets, PDFs and code, encrypted short share links, guest mode (two files, then sign up free), optional Google sign-in with profiles (GIF pictures too) and public feedback, live team editing with an end-to-end encrypted relay, app languages (Hindi, Spanish, French), print or save as PDF, PDF to Word with OCR, spell check, search inside files with OCR, Ask and Extract, PDF forms and compression, cross-sheet formulas and share links. See the [changelog](CHANGELOG.md). Accounts are live on the website (Google sign-in through Supabase's free plan), with a [privacy policy](https://cratefiles.vercel.app/privacy/). Live editing uses a shared relay on Render's free plan (it sleeps when idle, so the first connection can take up to a minute). Team spaces and sync are not built yet.
 
-**Status:** tested in Chromium and WebKit. The macOS app is built: a Tauri app around the same web build, with the library in SQLite and files on disk, native Open and Save dialogs, Finder drops and a menu bar (not yet checked end to end by hand). Phase 5 (more formats) complete: approximate PowerPoint slide preview with thumbnails, present mode and an exact text outline; ZIP listing with safe extraction; audio and video in the browser's own player; a large-file performance pass. Phase 4 (local editing) complete: edit text, CSV and Crate documents with autosave, crash recovery and conflict protection; edit copies of workbooks; convert and export Word, Markdown and Excel files. Import files by picker, drop or paste; organise them in folders;
+**Status:** tested in Chromium and WebKit. The macOS app is built: a Tauri app around the same web build, with the library in SQLite and files on disk, native Open and Save dialogs, Finder drops and a menu bar. Phase 5 (more formats) complete: approximate PowerPoint slide preview with thumbnails, present mode and an exact text outline; ZIP listing with safe extraction; audio and video in the browser's own player; a large-file performance pass. Phase 4 (local editing) complete: edit text, CSV and Crate documents with autosave, crash recovery and conflict protection; edit copies of workbooks; convert and export Word, Markdown and Excel files. Import files by picker, drop or paste; organise them in folders;
 search, sort, filter, star, rename, move, duplicate, download, trash and restore. Open PDFs, images, SVG,
 text and code, Markdown, JSON/YAML/XML (with a tree), CSV/TSV, workbooks and Word files. Files are never
 executed, and everything stays in the browser (IndexedDB + OPFS).

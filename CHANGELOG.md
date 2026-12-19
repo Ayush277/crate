@@ -2,6 +2,8 @@
 
 ## Unreleased (upgrades)
 
+- Smoother everywhere: buttons press in softly instead of jumping, menus and pop-ups close with a fade as well as open with one, nothing shifts under the pointer, and the website scrolls with the browser's own scrolling. Clicking a crate refills it without a blink.
+- Website: “Crate in ten seconds” is now something you use. Pick a kind of file, it drops into the crate, and the crate shows what it can do with it. Questions open and close smoothly.
 - Website: a Download page for the Mac app, with the install steps as a working model you can try (drag the crate to Applications, allow it once, open a file), and Download buttons in the header, on the home page and in the footer.
 - New look: full-colour file icons everywhere, with the extension on larger ones; the crate box fills, floats and reacts on the sign-in, sign-up, home, welcome and update screens; icons rise out of a crate on empty pages. All of it holds still with reduced motion.
 - File bar and editor toolbars share one look, and View/Edit slides in the accent colour. Settings has quick actions (theme, density, spelling, shortcuts, and formats and updates in the Mac app) and an icon for each section.

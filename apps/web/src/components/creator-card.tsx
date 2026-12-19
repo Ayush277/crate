@@ -46,7 +46,6 @@ export function SocialIcons({ tone = "app", size = "md", className }: { tone?: "
             rel="noopener noreferrer me"
             aria-label={s.label}
             title={s.label}
-            data-magnet="0.35"
             className={`grid ${box} place-items-center rounded-full outline-none transition-colors focus-visible:shadow-focus ${
               tone === "dark"
                 ? "border border-white/10 text-white/70 hover:border-white/30 hover:bg-white/10 hover:text-white"

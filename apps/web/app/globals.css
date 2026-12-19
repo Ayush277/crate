@@ -156,7 +156,7 @@
 .crate-reveal.is-in { opacity: 1; transform: none; }
 /* Buttons and cards lift slightly under the pointer. */
 .crate-lift { transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out); }
-.crate-lift:hover { transform: translateY(-2px); }
+.crate-lift:hover { box-shadow: var(--elev-2); }
 @media (prefers-reduced-motion: reduce) {
   .crate-page, .crate-stagger > * { animation: none; }
   .crate-reveal { opacity: 1; transform: none; transition: none; }
@@ -186,13 +186,7 @@
   --lift: -3px;
   transition-duration: 0.12s;
 }
-[data-pointer-fx="on"] [data-magnet] {
-  transition: translate 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-[data-pointer-fx="on"] [data-depth] {
-  translate: calc(var(--px, 0) * var(--depth, 10) * 1px) calc(var(--py, 0) * var(--depth, 10) * 1px);
-  transition: translate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
+
 
 /* ---- Website hero motion ---- */
 
@@ -271,7 +265,7 @@
 /* ---- Website: dark panels rise out of the light page as they scroll in ---- */
 @supports (animation-timeline: view()) {
   @keyframes crate-panel-rise {
-    from { scale: 0.93; border-radius: 80px; }
+    from { transform: scale(0.965); }
   }
   .crate-panel {
     animation: crate-panel-rise linear both;
@@ -602,11 +596,11 @@ html[data-intro] body { overflow: hidden; }
 .crate-install::before, .crate-install-glow {
   content: ""; position: absolute; inset: -2px; border-radius: 20px; z-index: -2;
   background: conic-gradient(from var(--crate-install-a), #2747D9, #7C9BFF, #22D3EE, #A78BFA, #F0ABFC, #2747D9);
-  animation: crate-install-spin 4s linear infinite;
 }
+/* The colours turn only while pointed at: repainting a blurred glow all the time made scrolling stutter. */
+.crate-install:hover::before { animation: crate-install-spin 4s linear infinite; }
 .crate-install-glow { inset: -6px; border-radius: 24px; z-index: -3; filter: blur(18px); opacity: 0.55; transition: opacity 250ms; }
 .crate-install::after { content: ""; position: absolute; inset: 0; border-radius: 18px; z-index: -1; background: linear-gradient(180deg, #17181C, #0A0A0A); }
-.crate-install:hover { transform: translateY(-2px); }
 .crate-install:hover .crate-install-glow { opacity: 0.9; }
 .crate-install:active { transform: translateY(0) scale(0.98); }
 .crate-install:focus-visible { box-shadow: 0 0 0 4px #fff, 0 0 0 6px #2747D9; }
@@ -617,7 +611,7 @@ html[data-intro] body { overflow: hidden; }
 .crate-install:hover .crate-install-arrow { animation: crate-install-drop 900ms cubic-bezier(.5,0,.3,1) infinite; }
 .crate-install-shine { position: absolute; inset: 0; border-radius: 18px; overflow: hidden; pointer-events: none; }
 .crate-install-shine::before {
-  content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%;
+  content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: 0; transform: translateX(-150%);
   background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.18), transparent);
   animation: crate-install-shine 3.2s ease-in-out infinite;
 }
@@ -632,7 +626,7 @@ html[data-intro] body { overflow: hidden; }
 .crate-install[data-state="checking"] { opacity: 0.85; }
 @keyframes crate-install-spin { to { --crate-install-a: 360deg; } }
 @keyframes crate-install-drop { 0% { transform: translateY(-140%); opacity: 0; } 35% { opacity: 1; } 70% { transform: translateY(0); } 85% { transform: translateY(-8%); } 100% { transform: translateY(0); } }
-@keyframes crate-install-shine { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+@keyframes crate-install-shine { 0%, 55% { transform: translateX(-150%); } 100% { transform: translateX(325%); } }
 @keyframes crate-install-ring { from { opacity: 0.9; transform: scale(1); } to { opacity: 0; transform: scale(1.18, 1.5); } }
 .crate-install-card {
   position: relative;
@@ -640,14 +634,13 @@ html[data-intro] body { overflow: hidden; }
   box-shadow: 0 30px 80px rgb(39 71 217 / 0.18);
 }
 @media (prefers-reduced-motion: reduce) {
-  .crate-install::before, .crate-install-glow, .crate-install-shine::before, .crate-install:hover .crate-install-arrow { animation: none; }
+  .crate-install:hover::before, .crate-install-shine::before, .crate-install:hover .crate-install-arrow { animation: none; }
 }
 .crate-install-compact { height: 36px; gap: 7px; padding: 0 13px; border-radius: 10px; font-size: 13px; font-weight: 500; }
 .crate-install-compact::before { border-radius: 11.5px; inset: -1.5px; }
 .crate-install-compact::after { border-radius: 10px; }
 .crate-install-compact .crate-install-glow { inset: -3px; border-radius: 13px; filter: blur(10px); opacity: 0.45; }
 .crate-install-compact .crate-install-ring { border-radius: 10px; }
-.crate-install-compact:hover { transform: translateY(-1px); }
 .crate-guide { animation: crate-guide-fade 200ms ease-out; }
 .crate-guide-card { animation: crate-guide-rise 320ms cubic-bezier(.2,.8,.2,1); }
 @keyframes crate-guide-fade { from { opacity: 0; } }
@@ -724,9 +717,9 @@ html[data-intro] body { overflow: hidden; }
 [data-theme="dark"] .crate-scene { --orbit: #8B9DFF; }
 .crate-scene[data-on-blue] { --glow: #A9B8FF; --orbit: #FFFFFF; }
 .crate-scene-glow { position: absolute; z-index: -2; inset: -18% -30% -22%; border-radius: 50%; background: radial-gradient(closest-side, var(--glow), transparent); opacity: 0.26; animation: crate-scene-glow 4s ease-in-out infinite; }
-.crate-scene-float { display: block; animation: crate-scene-float 4.5s ease-in-out 3s infinite; transition: scale 260ms cubic-bezier(.3,1.5,.5,1); }
-.crate-scene:hover .crate-scene-float { scale: 1.05; }
-.crate-scene:active .crate-scene-float { scale: 0.95; }
+.crate-scene-float { display: block; animation: crate-scene-float 4.5s ease-in-out 3s infinite; transition: scale 320ms cubic-bezier(.2,.8,.2,1); }
+.crate-scene:hover .crate-scene-float { scale: 1.03; }
+.crate-scene:active .crate-scene-float { scale: 0.98; transition-duration: 120ms; }
 .crate-scene-shadow { position: absolute; z-index: -1; bottom: -7%; width: calc(var(--s) * 0.8); height: calc(var(--s) * 0.1); border-radius: 50%; background: rgb(10 14 40 / 0.22); filter: blur(5px); animation: crate-scene-shadow 4.5s ease-in-out 3s infinite; }
 .crate-scene-orbit { position: absolute; z-index: -1; width: calc(var(--s) * 1.75); aspect-ratio: 1; pointer-events: none; animation: crate-scene-orbit 16s linear infinite; }
 .crate-scene-orbit i { position: absolute; inset: 0; transform: rotate(calc(var(--i) * 120deg)); }
@@ -747,9 +740,9 @@ html[data-intro] body { overflow: hidden; }
 @keyframes crate-empty-bob { 50% { transform: translateY(-5px) rotate(-3deg); } }
 
 /* File icons lean in a little when their row, card or button is pointed at. */
-.crate-file-icon { transition: transform 220ms cubic-bezier(.3,1.5,.5,1); }
+.crate-file-icon { transition: transform 220ms cubic-bezier(.2,.8,.2,1); }
 :is(a, button, li, tr, [role="row"], [role="gridcell"], [role="option"]):hover > .crate-file-icon,
-:is(a, button, li, tr, [role="row"], [role="gridcell"], [role="option"]):hover > * > .crate-file-icon { transform: translateY(-1px) rotate(-4deg) scale(1.08); }
+:is(a, button, li, tr, [role="row"], [role="gridcell"], [role="option"]):hover > * > .crate-file-icon { transform: scale(1.06); }
 
 /* View and edit toolbars: one look for every editor. */
 [role="toolbar"].crate-tools { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 5%, var(--bg-raised)), var(--bg-raised)); box-shadow: inset 0 2px 0 -1px color-mix(in srgb, var(--accent) 45%, transparent); }
@@ -760,8 +753,7 @@ html[data-intro] body { overflow: hidden; }
 .crate-tools button[aria-pressed="true"]:not(.bg-accent) { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent); }
 
 /* Settings: quick actions and section icons. */
-.crate-quick { transition: transform 180ms cubic-bezier(.2,.8,.2,1), box-shadow 180ms, border-color 180ms; }
-.crate-quick:hover { transform: translateY(-2px); }
+.crate-quick { transition: box-shadow 200ms, border-color 200ms; }
 .crate-quick-icon svg { transition: transform 260ms cubic-bezier(.3,1.6,.5,1); }
 .crate-quick:hover .crate-quick-icon svg { transform: rotate(-10deg) scale(1.16); }
 
@@ -781,8 +773,43 @@ html[data-intro] body { overflow: hidden; }
 .crate-mac-nudge { animation: crate-mac-nudge 2.4s ease-in-out infinite; }
 @keyframes crate-mac-nudge { 0%, 70%, 100% { box-shadow: 0 0 0 0 rgb(39 71 217 / 0.45); } 85% { box-shadow: 0 0 0 9px rgb(39 71 217 / 0); } }
 
+/* Playing the crate again: it empties smoothly first, so a click never makes it blink. */
+.crate-fill[data-again] .crate-fill-level { animation: crate-fill-again 3.3s ease-in-out both; }
+@keyframes crate-fill-again {
+  0% { transform: translateY(0); }
+  14%, 37% { transform: translateY(7.2px); }
+  44%, 53% { transform: translateY(5.2px); }
+  61%, 70% { transform: translateY(3.5px); }
+  78%, 86% { transform: translateY(1.75px); }
+  96%, 100% { transform: translateY(0); }
+}
+/* A ring of light spreads from the crate on each click. */
+.crate-scene-ring { position: absolute; z-index: -1; width: calc(var(--s) * 1.2); aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--glow); opacity: 0; pointer-events: none; animation: crate-scene-ring 900ms cubic-bezier(.2,.7,.2,1); }
+@keyframes crate-scene-ring { from { opacity: 0.55; transform: scale(0.7); } to { opacity: 0; transform: scale(1.7); } }
+
+/* Home page overview: the chosen file drops in, and its panel fades up in the same place. */
+.crate-overview-box { width: var(--s); }
+.crate-overview-drop { position: absolute; z-index: 1; left: 50%; top: 0; margin-left: -24px; line-height: 0; opacity: 0; pointer-events: none; animation: crate-overview-drop 760ms cubic-bezier(.5,0,.6,1) both; }
+@keyframes crate-overview-drop { 0% { opacity: 0; transform: translateY(-34px) rotate(-8deg); } 25% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(58px) scale(0.5); } }
+.crate-overview-panel { opacity: 0; transform: translateY(8px); visibility: hidden; transition: opacity 160ms ease-in, transform 160ms ease-in, visibility 0s 160ms; }
+.crate-overview-panel.is-on { opacity: 1; transform: none; visibility: visible; transition: opacity 320ms ease-out 130ms, transform 420ms cubic-bezier(.2,.8,.2,1) 130ms, visibility 0s 130ms; }
+
+/* In-page links glide on the website; scrolling itself is the browser's own. */
+html[data-glide] { scroll-padding-top: 84px; }
+@media (prefers-reduced-motion: no-preference) { html[data-glide] { scroll-behavior: smooth; } }
+
+/* Every press: no grey flash on touch, no double-tap wait. */
+a, button, summary, [role="button"], [role="tab"] { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+
+/* Questions open and close smoothly where the browser can measure them; elsewhere they just open. */
+@supports (interpolate-size: allow-keywords) {
+  details { interpolate-size: allow-keywords; }
+  details::details-content { block-size: 0; opacity: 0; overflow: clip; transition: block-size 260ms cubic-bezier(.2,.8,.2,1), opacity 220ms ease-out, content-visibility 260ms allow-discrete; }
+  details[open]::details-content { block-size: auto; opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .crate-scene-glow, .crate-scene-float, .crate-scene-shadow, .crate-scene-orbit, .crate-scene-orbit svg,
-  .crate-empty-icon, .crate-drift, .crate-mac-pop, .crate-mac-hint, .crate-mac-bar, .crate-mac-nudge { animation: none; }
-  .crate-file-icon, .crate-tools svg, .crate-actions svg, .crate-quick, .crate-quick-icon svg { transition: none; }
+  .crate-empty-icon, .crate-scene-ring, .crate-overview-drop, .crate-fill[data-again] .crate-fill-level, .crate-drift, .crate-mac-pop, .crate-mac-hint, .crate-mac-bar, .crate-mac-nudge { animation: none; }
+  details::details-content, .crate-overview-panel, .crate-overview-panel.is-on, .crate-file-icon, .crate-tools svg, .crate-actions svg, .crate-quick, .crate-quick-icon svg { transition: none; }
 }

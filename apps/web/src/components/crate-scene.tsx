@@ -1,11 +1,11 @@
 "use client";
 
 import { cx } from "@crate/ui";
-import { useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { CrateFill } from "./crate-fill";
 
 /** How long one filling takes; hovering before it ends doesn't start it over. */
-const PLAY_MS = 3000;
+const PLAY_MS = 3400;
 
 /**
  * The crate box, alive: it fills with files, floats over a glow in the primary colour while small
@@ -14,15 +14,25 @@ const PLAY_MS = 3000;
  */
 export function CrateScene({ size = 96, word = false, onBlue = false, className }: { size?: number; word?: boolean; onBlue?: boolean; className?: string }) {
   const [plays, setPlays] = useState(0);
-  const last = useRef(0);
-  const play = (force: boolean) => {
+  const [clicks, setClicks] = useState(0);
+  const last = useRef<number | null>(null);
+  const mounted = useRef(0);
+  useEffect(() => {
+    mounted.current = performance.now();
+  }, []);
+  // Never cut a filling short: that is what would make the box blink. A click always gets its ring.
+  const play = () => {
     const now = performance.now();
-    if (!force && now - last.current < PLAY_MS) return;
+    if (now - (last.current ?? mounted.current) < PLAY_MS) return;
     last.current = now;
     setPlays((n) => n + 1);
   };
   return (
-    <span aria-hidden className={cx("crate-scene", className)} data-on-blue={onBlue || undefined} style={{ "--s": `${size}px` } as CSSProperties} onPointerEnter={() => play(false)} onClick={() => play(true)}>
+    <span aria-hidden className={cx("crate-scene", className)} data-on-blue={onBlue || undefined} style={{ "--s": `${size}px` } as CSSProperties} onPointerEnter={play} onClick={() => {
+        setClicks((n) => n + 1);
+        play();
+      }}>
+      {clicks ? <span key={clicks} className="crate-scene-ring" /> : null}
       <span className="crate-scene-glow" />
       <span className="crate-scene-orbit">
         {[0, 1, 2].map((i) => (
@@ -34,7 +44,7 @@ export function CrateScene({ size = 96, word = false, onBlue = false, className 
         ))}
       </span>
       <span className="crate-scene-float">
-        <CrateFill key={plays} size={size} word={word} onBlue={onBlue} />
+        <CrateFill key={plays} size={size} word={word} onBlue={onBlue} again={plays > 0} />
       </span>
       <span className="crate-scene-shadow" />
     </span>

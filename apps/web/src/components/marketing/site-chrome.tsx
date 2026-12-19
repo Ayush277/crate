@@ -80,7 +80,7 @@ export function SiteHeader() {
     <header className="sticky top-3 z-[var(--z-sticky)] mt-2 px-3">
       <div
         className={cx(
-          "mx-auto flex h-12 items-center gap-4 rounded-[14px] border border-white/10 bg-[#111113]/95 pl-4 pr-1.5 text-white shadow-[0_8px_24px_rgb(0_0_0/0.18)] backdrop-blur-md transition-[max-width] duration-300 ease-out",
+          "mx-auto flex h-12 items-center gap-4 rounded-[14px] border border-white/10 bg-[#111113] pl-4 pr-1.5 text-white shadow-[0_8px_24px_rgb(0_0_0/0.18)] transition-[max-width] duration-300 ease-out motion-reduce:transition-none",
           compact ? "max-w-[940px]" : "max-w-[1180px]",
         )}
       >
@@ -103,7 +103,7 @@ export function SiteHeader() {
             Download
           </Link>
         </span>
-        <Link href={OPEN_HREF} data-magnet="0.2" className="crate-shine inline-flex h-9 shrink-0 max-sm:ml-auto items-center whitespace-nowrap rounded-[10px] bg-[#2747D9] px-3.5 text-[13px] font-medium text-white outline-none hover:bg-[#3657F0] focus-visible:shadow-focus md:ml-0">
+        <Link href={OPEN_HREF} className="crate-shine inline-flex h-9 shrink-0 max-sm:ml-auto items-center whitespace-nowrap rounded-[10px] bg-[#2747D9] px-3.5 text-[13px] font-medium text-white outline-none hover:bg-[#3657F0] focus-visible:shadow-focus md:ml-0">
           Open Crate
         </Link>
         <button

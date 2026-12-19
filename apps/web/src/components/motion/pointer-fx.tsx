@@ -7,8 +7,6 @@ import { useEffect } from "react";
  *
  * - `data-spot`: a soft light follows the pointer across the element (sets `--mx`/`--my`).
  * - `data-tilt="6"`: the element leans toward the pointer by up to that many degrees.
- * - `data-magnet="0.3"`: the element is drawn a little toward the pointer while it's over it.
- * - `data-depth="12"`: the element drifts with the pointer across the window, for parallax.
  *
  * Nothing runs for touch screens or when the system asks for reduced motion.
  */
@@ -22,22 +20,16 @@ export function PointerFx() {
     let frame = 0;
     let last: PointerEvent | null = null;
     let tilted: HTMLElement | null = null;
-    let pulled: HTMLElement | null = null;
 
-    const reset = (el: HTMLElement | null, what: "tilt" | "magnet") => {
-      if (!el) return;
-      if (what === "tilt") {
-        el.style.setProperty("--rx", "0deg");
-        el.style.setProperty("--ry", "0deg");
-      } else el.style.translate = "";
+    const reset = (el: HTMLElement | null) => {
+      el?.style.setProperty("--rx", "0deg");
+      el?.style.setProperty("--ry", "0deg");
     };
 
     const apply = () => {
       frame = 0;
       const e = last;
       if (!e) return;
-      root.style.setProperty("--px", ((e.clientX / window.innerWidth) * 2 - 1).toFixed(3));
-      root.style.setProperty("--py", ((e.clientY / window.innerHeight) * 2 - 1).toFixed(3));
       const target = e.target instanceof Element ? e.target : null;
 
       const spot = target?.closest<HTMLElement>("[data-spot]");
@@ -48,7 +40,7 @@ export function PointerFx() {
       }
 
       const tilt = target?.closest<HTMLElement>("[data-tilt]") ?? null;
-      if (tilt !== tilted) reset(tilted, "tilt");
+      if (tilt !== tilted) reset(tilted);
       tilted = tilt;
       if (tilt) {
         const r = tilt.getBoundingClientRect();
@@ -58,15 +50,6 @@ export function PointerFx() {
         tilt.style.setProperty("--rx", `${(-y * max).toFixed(2)}deg`);
         tilt.style.setProperty("--ry", `${(x * max).toFixed(2)}deg`);
       }
-
-      const magnet = target?.closest<HTMLElement>("[data-magnet]") ?? null;
-      if (magnet !== pulled) reset(pulled, "magnet");
-      pulled = magnet;
-      if (magnet) {
-        const r = magnet.getBoundingClientRect();
-        const k = Number(magnet.dataset.magnet) || 0.25;
-        magnet.style.translate = `${((e.clientX - r.left - r.width / 2) * k).toFixed(1)}px ${((e.clientY - r.top - r.height / 2) * k).toFixed(1)}px`;
-      }
     };
 
     const onMove = (e: PointerEvent) => {
@@ -75,9 +58,8 @@ export function PointerFx() {
       if (!frame) frame = requestAnimationFrame(apply);
     };
     const onLeave = () => {
-      reset(tilted, "tilt");
-      reset(pulled, "magnet");
-      tilted = pulled = null;
+      reset(tilted);
+      tilted = null;
     };
     window.addEventListener("pointermove", onMove, { passive: true });
     document.addEventListener("pointerleave", onLeave);

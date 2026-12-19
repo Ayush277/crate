@@ -13,9 +13,9 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const base =
   "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm font-medium select-none " +
-  "transition-[background-color,box-shadow,color] duration-[var(--motion-fast)] ease-out " +
+  "transition-[background-color,box-shadow,color,scale] duration-[var(--motion-fast)] ease-out " +
   "focus-visible:outline-none focus-visible:shadow-focus disabled:pointer-events-none disabled:opacity-50 " +
-  "active:translate-y-px motion-reduce:active:translate-y-0";
+  "active:scale-[0.97] motion-reduce:active:scale-100";
 
 const variants: Record<ButtonVariant, string> = {
   primary: "bg-accent text-accent-ink hover:bg-accent-hover",

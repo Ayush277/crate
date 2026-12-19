@@ -32,6 +32,7 @@ import {
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { RevealOnScroll } from "@/components/marketing/reveal";
+import { CrateOverview } from "@/components/marketing/crate-overview";
 import { FormatMarquee, NewsPill } from "@/components/marketing/hero-fx";
 import { FirstVisit } from "@/components/marketing/first-visit";
 import { InstallSection } from "@/components/marketing/install-app";
@@ -355,13 +356,13 @@ export default function HomePage() {
             Spreadsheets, documents, slides, PDFs and data files in one calm workspace. Local-first: your files stay on your device unless you choose to send them.
           </p>
           <div style={{ animationDelay: "240ms" }} className="crate-enter mt-8 flex flex-wrap justify-center gap-3">
-            <Link href={OPEN_HREF} data-magnet="0.25" className="inline-flex h-11 items-center gap-2 rounded-[12px] bg-[#0A0A0A] px-5 text-[15px] font-medium text-white shadow-[0_6px_16px_rgb(0_0_0/0.18)] outline-none hover:bg-[#262626] focus-visible:shadow-focus">
+            <Link href={OPEN_HREF} className="inline-flex h-11 items-center gap-2 rounded-[12px] bg-[#0A0A0A] px-5 text-[15px] font-medium text-white shadow-[0_6px_16px_rgb(0_0_0/0.18)] outline-none hover:bg-[#262626] focus-visible:shadow-focus">
               Open Crate <ArrowRight size={15} aria-hidden />
             </Link>
-            <Link href="#tour" data-magnet="0.25" className="inline-flex h-11 items-center gap-2 rounded-[12px] border border-black/10 bg-white px-5 text-[15px] font-medium text-[#0A0A0A] outline-none hover:bg-[#FAFAFA] focus-visible:shadow-focus">
+            <Link href="#tour" className="inline-flex h-11 items-center gap-2 rounded-[12px] border border-black/10 bg-white px-5 text-[15px] font-medium text-[#0A0A0A] outline-none hover:bg-[#FAFAFA] focus-visible:shadow-focus">
               <Play size={14} aria-hidden /> Watch the 1-minute tour
             </Link>
-            <Link href="/download/" data-magnet="0.25" className="inline-flex h-11 items-center gap-2 rounded-[12px] border border-[#2747D9]/25 bg-[#2747D9]/[0.07] px-5 text-[15px] font-medium text-[#2747D9] outline-none hover:bg-[#2747D9]/[0.12] focus-visible:shadow-focus">
+            <Link href="/download/" className="inline-flex h-11 items-center gap-2 rounded-[12px] border border-[#2747D9]/25 bg-[#2747D9]/[0.07] px-5 text-[15px] font-medium text-[#2747D9] outline-none hover:bg-[#2747D9]/[0.12] focus-visible:shadow-focus">
               <ArrowDownToLine size={15} aria-hidden /> Download for Mac
             </Link>
           </div>
@@ -519,22 +520,8 @@ export default function HomePage() {
         <section data-reveal id="studios" className="px-2 md:px-3">
           <div className="mx-auto max-w-[1180px] rounded-[28px] bg-white px-5 py-20 shadow-[0_1px_0_rgb(0_0_0/0.04),0_20px_60px_rgb(0_0_0/0.04)] md:rounded-[44px] md:px-12 md:py-24">
             <h2 className={`max-w-[18ch] text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance ${INK}`}>A studio for each kind of file</h2>
-            <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {[
-                ["sheet", "xlsx", "Spreadsheets", "Excel, ODS, CSV and TSV. Formulas, fill handle, find and replace, sorting, filters."],
-                ["doc", "docx", "Documents", "Word files and Crate documents. Fonts, line spacing, tables, page breaks, contents, notes, spell check, print to PDF, and live editing with your team."],
-                ["slide", "pptx", "Presentations", "PowerPoint preview, present mode, and editing of slide text and speaker notes."],
-                ["pdf", "pdf", "PDFs", "Read, search, select text, annotate, sign, fill forms, compress, split, merge, and turn into Word or text."],
-                ["code", "json", "Data and code", "JSON, YAML, XML, Markdown and code. Query JSON and save it as CSV, YAML or TypeScript. Markdown and text files can be edited live together. Never executed."],
-                ["media", "mp4", "Images and media", "Images, audio and video your browser can play; ZIP archives listed and extracted safely."],
-              ].map(([fam, ext, title, body]) => (
-                <div key={title} className="crate-quick crate-quick-icon rounded-[16px] border border-black/[0.07] bg-[#FAFAF8] p-5 hover:shadow-[0_12px_30px_rgb(16_24_64/0.08)]">
-                  <FileTypeIcon family={fam as FileFamily} ext={ext!} size={54} />
-                  <h3 className={`mt-4 text-[16px] font-semibold ${INK}`}>{title}</h3>
-                  <p className={`mt-1 text-[14px] leading-[1.5] ${INK2}`}>{body}</p>
-                </div>
-              ))}
-            </div>
+            <p className={`mt-4 max-w-[52ch] text-[17px] leading-[1.5] ${INK2}`}>Pick a file. See what Crate does with it.</p>
+            <CrateOverview />
             <p className={`mt-6 text-[13px] ${INK2}`}>
               Every studio says what it can&apos;t keep before you save or export. <Link href="/formats/" className="font-medium text-[#2747D9] underline underline-offset-2">Read the format plan</Link>.
             </p>
