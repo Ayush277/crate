@@ -1,10 +1,11 @@
 "use client";
 
 import { ActivityLog } from "./activity-log";
+import { QuickActions } from "./quick-actions";
 import { SearchAndAi } from "./search-ai";
 import { CreatorCard } from "@/components/creator-card";
 import { Button, cx, Dialog, FormatGlyph, Segmented, useToast } from "@crate/ui";
-import { Check, Monitor, Moon, Sun, X } from "lucide-react";
+import { CircleUserRound, Check, FileType2, HardDrive, Info, Keyboard, Monitor, Moon, Palette, Plug, Sparkles, Sun, X, type LucideIcon } from "lucide-react";
 import { BASE, isHex, presetById, readableAccent, THEME_PRESETS } from "@/lib/themes";
 import { resolveTheme } from "@/lib/prefs";
 import { showWelcome } from "@/components/shell/welcome";
@@ -30,6 +31,17 @@ import { useAccount } from "@/components/account/account-context";
 import { Avatar } from "@/components/account/avatar";
 import { DefaultAppsSetting } from "@/components/desktop/default-apps";
 
+const SECTION_ICONS: Record<SettingsSectionId, LucideIcon> = {
+  appearance: Palette,
+  ai: Sparkles,
+  storage: HardDrive,
+  shortcuts: Keyboard,
+  formats: FileType2,
+  connections: Plug,
+  account: CircleUserRound,
+  about: Info,
+};
+
 export function SettingsView({ section }: { section: SettingsSectionId }) {
   const t = useT();
   const { navigate } = useShell();
@@ -45,12 +57,14 @@ export function SettingsView({ section }: { section: SettingsSectionId }) {
   };
   return (
     <AppPage title={t("Settings")}>
-      <div className="grid gap-6 md:grid-cols-[180px_minmax(0,1fr)] md:gap-10">
+      <QuickActions />
+      <div className="grid gap-6 md:grid-cols-[196px_minmax(0,1fr)] md:gap-6">
         <nav aria-label="Settings sections" className="max-md:-mx-4 max-md:overflow-x-auto max-md:px-4">
           <ul className="flex gap-1 md:flex-col">
             {settingsSections.map((s) => {
               const href = `/app/settings/${s.id}/`;
               const active = s.id === section;
+              const Icon = SECTION_ICONS[s.id];
               return (
                 <li key={s.id}>
                   <Link
@@ -62,10 +76,13 @@ export function SettingsView({ section }: { section: SettingsSectionId }) {
                       navigate(href);
                     }}
                     className={cx(
-                      "flex h-8 items-center whitespace-nowrap rounded-sm px-2.5 text-sm outline-none focus-visible:shadow-focus",
+                      "group flex h-9 items-center gap-2.5 whitespace-nowrap rounded-[10px] px-2 text-sm outline-none transition-colors focus-visible:shadow-focus",
                       active ? "bg-selected font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink",
                     )}
                   >
+                    <span className={cx("grid size-6 shrink-0 place-items-center rounded-[7px] transition-[transform,background-color] duration-200 group-hover:scale-110", active ? "bg-accent text-accent-ink" : "bg-sunken text-ink-2")}>
+                      <Icon size={14} aria-hidden />
+                    </span>
                     {t(s.label)}
                   </Link>
                 </li>
@@ -73,7 +90,7 @@ export function SettingsView({ section }: { section: SettingsSectionId }) {
             })}
           </ul>
         </nav>
-        <div className="min-w-0">{body[section]}</div>
+        <div key={section} className="crate-enter min-w-0 rounded-[20px] border border-line-subtle bg-raised p-5 shadow-1 md:p-6">{body[section]}</div>
       </div>
     </AppPage>
   );

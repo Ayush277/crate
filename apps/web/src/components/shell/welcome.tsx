@@ -4,7 +4,7 @@ import { Kbd } from "@crate/ui";
 import { Command, FilePlus2, Upload, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Wordmark } from "../wordmark";
+import { CrateScene } from "../crate-scene";
 
 /**
  * A small welcome note for someone's first visit, in the corner where it never covers their work.
@@ -75,7 +75,9 @@ export function Welcome() {
         <X size={14} aria-hidden />
       </button>
       <div className="relative px-5 pb-4 pt-5">
-        <Wordmark animate size={26} nameClassName="text-lg" />
+        <span className="block pl-4 pt-1">
+          <CrateScene size={64} />
+        </span>
         <h2 id="welcome-title" className="mt-4 text-[17px] font-semibold tracking-[-0.015em]">
           Welcome. Every file, one calm place.
         </h2>

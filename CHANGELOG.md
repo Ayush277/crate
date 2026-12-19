@@ -2,6 +2,9 @@
 
 ## Unreleased (upgrades)
 
+- Website: a Download page for the Mac app, with the install steps as a working model you can try (drag the crate to Applications, allow it once, open a file), and Download buttons in the header, on the home page and in the footer.
+- New look: full-colour file icons everywhere, with the extension on larger ones; the crate box fills, floats and reacts on the sign-in, sign-up, home, welcome and update screens; icons rise out of a crate on empty pages. All of it holds still with reduced motion.
+- File bar and editor toolbars share one look, and View/Edit slides in the accent colour. Settings has quick actions (theme, density, spelling, shortcuts, and formats and updates in the Mac app) and an icon for each section.
 - Mac app: Sign in. It opens Google in your own browser, then comes back to Crate signed in. Opening files in the Mac app never needs an account.
 - Mac app: updates. When Crate's website gets a new version, the app shows “A new version of Crate is ready” with Update now, and an Update button in the title bar until it's installed. Each update is checked before it's used, and Crate goes back to the previous version if one doesn't start. Crate → Check for Updates… looks straight away. Changes to the app's native side still need a new copy of the app.
 - Mac app: double-click a file in Finder (or Open With → Crate, or drop it on the Dock icon) and it opens in its own tab, behind the crate splash. One button makes Crate the default for Excel, Word, PowerPoint, PDF, CSV and Markdown files (macOS may ask you to confirm each kind), and switching it off gives them back to the app you used before (Settings → Formats).

@@ -18,7 +18,7 @@ interface Entry {
 }
 
 const ENTRIES: Entry[] = [
-  { name: "Crate", ram: 0.2, ramLabel: "≈0.2 GB in use", disk: 0.009, diskLabel: "9 MB app · 0 in a browser", crate: true },
+  { name: "Crate", ram: 0.2, ramLabel: "≈0.2 GB in use", disk: 0.017, diskLabel: "17 MB app · 0 in a browser", crate: true },
   { name: "LibreOffice", ram: 0.5, ramLabel: "512 MB minimum", disk: 1.55, diskLabel: "up to 1.55 GB" },
   { name: "WPS Office", ram: 2, ramLabel: "2 GB minimum", disk: 2, diskLabel: "2 GB" },
   { name: "ONLYOFFICE", ram: 2, ramLabel: "2 GB minimum", disk: 2, diskLabel: "2 GB" },
@@ -120,14 +120,14 @@ export function LighterSection() {
               A whole office in a fraction of the memory
             </h2>
             <p className="mt-4 max-w-[46ch] text-[16px] leading-[1.5] text-[#525252]">
-              Office suites ask for gigabytes before you open a file. Crate runs in a browser tab you already have (a 9 MB Mac app is coming soon) and opens documents, sheets, slides and PDFs in one window.
+              Office suites ask for gigabytes before you open a file. Crate runs in a browser tab you already have (or a 15 MB Mac app) and opens documents, sheets, slides and PDFs in one window.
             </p>
           </div>
           <dl className="grid grid-cols-3 gap-3 text-center">
             {[
-              { n: 9, s: " MB", l: "Mac app, coming soon" },
+              { n: 15, s: " MB", l: "to download the Mac app" },
               { n: 20, s: "×", l: "less memory than Microsoft 365’s 4 GB minimum" },
-              { n: 1100, s: "×", l: "smaller than the 10 GB Microsoft 365 needs on a Mac" },
+              { n: 580, s: "×", l: "smaller than the 10 GB Microsoft 365 needs on a Mac" },
             ].map((x) => (
               <div key={x.l} className="rounded-[16px] border border-black/[0.07] bg-white px-3 py-5">
                 <dt className="sr-only">{x.l}</dt>

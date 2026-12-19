@@ -3,7 +3,7 @@
 import { Button, Dialog, useToast } from "@crate/ui";
 import { ArrowDownToLine } from "lucide-react";
 import { useEffect, useEffectEvent } from "react";
-import { CrateFill } from "@/components/crate-fill";
+import { CrateScene } from "@/components/crate-scene";
 import { useLibrary } from "@/components/library/library-context";
 import { listenDesktop, useOnDesktop } from "@/lib/desktop/native";
 import { checkForUpdate, confirmUpdate, installUpdate, showUpdate, useUpdate } from "@/lib/desktop/updates";
@@ -85,7 +85,7 @@ export function UpdatePrompt() {
       }
     >
       <div className="mb-4 flex justify-center">
-        <CrateFill key={step} size={84} />
+        <CrateScene key={step} size={92} />
       </div>
       {update.title ? (
         <p className="text-center text-sm text-ink-2">

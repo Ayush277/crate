@@ -22,7 +22,7 @@ export function ViewerFrame({ toolbar, children, className }: { toolbar?: ReactN
   return (
     <div className="flex h-full min-h-0 flex-col">
       {toolbar ? (
-        <div role="toolbar" aria-label="Viewer" className="crate-toolbar flex min-h-11 shrink-0 flex-wrap items-center gap-1 border-b border-line-subtle bg-raised px-2.5 py-1.5 text-xs text-ink-2">
+        <div role="toolbar" aria-label="Viewer" className="crate-toolbar crate-tools flex min-h-11 shrink-0 flex-wrap items-center gap-1 border-b border-line-subtle bg-raised px-2.5 py-1.5 text-xs text-ink-2">
           {toolbar}
         </div>
       ) : null}
@@ -110,7 +110,7 @@ export function ToolbarToggle({ pressed, onClick, children, label }: { pressed: 
       onClick={onClick}
       className={cx(
         "inline-flex h-7 items-center gap-1.5 rounded-[7px] px-2.5 text-xs font-medium outline-none transition-colors duration-150 focus-visible:shadow-focus",
-        pressed ? "bg-surface text-ink shadow-1 ring-1 ring-line-subtle" : "text-ink-2 hover:bg-hover hover:text-ink",
+        pressed ? "bg-accent/12 text-accent" : "text-ink-2 hover:bg-hover hover:text-ink",
       )}
     >
       {children}

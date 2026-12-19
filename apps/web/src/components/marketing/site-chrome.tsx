@@ -1,7 +1,7 @@
 "use client";
 
 import { cx } from "@crate/ui";
-import { InstallApp } from "./install-app";
+import { ArrowDownToLine } from "lucide-react";
 import { creator } from "@/lib/creator";
 import { PointerFx } from "../motion/pointer-fx";
 import { SmoothScroll } from "../motion/smooth-scroll";
@@ -23,6 +23,9 @@ const nav: { href: string; label: string; soon?: boolean }[] = [
   { href: "/open-source/", label: "Open source" },
   { href: "/guide/#faq", label: "FAQ" },
 ];
+
+/** In the phone menu only: the bar has its own Download button. */
+const menu: typeof nav = [...nav, { href: "/download/", label: "Download for Mac" }];
 
 /** Thin strip above the header: who made Crate, with every social link. */
 function CreatorBar() {
@@ -94,7 +97,11 @@ export function SiteHeader() {
         </nav>
         <StarRepo dark compact label="Star" className="ml-auto h-9 rounded-[10px] max-lg:hidden md:ml-0" />
         <span className="max-sm:hidden max-md:ml-auto">
-          <InstallApp compact />
+          <Link href="/download/" className="crate-install crate-install-compact">
+            <span className="crate-install-glow" aria-hidden />
+            <ArrowDownToLine size={14} strokeWidth={2.4} className="crate-install-arrow" aria-hidden />
+            Download
+          </Link>
         </span>
         <Link href={OPEN_HREF} data-magnet="0.2" className="crate-shine inline-flex h-9 shrink-0 max-sm:ml-auto items-center whitespace-nowrap rounded-[10px] bg-[#2747D9] px-3.5 text-[13px] font-medium text-white outline-none hover:bg-[#3657F0] focus-visible:shadow-focus md:ml-0">
           Open Crate
@@ -115,7 +122,7 @@ export function SiteHeader() {
       </div>
       {open ? (
         <nav id="site-menu" aria-label="Site" className="mx-auto mt-2 max-w-[1180px] rounded-[14px] border border-white/10 bg-[#111113] p-2 md:hidden">
-          {nav.map((n) => (
+          {menu.map((n) => (
             <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-[9px] px-3 py-2 text-sm text-white/80 hover:bg-white/10">
               {n.label}
               {n.soon ? <Soon /> : null}
@@ -143,6 +150,7 @@ export function SiteFooter() {
           <ul className="space-y-2">
             <li className="pb-1 text-[12px] font-medium uppercase tracking-wider text-white/35">Product</li>
             <li><Link className="hover:text-white" href={OPEN_HREF}>Open Crate</Link></li>
+            <li><Link className="hover:text-white" href="/download/">Download for Mac</Link></li>
             <li><Link className="hover:text-white" href="/features/">Features</Link></li>
             <li><Link className="hover:text-white" href="/formats/">Format plan</Link></li>
             <li><Link className="hover:text-white" href="/tools/">Free tools</Link></li>

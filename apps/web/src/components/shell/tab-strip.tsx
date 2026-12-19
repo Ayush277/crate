@@ -74,7 +74,7 @@ export function TabStrip() {
     const isFolder = place === "library" && hrefParam(tab.href, "folder") !== null;
     const Icon = isFile ? FileText : isFolder ? Folder : place ? placeIcons[place] : FileText;
     const title = titleFor(tab.href);
-    const tabFile = isFile ? (snapshot.files.find((f) => f.id === hrefParam(tab.href, "file")) ?? null) : null;
+    const tabFile = isFile ? (snapshot.files.find((f) => f.id === hrefParam(tab.href, "id")) ?? null) : null;
     return (
       <div
         key={tab.id}

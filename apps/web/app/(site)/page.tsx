@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
-import { FormatGlyph } from "@crate/ui";
+import { FileTypeIcon, FormatGlyph } from "@crate/ui";
 import type { FileFamily } from "@crate/design-system";
 import {
+  ArrowDownToLine,
   ArrowRight,
   Bot,
   Command,
@@ -29,7 +30,7 @@ import {
   Wand2,
 } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { RevealOnScroll } from "@/components/marketing/reveal";
 import { FormatMarquee, NewsPill } from "@/components/marketing/hero-fx";
 import { FirstVisit } from "@/components/marketing/first-visit";
@@ -62,6 +63,16 @@ const formats: { family: FileFamily; ext: string }[] = [
 ];
 
 
+
+/** Files drifting beside the headline on wide screens. Decorative. */
+const DRIFT: { ext: string; family: FileFamily; size: number; r: number; top: string; left?: string; right?: string }[] = [
+  { ext: "xlsx", family: "sheet", size: 84, r: -12, top: "17%", left: "3%" },
+  { ext: "pdf", family: "pdf", size: 64, r: 9, top: "50%", left: "0%" },
+  { ext: "md", family: "doc", size: 50, r: -7, top: "78%", left: "9%" },
+  { ext: "docx", family: "doc", size: 84, r: 11, top: "15%", right: "3%" },
+  { ext: "pptx", family: "slide", size: 64, r: -10, top: "49%", right: "0%" },
+  { ext: "png", family: "media", size: 50, r: 8, top: "78%", right: "9%" },
+];
 
 const GLANCE: { icon: ReactNode; title: string; body: string; href: string; cta: string }[] = [
   { icon: <FolderOpen size={18} />, title: "Open anything", body: "PDFs, Word, Excel, PowerPoint, Markdown, data, images, audio, video and archives, in one library with tabs.", href: "/formats/", cta: "Every format" },
@@ -328,6 +339,13 @@ export default function HomePage() {
       <FirstVisit />
       <main className="relative">
         <section id="home" className="relative mx-auto max-w-[1180px] px-5 pb-14 pt-16 text-center md:px-8 md:pt-24">
+          <div aria-hidden className="pointer-events-none absolute inset-0 hidden lg:block">
+            {DRIFT.map((f, i) => (
+              <span key={f.ext} className="crate-drift" style={{ left: f.left, right: f.right, top: f.top, "--r": `${f.r}deg`, "--d": `${6 + (i % 3)}s`, animationDelay: `${300 + i * 110}ms, ${1100 + i * 260}ms` } as CSSProperties}>
+                <FileTypeIcon ext={f.ext} family={f.family} size={f.size} />
+              </span>
+            ))}
+          </div>
           <NewsPill />
           <h1 style={{ animationDelay: "80ms" }} className={`crate-enter mx-auto mt-6 max-w-[17ch] text-[clamp(36px,5.2vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] ${INK}`}>
             <span className="block text-balance">Open Excel, Word, PDF and PowerPoint files,</span>
@@ -342,6 +360,9 @@ export default function HomePage() {
             </Link>
             <Link href="#tour" data-magnet="0.25" className="inline-flex h-11 items-center gap-2 rounded-[12px] border border-black/10 bg-white px-5 text-[15px] font-medium text-[#0A0A0A] outline-none hover:bg-[#FAFAFA] focus-visible:shadow-focus">
               <Play size={14} aria-hidden /> Watch the 1-minute tour
+            </Link>
+            <Link href="/download/" data-magnet="0.25" className="inline-flex h-11 items-center gap-2 rounded-[12px] border border-[#2747D9]/25 bg-[#2747D9]/[0.07] px-5 text-[15px] font-medium text-[#2747D9] outline-none hover:bg-[#2747D9]/[0.12] focus-visible:shadow-focus">
+              <ArrowDownToLine size={15} aria-hidden /> Download for Mac
             </Link>
           </div>
           <p className={`mt-4 text-[13px] ${INK2}`}>Free during the beta · Continue with Google · Your files stay on your device</p>
@@ -444,7 +465,7 @@ export default function HomePage() {
                 [<Printer key="pr" size={18} />, "Print or save as PDF", "From documents, notes and spreadsheets, through your browser's own print dialog."],
                 [<Languages key="la" size={18} />, "Your language", "Menus and settings in English, Hindi, Spanish or French."],
                 [<SpellCheck key="sc" size={18} />, "Spell check", "Underlines typos in documents, notes and cells, never in code or formulas."],
-                [<Laptop key="l" size={18} />, "Web now, Mac soon", "Use Crate in your browser today. A 9 MB Mac app is coming soon."],
+                [<Laptop key="l" size={18} />, "Web and Mac", "Use Crate in your browser, or download the 15 MB Mac app."],
                 [<Link2 key="sl" size={18} />, "Short share links", "A 60-character link for chat and email. The file is encrypted before it's stored; the key is only in the link."],
                 [<UserRound key="pr" size={18} />, "Your profile", "Sign up with Google: your picture (GIFs too), role and organisation, beside your cursor and feedback."],
                 [<Star key="st" size={18} />, "Rate what you like", "Stars and the features you love, in about ten seconds. Shown on this page."],
@@ -507,8 +528,8 @@ export default function HomePage() {
                 ["code", "json", "Data and code", "JSON, YAML, XML, Markdown and code. Query JSON and save it as CSV, YAML or TypeScript. Markdown and text files can be edited live together. Never executed."],
                 ["media", "mp4", "Images and media", "Images, audio and video your browser can play; ZIP archives listed and extracted safely."],
               ].map(([fam, ext, title, body]) => (
-                <div key={title} className="rounded-[16px] border border-black/[0.07] bg-[#FAFAF8] p-5">
-                  <FormatGlyph family={fam as FileFamily} ext={ext!} className="w-14" />
+                <div key={title} className="crate-quick crate-quick-icon rounded-[16px] border border-black/[0.07] bg-[#FAFAF8] p-5 hover:shadow-[0_12px_30px_rgb(16_24_64/0.08)]">
+                  <FileTypeIcon family={fam as FileFamily} ext={ext!} size={54} />
                   <h3 className={`mt-4 text-[16px] font-semibold ${INK}`}>{title}</h3>
                   <p className={`mt-1 text-[14px] leading-[1.5] ${INK2}`}>{body}</p>
                 </div>

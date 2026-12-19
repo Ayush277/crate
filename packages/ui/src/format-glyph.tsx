@@ -10,17 +10,6 @@ export interface FormatGlyphProps {
   size?: "sm" | "lg";
 }
 
-const tone: Record<FileFamily, string> = {
-  sheet: "var(--ff-sheet)",
-  doc: "var(--ff-doc)",
-  slide: "var(--ff-slide)",
-  pdf: "var(--ff-pdf)",
-  code: "var(--ff-code)",
-  media: "var(--ff-media)",
-  archive: "var(--ff-archive)",
-  other: "var(--ff-other)",
-};
-
 export type FileKind = "doc" | "text" | "markdown" | "sheet" | "csv" | "slide" | "pdf" | "image" | "audio" | "video" | "code" | "data" | "archive" | "canvas" | "other";
 
 const KINDS: Record<string, FileKind> = {
@@ -46,6 +35,25 @@ export function fileKind(ext: string, family: FileFamily): FileKind {
   if (k) return k;
   return family === "sheet" ? "sheet" : family === "doc" ? "doc" : family === "slide" ? "slide" : family === "pdf" ? "pdf" : family === "code" ? "code" : family === "archive" ? "archive" : family === "media" ? "image" : "other";
 }
+
+/** Solid colours, the same in light and dark themes: the mark on them is always white (4.5:1 or better). */
+const COLOUR: Record<FileKind, string> = {
+  doc: "#2460D8",
+  text: "#56657A",
+  markdown: "#3F4C63",
+  sheet: "#15803D",
+  csv: "#0B7A6B",
+  slide: "#C2410C",
+  pdf: "#D32F2F",
+  image: "#7C4DDB",
+  audio: "#BE2470",
+  video: "#6D32C9",
+  code: "#0E7490",
+  data: "#8F5F0A",
+  archive: "#7A5C1E",
+  canvas: "#2747D9",
+  other: "#6B6862",
+};
 
 /** The mark drawn on the page for each kind, in a 20×24 box (the page sits at x 2–18, y 1–23). */
 function Mark({ kind }: { kind: FileKind }) {
@@ -107,18 +115,31 @@ function Mark({ kind }: { kind: FileKind }) {
 }
 
 /**
- * The file-type icon: a page with a folded corner, tinted in the format family's colour, with a
- * mark for the kind of file. One drawing for every surface, so it stays consistent and crisp from
- * 14px up, in light and dark themes.
+ * The file-type icon: a solid page in the colour of its kind, with a folded corner and a white mark.
+ * One drawing for every surface, crisp from 14px up. From 40px it also wears its extension, like the
+ * badge on a full logo.
  */
 export function FileTypeIcon({ ext, family, size = 16, className, title }: { ext: string; family: FileFamily; size?: number; className?: string; title?: string }) {
   const kind = fileKind(ext, family);
-  const c = tone[family];
+  const label = ext.replace(/^\./, "").toUpperCase();
+  const badge = size >= 40 && label.length > 0 && label.length <= 5;
   return (
-    <svg viewBox="0 0 20 24" width={size * (20 / 24)} height={size} className={cx("shrink-0", className)} style={{ color: c }} role={title ? "img" : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
-      <path d="M4 1h8.5L18 6.5V21a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2Z" fill="currentColor" fillOpacity={0.12} stroke="currentColor" strokeOpacity={0.55} strokeWidth={1} />
-      <path d="M12.5 1v3.5a2 2 0 0 0 2 2H18" fill="none" stroke="currentColor" strokeOpacity={0.55} strokeWidth={1} strokeLinejoin="round" />
-      <Mark kind={kind} />
+    <svg viewBox="0 0 20 24" width={size * (20 / 24)} height={size} className={cx("crate-file-icon shrink-0", className)} style={{ color: COLOUR[kind] }} role={title ? "img" : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
+      <path d="M4 1h8.5L18 6.5V21a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2Z" fill="currentColor" />
+      <path d="M4 1h8.5L18 6.5v2L2 19V3a2 2 0 0 1 2-2Z" fill="#fff" fillOpacity={0.14} />
+      <path d="M2 20.2V21a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-.8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z" fill="#000" fillOpacity={0.18} />
+      <path d="M12.5 1v3.5a2 2 0 0 0 2 2H18Z" fill="#fff" fillOpacity={0.62} />
+      <g style={{ color: "#fff" }} transform={badge ? "translate(1.6 -3.4) scale(.84)" : "translate(0 -.8)"}>
+        <Mark kind={kind} />
+      </g>
+      {badge ? (
+        <>
+          <rect x="3.6" y="15.4" width="12.8" height="5" rx="1.3" fill="#fff" />
+          <text x="10" y="19.2" textAnchor="middle" fill="currentColor" fontSize={label.length > 4 ? 3 : 3.6} fontWeight={800} letterSpacing=".12" fontFamily="ui-sans-serif, system-ui, sans-serif">
+            {label}
+          </text>
+        </>
+      ) : null}
     </svg>
   );
 }
@@ -128,14 +149,14 @@ export function FormatGlyph({ family, ext, className, size = "sm" }: FormatGlyph
   if (size === "lg") {
     return (
       <span className={cx("inline-flex flex-col items-center gap-1", className)}>
-        <FileTypeIcon ext={ext} family={family} size={30} />
+        <FileTypeIcon ext={ext} family={family} size={32} />
         <span className="font-mono text-2xs uppercase leading-none text-ink-2">{ext}</span>
       </span>
     );
   }
   return (
     <span className={cx("inline-flex items-center gap-1.5", className)}>
-      <FileTypeIcon ext={ext} family={family} size={17} />
+      <FileTypeIcon ext={ext} family={family} size={20} />
       <span className="font-mono text-2xs uppercase text-ink-2">{ext}</span>
     </span>
   );

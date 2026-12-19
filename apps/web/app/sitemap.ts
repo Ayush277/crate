@@ -6,6 +6,7 @@ export const dynamic = "force-static";
 const PAGES: { path: string; priority: number; freq: "weekly" | "monthly" }[] = [
   { path: "/", priority: 1, freq: "weekly" },
   { path: "/tools/", priority: 0.9, freq: "weekly" },
+  { path: "/download/", priority: 0.9, freq: "weekly" },
   { path: "/features/", priority: 0.8, freq: "weekly" },
   { path: "/guide/", priority: 0.7, freq: "monthly" },
   { path: "/why/", priority: 0.6, freq: "monthly" },

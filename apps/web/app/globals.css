@@ -718,3 +718,71 @@ html[data-intro] body { overflow: hidden; }
   97%, 100% { background-size: 100% 100%, 100% 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .crate-fill-level, .crate-fill-word, .crate-fill-file { animation: none; } }
+
+/* CrateScene: the crate box floating over a glow, with small crates circling it. */
+.crate-scene { --glow: #2747D9; --orbit: #2747D9; position: relative; display: inline-grid; place-items: center; cursor: pointer; isolation: isolate; }
+[data-theme="dark"] .crate-scene { --orbit: #8B9DFF; }
+.crate-scene[data-on-blue] { --glow: #A9B8FF; --orbit: #FFFFFF; }
+.crate-scene-glow { position: absolute; z-index: -2; inset: -18% -30% -22%; border-radius: 50%; background: radial-gradient(closest-side, var(--glow), transparent); opacity: 0.26; animation: crate-scene-glow 4s ease-in-out infinite; }
+.crate-scene-float { display: block; animation: crate-scene-float 4.5s ease-in-out 3s infinite; transition: scale 260ms cubic-bezier(.3,1.5,.5,1); }
+.crate-scene:hover .crate-scene-float { scale: 1.05; }
+.crate-scene:active .crate-scene-float { scale: 0.95; }
+.crate-scene-shadow { position: absolute; z-index: -1; bottom: -7%; width: calc(var(--s) * 0.8); height: calc(var(--s) * 0.1); border-radius: 50%; background: rgb(10 14 40 / 0.22); filter: blur(5px); animation: crate-scene-shadow 4.5s ease-in-out 3s infinite; }
+.crate-scene-orbit { position: absolute; z-index: -1; width: calc(var(--s) * 1.75); aspect-ratio: 1; pointer-events: none; animation: crate-scene-orbit 16s linear infinite; }
+.crate-scene-orbit i { position: absolute; inset: 0; transform: rotate(calc(var(--i) * 120deg)); }
+.crate-scene-orbit svg { position: absolute; left: 50%; top: 0; width: calc(var(--s) * 0.15 + 2px); margin-left: calc(var(--s) * -0.075); overflow: visible; fill: none; stroke: var(--orbit); stroke-width: 1.5; stroke-linejoin: round; opacity: 0.55; animation: crate-scene-orbit 7s linear infinite reverse; }
+@keyframes crate-scene-float { 50% { transform: translateY(calc(var(--s) * -0.06)); } }
+@keyframes crate-scene-shadow { 50% { transform: scale(0.84); opacity: 0.65; } }
+@keyframes crate-scene-glow { 50% { opacity: 0.42; transform: scale(1.07); } }
+@keyframes crate-scene-orbit { to { rotate: 360deg; } }
+
+/* EmptyState: the page's icon rises out of a crate. */
+.crate-empty { position: relative; width: 76px; height: 96px; }
+.crate-empty-box { position: absolute; left: 0; bottom: 0; width: 76px; height: 76px; overflow: visible; stroke: var(--bg-surface); stroke-width: 0.5; stroke-linejoin: round; }
+.crate-empty-inside { fill: color-mix(in srgb, var(--accent) 28%, var(--bg-surface)); }
+.crate-empty-left { fill: color-mix(in srgb, var(--accent) 82%, #fff); }
+.crate-empty-right { fill: var(--accent); }
+.crate-empty-icon { position: absolute; left: 50%; top: 4px; display: grid; place-items: center; width: 38px; height: 38px; margin-left: -19px; border-radius: 11px; background: var(--bg-raised); color: var(--accent); box-shadow: var(--elev-1), 0 0 0 1px var(--border-subtle); animation: crate-empty-rise 700ms cubic-bezier(.2,1.3,.4,1) both, crate-empty-bob 3.6s ease-in-out 900ms infinite; }
+@keyframes crate-empty-rise { from { transform: translateY(44px) scale(0.6); opacity: 0; } }
+@keyframes crate-empty-bob { 50% { transform: translateY(-5px) rotate(-3deg); } }
+
+/* File icons lean in a little when their row, card or button is pointed at. */
+.crate-file-icon { transition: transform 220ms cubic-bezier(.3,1.5,.5,1); }
+:is(a, button, li, tr, [role="row"], [role="gridcell"], [role="option"]):hover > .crate-file-icon,
+:is(a, button, li, tr, [role="row"], [role="gridcell"], [role="option"]):hover > * > .crate-file-icon { transform: translateY(-1px) rotate(-4deg) scale(1.08); }
+
+/* View and edit toolbars: one look for every editor. */
+[role="toolbar"].crate-tools { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 5%, var(--bg-raised)), var(--bg-raised)); box-shadow: inset 0 2px 0 -1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.crate-tools button { border-radius: 8px; }
+.crate-tools button > svg, .crate-actions button > svg, .crate-actions button > span > svg { transition: transform 180ms cubic-bezier(.3,1.6,.5,1); }
+.crate-tools button:hover:not(:disabled) > svg, .crate-actions button:hover:not(:disabled) > svg, .crate-actions button:hover:not(:disabled) > span > svg { transform: translateY(-1px) scale(1.12); }
+.crate-tools button:active:not(:disabled) > svg, .crate-actions button:active:not(:disabled) > svg { transform: scale(0.9); }
+.crate-tools button[aria-pressed="true"]:not(.bg-accent) { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent); }
+
+/* Settings: quick actions and section icons. */
+.crate-quick { transition: transform 180ms cubic-bezier(.2,.8,.2,1), box-shadow 180ms, border-color 180ms; }
+.crate-quick:hover { transform: translateY(-2px); }
+.crate-quick-icon svg { transition: transform 260ms cubic-bezier(.3,1.6,.5,1); }
+.crate-quick:hover .crate-quick-icon svg { transform: rotate(-10deg) scale(1.16); }
+
+/* The home page's files, drifting beside the headline. */
+.crate-drift { position: absolute; animation: crate-drift-in 800ms cubic-bezier(.2,1.2,.4,1) both, crate-drift var(--d, 7s) ease-in-out 800ms infinite; }
+.crate-drift > * { filter: drop-shadow(0 12px 16px rgb(16 24 64 / 0.2)); }
+@keyframes crate-drift-in { from { opacity: 0; transform: translateY(46px) rotate(var(--r)) scale(0.6); } to { opacity: 1; transform: rotate(var(--r)); } }
+@keyframes crate-drift { 0%, 100% { transform: rotate(var(--r)); } 50% { transform: translateY(-16px) rotate(calc(var(--r) + 7deg)); } }
+
+/* The download page's interactive install window. */
+.crate-mac-pop { animation: crate-mac-pop 420ms cubic-bezier(.2,1.2,.4,1) both; }
+@keyframes crate-mac-pop { from { opacity: 0; transform: translateY(14px) scale(0.95); } }
+.crate-mac-hint { animation: crate-mac-hint 2.2s ease-in-out infinite; }
+@keyframes crate-mac-hint { 0%, 15% { transform: translateX(-14px); opacity: 0; } 45% { opacity: 1; } 85%, 100% { transform: translateX(14px); opacity: 0; } }
+.crate-mac-bar { transform-origin: left; animation: crate-mac-bar 1.9s cubic-bezier(.4,0,.2,1) 500ms both; }
+@keyframes crate-mac-bar { from { transform: scaleX(0); } }
+.crate-mac-nudge { animation: crate-mac-nudge 2.4s ease-in-out infinite; }
+@keyframes crate-mac-nudge { 0%, 70%, 100% { box-shadow: 0 0 0 0 rgb(39 71 217 / 0.45); } 85% { box-shadow: 0 0 0 9px rgb(39 71 217 / 0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .crate-scene-glow, .crate-scene-float, .crate-scene-shadow, .crate-scene-orbit, .crate-scene-orbit svg,
+  .crate-empty-icon, .crate-drift, .crate-mac-pop, .crate-mac-hint, .crate-mac-bar, .crate-mac-nudge { animation: none; }
+  .crate-file-icon, .crate-tools svg, .crate-actions svg, .crate-quick, .crate-quick-icon svg { transition: none; }
+}

@@ -4,7 +4,7 @@ import { ArrowLeft, Code2, HardDrive, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties } from "react";
-import { CrateFill } from "@/components/crate-fill";
+import { CrateScene } from "@/components/crate-scene";
 import { supabase } from "@/lib/account/client";
 import { accountsEnabled } from "@/lib/account/config";
 import { onDesktop } from "@/lib/desktop/native";
@@ -66,7 +66,7 @@ export function LoginView() {
 
       <div className="relative my-auto w-full max-w-[380px] py-12 text-center">
         <span className="cs-rise inline-block">
-          <CrateFill size={104} onBlue />
+          <CrateScene size={118} onBlue />
         </span>
         <h1 className="cs-rise mt-6 text-[30px] font-semibold leading-[1.1] tracking-[-0.035em] text-white" style={{ "--t": "100ms" } as CSSProperties}>
           Welcome to Crate

@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useAccount } from "@/components/account/account-context";
 import { FilePreview } from "@/components/library/file-preview";
 import { glyphExt } from "@/components/library/file-list";
-import { Wordmark } from "@/components/wordmark";
+import { CrateScene } from "@/components/crate-scene";
 import { fileHref } from "@/lib/places";
 import { AddButtons, DropZone, SelectionBar, ViewSwitch } from "@/components/library/browser";
 import { FileList } from "@/components/library/file-list";
@@ -108,8 +108,8 @@ function HomeHero({ files, bytes, starred }: { files: number; bytes: number; sta
     <section aria-labelledby="home-hello" className="crate-home-hero relative isolate overflow-hidden rounded-xl border border-line-subtle bg-surface p-6 shadow-1 md:p-8">
       <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(120%_140%_at_100%_0%,color-mix(in_oklab,var(--accent)_22%,transparent),transparent_60%)]" />
       <div aria-hidden className="crate-home-grid absolute inset-0 -z-10 opacity-60 [background-image:linear-gradient(color-mix(in_oklab,var(--accent)_10%,transparent)_1px,transparent_1px),linear-gradient(90deg,color-mix(in_oklab,var(--accent)_10%,transparent)_1px,transparent_1px)] [background-size:28px_28px] [mask-image:radial-gradient(70%_90%_at_90%_10%,#000,transparent)]" />
-      <span aria-hidden className="pointer-events-none absolute -right-6 -top-8 opacity-[0.14] max-sm:hidden">
-        <Wordmark compact animate size={190} className="!text-ink" />
+      <span aria-hidden className="absolute right-16 top-1/2 -translate-y-1/2 max-md:hidden">
+        <CrateScene size={112} />
       </span>
       <p className="text-xs font-medium text-ink-3">{now === null ? "\u00a0" : dayFmt.format(now)}</p>
       <h2 id="home-hello" className="mt-1 text-[clamp(24px,3vw,32px)] font-semibold tracking-[-0.03em] text-ink">

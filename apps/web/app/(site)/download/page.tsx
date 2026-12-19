@@ -1,0 +1,104 @@
+import type { Metadata } from "next";
+import { BellRing, FolderOpen, HardDrive, MousePointerClick, Save, ShieldCheck } from "lucide-react";
+import { InstallApp } from "@/components/marketing/install-app";
+import { MacDownload } from "@/components/marketing/mac-download";
+import { MacInstaller } from "@/components/marketing/mac-installer";
+import { RevealOnScroll } from "@/components/marketing/reveal";
+import { Btn, Frame, Head, INK, INK2, SitePageLight } from "@/components/marketing/site/ui";
+import { CrateScene } from "@/components/crate-scene";
+import { REPO_URL } from "@/lib/creator";
+import { MAC_NEEDS } from "@/lib/mac-app";
+
+export const metadata: Metadata = {
+  title: "Download Crate for Mac",
+  description: "Get the free Crate app for Mac: double-click Excel, Word, PDF and PowerPoint files and they open in Crate. With step-by-step install instructions.",
+  alternates: { canonical: "/download/" },
+};
+
+const PERKS = [
+  { icon: MousePointerClick, title: "Double-click to open", body: "Excel, Word, PDF, PowerPoint, CSV and Markdown files open straight in Crate, each in its own tab." },
+  { icon: Save, title: "Save to the original", body: "Edits go back into the file you opened. Crate asks first if another app changed it." },
+  { icon: HardDrive, title: "Your files, on your disk", body: "The library is a folder on your Mac. Nothing is uploaded, and opening files never needs an account." },
+  { icon: BellRing, title: "Updates from inside", body: "When a new version is out, Crate shows it. Click Update now and carry on." },
+];
+
+const QUESTIONS = [
+  { q: "Why does macOS warn me the first time?", a: "Apple checks apps from makers in its paid developer programme, and Crate isn't in it yet, so macOS can't say who made it. You allow it once, in System Settings. Only do that for a copy you downloaded from this page or from Crate's GitHub." },
+  { q: "Will it run on my Mac?", a: `It needs an ${MAC_NEEDS}. Not sure? Choose Apple menu → About This Mac: the chip should say Apple M1, M2 or newer. On an Intel Mac, install Crate from your browser instead.` },
+  { q: "How do I remove it?", a: "Quit Crate and drag it from Applications to the Trash. Files you saved to their original place stay there. Crate's own library stays in your Library folder until you delete it." },
+];
+
+export default function DownloadPage() {
+  return (
+    <SitePageLight tag="Free during the beta" title="Crate for Mac." dim="Double-click a file, it's open." lead="The same workspace as the website, as an app on your Mac. Download it, drag it across, and make it the place your files open.">
+      <RevealOnScroll />
+      <div aria-hidden className="pointer-events-none absolute -top-[330px] right-[8%] hidden lg:block xl:right-[14%]">
+        <span className="pointer-events-auto">
+          <CrateScene size={150} />
+        </span>
+      </div>
+      <div className="mx-auto -mt-2 flex max-w-[1180px] flex-wrap items-center gap-x-6 gap-y-3 px-5 pb-10 md:px-8">
+        <MacDownload />
+        <p className={`max-w-[34ch] text-[13px] leading-[1.5] ${INK2}`}>
+          Needs an {MAC_NEEDS}.
+        </p>
+      </div>
+
+      <Frame id="install" label="How to install Crate" dark>
+        <Head dark tag="How to install" title="Try it here first." dim="Then do the same on your Mac." side="This is a working model, so nothing on your computer changes. Drag the crate, click the buttons, and you'll know every step." />
+        <MacInstaller />
+      </Frame>
+
+      <Frame label="What the Mac app adds">
+        <Head tag="Why the app" title="Everything on the website," dim="plus your Mac." />
+        <ul className="grid gap-4 px-6 pb-12 sm:grid-cols-2 md:px-12 md:pb-16 lg:grid-cols-4">
+          {PERKS.map((p, i) => (
+            <li key={p.title} data-reveal data-reveal-delay={i * 70} className="crate-quick rounded-[18px] border border-black/[0.07] bg-[#FAFAF8] p-5 hover:shadow-[0_12px_30px_rgb(16_24_64/0.08)]">
+              <span className="crate-quick-icon grid size-11 place-items-center rounded-[13px] bg-[linear-gradient(160deg,#4D6BFF,#2747D9)] text-white">
+                <p.icon size={20} aria-hidden />
+              </span>
+              <h3 className={`mt-4 text-[16px] font-semibold ${INK}`}>{p.title}</h3>
+              <p className={`mt-1 text-[14px] leading-[1.5] ${INK2}`}>{p.body}</p>
+            </li>
+          ))}
+        </ul>
+      </Frame>
+
+      <Frame id="browser" label="Windows, Chromebook and Intel Macs">
+        <div className="grid items-center gap-8 px-6 py-12 md:grid-cols-[1.2fr_1fr] md:px-12 md:py-14">
+          <div>
+            <h2 className={`text-balance text-[clamp(26px,3vw,36px)] font-semibold leading-[1.08] tracking-[-0.03em] ${INK}`}>Windows, Chromebook or an Intel Mac?</h2>
+            <p className={`mt-3 max-w-[52ch] text-[16px] leading-[1.55] ${INK2}`}>Install Crate from Chrome or Edge. It gets its own window and icon, and can open your files too.</p>
+          </div>
+          <div className="md:justify-self-end">
+            <InstallApp />
+          </div>
+        </div>
+      </Frame>
+
+      <Frame label="Questions about the Mac app">
+        <div className="grid gap-8 px-6 py-12 md:grid-cols-[0.8fr_1.2fr] md:px-12 md:py-16">
+          <div>
+            <h2 className={`text-[clamp(28px,3.4vw,40px)] font-semibold tracking-[-0.035em] ${INK}`}>Good to know</h2>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Btn href={REPO_URL} tone="ghost">
+                <ShieldCheck size={15} aria-hidden /> Read the code
+              </Btn>
+            </div>
+          </div>
+          <div className="space-y-2">
+            {QUESTIONS.map((f) => (
+              <details key={f.q} className="group rounded-[14px] border border-black/[0.07] bg-white px-5 py-4">
+                <summary className={`flex cursor-pointer list-none items-center justify-between gap-4 rounded-xs text-[16px] font-medium outline-none focus-visible:shadow-focus [&::-webkit-details-marker]:hidden ${INK}`}>
+                  {f.q}
+                  <FolderOpen size={17} aria-hidden className="shrink-0 text-[#2747D9] transition-transform duration-200 group-open:-rotate-12 group-open:scale-110" />
+                </summary>
+                <p className={`mt-2 max-w-[62ch] text-[15px] leading-[1.55] ${INK2}`}>{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </Frame>
+    </SitePageLight>
+  );
+}

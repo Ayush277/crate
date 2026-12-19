@@ -1,9 +1,12 @@
 "use client";
 
-import { ArrowDownToLine, Check, Info, MousePointerClick, MonitorDown, MousePointer2, Undo2, X } from "lucide-react";
+import { ArrowDownToLine, ArrowRight, Check, Info, MousePointerClick, MonitorDown, MousePointer2, Undo2, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import { CrateFill } from "@/components/crate-fill";
+import { CrateScene } from "@/components/crate-scene";
+import { MacDownload } from "./mac-download";
 
 interface InstallPrompt extends Event {
   prompt: () => Promise<void>;
@@ -318,8 +321,8 @@ function GuideBlock({ icon, title, tone, children }: { icon: ReactNode; title: s
 }
 
 const STEPS = [
-  { icon: MonitorDown, title: "Install Crate", body: "One click in Chrome or Edge. Crate gets its own window and icon, like any app." },
-  { icon: MousePointerClick, title: "Make it the opener", body: "Right-click a file, choose Open with, then Crate. On a Mac, Get Info → Open with → Change All makes it the default." },
+  { icon: MonitorDown, title: "Install Crate", body: "Download it for your Mac, or install it from Chrome or Edge. It gets its own window and icon." },
+  { icon: MousePointerClick, title: "Make it the opener", body: "In the Mac app it's one button in Settings. In the browser version, right-click a file, choose Open with, then Crate." },
   { icon: MousePointer2, title: "Double-click, done", body: "The file opens straight into Crate, behind the crate splash. No uploading, no browser tabs." },
 ];
 
@@ -336,10 +339,20 @@ export function InstallSection() {
           <p className="mx-auto mt-4 max-w-[46ch] text-[16px] leading-[1.55] text-white/70 md:mx-0">
             Install Crate once and it becomes the app your Excel, Word, PDF, PowerPoint and Markdown files open in. No Excel, Word and Preview running side by side.
           </p>
-          <div className="mt-8">
-            <InstallApp />
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-4 md:justify-start">
+            <MacDownload />
+            <Link href="/download/#install" className="group inline-flex items-center gap-1.5 rounded-sm text-[14px] font-medium text-white/80 outline-none hover:text-white focus-visible:shadow-focus">
+              How to install it <ArrowRight size={14} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
+            </Link>
           </div>
-          <p className="mt-4 text-[12.5px] text-white/45">Works in Chrome and Edge on Mac, Windows and Chromebook. Phone apps come later.</p>
+          <p className="mt-4 text-[12.5px] text-white/60">Windows, Chromebook or an Intel Mac? Install it from Chrome or Edge instead:</p>
+          <div className="mt-3">
+            <InstallApp compact />
+          </div>
+        </div>
+        <div>
+        <div className="mb-6 grid place-items-center pt-2">
+          <CrateScene size={116} onBlue />
         </div>
         <ol className="grid gap-3">
           {STEPS.map((s, i) => (
@@ -357,6 +370,7 @@ export function InstallSection() {
             </li>
           ))}
         </ol>
+        </div>
       </div>
     </section>
   );

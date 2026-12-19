@@ -120,6 +120,7 @@ export function FileView() {
   const modeToggle = (
     <Segmented
       label="Mode"
+      tone="accent"
       value={editingId === file.id ? "edit" : "view"}
       onValueChange={(v) => setModeFor({ id: file.id, mode: v === "edit" ? "edit" : "view" })}
       options={[
@@ -174,8 +175,8 @@ export function FileView() {
           <div className={cx("w-full px-4 pt-5 md:px-8", viewable ? "pb-3" : "mx-auto max-w-[1080px] pb-6")}>
             <div className={cx("flex flex-wrap items-center justify-between gap-x-4 gap-y-3", !viewable && "mb-6")}>
               <div className="flex min-w-0 items-center gap-3">
-                <span className="grid size-11 shrink-0 place-items-center rounded-[12px] border border-line-subtle bg-raised shadow-1">
-                  <FileTypeIcon ext={glyphExt(file.name, file.formatId)} family={getFormat(file.formatId).family} size={24} />
+                <span className="crate-enter grid size-12 shrink-0 place-items-center">
+                  <FileTypeIcon ext={glyphExt(file.name, file.formatId)} family={getFormat(file.formatId).family} size={46} />
                 </span>
                 <div className="min-w-0">
                   <h2 className="min-w-0 truncate text-lg font-semibold tracking-[-0.02em] text-ink" title={file.name}>
@@ -201,7 +202,7 @@ export function FileView() {
                   </p>
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="crate-actions flex flex-wrap items-center gap-1 rounded-[14px] border border-line-subtle bg-raised p-1 shadow-1">
                 {live ? (
                   <>
                     {canToggleEdit(file) ? (
@@ -214,7 +215,7 @@ export function FileView() {
                       </Tooltip>
                     ) : null}
                     {liveRec ? (
-                      <Button size="sm" variant="ghost" aria-pressed className="!bg-accent/10 !text-accent-ink" icon={<Radio size={14} aria-hidden />} onClick={() => ui.openLive(file)}>
+                      <Button size="sm" variant="ghost" aria-pressed className="!bg-accent/10 !text-accent" icon={<Radio size={14} aria-hidden />} onClick={() => ui.openLive(file)}>
                         Live
                       </Button>
                     ) : null}
@@ -238,7 +239,7 @@ export function FileView() {
                       </Button>
                     </Tooltip>
                     <OriginalButton key={file.id} file={file} />
-                    <Button size="sm" icon={<Download size={14} aria-hidden />} onClick={() => void download(file)}>
+                    <Button size="sm" variant="ghost" className="!text-accent" icon={<Download size={14} aria-hidden />} onClick={() => void download(file)}>
                       Download
                     </Button>
                   </>

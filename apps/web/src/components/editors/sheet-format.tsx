@@ -266,7 +266,7 @@ export function FormatBar(p: FormatBarProps) {
     );
   }
   return (
-    <div role="toolbar" aria-label="Format" className="flex h-9 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-line-subtle bg-app px-2">
+    <div role="toolbar" aria-label="Format" className="crate-tools flex h-10 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-line-subtle bg-app px-2">
       <Tog label={p.painter ? "Paint format: select cells to apply (Esc to stop)" : "Paint format: copy this cell's look to others"} on={p.painter} onClick={p.onPainter}>
         <Paintbrush size={15} aria-hidden />
       </Tog>

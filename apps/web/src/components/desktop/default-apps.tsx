@@ -4,7 +4,7 @@ import { Button, cx, Dialog, FileTypeIcon, useToast } from "@crate/ui";
 import type { FileFamily } from "@crate/design-system";
 import { Check } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CrateFill } from "@/components/crate-fill";
+import { CrateScene } from "@/components/crate-scene";
 import { useShell } from "@/components/shell/shell-context";
 import { defaultApps, listenDesktop, setDefaultApps, useOnDesktop, type DefaultKind } from "@/lib/desktop/native";
 
@@ -214,7 +214,7 @@ export function DefaultAppPrompt() {
       }
     >
       <div className="mb-4 flex justify-center">
-        <CrateFill size={84} />
+        <CrateScene size={92} />
       </div>
       {d.problem ? <p className="text-ink-2">{d.problem}</p> : null}
       {d.kinds ? (

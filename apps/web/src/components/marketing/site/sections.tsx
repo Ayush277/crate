@@ -1,6 +1,6 @@
-import { ArrowRight, Check, X } from "lucide-react";
+import { ArrowDownToLine, ArrowRight, Check, X } from "lucide-react";
 import Link from "next/link";
-import { Wordmark } from "@/components/wordmark";
+import { CrateScene } from "@/components/crate-scene";
 import { REPO_URL } from "@/lib/creator";
 import { faq } from "./faq";
 import { Btn, Frame, Head, INK, INK2, OPEN_HREF } from "./ui";
@@ -42,7 +42,7 @@ const COMPARE: { topic: string; usual: string; crate: string }[] = [
   { topic: "Built around", usual: "Writing documents, spreadsheets and slides", crate: "Every file you own: PDFs, data, code, images, audio and video too" },
   { topic: "Where you work", usual: "One window per kind of document", crate: "One library, every file in tabs or side by side" },
   { topic: "Beyond documents", usual: "Other apps for whiteboards, plans and meeting notes", crate: "A canvas that links files, a planner and meeting notes built in" },
-  { topic: "Size", usual: "Microsoft 365 lists 4 GB of memory as its minimum, WPS Office 2 GB", crate: "A browser tab today; the Mac app coming soon is 9 MB and used about 0.2 GB after launch" },
+  { topic: "Size", usual: "Microsoft 365 lists 4 GB of memory as its minimum, WPS Office 2 GB", crate: "A browser tab, or a 15 MB Mac app that used about 0.2 GB after launch" },
   { topic: "Your files", usual: "Usually paired with the maker's own cloud storage", crate: "Kept on your device. Nothing is uploaded" },
   { topic: "AI", usual: "The maker's own assistant", crate: "The AI you choose, or none. Answers cite the page they came from" },
   { topic: "Open code", usual: "Closed source", crate: "Code public on GitHub, so anyone can check it" },
@@ -101,15 +101,16 @@ export function FinalCta() {
       <div className="crate-panel relative overflow-hidden rounded-[28px] bg-[#0B0B0C] text-center text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] md:rounded-[44px]">
         <div aria-hidden className="absolute left-1/2 top-[-120px] h-[300px] w-[900px] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,#2747D966,transparent)]" />
         <div className="relative mx-auto max-w-[1180px] px-5 py-24 md:px-8">
-          <span className="mx-auto grid size-14 place-items-center rounded-[18px] border border-white/10 bg-white/[0.04] text-white">
-            <Wordmark compact animate size={30} className="!text-white" />
-          </span>
+          <CrateScene size={112} onBlue />
           <h2 className="mx-auto mt-5 max-w-[16ch] text-[clamp(34px,4.6vw,56px)] font-semibold leading-[1] tracking-[-0.04em]">Open your first file in seconds</h2>
-          <p className="mx-auto mt-4 max-w-[44ch] text-[17px] text-white/55">No install. Continue with Google and open your first file.</p>
+          <p className="mx-auto mt-4 max-w-[44ch] text-[17px] text-white/55">Continue with Google in your browser, or get the app for your Mac.</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Btn href={OPEN_HREF} tone="light">
               Open Crate
             </Btn>
+            <Link href="/download/" className="inline-flex h-11 items-center gap-2 rounded-[12px] border border-white/15 px-5 text-[15px] font-medium text-white outline-none hover:bg-white/10 focus-visible:shadow-focus">
+              <ArrowDownToLine size={15} aria-hidden /> Download for Mac
+            </Link>
             <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center rounded-[12px] border border-white/15 px-5 text-[15px] font-medium text-white hover:bg-white/10">
               Star on GitHub
             </a>

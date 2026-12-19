@@ -14,7 +14,7 @@ import { useOnDesktop } from "@/lib/desktop/native";
 import { useAccount } from "./account-context";
 import { Avatar } from "./avatar";
 import { FeedbackList } from "./feedback-list";
-import { Wordmark } from "@/components/wordmark";
+import { CrateScene } from "@/components/crate-scene";
 import { BannerPicker, BannerStrip } from "@/components/banner/banner-strip";
 import { bannerCss, setBanner, useBanner } from "@/lib/banners";
 
@@ -67,9 +67,7 @@ function SignIn() {
   return (
     <BluePanel>
       <div className="crate-enter w-full max-w-[380px] text-center">
-        <span className="mx-auto grid size-14 place-items-center rounded-[18px] bg-white shadow-3">
-          <Wordmark compact animate size={30} className="!text-[#0A0A0A]" />
-        </span>
+        <CrateScene size={108} onBlue />
         <h2 className="mt-6 text-2xl font-semibold tracking-[-0.03em] text-white">{t("Welcome to Crate")}</h2>
         <p className="mt-1.5 text-sm text-white/75">Sign in or create your account. It&apos;s one step.</p>
         <Button variant="primary" size="lg" className="mt-7 w-full justify-center !bg-white !text-[#0A0A0A] hover:!bg-[#EEF1FF]" disabled={busy} onClick={() => void go()} icon={<GoogleMark />}>

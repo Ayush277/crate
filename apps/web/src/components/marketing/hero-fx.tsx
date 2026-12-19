@@ -1,6 +1,6 @@
 "use client";
 
-import { FormatGlyph } from "@crate/ui";
+import { FileTypeIcon } from "@crate/ui";
 import type { FileFamily } from "@crate/design-system";
 import Link from "next/link";
 import { OPEN_HREF } from "./site/ui";
@@ -61,6 +61,7 @@ export function Ticker({ words, every = 2600, className }: { words: string[]; ev
 }
 
 const NEWS = [
+  "Crate for Mac is here",
   "Live editing on sheets, PDFs, Word and code",
   "Crate uses a fraction of an office suite's memory",
   "Short share links, encrypted",
@@ -89,7 +90,7 @@ export function FormatMarquee({ formats }: { formats: { family: FileFamily; ext:
     <ul aria-hidden={copy > 0 || undefined} className="flex shrink-0 items-center gap-12 pr-12">
       {formats.map((f) => (
         <li key={`${copy}-${f.ext}`} className="transition-transform duration-300 hover:-translate-y-1 hover:scale-110">
-          <FormatGlyph family={f.family} ext={f.ext} className="w-16" />
+          <FileTypeIcon ext={f.ext} family={f.family} size={52} title={f.ext} />
         </li>
       ))}
     </ul>

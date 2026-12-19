@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CrateFill } from "@/components/crate-fill";
+import { CrateScene } from "@/components/crate-scene";
 import { macAppLink } from "@/lib/account/mac-sign-in";
 
 /** Where Google returns after signing in from the Mac app: opens Crate again and finishes there. */
@@ -21,7 +21,7 @@ export function MacSignInView() {
     <main className="relative flex min-h-dvh flex-col items-center justify-center px-6 py-8 text-center">
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_80%_at_50%_0%,#4D6BFF_0%,#2747D9_45%,#1A2FA0_100%)]" />
       <div className="relative w-full max-w-[400px]">
-        <CrateFill size={104} onBlue />
+        <CrateScene size={118} onBlue />
         <h1 className="mt-6 text-[28px] font-semibold leading-[1.15] tracking-[-0.03em]">
           {back === null ? "Start from the Mac app" : back && !back.ok ? "You're not signed in" : "Almost there"}
         </h1>

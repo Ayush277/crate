@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Why Crate", description: "Why Crate 
 const REASONS = [
   { icon: Layers, title: "One place, every file", body: "A PDF reader, an office suite, a notes app, a whiteboard, a planner, a recorder and an AI chat, replaced by one workspace that knows how to open each file." },
   { icon: ShieldCheck, title: "Private by design", body: "Your files never leave your device. There's no Crate server that could see them, and AI stays off until you pick one, or forever." },
-  { icon: Feather, title: "Light on your computer", body: "Crate runs in a browser tab you already have. The Mac app, coming soon, is 9 MB, and in testing it used about 0.2 GB of memory right after launch on a MacBook Air. Microsoft 365 lists 4 GB as its minimum." },
+  { icon: Feather, title: "Light on your computer", body: "Crate runs in a browser tab you already have. The Mac app is a 15 MB download, and in testing it used about 0.2 GB of memory right after launch on a MacBook Air. Microsoft 365 lists 4 GB as its minimum." },
 ];
 
 const WHO = [
