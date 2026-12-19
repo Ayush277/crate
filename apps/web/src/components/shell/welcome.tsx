@@ -1,7 +1,7 @@
 "use client";
 
 import { Kbd } from "@crate/ui";
-import { Command, FilePlus2, Upload, X } from "lucide-react";
+import { Command, FolderHeart, Upload, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { CrateScene } from "../crate-scene";
@@ -17,8 +17,8 @@ export const showWelcome = () => window.dispatchEvent(new Event("crate:welcome")
 
 const TIPS = [
   { icon: Upload, title: "Drop files anywhere", note: "PDFs, Office files, notes, images and more" },
-  { icon: FilePlus2, title: "Start from a template", note: "Planners, budgets, notes and trackers", href: "/app/templates/" },
-  { icon: Command, title: "Find anything", note: "Files, the words inside them and every command", kbd: ["⌘", "K"] },
+  { icon: FolderHeart, title: "Try a sample workspace", note: "Four small files to open, edit and search", href: "/app/?sample" },
+  { icon: Command, title: "Find anything", note: "File names, the words inside files, and every command", kbd: ["⌘", "K"] },
 ] as const;
 
 export function Welcome() {
@@ -93,7 +93,7 @@ export function Welcome() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium">{tip.title}</span>
-                <span className="block truncate text-xs text-ink-3">{tip.note}</span>
+                <span className="block text-xs text-ink-2">{tip.note}</span>
               </span>
               {"kbd" in tip ? <Kbd keys={tip.kbd} /> : null}
             </>
@@ -112,7 +112,11 @@ export function Welcome() {
         })}
       </ul>
       <div className="relative flex items-center justify-between gap-2 border-t border-line-subtle px-5 py-3">
-        <span className="text-xs text-ink-3">Press ? for every shortcut</span>
+        <span className="flex gap-3 text-xs">
+          <Link href="/guide/" target="_blank" className="text-accent hover:underline">
+            How to use Crate
+          </Link>
+        </span>
         <button type="button" onClick={close} className="h-8 rounded-[9px] bg-accent px-3.5 text-sm font-medium text-accent-ink outline-none hover:bg-accent-hover focus-visible:shadow-focus">
           Get started
         </button>

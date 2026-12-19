@@ -16,10 +16,14 @@ export interface DialogProps {
   width?: number;
   /** Hides the page behind completely, for pop-ups that should be the only thing on screen. */
   solid?: boolean;
+  /** For dialogs with a lot in them: starts near the top of the window. */
+  tall?: boolean;
+  /** For long text without buttons or links: lets the keyboard reach the scrolling part. */
+  readable?: boolean;
 }
 
 /** Modal dialog with a title, optional description, body and footer. Esc and the close button dismiss it. */
-export function Dialog({ open, onOpenChange, title, description, children, footer, width = 440, solid = false }: DialogProps) {
+export function Dialog({ open, onOpenChange, title, description, children, footer, width = 440, solid = false, tall = false, readable = false }: DialogProps) {
   return (
     <RD.Root open={open} onOpenChange={onOpenChange}>
       <RD.Portal>
@@ -27,7 +31,9 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
         <RD.Content
           style={{ maxWidth: width }}
           className={cx(
-            "fixed left-1/2 top-[18%] z-[var(--z-dialog)] w-[calc(100vw-32px)] -translate-x-1/2 rounded-lg bg-raised text-ink shadow-3",
+            "fixed left-1/2 z-[var(--z-dialog)] flex w-[calc(100vw-32px)] -translate-x-1/2 flex-col rounded-lg bg-raised text-ink shadow-3",
+            // Never taller than the window: the middle scrolls, the title and buttons stay in reach.
+            tall ? "top-[max(16px,6%)] max-h-[calc(94dvh-16px)]" : "top-[max(16px,18%)] max-h-[calc(82dvh-16px)]",
             "focus:outline-none data-[state=open]:animate-[crate-pop_240ms_cubic-bezier(.2,.8,.2,1)] data-[state=closed]:animate-[crate-pop-out_130ms_ease-in_forwards]",
           )}
         >
@@ -42,7 +48,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
               </IconButton>
             </RD.Close>
           </div>
-          {children ? <div className="px-5 py-4 text-sm">{children}</div> : <div className="h-4" />}
+          {children ? <div {...(readable ? { tabIndex: 0, role: "region", "aria-label": title } : {})} className="min-h-0 overflow-y-auto overscroll-contain px-5 py-4 text-sm">{children}</div> : <div className="h-4" />}
           {footer ? <div className="flex justify-end gap-2 border-t border-line-subtle px-5 py-3">{footer}</div> : null}
         </RD.Content>
       </RD.Portal>

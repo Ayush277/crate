@@ -225,7 +225,7 @@ function InstallGuide({ outcome, onClose }: { outcome: Outcome; onClose: () => v
           className="crate-guide-card relative my-8 w-full max-w-[600px] overflow-hidden rounded-[24px] border border-black/[0.06] bg-white text-left text-[#0A0A0A] shadow-[0_1px_0_rgb(0_0_0/0.04),0_24px_70px_rgb(16_24_64/0.14)]"
         >
           <div className="relative border-b border-black/[0.06] bg-[linear-gradient(180deg,#F4F6FF,#FFFFFF)] px-6 pb-6 pt-7 text-center md:px-8">
-            <button type="button" onClick={onClose} aria-label="Close" className="absolute right-4 top-4 grid size-8 place-items-center rounded-full text-[#737373] outline-none hover:bg-black/[0.05] hover:text-[#0A0A0A] focus-visible:shadow-focus">
+            <button type="button" onClick={onClose} aria-label="Close" className="absolute right-4 top-4 grid size-8 place-items-center rounded-full text-[#6B6B6B] outline-none hover:bg-black/[0.05] hover:text-[#0A0A0A] focus-visible:shadow-focus">
               <X size={17} />
             </button>
             <CrateFill size={104} word />
@@ -249,7 +249,7 @@ function InstallGuide({ outcome, onClose }: { outcome: Outcome; onClose: () => v
                   role="tab"
                   aria-selected={os === o}
                   onClick={() => setOs(o)}
-                  className={`rounded-[8px] px-4 py-1.5 text-[13px] font-medium outline-none transition-colors focus-visible:shadow-focus ${os === o ? "bg-white text-[#0A0A0A] shadow-[0_1px_2px_rgb(0_0_0/0.08)]" : "text-[#737373] hover:text-[#0A0A0A]"}`}
+                  className={`rounded-[8px] px-4 py-1.5 text-[13px] font-medium outline-none transition-colors focus-visible:shadow-focus ${os === o ? "bg-white text-[#0A0A0A] shadow-[0_1px_2px_rgb(0_0_0/0.08)]" : "text-[#6B6B6B] hover:text-[#0A0A0A]"}`}
                 >
                   {o === "mac" ? "Mac" : "Windows"}
                 </button>
@@ -258,7 +258,7 @@ function InstallGuide({ outcome, onClose }: { outcome: Outcome; onClose: () => v
 
             <GuideBlock icon={<MousePointerClick size={15} />} title="Make Crate open your files" tone="blue">
               <Steps steps={DEFAULT_STEPS[os]} />
-              <p className="mt-3 text-[#737373]">Then double-click any of those files: the crate splash plays and the file opens in its own tab.</p>
+              <p className="mt-3 text-[#6B6B6B]">Then double-click any of those files: the crate splash plays and the file opens in its own tab.</p>
             </GuideBlock>
 
             <GuideBlock icon={<Info size={15} />} title="Good to know" tone="amber">
@@ -276,7 +276,7 @@ function InstallGuide({ outcome, onClose }: { outcome: Outcome; onClose: () => v
               <ul className="grid gap-2">
                 {UNDO[os].map((t) => (
                   <li key={t} className="flex gap-3">
-                    <span className="mt-[9px] size-1.5 shrink-0 rounded-full bg-[#A3A3A3]" aria-hidden />
+                    <span className="mt-[9px] size-1.5 shrink-0 rounded-full bg-[#8A8A8A]" aria-hidden />
                     <span>{t}</span>
                   </li>
                 ))}
@@ -308,7 +308,7 @@ function Steps({ steps }: { steps: string[] }) {
 }
 
 function GuideBlock({ icon, title, tone, children }: { icon: ReactNode; title: string; tone: "blue" | "amber" | "grey"; children: ReactNode }) {
-  const colour = tone === "blue" ? "text-[#2747D9]" : tone === "amber" ? "text-[#B45309]" : "text-[#737373]";
+  const colour = tone === "blue" ? "text-[#2747D9]" : tone === "amber" ? "text-[#B45309]" : "text-[#6B6B6B]";
   return (
     <section className="mt-4 rounded-[16px] border border-black/[0.06] bg-[#FAFAFA] p-5 text-[14px] leading-[1.55] text-[#404040]">
       <h3 className={`mb-3 flex items-center gap-2 text-[12.5px] font-semibold uppercase tracking-[0.08em] ${colour}`}>
@@ -362,7 +362,7 @@ export function InstallSection() {
               </span>
               <span>
                 <span className="block text-[15px] font-semibold">
-                  <span className="mr-2 text-white/40">{i + 1}</span>
+                  <span className="mr-2 text-white/55">{i + 1}</span>
                   {s.title}
                 </span>
                 <span className="mt-1 block text-[14px] leading-[1.5] text-white/65">{s.body}</span>

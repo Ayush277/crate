@@ -12,22 +12,22 @@ export const metadata: Metadata = { title: "How to use Crate", description: "Get
 
 const START: { title: string; body: ReactNode }[] = [
   { title: "Open Crate", body: <>Click Open Crate on this site and continue with Google. It's free, and the first time makes your account.</> },
-  { title: "Add your files", body: <>Drop files or a whole folder anywhere in Crate, paste them, or use Add. They&apos;re stored on this device, not uploaded.</> },
+  { title: "Add your files", body: <>Drop files or a whole folder anywhere in Crate, paste them, or use Add files, which also brings in a Google Drive download. They&apos;re stored on this device, not uploaded.</> },
   { title: "Open and edit", body: <>Click a file to open it in a tab. Each kind of file gets its own studio, and everything saves as you type.</> },
   { title: "Find anything", body: <>Press <Kbd keys={["⌘", "K"]} /> (or <Kbd keys={["Ctrl", "K"]} />) to search file names, the words inside files and every command.</> },
   { title: "Make it yours", body: <>Settings has colour presets, your own accent colour, light or dark, density and language. Press <Kbd keys={["?"]} /> for every shortcut.</> },
 ];
 
 const STUDIOS: { id: string; name: string; tips: ReactNode[] }[] = [
-  { id: "library", name: "Library", tips: ["Make folders, star files and colour them.", "Right-click any file for everything it can do: rename, convert, share, archive.", "Archive old files instead of deleting them; restore them any time from Archive."] },
+  { id: "library", name: "Library", tips: ["Make folders, star files and colour them.", "Right-click any file for everything it can do: rename, convert, share, archive.", "Search finds words inside PDFs, Word and Excel files, not just names.", "Make a full backup from Home or Settings → Storage: one ZIP you can restore anywhere."] },
   { id: "docs", name: "Documents", tips: ["Add a banner and a page icon from above the first line.", "Write a sum like 4 × 3200 = and the answer appears as you type.", "Insert dates, page breaks and a table of contents; export to Word, Markdown or PDF."] },
   { id: "sheets", name: "Spreadsheets", tips: ["Type = in a cell or the formula bar: 140+ functions, references across sheets.", "Fill down a column, add cell notes, and select numbers to make a chart.", "Excel files open and save as .xlsx, with values, formulas and formats kept."] },
   { id: "pdf", name: "PDFs", tips: ["Pen, highlighter, shapes, text, sticky notes and your signature.", "“Save to this PDF” writes the marks into the file so any reader shows them.", "Or save a marked-up copy and keep the original as it was."] },
   { id: "canvas", name: "Canvas", tips: ["Drag files and notes onto the board, then draw lines between them.", "Label a line, like “depends on”, to say how things connect.", "Canvases are JSON Canvas files, so Obsidian opens them too."] },
   { id: "planner", name: "Planner", tips: ["Type a task the way you'd say it: “Call Sam tomorrow 3pm”.", "Drag tasks onto an hour; set repeats and reminders.", "Doodle notes on any day."] },
   { id: "meetings", name: "Voice and meeting notes", tips: ["Click a mic button to speak instead of typing.", "Start meeting notes, tick that everyone agrees, and Crate transcribes your microphone.", "With an AI chosen in Settings, get a summary, decisions and action items."] },
-  { id: "ask", name: "Ask your files", tips: ["Choose an AI in Settings first: Claude with your own key, or a model on your computer.", "Ask a question; the answer shows the files and pages it came from.", "Nothing is sent anywhere until you set one up."] },
-  { id: "share", name: "Share and edit together", tips: ["Share makes a read-only link with the file packed inside it.", "Choose Live on a file and send an edit or view-only link.", "Everyone sees changes and cursors as they type, encrypted on each device."] },
+  { id: "ask", name: "Ask your files", tips: ["Ask in your own words and Crate finds the passages in your files, with no AI.", "For written answers, bring your own AI: Claude with your own key, or a free model on your computer.", "Nothing is sent anywhere until you set one up."] },
+  { id: "share", name: "Share and edit together", tips: ["Share makes a link to view the file. Add an end date or a password if you like.", "Choose Live on a file and send an edit or view-only link.", "Everyone sees changes and cursors as they type, encrypted on each device."] },
 ];
 
 export default function GuidePage() {

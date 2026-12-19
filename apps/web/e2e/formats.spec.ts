@@ -22,9 +22,9 @@ async function add(page: Page, files: Fixture[]) {
 async function view(page: Page, name: string) {
   await page.getByRole("grid", { name: "Library" }).getByRole("row").filter({ hasText: name }).dblclick();
   await page.waitForURL(/\/app\/file\//);
-  await expect(page.locator("main h2.text-xl")).toHaveText(name);
+  await expect(page.locator("main h2[title]")).toHaveText(name);
   const preview = page.getByRole("region", { name: "Preview" });
-  await expect(preview.getByRole("status")).toHaveCount(0, { timeout: 15_000 });
+  await expect(preview.getByRole("status").filter({ hasText: /(Loading|Opening|Reading|Drawing).*…/ })).toHaveCount(0, { timeout: 15_000 });
   return preview;
 }
 
@@ -57,6 +57,7 @@ test.describe("presentations", () => {
     await open(page);
     await add(page, [{ name: "deck.pptx", mimeType: PPTX, buffer: fixture("deck.pptx") }]);
     const p = await view(page, "deck.pptx");
+    await page.getByRole("button", { name: /^PowerPoint editor/ }).click();
 
     await expect(p.getByText("of 6", { exact: true })).toBeVisible();
     await expect(p.getByText(/Approximate preview/)).toBeVisible();

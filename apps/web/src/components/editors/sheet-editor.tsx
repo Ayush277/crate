@@ -4,7 +4,7 @@ import { MacroDialog } from "./sheet-macros";
 import { splitName, uniqueName, type FileRecord } from "@crate/file-core";
 import { Button, cx, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, TextField, useToast } from "@crate/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowDownAZ, ArrowDownToLine, Braces, ArrowRightToLine, ArrowUpZA, ChartColumn, Check, ChevronDown, Copy, Database, DecimalsArrowLeft, DecimalsArrowRight, Download, Filter, Plus, Redo2, Replace, Rows3, Search, Sigma, SquareFunction, StickyNote, Undo2, Printer } from "lucide-react";
+import { ArrowDownAZ, ArrowDownToLine, Braces, ArrowRightToLine, ArrowUpZA, ChartColumn, Check, ChevronDown, Copy, Database, DecimalsArrowLeft, DecimalsArrowRight, Download, ExternalLink, Filter, Plus, Redo2, Replace, Rows3, Search, Sigma, SquareFunction, StickyNote, Undo2, Printer, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { useLibrary } from "@/components/library/library-context";
@@ -14,6 +14,7 @@ import { downloadBlob } from "@/lib/download";
 import { takenNames } from "@/lib/library/ops";
 import { fileHref } from "@/lib/places";
 import {
+  cellLink,
   columnCount,
   deleteColumn,
   deleteRow,
@@ -133,6 +134,9 @@ export default function SheetEditor({ file, blob, editable: asked, live = false,
   return <Workspace file={file} blob={blob} loaded={loaded} initial={initial} editable={editable} session={session} onReload={onReload} room={room} />;
 }
 
+/** Files whose "which file am I editing" note was closed, until the app is reopened. */
+const hiddenBanners = new Set<string>();
+
 interface Active {
   /** Index into the visible rows. */
   vr: number;
@@ -155,6 +159,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
   const [lineMenu, setLineMenu] = useState<{ x: number; y: number; axis: "row" | "col" } | null>(null);
   const [charting, setCharting] = useState(false);
   const [macros, setMacros] = useState(false);
+  const [bannerOff, setBannerOff] = useState(() => hiddenBanners.has(file.id));
   const [splitting, setSplitting] = useState(false);
   const [editing, setEditingState] = useState<string | null>(null);
   // Mirrors `editing` synchronously so a blur right after a commit can't commit twice.
@@ -823,6 +828,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
   const address = `${columnName(active.c)}${activeRow + 1}`;
   const workbook = isBook;
   const activeNote = noteText(activeCell);
+  const activeLink = cellLink(activeCell);
   const notesOk = editable && isBook;
   const lost = loaded.fidelity.lost;
 
@@ -1141,7 +1147,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
         {!editable && workbook ? (
           <div role="note" className="flex flex-wrap items-start gap-3 border-b border-line-subtle bg-sunken px-3 py-2 text-xs text-ink-2">
             <span className="min-w-[240px] flex-1">
-              <span className="font-medium text-ink">Read-only.</span> Editing makes a copy. Saving the copy keeps {book.source === "ods" ? KEPT_PLAIN : KEPT}.{" "}
+              <span className="font-medium text-ink">Read-only.</span> This file has parts Crate can&apos;t write back, so <span className="font-medium text-ink">{file.name}</span> stays as it is and you edit a copy. The copy keeps {book.source === "ods" ? KEPT_PLAIN : KEPT}.{" "}
               {lost.length ? <>Not kept from this file: {lost.join("; ")}.</> : null}
             </span>
             <Button size="xs" variant="primary" icon={<Copy size={13} aria-hidden />} onClick={() => void editCopy()}>
@@ -1149,9 +1155,30 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
             </Button>
           </div>
         ) : null}
-        {editable && workbook ? (
-          <ViewerNotice tone={lost.length ? "warn" : "info"}>
-            Saving keeps {book.source === "xlsx" ? KEPT : KEPT_PLAIN}. {lost.length ? `Not kept: ${lost.join("; ")}.` : ""}
+        {editable && !room && !bannerOff ? (
+          <div role="note" data-testid="sheet-banner" className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line-subtle bg-accent/6 px-3 py-1.5 text-xs text-ink-2">
+            <span className="min-w-[220px] flex-1">
+              You&apos;re editing <span className="font-medium text-ink">{file.name}</span> itself. Changes save to this file as you type. Earlier versions are in Details → Version history.
+            </span>
+            <Button size="xs" variant="ghost" icon={<Copy size={13} aria-hidden />} onClick={() => void editCopy()}>
+              Edit a copy instead
+            </Button>
+            <IconButton
+              label="Hide this note"
+              size="sm"
+              className="size-6"
+              onClick={() => {
+                hiddenBanners.add(file.id);
+                setBannerOff(true);
+              }}
+            >
+              <X size={12} aria-hidden />
+            </IconButton>
+          </div>
+        ) : null}
+        {editable && workbook && lost.length ? (
+          <ViewerNotice tone="warn">
+            Saving keeps {book.source === "xlsx" ? KEPT : KEPT_PLAIN}. Not kept: {lost.join("; ")}.
           </ViewerNotice>
         ) : null}
         {loaded.fidelity.formulas ? (
@@ -1216,6 +1243,11 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
             </span>
           )}
           {!editable ? <span className="flex-1" /> : null}
+          {activeLink ? (
+            <a href={activeLink} target="_blank" rel="noopener noreferrer" className="flex h-6 shrink-0 items-center gap-1 rounded-sm px-1.5 font-sans font-medium text-accent outline-none hover:bg-hover focus-visible:shadow-focus">
+              <ExternalLink size={12} aria-hidden /> Open link
+            </a>
+          ) : null}
           {activeNote ? (
             <span className="max-w-[30%] truncate font-sans text-ink-2" title={activeNote}>
               <StickyNote size={12} aria-hidden className="mr-1 inline text-amber-500" />
@@ -1385,6 +1417,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
                     const on = v.index === active.vr && c.index === active.c;
                     const text = display(cell);
                     const note = noteText(cell);
+                    const link = text ? cellLink(cell) : null;
                     const st = cell?.st;
                     const cfS = cfAt(r, c.index, cell?.v ?? null);
                     const rule = sheet.dv ? validationAt(sheet.dv, r, c.index) : null;
@@ -1497,7 +1530,15 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
                           </button>
                         ) : (
                           <>
-                            <span className={cx("relative min-w-0 flex-1", st?.wrap ? "whitespace-pre-wrap break-words leading-[1.3]" : "truncate")}>{text}</span>
+                            <span className={cx("relative min-w-0 flex-1", st?.wrap ? "whitespace-pre-wrap break-words leading-[1.3]" : "truncate")}>
+                              {link ? (
+                                <a href={link} target="_blank" rel="noopener noreferrer" tabIndex={-1} draggable={false} title={`Open ${link}`} className="text-accent underline underline-offset-2 hover:decoration-2">
+                                  {text}
+                                </a>
+                              ) : (
+                                text
+                              )}
+                            </span>
                             {list && editable ? (
                               <button
                                 type="button"

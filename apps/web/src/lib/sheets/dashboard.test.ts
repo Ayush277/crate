@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BookModel, Row } from "./book";
-import { bookTables, chartValue, chipCounts, filterColumns, filterOptions, kpiValue, moveWidget, readDashboard, suggestDashboard, tableValue, type ChartWidget, type KpiWidget, type TableWidget } from "./dashboard";
+import { bookTables, chartValue, chipCounts, filterColumns, filterOptions, kpiValue, moveWidget, oddTotals, readDashboard, suggestDashboard, tableValue, type ChartWidget, type KpiWidget, type TableWidget } from "./dashboard";
 
 const rows = (data: (string | number | null)[][]): Row[] => data.map((r) => r.map((v) => (v === null ? null : { v })));
 const book: BookModel = {
@@ -70,5 +70,24 @@ describe("dashboards", () => {
     expect(readDashboard(undefined)).toBeNull();
     expect(readDashboard({ widgets: [{ type: "mystery" }, d.widgets[0]], filter: "x" })).toEqual({ widgets: [d.widgets[0]], filter: null });
     expect(readDashboard(JSON.parse(JSON.stringify(d)))).toEqual(d);
+  });
+
+  it("never adds up days, serials, ids, dates or phone numbers", () => {
+    const rows = [
+      ["S.No", "Day", "Topic", "Roll No", "Phone", "Due", "Marks", "Hours"],
+      ...Array.from({ length: 12 }, (_, i) => [i + 1, (i % 6) + 1, i % 2 ? "Maths" : "Physics", 23010 + i * 7, 9800000000 + i * 913, 46000 + i * 3, 60 + i, 2]),
+    ].map((r, ri) => r.map((v, c) => (ri && c === 5 ? { v, z: "yyyy-mm-dd" } : { v })));
+    const plan: BookModel = { source: "xlsx", sheets: [{ name: "Plan", rows, merges: 0 }] };
+    const d = suggestDashboard(plan);
+    expect(d.widgets.filter((w) => w.type === "kpi").map((w) => w.title)).toEqual(["Rows", "Average Marks", "Total Hours"]);
+    expect(oddTotals(plan, d)).toEqual([]);
+    const old = { ...d, widgets: [{ id: "x", type: "kpi" as const, title: "Total Day", sheet: "Plan", span: 1, column: "Day", agg: "sum" as const, target: null, format: "number" as const }] };
+    expect(oddTotals(plan, old)).toEqual(["Day"]);
+  });
+
+  it("counts groups when there is nothing to measure", () => {
+    const rows = [["Day", "Subject"], [1, "Maths"], [2, "Art"], [3, "Maths"]].map((r) => r.map((v) => ({ v })));
+    const d = suggestDashboard({ source: "csv", sheets: [{ name: "CSV", rows, merges: 0 }] });
+    expect(d.widgets.map((w) => w.title)).toEqual(["Rows", "Different Subject", "Rows by Subject", "CSV"]);
   });
 });

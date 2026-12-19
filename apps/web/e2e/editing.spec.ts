@@ -19,7 +19,7 @@ async function add(page: Page, files: Fixture[]) {
 async function openFile(page: Page, name: string) {
   await page.getByRole("grid", { name: "Library" }).getByRole("row").filter({ hasText: name }).dblclick();
   await page.waitForURL(/\/app\/file\//);
-  await expect(page.locator("main h2.text-xl")).toHaveText(name);
+  await expect(page.locator("main h2[title]")).toHaveText(name);
   return page.getByRole("region", { name: "Preview" });
 }
 
@@ -51,8 +51,9 @@ test.describe("editing", () => {
     await open(page);
     await page.getByRole("button", { name: "New", exact: true }).click();
     await page.getByRole("menuitem", { name: "Document" }).click();
+    await page.getByRole("dialog", { name: "New document" }).getByRole("button", { name: "Create" }).click();
     await page.waitForURL(/\/app\/file\//);
-    await expect(page.locator("main h2.text-xl")).toHaveText("Untitled document.cratedoc");
+    await expect(page.locator("main h2[title]")).toHaveText("Untitled document.cratedoc");
 
     const doc = page.getByRole("textbox", { name: "Document Untitled document.cratedoc" });
     await doc.click();
@@ -89,7 +90,7 @@ test.describe("editing", () => {
     await expect(preview.getByRole("document").locator("h1")).toHaveText("Quarterly plan");
     await expect(preview.getByRole("document").locator("ol li")).toHaveCount(2);
     await preview.getByRole("button", { name: "Convert to Crate document" }).click();
-    await expect(page.locator("main h2.text-xl")).toHaveText("plan.cratedoc");
+    await expect(page.locator("main h2[title]")).toHaveText("plan.cratedoc");
     await expect(page.getByRole("textbox", { name: "Document plan.cratedoc" }).locator("strong")).toHaveText("viewers");
   });
 
@@ -97,14 +98,13 @@ test.describe("editing", () => {
     await open(page);
     await add(page, [{ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("line one\r\nline two\r\n") }]);
     const p = await openFile(page, "notes.txt");
-    await page.getByRole("radio", { name: "Edit" }).click();
     const editor = p.getByRole("textbox", { name: "Edit notes.txt" });
     await editor.click();
     await page.keyboard.press(`${mod}+End`);
     await page.keyboard.type("line three");
     await expect(status(page)).toHaveText("Saved", { timeout: 10_000 });
-    await page.getByRole("radio", { name: "View" }).click();
-    await expect(p.getByRole("textbox", { name: "Contents of notes.txt" })).toContainText("line three");
+    await page.reload();
+    await expect(editor).toContainText("line three");
     const [d] = await Promise.all([page.waitForEvent("download"), page.locator("main").getByRole("button", { name: "Download", exact: true }).first().click()]);
     expect((await readFile((await d.path())!)).toString()).toBe("line one\r\nline two\r\nline three");
   });
@@ -140,17 +140,16 @@ test.describe("editing", () => {
     expect((await readFile((await d.path())!)).toString()).toBe("item;qty\nPens;40\nPaper, A4;2\n");
   });
 
-  test("workbook: read-only with fidelity notes, edit a copy, export keeps formulas", async ({ page }) => {
+  test("workbook: says which file is edited, edit a copy instead, export keeps formulas", async ({ page }) => {
     await open(page);
     await add(page, [{ name: "orders.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: workbook() }]);
     const p = await openFile(page, "orders.xlsx");
-    await expect(p.getByRole("grid", { name: "Sheet Orders in orders.xlsx" })).toHaveAttribute("aria-readonly", "true");
-    await expect(p.getByRole("note").first()).toContainText("Not kept from this file: Fonts, colours, fills and borders");
+    await expect(p.getByRole("grid", { name: "Sheet Orders in orders.xlsx" })).toHaveAttribute("aria-readonly", "false");
+    await expect(p.getByTestId("sheet-banner")).toContainText("You're editing orders.xlsx itself");
     await expect(p).toContainText("2 cells have formulas");
-    await expect(page.getByRole("radio", { name: "Edit" })).toHaveCount(0);
 
-    await p.getByRole("button", { name: "Edit a copy" }).click();
-    await expect(page.locator("main h2.text-xl")).toHaveText("orders (edited).xlsx");
+    await p.getByRole("button", { name: "Edit a copy instead" }).click();
+    await expect(page.locator("main h2[title]")).toHaveText("orders (edited).xlsx");
     const grid = page.getByRole("grid", { name: "Sheet Orders in orders (edited).xlsx" });
     await grid.getByRole("gridcell", { name: "4", exact: true }).click();
     await page.keyboard.type("10");
@@ -210,8 +209,8 @@ test.describe("editing", () => {
     await other.keyboard.type("B ");
     await expect(status(other)).toHaveText("Not saved: changed elsewhere", { timeout: 10_000 });
     await other.getByRole("button", { name: "Save my version as a copy" }).click();
-    await expect(other.locator("main h2.text-xl")).toHaveText("shared copy.txt");
-    const copy = other.getByRole("region", { name: "Preview" }).getByRole("textbox");
+    await expect(other.locator("main h2[title]")).toHaveText("shared copy.txt");
+    const copy = other.getByRole("textbox", { name: "Edit shared copy.txt" });
     await expect(copy).toContainText("B");
     await expect(copy).not.toContainText("A");
   });
@@ -221,7 +220,8 @@ test.describe("editing", () => {
     await page.keyboard.press(`${mod}+k`);
     await page.getByRole("combobox").fill("New spreadsheet");
     await page.keyboard.press("Enter");
-    await expect(page.locator("main h2.text-xl")).toHaveText("Untitled spreadsheet.xlsx");
+    await page.getByRole("dialog", { name: "New spreadsheet" }).getByRole("button", { name: "Create" }).click();
+    await expect(page.locator("main h2[title]")).toHaveText("Untitled spreadsheet.xlsx");
     const grid = page.getByRole("grid", { name: "Sheet Sheet1 in Untitled spreadsheet.xlsx" });
     await grid.focus();
     await page.keyboard.type("Hello");

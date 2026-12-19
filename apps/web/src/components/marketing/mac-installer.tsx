@@ -52,7 +52,7 @@ export function MacInstaller() {
                 </span>
                 <span className="min-w-0">
                   <span className="block text-[15px] font-semibold text-white">
-                    <span className="mr-2 text-white/45">{i + 1}</span>
+                    <span className="mr-2 text-white/55">{i + 1}</span>
                     {s.title}
                     {ok ? <span className="sr-only"> (done)</span> : null}
                   </span>

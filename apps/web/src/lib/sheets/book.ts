@@ -180,6 +180,24 @@ export function display(cell: Cell | null): string {
   return String(cell.v);
 }
 
+const WEB = /^(https?:\/\/|www\.)[^\s<>"]+$/i;
+const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i;
+
+/** Where a cell leads: its own hyperlink, a literal HYPERLINK formula, or an address typed as text. Only web and mail links. */
+export function cellLink(cell: Cell | null): string | null {
+  if (!cell) return null;
+  const own = (cell.l as { Target?: unknown } | undefined)?.Target;
+  const formula = cell.f ? /^HYPERLINK\(\s*"([^"]+)"/i.exec(cell.f)?.[1] : undefined;
+  const text = typeof cell.v === "string" ? cell.v.trim() : "";
+  const to = (typeof own === "string" && own) || formula || (WEB.test(text) || EMAIL.test(text) ? text : "");
+  if (/^(https?:\/\/|mailto:)/i.test(to)) return to;
+  if (/^www\./i.test(to)) return `https://${to}`;
+  return EMAIL.test(to) ? `mailto:${to}` : null;
+}
+
+/** Whether a number is shown as a date. */
+export const isDateCell = (cell: Cell | null): boolean => typeof cell?.v === "number" && !!cell.z && XLSX.SSF.is_date(cell.z);
+
 /** Text put in the edit box: the formula, or the raw value, never the formatted one. */
 export function editText(cell: Cell | null): string {
   if (cell?.f) return `=${cell.f}`;

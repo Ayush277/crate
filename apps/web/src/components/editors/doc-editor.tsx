@@ -111,6 +111,7 @@ import { Meta, Sep, ViewerError, ViewerFrame, type ViewerProps } from "@/compone
 import { docText, docExtensions, isSafeHref, LINE_SPACINGS, parseDoc, serializeDoc } from "@/lib/docs/schema";
 import { downloadBlob } from "@/lib/download";
 import { printHtml } from "@/lib/print";
+import { useAccount } from "@/components/account/account-context";
 import { useShell } from "@/components/shell/shell-context";
 import Collaboration from "@tiptap/extension-collaboration";
 import CollaborationCaret from "@tiptap/extension-collaboration-caret";
@@ -169,6 +170,7 @@ const EMPTY_DOC: JSONContent = { type: "doc", content: [{ type: "paragraph" }] }
 
 function DocWorkspace({ file, initial, session, onReload, readOnly, room = null }: { file: FileRecord; initial: JSONContent; session: Session<JSONContent>; onReload: () => void; readOnly: boolean; room?: LiveProvider | null }) {
   const { prefs } = useShell();
+  const { profile } = useAccount();
   const editor = useEditor({
     editable: !readOnly,
     extensions: room
@@ -176,7 +178,7 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null 
           ...withBlockViews(docExtensions({ history: false })),
           Placeholder.configure({ placeholder: readOnly ? "" : "Start writing…" }),
           Collaboration.configure({ document: room.doc, field: FIELD.doc }),
-          CollaborationCaret.configure({ provider: room, user: { name: displayName(prefs.liveName), color: prefs.liveColor } }),
+          CollaborationCaret.configure({ provider: room, user: { name: displayName(prefs.liveName || profile?.display_name || ""), color: prefs.liveColor } }),
         ]
       : [...withBlockViews(docExtensions()), Placeholder.configure({ placeholder: "Start writing…" })],
     ...(room ? {} : { content: initial }),
@@ -215,7 +217,7 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null 
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [noteOpen, setNoteOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
-  const me = displayName(prefs.liveName);
+  const me = displayName(prefs.liveName || profile?.display_name || "");
   const [outline, setOutline] = useState(false);
   const [zoom, setZoom] = useState(100);
   const [pageView, setPageView] = useState(() => {

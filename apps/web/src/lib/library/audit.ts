@@ -15,6 +15,7 @@ const GENESIS = "0".repeat(64);
 export type AuditAction =
   | "import"
   | "create"
+  | "backup"
   | "rename"
   | "move"
   | "trash"
@@ -125,6 +126,7 @@ export async function clearActivity(): Promise<void> {
 export const ACTION_LABELS: Record<AuditAction, string> = {
   import: "Imported",
   create: "Created",
+  backup: "Backed up",
   rename: "Renamed",
   move: "Moved",
   trash: "Moved to Trash",

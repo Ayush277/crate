@@ -21,7 +21,7 @@ export const colors = {
   "border-strong": { light: "#BAB4A6", dark: "#4A4842" },
   text: { light: "#18171A", dark: "#EDEAE3" },
   "text-2": { light: "#57534B", dark: "#A9A49A" },
-  "text-3": { light: "#686256", dark: "#8A857B" },
+  "text-3": { light: "#686256", dark: "#968F84" },
   accent: { light: "#2747D9", dark: "#7088FF" },
   "accent-hover": { light: "#1E3AB8", dark: "#8B9DFF" },
   "accent-ink": { light: "#FFFFFF", dark: "#0B0F2A" },

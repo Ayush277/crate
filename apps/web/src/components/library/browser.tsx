@@ -21,11 +21,15 @@ import {
   MenuTrigger,
   Tooltip,
 } from "@crate/ui";
-import { ArrowDownUp, Braces, ChevronDown, ChevronRight, FilePlus2, FileText, FileType, Filter, FolderPlus, GalleryVerticalEnd, LayoutGrid, List, Loader2, PanelRight, Rows4, Search, Sheet, Upload, X, Presentation } from "lucide-react";
+import { ArrowDownUp, Braces, ChevronDown, ChevronRight, Eye, EyeOff, FilePlus2, FileText, FileType, Filter, FolderPlus, GalleryVerticalEnd, LayoutGrid, List, Loader2, PanelRight, Rows4, Search, Sheet, Upload, X, Presentation } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { BackupBanner } from "@/components/backup/backup-context";
+import { useTextIndex } from "@/components/search/text-index";
+import { updateChecklist } from "@/lib/onboarding";
+import type { TextHit } from "@/lib/search/text";
 import { filterByFamily, itemId, sortItems, type Item, type SortKey } from "@/lib/library/ops";
-import { folderHref } from "@/lib/places";
+import { folderHref, LIBRARY_VIEWS, places } from "@/lib/places";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import { useShell } from "@/components/shell/shell-context";
 import { FileList } from "./file-list";
@@ -52,7 +56,7 @@ interface BrowserProps {
   /** Library-only: search across everything. */
   searchable?: boolean;
   /** Called with search results to show instead of `items` when a query is typed. */
-  searchFn?: (q: string) => Item[];
+  searchFn?: (q: string) => { items: Item[]; hits: ReadonlyMap<string, TextHit> };
   empty: ReactNode;
   headerActions?: ReactNode;
 }
@@ -95,11 +99,19 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
   const searching = searchable && query.trim() !== "";
   const listContext: ListContext = searching ? "search" : context;
   const sort = { key: prefs.sortKey, dir: prefs.sortDir } as const;
+  const found = useMemo(() => (searching && searchFn ? searchFn(query) : null), [searching, searchFn, query]);
   const shown = useMemo(() => {
-    let list = searching && searchFn ? searchFn(query) : items;
-    if (sortable) list = sortItems(filterByFamily(list, families), sort);
-    return list;
-  }, [items, searching, searchFn, query, sortable, families, sort.key, sort.dir]); // eslint-disable-line react-hooks/exhaustive-deps
+    // Results keep their own order: names first, then the best matches inside files.
+    if (found) return filterByFamily(found.items, families);
+    return sortable ? sortItems(filterByFamily(items, families), sort) : items;
+  }, [items, found, sortable, families, sort.key, sort.dir]); // eslint-disable-line react-hooks/exhaustive-deps
+  const hits = found?.hits;
+  const inside = hits ? shown.filter((i) => hits.has(itemId(i))).length : 0;
+  useEffect(() => {
+    if (inside) updateChecklist({ searched: true });
+  }, [inside]);
+  const { status: reading } = useTextIndex();
+  const unread = prefs.readText ? Math.max(0, reading.total - reading.ready - reading.failed) : 0;
 
   // Selection only ever refers to items on screen.
   const visibleSelected = useMemo(() => new Set(shown.map(itemId).filter((id) => selected.has(id))), [shown, selected]);
@@ -135,6 +147,9 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
             {headerActions ? <div className="flex flex-wrap gap-2">{headerActions}</div> : null}
           </div>
 
+          {!crumbs?.length && LIBRARY_VIEWS.some((v) => v.id === context) ? <LibraryViews current={context} /> : null}
+          <BackupBanner className="mb-4" />
+
           <div className="mb-3 flex flex-wrap items-center gap-2">
             {searchable ? (
               <div className="relative w-full max-w-[320px] max-sm:max-w-none">
@@ -142,7 +157,7 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
                 <input
                   type="search"
                   aria-label={t("Search all files")}
-                  placeholder={t("Search all files")}
+                  placeholder={t("Search names and contents")}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(e) => {
@@ -232,6 +247,16 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
             </div>
           </div>
 
+          {found && shown.length ? (
+            <p role="status" className="mb-2 text-sm text-ink-2">
+              <span className="font-medium text-ink">
+                {shown.length} {shown.length === 1 ? "result" : "results"}
+              </span>{" "}
+              for “{query.trim()}”{inside ? `, ${inside === shown.length ? (inside === 1 ? "found" : "all") : inside} inside files` : ""}
+              {unread ? `. Still reading ${unread} ${unread === 1 ? "file" : "files"}, so more may appear` : ""}.
+            </p>
+          ) : null}
+
           <SelectionBar items={selectedItems} context={listContext} onClear={() => setSelected(new Set())} />
 
           {status.state === "loading" ? (
@@ -245,8 +270,10 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
             </EmptyState>
           ) : shown.length === 0 ? (
             searching ? (
-              <EmptyState title={`No files match “${query.trim()}”`} icon={<Search size={18} aria-hidden />}>
-                Search looks at file and folder names across your whole library.
+              <EmptyState title={`Nothing found for “${query.trim()}”`} icon={<Search size={18} aria-hidden />}>
+                {prefs.readText
+                  ? `Crate looked at every file and folder name, and at the words inside your PDFs, Word, Excel and PowerPoint files, notes and scans.${unread ? ` It is still reading ${unread} ${unread === 1 ? "file" : "files"}; results appear as it finishes.` : ""}`
+                  : "Crate looked at file and folder names only. Turn on reading inside files in Settings, under Search & AI, to find words in PDFs, Word and Excel files too."}
               </EmptyState>
             ) : families.size && items.length ? (
               <EmptyState title={t("Nothing of that type here")} icon={<Filter size={18} aria-hidden />} actions={<Button size="sm" onClick={() => setFamilies(new Set())}>{t("Clear filter")}</Button>}>
@@ -258,13 +285,14 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
           ) : (
             <FileList
               items={shown}
+              hits={hits}
               context={listContext}
               view={prefs.libraryView}
               label={searching ? "Search results" : title}
               selected={visibleSelected}
               onSelect={setSelected}
-              sort={sortable ? sort : undefined}
-              onSort={sortable ? onSort : undefined}
+              sort={sortable && !found ? sort : undefined}
+              onSort={sortable && !found ? onSort : undefined}
             />
           )}
         </div>
@@ -283,6 +311,12 @@ export function ViewSwitch() {
   const t = useT();
   const { prefs, setPrefs } = useShell();
   return (
+    <>
+      <Tooltip content={prefs.blurPreviews ? t("Show previews") : t("Blur previews until you point at them")}>
+        <IconButton label={t("Blur previews")} size="sm" aria-pressed={prefs.blurPreviews} onClick={() => setPrefs({ blurPreviews: !prefs.blurPreviews })}>
+          {prefs.blurPreviews ? <EyeOff size={14} aria-hidden /> : <Eye size={14} aria-hidden />}
+        </IconButton>
+      </Tooltip>
       <div role="group" aria-label={t("View")} className="flex rounded-sm bg-sunken p-0.5">
         {(
           [
@@ -297,6 +331,36 @@ export function ViewSwitch() {
           </IconButton>
         ))}
       </div>
+    </>
+  );
+}
+
+/** Everything, Recent, Starred and Archived: the Library's own views, side by side. */
+function LibraryViews({ current }: { current: string }) {
+  const t = useT();
+  const { navigate } = useShell();
+  return (
+    <nav aria-label={t("Library views")} className="-mx-1 mb-4 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
+      {LIBRARY_VIEWS.map((v) => {
+        const href = places.find((p) => p.id === v.id)!.href;
+        const on = v.id === current;
+        return (
+          <Link
+            key={v.id}
+            href={href}
+            aria-current={on ? "page" : undefined}
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+              e.preventDefault();
+              navigate(href);
+            }}
+            className={cx("whitespace-nowrap rounded-full px-3 py-1 text-sm outline-none transition-colors focus-visible:shadow-focus", on ? "bg-selected font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink")}
+          >
+            {t(v.label)}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 
@@ -353,7 +417,7 @@ export function AddButtons({ folderId, showFolder = true }: { folderId: string |
         </MenuContent>
       </Menu>
       <Tooltip content={t("Add files")} shortcut={shortcutKeys(getShortcut("addFiles"), mac)}>
-        <Button size="sm" variant="primary" icon={<Upload size={14} aria-hidden />} onClick={() => ui.pickFiles(folderId)}>
+        <Button size="sm" variant="primary" icon={<Upload size={14} aria-hidden />} onClick={() => ui.openAdd(folderId)}>
           Add files
         </Button>
       </Tooltip>
@@ -377,7 +441,7 @@ export function DropZone({ folderId, title, children }: { folderId: string | nul
           {children ?? `Drop files anywhere in Crate, paste them, or choose them from your computer. They stay in ${where.place}; nothing is uploaded.`}
         </p>
       </div>
-      <Button variant="primary" icon={<Upload size={14} aria-hidden />} onClick={() => ui.pickFiles(folderId)}>
+      <Button variant="primary" icon={<Upload size={14} aria-hidden />} onClick={() => ui.openAdd(folderId)}>
         Choose files
       </Button>
       <p className="text-xs text-ink-3">

@@ -36,9 +36,16 @@ import {
   CalendarDays,
   Presentation,
   CalendarCheck,
+  DatabaseBackup,
+  EyeOff,
+  FolderHeart,
+  LifeBuoy,
 } from "lucide-react";
 import { useCallback, useEffect, useEffectEvent, useMemo } from "react";
 import { translate } from "@/lib/i18n";
+import { updateChecklist } from "@/lib/onboarding";
+import { useBackup } from "@/components/backup/backup-context";
+import { useSample } from "@/components/onboarding/sample";
 import { fileHref, folderHref, markPage, places, settingsSections, type PlaceId } from "@/lib/places";
 import { useTextIndex } from "@/components/search/text-index";
 import { fileActive, folderHidden, folderMap, folderPath } from "@/lib/library/ops";
@@ -48,7 +55,7 @@ import { useLibraryUI } from "@/components/library/library-ui";
 import { useHrefTitle } from "@/components/library/use-href-title";
 import { listenDesktop } from "@/lib/desktop/native";
 import { createMatcher, getShortcut, shortcutKeys, shortcuts, type ShortcutId } from "@/lib/shortcuts";
-import { activeTab } from "@/lib/tabs";
+import { activeTab, HOME } from "@/lib/tabs";
 import { useShell } from "./shell-context";
 import { useAccount } from "@/components/account/account-context";
 
@@ -86,7 +93,8 @@ export function useShortcutActions(): Record<ShortcutId, () => void> {
         else setPrefs({ sidebarCollapsed: !prefs.sidebarCollapsed });
       },
       shortcuts: () => setOverlay("shortcuts"),
-      newTab: () => dispatchTabs({ type: "open", href: "/app/" }),
+      // Home is one tab; when you are already on it, a new tab means "take me somewhere".
+      newTab: () => (activeTab(tabs).href === HOME ? setOverlay("palette") : dispatchTabs({ type: "open", href: HOME })),
       closeTab: () => dispatchTabs({ type: "close", id: activeTab(tabs).id }),
       reopenTab: () => dispatchTabs({ type: "reopen" }),
       nextTab: () => dispatchTabs({ type: "cycle", dir: 1 }),
@@ -103,7 +111,7 @@ export function useShortcutActions(): Record<ShortcutId, () => void> {
       goAsk: go("ask"),
     goTeam: go("team"),
       goSettings: go("settings"),
-      addFiles: () => ui.pickFiles(),
+      addFiles: () => ui.openAdd(),
       newFolder: () => {
         if (window.location.pathname !== "/app/library/") navigate("/app/library/");
         ui.openNewFolder();
@@ -155,6 +163,8 @@ export function usePaletteItems(): PaletteItem[] {
   const ui = useLibraryUI();
   const titleFor = useHrefTitle();
   const account = useAccount();
+  const { backUp, pickRestore } = useBackup();
+  const { open: openSample } = useSample();
   return useMemo(() => {
     const keys = (id: ShortcutId) => shortcutKeys(getShortcut(id), mac);
     const fm = folderMap(snapshot.folders);
@@ -189,6 +199,9 @@ export function usePaletteItems(): PaletteItem[] {
       }));
     const items: PaletteItem[] = [
       { id: "add-files", group: "Files", label: "Add files…", keywords: ["import", "upload", "open"], icon: <Upload size={16} aria-hidden />, shortcut: keys("addFiles"), run: actions.addFiles },
+      { id: "backup", group: "Files", label: "Back up everything", keywords: ["backup", "export", "zip", "download", "save", "copy"], icon: <DatabaseBackup size={16} aria-hidden />, run: () => void backUp() },
+      { id: "restore-backup", group: "Files", label: "Restore from a backup…", keywords: ["backup", "import", "zip", "recover"], icon: <RotateCcw size={16} aria-hidden />, run: pickRestore },
+      { id: "sample", group: "Help", label: "Open the sample workspace", keywords: ["demo", "example", "try", "tour"], icon: <FolderHeart size={16} aria-hidden />, run: () => void openSample() },
       { id: "new-folder", group: "Files", label: "New folder…", keywords: ["create", "directory"], icon: <FolderPlus size={16} aria-hidden />, shortcut: keys("newFolder"), run: actions.newFolder },
       { id: "new-document", group: "Files", label: "New document", keywords: ["create", "write", "doc", "text", "word"], icon: <FilePlus2 size={16} aria-hidden />, shortcut: keys("newDocument"), run: actions.newDocument },
       { id: "new-spreadsheet", group: "Files", label: "New spreadsheet", keywords: ["create", "sheet", "excel", "table", "xlsx"], icon: <Sheet size={16} aria-hidden />, run: () => ui.createNew("spreadsheet") },
@@ -270,6 +283,8 @@ export function usePaletteItems(): PaletteItem[] {
     items.push(
       { id: "sidebar", group: "View", label: "Toggle sidebar", icon: <PanelLeft size={16} aria-hidden />, shortcut: keys("toggleSidebar"), run: actions.toggleSidebar },
       { id: "inspector", group: "View", label: "Show or hide details panel", icon: <PanelRight size={16} aria-hidden />, shortcut: keys("toggleInspector"), run: actions.toggleInspector },
+      { id: "blur", group: "View", label: prefs.blurPreviews ? "Show file previews" : "Blur file previews", keywords: ["privacy", "hide", "screen share"], icon: <EyeOff size={16} aria-hidden />, run: () => setPrefs({ blurPreviews: !prefs.blurPreviews }) },
+      { id: "website", group: "Help", label: "Help and website", keywords: ["guide", "how to", "welcome", "support", "faq"], icon: <LifeBuoy size={16} aria-hidden />, run: () => window.open("/welcome/", "_blank", "noopener") },
       { id: "shortcuts", group: "Help", label: "Keyboard shortcuts", icon: <Keyboard size={16} aria-hidden />, shortcut: keys("shortcuts"), run: actions.shortcuts },
     );
     if (account.status === "signed-in")
@@ -279,7 +294,7 @@ export function usePaletteItems(): PaletteItem[] {
     if (account.canGiveFeedback)
       items.push({ id: "feedback", group: "Help", label: translate(prefs.language, "Give feedback"), keywords: ["review", "stars", "rate", "comment"], icon: <MessageSquareHeart size={16} aria-hidden />, run: account.openFeedback });
     return [...items, ...folderItems, ...fileItems];
-  }, [mac, prefs.theme, prefs.density, prefs.language, setPrefs, navigate, tabs, dispatchTabs, actions, snapshot, titleFor, ui, account.status, account.canGiveFeedback, account.openFeedback]);
+  }, [mac, prefs.theme, prefs.density, prefs.language, prefs.blurPreviews, backUp, pickRestore, openSample, setPrefs, navigate, tabs, dispatchTabs, actions, snapshot, titleFor, ui, account.status, account.canGiveFeedback, account.openFeedback]);
 }
 
 /** ⌘K results for words found inside files, with where they were found. */
@@ -293,7 +308,10 @@ export function useContentResults(): (query: string) => PaletteItem[] {
       const fm = folderMap(snapshot.folders);
       const byId = new Map(snapshot.files.filter((f) => fileActive(fm, f)).map((f) => [f.id, f]));
       const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-      return index.search(query, 20).flatMap((hit) => {
+      const found = index.search(query, 20);
+      // Ticks "Search inside it" on Home, once this render is done.
+      if (found.some((h) => byId.has(h.fileId))) queueMicrotask(() => updateChecklist({ searched: true }));
+      return found.flatMap((hit) => {
         const f = byId.get(hit.fileId);
         // A file whose name already matches is listed by name; don't show it twice.
         if (!f || words.every((w) => f.name.toLowerCase().includes(w))) return [];

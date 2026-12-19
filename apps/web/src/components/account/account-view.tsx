@@ -572,7 +572,7 @@ function DeleteAccount({ onClose }: { onClose: () => void }) {
         </>
       }
     >
-      <p className="text-ink-2">Your profile, pictures, feedback and short links are deleted from Crate&apos;s account service. Files on your devices aren&apos;t touched.</p>
+      <p className="text-ink-2">Your profile, pictures, feedback and share links are deleted from Crate&apos;s account service. Files on your devices aren&apos;t touched.</p>
       {error ? (
         <p role="alert" className="mt-2 text-sm text-danger">
           {error}

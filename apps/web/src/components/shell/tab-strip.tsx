@@ -12,7 +12,7 @@ import { MAX_GROUPS, type Tab, type TabGroup } from "@/lib/tabs";
 import { useHrefTitle } from "@/components/library/use-href-title";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import { useShell } from "./shell-context";
-import { placeIcons } from "./use-commands";
+import { placeIcons, useShortcutActions } from "./use-commands";
 import { useT } from "@/lib/i18n";
 
 /**
@@ -23,6 +23,7 @@ import { useT } from "@/lib/i18n";
 export function TabStrip() {
   const t = useT();
   const { tabs, dispatchTabs, mac } = useShell();
+  const actions = useShortcutActions();
   const listRef = useRef<HTMLDivElement>(null);
   const titleFor = useHrefTitle();
   const { snapshot } = useLibrary();
@@ -59,7 +60,7 @@ export function TabStrip() {
   const many = tabs.tabs.length > 1;
   const newTab = (
     <Tooltip content={t("New tab")} shortcut={shortcutKeys(getShortcut("newTab"), mac)}>
-      <IconButton label={t("New tab")} size="xs" className="mb-[3px] shrink-0" onClick={() => dispatchTabs({ type: "open", href: "/app/" })}>
+      <IconButton label={t("New tab")} size="xs" className="mb-[3px] shrink-0" onClick={actions.newTab}>
         <Plus size={14} aria-hidden />
       </IconButton>
     </Tooltip>
@@ -206,7 +207,7 @@ export function TabStrip() {
             Close tabs to the right
           </MenuItem>
           <MenuSeparator />
-          <MenuItem onSelect={() => dispatchTabs({ type: "open", href: "/app/" })}>{t("New tab")}</MenuItem>
+          <MenuItem onSelect={actions.newTab}>{t("New tab")}</MenuItem>
         </MenuContent>
       </Menu>
       <Menu open={groupMenu !== null} onOpenChange={(o) => !o && setGroupMenu(null)}>

@@ -47,10 +47,10 @@ export function DocDemo() {
         <p className="mt-4 font-mono text-[13px] text-white/60">
           <span className="cs-type" style={at(3.8, { "--d": "0.9s", "--n": 24 })}>Design 12 days × 4500 = </span>
           <span className="cs-pop ml-1 rounded-[4px] bg-[#4A66F0]/35 px-1.5 text-white" style={at(4.8)}>54000</span>
-          <span className="cs-fade ml-3 font-sans text-[11px] text-white/40" style={at(5.1)}>worked out as you type</span>
+          <span className="cs-fade ml-3 font-sans text-[11px] text-white/55" style={at(5.1)}>worked out as you type</span>
         </p>
         <div className="cs-pop absolute bottom-6 right-6 w-48 rounded-[10px] border border-white/10 bg-[#171A24] p-1.5 text-[12.5px] shadow-xl" style={at(5.8)}>
-          <p className="px-2.5 pb-1 pt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">Insert</p>
+          <p className="px-2.5 pb-1 pt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white/55">Insert</p>
           {["Today's date", "Current time", "Page break", "Table of contents"].map((m, i) => (
             <p key={m} className={`rounded-[6px] px-2.5 py-1.5 ${i === 1 ? "bg-[#2747D9]/30 text-white" : "text-white/60"}`}>
               {m}
@@ -79,15 +79,15 @@ export function SheetDemo() {
       </div>
       <div className="grid grid-cols-[32px_repeat(4,1fr)] text-[13px]">
         {["", "A", "B", "C", "D"].map((h) => (
-          <span key={h} className="border-b border-r border-white/[0.06] bg-white/[0.02] py-1.5 text-center text-[11px] text-white/30">
+          <span key={h} className="border-b border-r border-white/[0.06] bg-white/[0.02] py-1.5 text-center text-[11px] text-white/55">
             {h}
           </span>
         ))}
         {rows.map((r, i) => (
           <Row key={i} n={i + 1} cells={r} head={i === 0} />
         ))}
-        <span className="border-b border-r border-white/[0.06] py-2 text-center text-[11px] text-white/30">5</span>
-        <span className="col-span-3 border-b border-r border-white/[0.06] px-3 py-2 text-right text-white/40">Total saved</span>
+        <span className="border-b border-r border-white/[0.06] py-2 text-center text-[11px] text-white/55">5</span>
+        <span className="col-span-3 border-b border-r border-white/[0.06] px-3 py-2 text-right text-white/55">Total saved</span>
         <span className="cs-pop border-b border-white/[0.06] px-3 py-2 font-medium text-white shadow-[inset_0_0_0_2px_#4A66F0]" style={at(1.7)}>
           68,000
         </span>
@@ -96,10 +96,10 @@ export function SheetDemo() {
         {[["Jan", 62], ["Feb", 70], ["Mar", 74]].map(([m, h], i) => (
           <div key={m} className="flex flex-1 flex-col items-center gap-2">
             <i className="cs-grow-y w-full max-w-[70px] rounded-t-[6px] bg-gradient-to-t from-[#2747D9]/40 to-[#4A66F0]" style={{ height: `${h}%`, ...at(2.4 + Number(i) * 0.15) }} />
-            <span className="text-[11px] text-white/40">{m}</span>
+            <span className="text-[11px] text-white/55">{m}</span>
           </div>
         ))}
-        <p className="cs-fade self-start text-[12px] text-white/45" style={at(3.2)}>
+        <p className="cs-fade self-start text-[12px] text-white/55" style={at(3.2)}>
           Chart from the selection, updated as numbers change
         </p>
       </div>
@@ -110,7 +110,7 @@ export function SheetDemo() {
 function Row({ n, cells, head }: { n: number; cells: string[]; head: boolean }) {
   return (
     <>
-      <span className="border-b border-r border-white/[0.06] py-2 text-center text-[11px] text-white/30">{n}</span>
+      <span className="border-b border-r border-white/[0.06] py-2 text-center text-[11px] text-white/55">{n}</span>
       {cells.map((c, j) => (
         <span key={j} className={`border-b border-r border-white/[0.06] px-3 py-2 ${head ? "font-medium text-[#C9D2FF]" : "text-white/70"}`}>
           {c}
@@ -182,7 +182,7 @@ export function CanvasDemo() {
       <span className="cs-pop absolute left-[205px] top-[118px] rounded-[5px] border border-[#4A66F0]/50 bg-[#0F1117] px-1.5 py-0.5 font-mono text-[10px] text-[#9DB0FF]" style={at(1.9)}>
         depends on
       </span>
-      <p className="cs-fade absolute bottom-4 left-5 text-[12px] text-white/45" style={at(3.2)}>
+      <p className="cs-fade absolute bottom-4 left-5 text-[12px] text-white/55" style={at(3.2)}>
         Files, notes and labelled links on one board. Saved as JSON Canvas, so Obsidian opens it too.
       </p>
     </Pane>
@@ -191,13 +191,13 @@ export function CanvasDemo() {
 
 export function PlannerDemo() {
   return (
-    <Pane title="Planner · This week" ext="ics" family="code" right={<span className="text-white/45">FRI 14 MAR</span>}>
+    <Pane title="Planner · This week" ext="ics" family="code" right={<span className="text-white/55">FRI 14 MAR</span>}>
       <div className="p-5">
         <p className="flex items-center rounded-[10px] border border-white/15 bg-white/[0.03] px-3.5 py-2.5 text-[14px] text-white">
           <span className="cs-type cs-caret" style={at(0.4, { "--d": "1.4s", "--n": 19 })}>Call Sam friday 3pm</span>
           <span className="cs-pop ml-auto font-mono text-[11px] text-[#9DB0FF]" style={at(2)}>↵ Fri 15:00</span>
         </p>
-        <div className="mt-5 grid grid-cols-[56px_1fr] gap-y-0 font-mono text-[11.5px] text-white/35">
+        <div className="mt-5 grid grid-cols-[56px_1fr] gap-y-0 font-mono text-[11.5px] text-white/55">
           {["13:00", "14:00", "15:00", "16:00", "17:00"].map((h) => (
             <div key={h} className="contents">
               <span className="py-3">{h}</span>
@@ -212,7 +212,7 @@ export function PlannerDemo() {
             </div>
           ))}
         </div>
-        <p className="cs-fade mt-4 text-[12px] text-white/45" style={at(3.4)}>
+        <p className="cs-fade mt-4 text-[12px] text-white/55" style={at(3.4)}>
           Type it the way you'd say it. Repeats, reminders and doodles on any day.
         </p>
       </div>
@@ -235,17 +235,17 @@ export function VoiceDemo() {
           </div>
         </div>
         <div className="mt-5 space-y-2 text-[13px] leading-relaxed text-white/70">
-          <p className="cs-fade" style={at(0.6)}><span className="font-mono text-[11px] text-white/35">[10:02]</span> Asha says the pricing page goes live on Monday.</p>
-          <p className="cs-fade" style={at(1.4)}><span className="font-mono text-[11px] text-white/35">[10:04]</span> Ravi will send the screenshots to design by Friday.</p>
+          <p className="cs-fade" style={at(0.6)}><span className="font-mono text-[11px] text-white/55">[10:02]</span> Asha says the pricing page goes live on Monday.</p>
+          <p className="cs-fade" style={at(1.4)}><span className="font-mono text-[11px] text-white/55">[10:04]</span> Ravi will send the screenshots to design by Friday.</p>
         </div>
         <div className="cs-pop mt-5 rounded-[10px] border border-white/[0.08] bg-white/[0.03] p-3.5" style={at(2.4)}>
-          <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-white/35">Summary · action items</p>
+          <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-white/55">Summary · action items</p>
           <ul className="mt-2 space-y-1.5 text-[13px] text-white/85">
             <li className="cs-pop flex gap-2" style={at(2.8)}><span className="mt-0.5 size-3.5 rounded-[3px] border border-white/30" /> Ravi: screenshots to design, Friday</li>
             <li className="cs-pop flex gap-2" style={at(3.1)}><span className="mt-0.5 size-3.5 rounded-[3px] border border-white/30" /> Asha: pricing page live, Monday</li>
           </ul>
         </div>
-        <p className="cs-fade mt-4 text-[12px] text-white/45" style={at(3.6)}>
+        <p className="cs-fade mt-4 text-[12px] text-white/55" style={at(3.6)}>
           Records only after everyone agrees. Summary by the AI you choose, saved as a dated note.
         </p>
       </div>
@@ -255,12 +255,12 @@ export function VoiceDemo() {
 
 export function AskDemo() {
   return (
-    <Pane title="Ask your files" ext="txt" family="doc" right={<span className="text-white/45">CLAUDE · YOUR KEY</span>}>
+    <Pane title="Ask your files" ext="txt" family="doc" right={<span className="text-white/55">CLAUDE · YOUR KEY</span>}>
       <div className="flex h-full flex-col justify-end gap-3 p-5 text-[13.5px]">
         <p className="cs-pop ml-auto rounded-[12px_12px_3px_12px] bg-[#1C2133] px-3.5 py-2 text-white" style={at(0.3)}>
           When does my lease end, and how much notice do I give?
         </p>
-        <p className="cs-fade -mb-6 text-white/40" style={at(1)}>
+        <p className="cs-fade -mb-6 text-white/55" style={at(1)}>
           <span className="cs-dots"><i /><i /><i /></span>
         </p>
         <div className="cs-pop mr-10 rounded-[12px_12px_12px_3px] border border-[#4A66F0]/35 bg-[#2747D9]/15 px-3.5 py-3 leading-relaxed text-white/85" style={at(2.2)}>
@@ -273,7 +273,7 @@ export function AskDemo() {
             ))}
           </span>
         </div>
-        <p className="cs-fade text-[12px] text-white/45" style={at(3.4)}>
+        <p className="cs-fade text-[12px] text-white/55" style={at(3.4)}>
           Answers come from your files, with the page they came from. Off until you choose an AI.
         </p>
       </div>

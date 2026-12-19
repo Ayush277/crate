@@ -49,7 +49,7 @@ export function Head({ tag, title, dim, side, as: H = "h2", dark = false, classN
         <Tag dark={dark}>{tag}</Tag>
         <H className={cx("mt-5 text-balance text-[clamp(30px,4vw,48px)] font-semibold leading-[1.04] tracking-[-0.035em]", dark ? "text-white" : INK)}>
           {title}
-          {dim ? <span className={dark ? "text-white/40" : "text-[#A3A3A3]"}> {dim}</span> : null}
+          {dim ? <span className={dark ? "text-white/55" : "text-[#8A8A8A]"}> {dim}</span> : null}
         </H>
       </div>
       {side ? <p className={cx("max-w-[42ch] text-[16px] leading-relaxed md:justify-self-end", dark ? "text-white/55" : INK2)}>{side}</p> : null}
@@ -95,7 +95,7 @@ export function SitePageLight({ tag, title, dim, lead, children }: { tag: string
         </span>
         <h1 className={`crate-enter mt-5 max-w-[20ch] text-balance text-[clamp(38px,5.4vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] ${INK}`} style={{ animationDelay: "70ms" }}>
           {title}
-          {dim ? <span className="text-[#A3A3A3]"> {dim}</span> : null}
+          {dim ? <span className="text-[#8A8A8A]"> {dim}</span> : null}
         </h1>
         {lead ? (
           <p className={`crate-enter mt-5 max-w-[58ch] text-[clamp(17px,1.5vw,19px)] leading-[1.5] ${INK2}`} style={{ animationDelay: "140ms" }}>

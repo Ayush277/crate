@@ -10,6 +10,7 @@ import { downloadBlob } from "@/lib/download";
 import { AnnotationNotices, AnnotationToolbar, annotationKeys, fresh, PageAnnotations, useAnnotations, type Annotations, type Tool, type ToolSettings } from "./pdf-annotations";
 import { Meta, Sep, ToolbarToggle, ViewerError, ViewerFrame, type ViewerProps } from "./frame";
 import { PdfSidebar, useBookmarks } from "./pdf-sidebar";
+import { useShell } from "@/components/shell/shell-context";
 import { takePage } from "@/lib/places";
 import "./pdf-text-layer.css";
 
@@ -51,8 +52,11 @@ export default function PdfViewer({ file, blob, editing = false, room = null }: 
     setWasEditing(editing);
     if (!editing) setSelected(null);
   }
-  const [zoom, setZoom] = useState<number | "fit">("fit");
-  const [width, setWidth] = useState(0);
+  // Remembered for every PDF; the whole page at first.
+  const { prefs, setPrefs } = useShell();
+  const zoom = prefs.pdfZoom;
+  const setZoom = (pdfZoom: typeof zoom) => setPrefs({ pdfZoom });
+  const [space, setSpace] = useState({ w: 0, h: 0 });
   const [page, setPage] = useState(1);
   const scroller = useRef<HTMLDivElement>(null);
   const bookmarks = useBookmarks(file.id);
@@ -94,18 +98,22 @@ export default function PdfViewer({ file, blob, editing = false, room = null }: 
     };
   }, [blob]);
 
-  // Track the available width for "fit width".
+  // Track the space there is, for "fit page" and "fit width".
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
+    const ro = new ResizeObserver(() => measure());
+    const measure = () => setSpace((r) => (r.w === el.clientWidth && r.h === el.clientHeight ? r : { w: el.clientWidth, h: el.clientHeight }));
     ro.observe(el);
-    setWidth(el.clientWidth);
+    measure();
     return () => ro.disconnect();
   }, [load.state]);
 
   const base = load.state === "ready" ? load.base : null;
-  const scale = zoom === "fit" ? (base && width ? Math.max(0.25, (width - GAP * 2) / base.w) : 1) : zoom;
+  const byWidth = base && space.w ? Math.max(0.25, (space.w - GAP * 2) / base.w) : 1;
+  const byHeight = base && space.h ? Math.max(0.25, (space.h - GAP * 2) / base.h) : 1;
+  // On a phone the whole page is already as wide as the screen; shrinking it further to fit the height is unreadable.
+  const scale = zoom === "page" ? (space.w < 640 ? byWidth : Math.min(byWidth, byHeight)) : zoom === "width" ? byWidth : zoom;
   const pages = load.state === "ready" ? load.doc.numPages : 0;
 
   const goTo = useCallback(
@@ -127,8 +135,7 @@ export default function PdfViewer({ file, blob, editing = false, room = null }: 
   }, [load.state, file.id, goTo]);
 
   const step = (dir: 1 | -1) => {
-    const cur = zoom === "fit" ? scale : zoom;
-    const next = dir === 1 ? ZOOMS.find((z) => z > cur + 0.001) : [...ZOOMS].reverse().find((z) => z < cur - 0.001);
+    const next = dir === 1 ? ZOOMS.find((z) => z > scale + 0.001) : [...ZOOMS].reverse().find((z) => z < scale - 0.001);
     if (next) setZoom(next);
   };
 
@@ -214,7 +221,10 @@ export default function PdfViewer({ file, blob, editing = false, room = null }: 
           <IconButton label="Zoom in" size="sm" onClick={() => step(1)} disabled={scale >= ZOOMS.at(-1)! - 0.001}>
             <Plus size={14} aria-hidden />
           </IconButton>
-          <ToolbarToggle pressed={zoom === "fit"} onClick={() => setZoom("fit")}>
+          <ToolbarToggle pressed={zoom === "page"} onClick={() => setZoom("page")}>
+            Fit page
+          </ToolbarToggle>
+          <ToolbarToggle pressed={zoom === "width"} onClick={() => setZoom("width")}>
             Fit width
           </ToolbarToggle>
           <Sep />
@@ -266,6 +276,19 @@ export default function PdfViewer({ file, blob, editing = false, room = null }: 
           />
         ) : null}
         <AnnotationNotices notes={notes} />
+        {/* While annotating this row is always there, so the page doesn't move under the pen after the first mark. */}
+        {(editing || notes.list.length) && !room ? (
+          <div role="note" data-testid="marks-note" className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line-subtle bg-sunken px-3 py-1.5 text-xs text-ink-2">
+            <span className="min-w-[200px] flex-1">
+              Your marks are kept in Crate, beside the PDF. Other apps won&apos;t show them until you save into the PDF.
+            </span>
+            {editing ? null : (
+              <Button size="xs" disabled={exporting || notes.state === "saving"} onClick={() => void exportCopy("into")}>
+                Save to this PDF
+              </Button>
+            )}
+          </div>
+        ) : null}
         <div className="relative flex min-h-0 flex-1">
         {panel ? (
           <PdfSidebar

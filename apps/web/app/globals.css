@@ -813,3 +813,8 @@ a, button, summary, [role="button"], [role="tab"] { -webkit-tap-highlight-color:
   .crate-empty-icon, .crate-scene-ring, .crate-overview-drop, .crate-fill[data-again] .crate-fill-level, .crate-drift, .crate-mac-pop, .crate-mac-hint, .crate-mac-bar, .crate-mac-nudge { animation: none; }
   details::details-content, .crate-overview-panel, .crate-overview-panel.is-on, .crate-file-icon, .crate-tools svg, .crate-actions svg, .crate-quick, .crate-quick-icon svg { transition: none; }
 }
+
+/* Blurred previews (Library toolbar or Settings): a file's picture clears while it is pointed at. */
+.crate-blur > * { filter: blur(9px); transition: filter 160ms ease-out; }
+@media (hover: hover) { .crate-blur:hover > * { filter: none; transition-delay: 250ms; } }
+@media (prefers-reduced-motion: reduce) { .crate-blur > * { transition: none; } }

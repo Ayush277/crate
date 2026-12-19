@@ -33,7 +33,8 @@ export function FeatureTour() {
 
   return (
     <div ref={ref} className={cx("grid md:grid-cols-[300px_1fr]", !playing && "cs-paused")}>
-      <div role="tablist" aria-label="Features" aria-orientation="vertical" className="flex border-white/[0.07] max-md:overflow-x-auto max-md:border-b md:flex-col md:border-r">
+      <div className="flex border-white/[0.07] max-md:overflow-x-auto max-md:border-b md:flex-col md:border-r">
+      <div role="tablist" aria-label="Features" aria-orientation="vertical" className="flex md:flex-col">
         {DEMOS.map((d, i) => {
           const on = i === active;
           return (
@@ -47,7 +48,7 @@ export function FeatureTour() {
               onClick={() => setActive(i)}
               className={cx(
                 "relative shrink-0 border-white/[0.07] px-6 py-4 text-left outline-none transition-colors focus-visible:bg-white/[0.06] max-md:border-r md:border-b",
-                on ? "bg-white/[0.04] text-white" : "text-white/45 hover:text-white/80",
+                on ? "bg-white/[0.04] text-white" : "text-white/55 hover:text-white/80",
               )}
             >
               <span className="block text-[15px]">{d.label}</span>
@@ -65,7 +66,8 @@ export function FeatureTour() {
             </button>
           );
         })}
-        <button type="button" onClick={() => setPaused((p) => !p)} disabled={still} className="flex shrink-0 items-center gap-2 px-6 py-4 text-[13px] text-white/45 outline-none hover:text-white disabled:hidden focus-visible:text-white">
+      </div>
+        <button type="button" onClick={() => setPaused((p) => !p)} disabled={still} className="flex shrink-0 items-center gap-2 px-6 py-4 text-[13px] text-white/55 outline-none hover:text-white disabled:hidden focus-visible:text-white">
           {paused ? <Play size={14} aria-hidden /> : <Pause size={14} aria-hidden />}
           {paused ? "Play the tour" : "Pause the tour"}
         </button>
@@ -75,7 +77,7 @@ export function FeatureTour() {
         <div key={active} className="cs-stage relative h-[440px]">
           <Demo />
         </div>
-        <p className="relative mt-3 text-center font-mono text-[10.5px] uppercase tracking-[0.14em] text-white/30">Drawn from the real app · {DEMOS[active]!.label}</p>
+        <p className="relative mt-3 text-center font-mono text-[10.5px] uppercase tracking-[0.14em] text-white/55">Drawn from the real app · {DEMOS[active]!.label}</p>
       </div>
     </div>
   );

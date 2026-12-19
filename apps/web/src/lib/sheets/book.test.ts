@@ -1,6 +1,6 @@
 import * as XLSX from "xlsx";
 import { describe, expect, it } from "vitest";
-import { columnCount, deleteColumn, display, editText, emptyBook, insertRow, parseInput, readBook, setCell, sortRows, writeBook } from "./book";
+import { cellLink, columnCount, deleteColumn, display, editText, emptyBook, insertRow, parseInput, readBook, setCell, sortRows, writeBook } from "./book";
 
 const enc = (s: string) => new TextEncoder().encode(s);
 
@@ -95,5 +95,14 @@ describe("cell input and row operations", () => {
     expect(insertRow(rows, 1)).toHaveLength(3);
     expect(deleteColumn(rows, 0)).toEqual([[{ v: 2 }], []]);
     expect(columnCount(rows)).toBe(2);
+  });
+
+  it("finds where a cell leads, and only web and mail addresses", () => {
+    expect(cellLink({ v: "https://example.com/a?b=1" })).toBe("https://example.com/a?b=1");
+    expect(cellLink({ v: "www.example.com" })).toBe("https://www.example.com");
+    expect(cellLink({ v: "ana@example.com" })).toBe("mailto:ana@example.com");
+    expect(cellLink({ v: "Syllabus", l: { Target: "https://example.com/s" } })).toBe("https://example.com/s");
+    expect(cellLink({ v: "Open", f: 'HYPERLINK("https://example.com","Open")' })).toBe("https://example.com");
+    for (const c of [null, { v: "see https://example.com" }, { v: 12 }, { v: "x", l: { Target: "javascript:alert(1)" } }, { v: "x", l: { Target: "#Sheet2!A1" } }]) expect(cellLink(c)).toBeNull();
   });
 });

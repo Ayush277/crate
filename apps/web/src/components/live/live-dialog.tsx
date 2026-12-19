@@ -153,7 +153,7 @@ function Start({ file, onClose }: { file: FileRecord; onClose: () => void }) {
         void start();
       }}
     >
-      <TextField label="Your name" hint="Shown to others beside your cursor." value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Guest" />
+      <TextField label="Your name" hint="Shown to others beside your cursor." value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={profile?.display_name.trim() || "Add your name"} />
       <TextField
         label="Relay address"
         hint={defaultRelay && relay === defaultRelay ? "Crate's shared relay passes the encrypted edits between people and can't read them. You can use your own instead." : "A Crate relay passes the encrypted edits between people. Run your own with npm run relay, or use one your team runs."}

@@ -149,6 +149,7 @@ test.describe("library", () => {
     await expect(page.locator("main h2").first()).toHaveText("Q3 vendor invoices.csv");
     const preview = page.getByRole("region", { name: "Preview" });
     await expect(preview.getByRole("grid", { name: "Table in Q3 vendor invoices.csv" })).toContainText("amount");
+    await page.getByRole("button", { name: "Details", exact: true }).click();
     await expect(page.getByRole("complementary", { name: "Details" })).toContainText("SHA-256");
 
     const [download] = await Promise.all([page.waitForEvent("download"), page.locator("main").getByRole("button", { name: "Download", exact: true }).first().click()]);
@@ -183,7 +184,7 @@ test.describe("library", () => {
     const results = page.getByRole("grid", { name: "Search results" });
     await expect(results.locator("[data-item-id]")).toHaveCount(2);
     await page.getByRole("searchbox", { name: "Search all files" }).fill("nothing-like-this");
-    await expect(page.getByRole("heading", { name: "No files match “nothing-like-this”" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Nothing found for “nothing-like-this”" })).toBeVisible();
     await page.getByRole("searchbox", { name: "Search all files" }).fill("");
 
     await page.getByRole("button", { name: "Filter by type" }).click();

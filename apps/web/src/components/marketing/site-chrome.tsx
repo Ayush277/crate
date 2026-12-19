@@ -34,7 +34,7 @@ function CreatorBar() {
       <a href={creator.github} target="_blank" rel="noopener noreferrer" className="group inline-flex items-center gap-2 rounded-full outline-none focus-visible:shadow-focus">
         <img src="/creator/ayush277.jpg" alt="" width={20} height={20} className="size-5 rounded-full object-cover ring-1 ring-black/10 transition-transform duration-300 group-hover:rotate-[-8deg] group-hover:scale-110" />
         <span>
-          Built by <b className="font-semibold text-[#0A0A0A]">{creator.name}</b> <span className="font-mono text-[#737373] group-hover:text-[#0A0A0A]">@{creator.handle}</span>
+          Built by <b className="font-semibold text-[#0A0A0A]">{creator.name}</b> <span className="font-mono text-[#6B6B6B] group-hover:text-[#0A0A0A]">@{creator.handle}</span>
         </span>
       </a>
       <SocialIcons tone="light" size="sm" className="max-md:hidden" />
@@ -148,22 +148,23 @@ export function SiteFooter() {
         </div>
         <nav aria-label="Footer" className="flex flex-wrap gap-10 md:gap-14">
           <ul className="space-y-2">
-            <li className="pb-1 text-[12px] font-medium uppercase tracking-wider text-white/35">Product</li>
+            <li className="pb-1 text-[12px] font-medium uppercase tracking-wider text-white/55">Product</li>
             <li><Link className="hover:text-white" href={OPEN_HREF}>Open Crate</Link></li>
             <li><Link className="hover:text-white" href="/download/">Download for Mac</Link></li>
             <li><Link className="hover:text-white" href="/features/">Features</Link></li>
-            <li><Link className="hover:text-white" href="/formats/">Format plan</Link></li>
+            <li><Link className="hover:text-white" href="/formats/">Supported files</Link></li>
             <li><Link className="hover:text-white" href="/tools/">Free tools</Link></li>
             <li><Link className="hover:text-white" href="/pricing/">Pricing</Link></li>
           </ul>
           <ul className="space-y-2">
-            <li className="pb-1 text-[12px] font-medium uppercase tracking-wider text-white/35">Open online</li>
+            <li className="pb-1 text-[12px] font-medium uppercase tracking-wider text-white/55">Open online</li>
             {TOOLS.slice(0, 6).map((t) => (
               <li key={t.slug}><Link className="hover:text-white" href={`/tools/${t.slug}/`}>{t.name}</Link></li>
             ))}
           </ul>
           <ul className="space-y-2">
-            <li className="pb-1 text-[12px] font-medium uppercase tracking-wider text-white/35">About</li>
+            <li className="pb-1 text-[12px] font-medium uppercase tracking-wider text-white/55">About</li>
+            <li><Link className="hover:text-white" href="/welcome/">New here? Start here</Link></li>
             <li><Link className="hover:text-white" href="/guide/">How to use</Link></li>
             <li><Link className="hover:text-white" href="/why/">Why Crate</Link></li>
             <li><Link className="hover:text-white" href="/shortcuts/">Shortcuts</Link></li>

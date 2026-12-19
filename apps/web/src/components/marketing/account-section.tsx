@@ -26,7 +26,7 @@ export function AccountSection() {
                 </p>
                 <ul className="mt-3 grid gap-1.5 text-[13px] text-white/75">
                   <li>Every file, every studio</li>
-                  <li>Live editing, short links, PDF tools</li>
+                  <li>Live editing, share links, PDF tools</li>
                   <li>Convert, Ask and Extract, Team</li>
                   <li>Your profile and feedback</li>
                 </ul>
@@ -62,12 +62,12 @@ export function AccountSection() {
                   ))}
                 </p>
                 <p className="mt-2 text-[13px] leading-[1.45] text-white/75">Search found a receipt inside a scanned PDF. Lovely.</p>
-                <p className="mt-3 flex items-center gap-1.5 text-[11px] text-white/45">
+                <p className="mt-3 flex items-center gap-1.5 text-[11px] text-white/55">
                   <MessageSquareHeart size={12} /> Feedback in about ten seconds
                 </p>
               </div>
             </div>
-            <p className="mt-3 text-center text-[11px] text-white/35">An example profile.</p>
+            <p className="mt-3 text-center text-[11px] text-white/55">An example profile.</p>
           </div>
         </div>
       </div>

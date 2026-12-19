@@ -27,6 +27,7 @@ import { useLibrary } from "@/components/library/library-context";
 import { libraryUsage, placeWords, revealLibrary, useOnDesktop } from "@/lib/desktop/native";
 import { useConnections } from "@/components/connections/connections-context";
 import { connectedHref } from "@/lib/connections/connections";
+import { BackupStatus, useBackup } from "@/components/backup/backup-context";
 import { useAccount } from "@/components/account/account-context";
 import { Avatar } from "@/components/account/avatar";
 import { DefaultAppsSetting } from "@/components/desktop/default-apps";
@@ -288,6 +289,28 @@ function Appearance() {
       <Row label="Accent colour" hint="Buttons, links, selection and focus. Crate darkens or lightens it if needed so text on it stays readable.">
         <AccentPicker />
       </Row>
+      <Row label="Blur previews" hint="Blurs the pictures of what's inside files, in lists and on Home, until you point at one. Useful on a shared screen or in public. File names and search results still show.">
+        <Segmented<"on" | "off">
+          label="Blur previews"
+          value={prefs.blurPreviews ? "on" : "off"}
+          onValueChange={(v) => setPrefs({ blurPreviews: v === "on" })}
+          options={[
+            { value: "on", label: t("On") },
+            { value: "off", label: t("Off") },
+          ]}
+        />
+      </Row>
+      <Row label="Add files" hint="Whether Add files first shows what Crate opens and where files are kept, or goes straight to choosing files.">
+        <Segmented<"sheet" | "direct">
+          label="Add files"
+          value={prefs.addDirect ? "direct" : "sheet"}
+          onValueChange={(v) => setPrefs({ addDirect: v === "direct" })}
+          options={[
+            { value: "sheet", label: t("Show the guide") },
+            { value: "direct", label: t("Straight to files") },
+          ]}
+        />
+      </Row>
       <Row label="Welcome note" hint="The short note with tips on how to begin, shown on your first visit.">
         <Button size="sm" onClick={showWelcome}>
           Show it again
@@ -366,6 +389,7 @@ function Storage() {
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmErase, setConfirmErase] = useState(false);
   const lib = useLibrary();
+  const backup = useBackup();
   const liveFiles = lib.snapshot.files.filter((f) => f.trashedAt === null);
   const trashedFiles = lib.snapshot.files.filter((f) => f.trashedAt !== null);
   const sum = (fs: typeof liveFiles) => fs.reduce((n, f) => n + f.size, 0);
@@ -423,6 +447,19 @@ function Storage() {
           {liveFiles.length} {liveFiles.length === 1 ? "file" : "files"} · {bytes(sum(liveFiles))}
           {trashedFiles.length ? ` (+ ${bytes(sum(trashedFiles))} in Trash)` : ""}
         </span>
+      </Row>
+      <Row label="Full backup" hint="One ZIP with every file in its folders, plus stars, PDF marks, the Planner and your look-and-feel settings. Any computer can open it. Earlier versions, saved signatures and AI keys aren't in it.">
+        <span className="flex flex-wrap items-center justify-end gap-2">
+          <BackupStatus />
+          <Button size="sm" variant="primary" disabled={!!backup.busy || !lib.snapshot.files.length} onClick={() => void backup.backUp()}>
+            Back up now
+          </Button>
+        </span>
+      </Row>
+      <Row label="Restore from a backup" hint="Adds back what's missing. Files already here are never overwritten or deleted.">
+        <Button size="sm" disabled={!!backup.busy} onClick={backup.pickRestore}>
+          Choose a backup…
+        </Button>
       </Row>
       {desktop ? (
         <>
@@ -597,8 +634,7 @@ function Formats() {
     <Section title="Formats">
       <DefaultAppsSetting />
       <p className="mb-4 max-w-[62ch] text-sm text-ink-2">
-        What Crate does with each format, and in which phase. This build (Phase {CURRENT_PHASE}) can import any file: it is
-        stored {desktop ? "on this Mac" : "in this browser"}, checked by its contents, and can be downloaded again. Viewers and editors arrive in later phases.
+        You can add any file: it is stored {desktop ? "on this Mac" : "in this browser"} and can be downloaded again. This is what Crate can do with each kind.
       </p>
       <FormatTable />
     </Section>
@@ -641,8 +677,6 @@ function About() {
       <dl className="mb-6 grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1.5 text-sm">
         <dt className="text-ink-3">Version</dt>
         <dd>{APP_VERSION}</dd>
-        <dt className="text-ink-3">Milestone</dt>
-        <dd>Phase {CURRENT_PHASE} of 8 · Quality and release</dd>
         <dt className="text-ink-3">Data</dt>
         <dd>Stored only in {where.place}</dd>
       </dl>

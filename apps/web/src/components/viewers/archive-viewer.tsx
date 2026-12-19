@@ -1,13 +1,13 @@
 "use client";
 
-import { formatBytes, sanitizeName, splitName, uniqueName } from "@crate/file-core";
+import { formatBytes } from "@crate/file-core";
 import { Button, cx, inputClass, useToast } from "@crate/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { AlertTriangle, FileIcon, Folder, FolderInput, Lock, Plus, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { extractEntry, extractPlan, issueText, listZip, ZipError, type ZipEntry, type ZipListing } from "@/lib/archive/zip";
-import { takenNames } from "@/lib/library/ops";
+import { useUnpack } from "@/components/library/use-unpack";
 import { Meta, Sep, ViewerError, ViewerFrame, ViewerNotice, type ViewerProps } from "./frame";
 
 type Load = { state: "loading" } | { state: "error"; title: string; detail: string } | { state: "ready"; listing: ZipListing };
@@ -18,6 +18,7 @@ const message = (e: unknown) => (e instanceof ZipError ? `${e.title}. ${e.messag
 
 export default function ArchiveViewer({ file, blob }: ViewerProps) {
   const lib = useLibrary();
+  const unpack = useUnpack();
   const toast = useToast();
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [query, setQuery] = useState("");
@@ -81,47 +82,8 @@ export default function ArchiveViewer({ file, blob }: ViewerProps) {
   const extractAll = async () => {
     const ac = new AbortController();
     cancel.current = ac;
-    setProgress({ done: 0, total: plan.files.length });
     try {
-      const files: File[] = [];
-      const paths: string[][] = [];
-      for (const [i, entry] of plan.files.entries()) {
-        if (ac.signal.aborted) return;
-        const data = await extractEntry(blob, entry, ac.signal);
-        files.push(new File([data], entry.segments!.at(-1)!, { lastModified: entry.modified?.getTime() ?? Date.now() }));
-        paths.push(entry.segments!.slice(0, -1));
-        setProgress({ done: i + 1, total: plan.files.length });
-      }
-      // A new folder next to the archive, with the archive's folders inside. When everything already
-      // sits in one top folder (the usual case), that folder becomes the root instead of nesting twice.
-      const tops = new Set(paths.map((p) => p[0] ?? ""));
-      const single = tops.size === 1 && !tops.has("") ? [...tops][0]! : null;
-      if (single) paths.forEach((p) => p.shift());
-      const rootName = uniqueName(sanitizeName(single ?? (splitName(file.name).base || "Archive")), takenNames(lib.snapshot, file.folderId));
-      const root = await lib.createFolder(rootName, file.folderId);
-      if ("error" in root) throw new Error(root.error);
-      const made = new Map<string, string>([["", root.id]]);
-      const folderOf = async (segs: string[]): Promise<string> => {
-        let key = "";
-        let parent = root.id;
-        for (const seg of segs) {
-          const name = sanitizeName(seg);
-          key += `/${name.toLowerCase()}`;
-          const existing = made.get(key);
-          if (existing) {
-            parent = existing;
-            continue;
-          }
-          const f = await lib.createFolder(name, parent);
-          if ("error" in f) throw new Error(f.error);
-          made.set(key, f.id);
-          parent = f.id;
-        }
-        return parent;
-      };
-      const targets: string[] = [];
-      for (const segs of paths) targets.push(await folderOf(segs));
-      await lib.importFiles(files, root.id, (i) => targets[i] ?? root.id);
+      await unpack(blob, file.name, file.folderId, { listing, signal: ac.signal, onProgress: setProgress });
     } catch (e) {
       if (!ac.signal.aborted) toast.show({ message: message(e), tone: "danger" });
     } finally {

@@ -118,8 +118,12 @@ export function ShellProvider({ children }: { children: ReactNode }) {
 
   // The URL drives the active tab…
   useEffect(() => {
-    if (loaded) dispatchTabs({ type: "navigate", href });
-  }, [href, loaded]);
+    // The path changes a moment before the query, so for one render `href` mixes the new page with the old
+    // query. Following that would leave a stray tab behind; the address bar already has the real one.
+    const real = window.location;
+    const settled = normalizePath(real.pathname) === path && new URLSearchParams(real.search).toString() === new URLSearchParams(search).toString();
+    if (loaded && settled) dispatchTabs({ type: "navigate", href });
+  }, [href, path, search, loaded]);
 
   // …and switching tabs drives the URL. Always push, even if the URL already matches, so a
   // navigation still in flight from the previous tab cannot land in the newly active one.
@@ -149,9 +153,9 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     (href: string) => {
       setOverlay((o) => (o === "drawer" ? null : o));
       const to = normalizeHref(href);
-      // A file already open in another tab is switched to, not opened a second time.
+      // A file or page already open in another tab is switched to, not opened a second time.
       const s = tabsRef.current;
-      const other = to.startsWith("/app/file/?") ? s.tabs.find((t) => t.href === to && t.id !== s.activeId) : undefined;
+      const other = activeTab(s).href === to ? undefined : s.tabs.find((t) => t.href === to);
       if (other) dispatchTabs({ type: "activate", id: other.id });
       else router.push(to);
     },

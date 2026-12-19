@@ -33,12 +33,12 @@ export function LibraryView() {
       const named = search(snapshot, q);
       const seen = new Set(named.map((i) => (i.type === "file" ? i.file.id : i.folder.id)));
       const byId = new Map(snapshot.files.map((f) => [f.id, f]));
-      const inside = index
-        .search(q, 100)
-        .map((h) => byId.get(h.fileId))
-        .filter((f): f is NonNullable<typeof f> => !!f && !seen.has(f.id) && fileActive(fm, f))
-        .map((file): Item => ({ type: "file", file }));
-      return [...named, ...inside];
+      const found = index.search(q, 200).filter((h) => {
+        const f = byId.get(h.fileId);
+        return !!f && fileActive(fm, f);
+      });
+      const inside = found.filter((h) => !seen.has(h.fileId)).map((h): Item => ({ type: "file", file: byId.get(h.fileId)! }));
+      return { items: [...named, ...inside], hits: new Map(found.map((h) => [h.fileId, h])) };
     },
     [snapshot, index, fm],
   );
@@ -155,7 +155,7 @@ export function TrashView() {
   return (
     <Browser
       title={t("Trash")}
-      description="Items stay here until you delete them forever or empty the Trash."
+      description="Each item shows the day it was deleted. Nothing is removed on its own: items stay, and can be restored, until you delete them forever or empty the Trash."
       items={items}
       context="trash"
       headerActions={

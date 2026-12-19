@@ -20,6 +20,7 @@ import {
 } from "@/lib/library/ops";
 import { deleteVersions, eraseVersions, getVersion, keepVersion } from "@/lib/library/versions";
 import { logActivity } from "@/lib/library/audit";
+import { keepStorage } from "@/lib/library/persist";
 
 /** Up to five names for the activity log. */
 const listNames = (items: Item[]) => items.slice(0, 5).map(itemName).join(", ") + (items.length > 5 ? ` and ${items.length - 5} more` : "");
@@ -266,8 +267,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
           announce();
           void logActivity("import", results.filter((r) => r.status === "added").slice(0, 5).map((r) => r.name).join(", "), `${added} file${added === 1 ? "" : "s"}`);
         }
-        // Ask once for durable storage so the browser doesn't evict files under pressure.
-        if (added && !onDesktop() && navigator.storage?.persist) void navigator.storage.persisted().then((p) => (p ? null : navigator.storage.persist()));
+        // Ask for durable storage so the browser doesn't evict files under pressure.
+        if (added) void keepStorage();
         return results;
       } finally {
         flush();
@@ -543,6 +544,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       await store.addFile(record, data);
       commit({ ...snapRef.current, files: [...snapRef.current.files, record] });
       announce();
+      void keepStorage();
       return record;
     },
     [need, commit, announce],

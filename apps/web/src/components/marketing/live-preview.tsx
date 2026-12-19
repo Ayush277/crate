@@ -154,12 +154,12 @@ export function LivePreview() {
           <i className="size-2.5 rounded-full bg-[#FEBC2E]" />
           <i className="size-2.5 rounded-full bg-[#28C840]" />
         </div>
-        <div className="flex items-center gap-3 px-3 text-white/45">
+        <div className="flex items-center gap-3 px-3 text-white/55">
           <PanelLeft size={14} aria-hidden />
           <ChevronLeft size={14} aria-hidden />
           <ChevronRight size={14} aria-hidden />
           <span className="text-white/80">Library</span>
-          <span className="mx-auto flex h-7 w-[min(360px,50%)] items-center gap-2 rounded-[8px] border border-white/10 bg-white/[0.04] px-2.5 text-white/40 max-sm:hidden">
+          <span className="mx-auto flex h-7 w-[min(360px,50%)] items-center gap-2 rounded-[8px] border border-white/10 bg-white/[0.04] px-2.5 text-white/55 max-sm:hidden">
             <Search size={13} aria-hidden /> Search files and commands
             <span className="ml-auto flex gap-0.5 text-[10px]">
               <kbd className="rounded-[4px] border border-white/10 px-1">⌘</kbd>
@@ -178,7 +178,7 @@ export function LivePreview() {
               <Icon size={14} aria-hidden /> {label}
             </div>
           ))}
-          <p className="mt-4 px-2 pb-1 text-[10px] font-medium uppercase tracking-wider text-white/30">Pinned</p>
+          <p className="mt-4 px-2 pb-1 text-[10px] font-medium uppercase tracking-wider text-white/55">Pinned</p>
           {TABS.map((t, i) => (
             <button
               key={t}
@@ -191,7 +191,7 @@ export function LivePreview() {
               <span className="truncate">{t.split(".")[0]}</span>
             </button>
           ))}
-          <p className="mt-auto flex items-center gap-2 px-2 pt-4 text-[11px] text-white/35">
+          <p className="mt-auto flex items-center gap-2 px-2 pt-4 text-[11px] text-white/55">
             <HardDrive size={12} aria-hidden /> Saved on this device
           </p>
         </aside>
@@ -207,11 +207,11 @@ export function LivePreview() {
                 aria-selected={s.tab === i}
                 data-demo={`tab-${i}`}
                 onClick={() => setS((x) => ({ ...x, tab: i }))}
-                className={`relative flex h-8 min-w-0 max-w-[170px] shrink items-center gap-2 rounded-t-[8px] px-3 transition-colors duration-300 ${s.tab === i ? "bg-[#17171A] text-white" : "text-white/45 hover:text-white/80"}`}
+                className={`relative flex h-8 min-w-0 max-w-[170px] shrink items-center gap-2 rounded-t-[8px] px-3 transition-colors duration-300 ${s.tab === i ? "bg-[#17171A] text-white" : "text-white/55 hover:text-white/80"}`}
               >
                 <FileTypeIcon ext={TAB_KIND[i]!.ext} family={TAB_KIND[i]!.family} size={14} />
                 <span className="truncate">{t}</span>
-                {s.tab === i ? <X size={12} aria-hidden className="text-white/40" /> : null}
+                {s.tab === i ? <X size={12} aria-hidden className="text-white/55" /> : null}
                 {s.tab === i && playing && !hovering ? <span key={`${i}-${cursor?.click ?? 0}`} aria-hidden className="crate-tab-progress absolute inset-x-2 bottom-0 h-px origin-left bg-[#7088FF]" /> : null}
               </button>
             ))}
@@ -270,7 +270,7 @@ function Sheet({ cell, value, onCell }: { cell: string; value: string; onCell: (
       </div>
       <div className="grid grid-cols-[36px_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1fr)] font-mono text-[11px]">
         {["", ...COLS].map((h) => (
-          <div key={h} className={`border-b border-r border-white/[0.06] bg-[#0F0F11] py-1 text-center transition-colors ${h && cell.startsWith(h) ? "text-[#9DB0FF]" : "text-white/35"}`}>
+          <div key={h} className={`border-b border-r border-white/[0.06] bg-[#0F0F11] py-1 text-center transition-colors ${h && cell.startsWith(h) ? "text-[#9DB0FF]" : "text-white/55"}`}>
             {h}
           </div>
         ))}
@@ -285,7 +285,7 @@ function Sheet({ cell, value, onCell }: { cell: string; value: string; onCell: (
 function Row({ n, cells, head, total, cell, onCell }: { n: number; cells: (string | number)[]; head: boolean; total: boolean; cell: string; onCell: (id: string) => void }) {
   return (
     <>
-      <div className={`border-b border-r border-white/[0.06] bg-[#0F0F11] py-1.5 pr-2 text-right transition-colors ${cell.slice(1) === String(n) ? "text-[#9DB0FF]" : "text-white/30"}`}>{n}</div>
+      <div className={`border-b border-r border-white/[0.06] bg-[#0F0F11] py-1.5 pr-2 text-right transition-colors ${cell.slice(1) === String(n) ? "text-[#9DB0FF]" : "text-white/55"}`}>{n}</div>
       {cells.map((c, j) => {
         const id = `${COLS[j]}${n}`;
         const on = id === cell;
@@ -392,7 +392,7 @@ function Slides({ slide, onSlide }: { slide: number; onSlide: (n: number) => voi
             ))}
           </ul>
         </div>
-        <p className="mt-3 truncate text-[11px] text-white/45">
+        <p className="mt-3 truncate text-[11px] text-white/55">
           Slide {slide + 1} of {SLIDES.length} · Speaker notes: keep this under a minute.
         </p>
       </div>

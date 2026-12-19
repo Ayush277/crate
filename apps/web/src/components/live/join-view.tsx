@@ -142,7 +142,7 @@ export function JoinView() {
                 You can {role} it · {p.peers} connected · relay {host}
               </div>
             </div>
-            <TextField label="Your name" hint="Shown to others beside your cursor." value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Guest" />
+            <TextField label="Your name" hint="Shown to others beside your cursor." value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={profile?.display_name.trim() || "Add your name"} />
             <p className="text-xs text-ink-2">Joining adds your own copy to your library. It follows the others&apos; changes while you&apos;re connected{role === "edit" ? ", and your edits reach them" : ""}. If sharing stops, your copy stays.</p>
             {error ? (
               <p role="alert" className="text-sm text-danger">

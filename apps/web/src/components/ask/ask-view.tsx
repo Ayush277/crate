@@ -1,7 +1,7 @@
 "use client";
 
-import { Button, cx, EmptyState } from "@crate/ui";
-import { ArrowUp, FileText, Loader2, MessageSquareText, Settings2, Square, X } from "lucide-react";
+import { Button, cx, useToast } from "@crate/ui";
+import { ArrowUp, ClipboardCopy, FileText, KeyRound, Loader2, MessageSquareText, Square, X } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { AppPage } from "@/components/shell/page";
@@ -22,7 +22,8 @@ interface Turn {
   question: string;
   sources: Source[];
   answer: string;
-  state: "asking" | "done" | "error" | "stopped";
+  /** "found": no AI is set up, so the passages themselves are the result. */
+  state: "asking" | "done" | "error" | "stopped" | "found";
   error?: string;
   /** Skills applied to this answer, by name. */
   skills?: string[];
@@ -35,6 +36,8 @@ interface Pending {
 }
 
 const EXAMPLES = ["What is the total of all invoices?", "When is the deposit returned?", "Summarise the meeting notes", "Which files mention Northwind?"];
+
+const FIND_EXAMPLES = ["When is the deposit returned?", "Invoice total and due date", "What did we decide in the meeting?", "Phone number for the clinic"];
 
 export function AskView() {
   const { prefs, href, navigate } = useShell();
@@ -72,7 +75,7 @@ export function AskView() {
   const ask = async (question: string, confirmed?: Pending) => {
     const q = question.trim();
     if (!q || busy) return;
-    const mentioned = confirmed ? confirmed.skills : findMentions(q, skills);
+    const mentioned = confirmed ? confirmed.skills : ready.ok ? findMentions(q, skills) : [];
     if (mentioned.length && !confirmed) {
       setPending({ question: q, skills: mentioned, values: {} });
       return;
@@ -92,6 +95,10 @@ export function AskView() {
     setTurns((t) => [...t, { question: q, sources, answer: "", state: "asking", skills: mentioned.map((s) => s.name) }]);
     if (!sources.length) {
       put({ state: "error", error: scopeFile ? "Crate couldn't find any text in this file to answer from." : "None of your files mention these words. Try other words, or check Settings → Search & AI that files have been read." });
+      return;
+    }
+    if (!ready.ok) {
+      put({ state: "found" });
       return;
     }
     // Earlier questions and answers give follow-ups their context; only this question's passages are sent.
@@ -121,7 +128,7 @@ export function AskView() {
       title="Ask your files"
       description={
         <>
-          Answers come only from your files, with the passages they used. {ready.ok ? <>Using {providerLabel(prefs)}.</> : null}{" "}
+          {ready.ok ? <>Answers come only from your files, with the passages they used. Using {providerLabel(prefs)}.</> : <>Ask in your own words and Crate finds the passages in your files. Add your own AI to get written answers too.</>}{" "}
           <Link href="/app/settings/ai/" className="text-accent hover:underline">
             Settings
           </Link>
@@ -133,20 +140,8 @@ export function AskView() {
         </>
       }
     >
-      {!ready.ok ? (
-        <EmptyState
-          icon={<Settings2 size={18} aria-hidden />}
-          title="Choose an AI to answer"
-          actions={
-            <Button variant="primary" onClick={() => navigate("/app/settings/ai/")}>
-              Open Search & AI settings
-            </Button>
-          }
-        >
-          Crate has no AI of its own. Use Claude with your own Anthropic API key, or a free model on this computer with Ollama. Search inside files works without either.
-        </EmptyState>
-      ) : (
         <div className="mx-auto flex max-w-[760px] flex-col gap-6">
+          {ready.ok ? null : <BringYourOwnAi onSettings={() => navigate("/app/settings/ai/")} />}
           <div className="flex flex-wrap items-center gap-2 text-xs text-ink-2">
             <span>Asking</span>
             {scopeFile ? (
@@ -167,7 +162,7 @@ export function AskView() {
 
           {turns.length === 0 ? (
             <div className="grid gap-2 sm:grid-cols-2">
-              {EXAMPLES.map((ex) => (
+              {(ready.ok ? EXAMPLES : FIND_EXAMPLES).map((ex) => (
                 <button key={ex} type="button" onClick={() => void ask(ex)} className="rounded-md border border-line-subtle bg-surface px-3 py-2.5 text-left text-sm text-ink-2 hover:border-line hover:text-ink">
                   {ex}
                 </button>
@@ -207,7 +202,8 @@ export function AskView() {
                   ) : null}
                   {t.state === "error" || t.state === "stopped" ? <p className={cx("mt-1", t.state === "error" ? "text-warn" : "text-ink-3")}>{t.error}</p> : null}
                 </div>
-                {t.sources.length ? (
+                {t.state === "found" ? <FoundPassages turn={t} onOpen={open} /> : null}
+                {t.sources.length && t.state !== "found" ? (
                   <details className="group text-xs text-ink-2">
                     <summary className="cursor-default select-none text-ink-3 hover:text-ink-2">
                       Sent {t.sources.length} {t.sources.length === 1 ? "passage" : "passages"} from {new Set(t.sources.map((x) => x.fileId)).size} {new Set(t.sources.map((x) => x.fileId)).size === 1 ? "file" : "files"}
@@ -276,7 +272,7 @@ export function AskView() {
               </Button>
             ) : (
               <Button size="sm" type="submit" variant="primary" disabled={!draft.trim()} icon={<ArrowUp size={14} aria-hidden />}>
-                Ask
+                {ready.ok ? "Ask" : "Find"}
               </Button>
             )}
           </form>
@@ -287,9 +283,70 @@ export function AskView() {
             </button>
           ) : null}
         </div>
-      )}
       {managing ? <SkillsManager onClose={() => setManaging(false)} /> : null}
     </AppPage>
+  );
+}
+
+/** Says plainly that written answers need an AI of the person's own, and what each choice costs. */
+function BringYourOwnAi({ onSettings }: { onSettings: () => void }) {
+  return (
+    <section aria-label="Bring your own AI" className="flex flex-wrap items-start gap-x-4 gap-y-3 rounded-lg border border-line-subtle bg-surface p-4">
+      <span className="grid size-9 shrink-0 place-items-center rounded-md bg-accent/12 text-accent">
+        <KeyRound size={17} aria-hidden />
+      </span>
+      <div className="min-w-[220px] flex-1">
+        <h3 className="text-sm font-semibold text-ink">Written answers: bring your own AI</h3>
+        <p className="mt-1 text-sm text-ink-2">Crate is free and has no AI of its own. Without one, this page still finds the right passages, on this device. For answers in sentences, connect either:</p>
+        <ul className="mt-2 flex list-disc flex-col gap-0.5 pl-5 text-sm text-ink-2">
+          <li>Claude, with your own Anthropic API key. Anthropic charges you for what you use.</li>
+          <li>Ollama, a free model that runs on your own computer.</li>
+        </ul>
+      </div>
+      <Button size="sm" onClick={onSettings}>
+        Connect an AI
+      </Button>
+    </section>
+  );
+}
+
+/** The result without an AI: the passages, and a ready-made prompt for any assistant. */
+function FoundPassages({ turn, onOpen }: { turn: Turn; onOpen: (s: Source) => void }) {
+  const toast = useToast();
+  const files = new Set(turn.sources.map((x) => x.fileId)).size;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(`${ASK_SYSTEM}\n\n${askMessage(turn.question, turn.sources)}`);
+      toast.show({ message: "Copied. Paste it into ChatGPT, Claude, Gemini or any other assistant." });
+    } catch {
+      toast.show({ message: "Couldn't copy.", tone: "danger" });
+    }
+  };
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm text-ink-2">
+        {turn.sources.length} {turn.sources.length === 1 ? "passage" : "passages"} from {files} {files === 1 ? "file" : "files"}, best match first
+      </p>
+      <ul className="flex flex-col gap-2">
+        {turn.sources.map((src) => (
+          <li key={src.n}>
+            <button type="button" onClick={() => onOpen(src)} className="w-full rounded-md border border-line-subtle bg-surface px-3 py-2.5 text-left text-sm outline-none hover:border-line focus-visible:shadow-focus">
+              <span className="font-medium text-ink">
+                {src.fileName}
+                {src.page ? <span className="font-normal text-ink-3">, page {src.page}</span> : null}
+              </span>
+              <span className="mt-1 line-clamp-4 block text-ink-2">{src.text}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <Button size="sm" icon={<ClipboardCopy size={13} aria-hidden />} onClick={() => void copy()}>
+          Copy question and passages
+        </Button>
+        <span className="text-xs text-ink-3">To paste into an assistant you already use. It will see these passages.</span>
+      </div>
+    </div>
   );
 }
 

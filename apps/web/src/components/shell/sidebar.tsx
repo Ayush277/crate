@@ -2,10 +2,10 @@
 
 import { CustomOr } from "@/components/library/custom-icon";
 import { cx, Kbd, Tooltip, FileTypeIcon } from "@crate/ui";
-import { FolderSync, HardDrive, Pin, X } from "lucide-react";
+import { ChevronDown, FlaskConical, FolderSync, HardDrive, LifeBuoy, Pin, Search, X } from "lucide-react";
 import Link from "next/link";
-import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
-import { hrefParam, normalizePath, places, placeForPath } from "@/lib/places";
+import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactElement } from "react";
+import { hrefParam, LAB_PLACES, LIBRARY_VIEWS, MAIN_PLACES, normalizePath, places, placeForPath, type PlaceId } from "@/lib/places";
 import { connectedHref } from "@/lib/connections/connections";
 import { useConnections } from "@/components/connections/connections-context";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
@@ -26,12 +26,13 @@ import { useT } from "@/lib/i18n";
  */
 export function Sidebar({ variant }: { variant: "auto" | "drawer" }) {
   const t = useT();
-  const { path, prefs, mac, navigate } = useShell();
-  const current = placeForPath(path);
+  const { path, prefs, setPrefs, setOverlay, mac, navigate } = useShell();
+  const place = placeForPath(path);
+  const current = LIBRARY_VIEWS.some((v) => v.id === place) ? "library" : place;
   const desktop = useOnDesktop();
   const rail = variant === "auto" && prefs.sidebarCollapsed;
-  const main = places.filter((p) => p.id !== "settings");
-  const settings = places.find((p) => p.id === "settings")!;
+  const byId = (id: PlaceId) => places.find((p) => p.id === id)!;
+  const labsOpen = prefs.labs || LAB_PLACES.some((id) => id === current);
   // One highlight that slides to the current place, instead of each item lighting up on its own.
   const listRef = useRef<HTMLUListElement>(null);
   const [mark, setMark] = useState<{ y: number; h: number } | null>(null);
@@ -46,7 +47,7 @@ export function Sidebar({ variant }: { variant: "auto" | "drawer" }) {
     const ro = new ResizeObserver(measure);
     ro.observe(ul);
     return () => ro.disconnect();
-  }, [current, rail, variant]);
+  }, [current, rail, variant, labsOpen]);
 
   const item = (p: (typeof places)[number]) => {
     const Icon = placeIcons[p.id];
@@ -88,6 +89,34 @@ export function Sidebar({ variant }: { variant: "auto" | "drawer" }) {
   };
 
   const labelHidden = cx(rail && "sr-only", variant === "auto" && !rail && "max-lg:sr-only");
+  const rowClass = cx(
+    "group relative z-[1] flex h-8 w-full items-center gap-2.5 rounded-sm px-2 text-sm text-ink-2 outline-none transition-colors hover:bg-hover hover:text-ink focus-visible:shadow-focus",
+    rail ? "justify-center px-0" : "max-lg:justify-center max-lg:px-0",
+    variant === "drawer" && "!justify-start !px-2",
+  );
+  const searchKeys = shortcutKeys(getShortcut("palette"), mac);
+  const search = (
+    <button type="button" data-spot className={rowClass} onClick={() => setOverlay("palette")}>
+      <Search size={16} aria-hidden className="transition-transform duration-200 ease-out group-hover:-rotate-6 group-hover:scale-110" />
+      <span className={labelHidden}>{t("Search")}</span>
+      <Kbd keys={searchKeys} className={cx("ml-auto", variant === "auto" && (rail ? "hidden" : "max-lg:hidden"))} />
+    </button>
+  );
+  const labs = (
+    <button type="button" aria-expanded={labsOpen} aria-label={t("Labs")} className={rowClass} onClick={() => setPrefs({ labs: !labsOpen })}>
+      <FlaskConical size={16} aria-hidden />
+      <span className={labelHidden}>{t("Labs")}</span>
+      <ChevronDown size={13} aria-hidden className={cx("ml-auto text-ink-3 transition-transform", !labsOpen && "-rotate-90", variant === "auto" && (rail ? "hidden" : "max-lg:hidden"))} />
+    </button>
+  );
+  const tip = (content: string, shortcut: string[] | undefined, child: ReactElement) =>
+    variant === "auto" ? (
+      <Tooltip content={content} {...(shortcut ? { shortcut } : {})} side="right">
+        {child}
+      </Tooltip>
+    ) : (
+      child
+    );
 
   return (
     <nav aria-label={t("Workspace")} className="flex h-full flex-col gap-1 px-2 pb-3">
@@ -100,13 +129,18 @@ export function Sidebar({ variant }: { variant: "auto" | "drawer" }) {
         <li aria-hidden className="pointer-events-none absolute inset-x-0 top-0 rounded-sm bg-selected transition-[transform,height,opacity] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none" style={{ transform: `translateY(${mark?.y ?? 0}px)`, height: mark?.h ?? 32, opacity: mark ? 1 : 0 }}>
           <span className="absolute bottom-2 left-0 top-2 w-[2px] rounded-full bg-accent" />
         </li>
-        {main.map(item)}
+        {item(byId("home"))}
+        <li>{tip(t("Search"), searchKeys, search)}</li>
+        {MAIN_PLACES.slice(1).map((id) => item(byId(id)))}
+        {item(byId("trash"))}
+        <li className="mt-2">{tip(t("Labs: features still being tried out"), undefined, labs)}</li>
+        {labsOpen ? LAB_PLACES.map((id) => item(byId(id))) : null}
       </ul>
       <PinnedLinks rail={rail} variant={variant} />
       <ConnectedLinks rail={rail} variant={variant} />
       <div className="mt-auto flex flex-col gap-2">
         <SidebarAccount labelHidden={labelHidden} center={cx(rail ? "justify-center" : "max-lg:justify-center", variant === "drawer" && "!justify-start")} />
-        <ul>{item(settings)}</ul>
+        <ul>{item(byId("settings"))}</ul>
         <Link
           href="/app/settings/storage/"
           onClick={(e) => {
@@ -123,11 +157,14 @@ export function Sidebar({ variant }: { variant: "auto" | "drawer" }) {
           <HardDrive size={14} aria-hidden />
           <span className={labelHidden}>{desktop ? "Local · this Mac" : "Local · this browser"}</span>
         </Link>
-        {variant === "auto" && !rail ? (
-          <div className="hidden items-center gap-1.5 px-2 text-xs text-ink-3 lg:flex">
-            <Kbd keys={shortcutKeys(getShortcut("palette"), mac)} /> for everything
-          </div>
-        ) : null}
+        <Link
+          href="/welcome/"
+          target="_blank"
+          className={cx("flex items-center gap-2 rounded-sm px-2 pb-1 text-xs text-ink-3 outline-none hover:text-ink-2 focus-visible:shadow-focus", rail ? "justify-center" : "max-lg:justify-center", variant === "drawer" && "!justify-start")}
+        >
+          <LifeBuoy size={14} aria-hidden />
+          <span className={labelHidden}>{t("Help & website")}</span>
+        </Link>
       </div>
     </nav>
   );

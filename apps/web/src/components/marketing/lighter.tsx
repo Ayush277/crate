@@ -82,7 +82,7 @@ function Chart({ title, unit, pick, label, max, run }: { title: string; unit: st
     <figure className="rounded-[18px] border border-black/[0.07] bg-white p-6">
       <figcaption className="flex items-baseline justify-between gap-3">
         <span className="text-[15px] font-semibold text-[#0A0A0A]">{title}</span>
-        <span className="text-[12px] text-[#737373]">{unit}</span>
+        <span className="text-[12px] text-[#6B6B6B]">{unit}</span>
       </figcaption>
       <ul className="mt-5 grid gap-3.5">
         {ENTRIES.map((e, i) => {
@@ -134,7 +134,7 @@ export function LighterSection() {
                 <dd className="font-mono text-[clamp(24px,3vw,34px)] font-semibold tracking-[-0.03em] text-[#0A0A0A]">
                   <CountUp to={x.n} run={run} suffix={x.s} />
                 </dd>
-                <dd className="mt-1 text-[12px] leading-[1.35] text-[#737373]">{x.l}</dd>
+                <dd className="mt-1 text-[12px] leading-[1.35] text-[#6B6B6B]">{x.l}</dd>
               </div>
             ))}
           </dl>
@@ -143,7 +143,7 @@ export function LighterSection() {
           <Chart title="Memory" unit="GB, shorter is lighter" pick={(e) => e.ram} label={(e) => e.ramLabel} max={4} run={run} />
           <Chart title="Space to install" unit="GB, shorter is lighter" pick={(e) => e.disk} label={(e) => e.diskLabel} max={10} run={run} />
         </div>
-        <p className="mt-5 max-w-[90ch] text-[12px] leading-[1.5] text-[#737373]">
+        <p className="mt-5 max-w-[90ch] text-[12px] leading-[1.5] text-[#6B6B6B]">
           Other apps: the minimum memory and disk space each maker lists (
           {SOURCES.map(([n, href], i) => (
             <span key={n}>

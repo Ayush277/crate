@@ -1,14 +1,16 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { accountConfig } from "./config";
-import { fromBase64Url, packShare, ShareError, toBase64Url, unpackShare } from "@/lib/share";
+import { fromBase64Url, ShareError, toBase64Url, unpackShare } from "@/lib/share";
+import { seal, STORED_PREFIX, unseal, type ShareOptions } from "@/lib/share-seal";
 
 /**
- * Short share links (decision 0073). The file is packed as for a normal link, encrypted in the
- * browser with AES-GCM under a fresh key, and the encrypted bytes go to the `shares` storage
- * bucket. The link carries the id and the key after "#", which browsers never send to a server:
- * the account service holds bytes it can't read, and anyone with the link can open the file.
+ * Stored share links (decision 0073). The file is packed and encrypted in the browser under a fresh
+ * key (lib/share-seal.ts), and only the encrypted bytes go to the `shares` storage bucket. The link
+ * carries the id and the key after "#", which browsers never send to a server: the account service
+ * holds bytes it can't read.
  *
- * Link: <site>/app/shared/#s1.<16-char id>.<22-char key>
+ * Link: <site>/app/shared/#s2.<16-char id>.<22-char key>   (s1. links, made before passwords and
+ * end dates, still open)
  */
 
 export const SHORT_PREFIX = "s1.";
@@ -21,30 +23,27 @@ const KEY = /^[A-Za-z0-9_-]{22}$/;
 const random = (n: number) => crypto.getRandomValues(new Uint8Array(n));
 const aesKey = (raw: Uint8Array<ArrayBuffer>, use: KeyUsage) => crypto.subtle.importKey("raw", raw, "AES-GCM", false, [use]);
 
-export async function createShortLink(sb: SupabaseClient, name: string, bytes: Uint8Array): Promise<{ id: string; fragment: string }> {
-  const packed = packShare(name, bytes);
-  if (packed.length > SHORT_MAX_BYTES) throw new ShareError("Short links carry files up to 10 MB once compressed. Send the file itself instead.");
+export async function createShortLink(sb: SupabaseClient, name: string, bytes: Uint8Array, options: ShareOptions): Promise<{ id: string; fragment: string }> {
+  const { key, body } = await seal(name, bytes, options);
+  if (body.length > SHORT_MAX_BYTES) throw new ShareError("Links carry files up to 10 MB once compressed. Send the file itself instead.");
   const id = toBase64Url(random(12));
-  const keyBytes = random(16);
-  const iv = random(12);
-  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await aesKey(keyBytes, "encrypt"), packed as Uint8Array<ArrayBuffer>));
-  const body = new Uint8Array(12 + sealed.length);
-  body.set(iv, 0);
-  body.set(sealed, 12);
   const { error } = await sb.storage.from(BUCKET).upload(id, body.buffer, { contentType: "application/octet-stream", upsert: false });
-  if (error) throw new ShareError("The short link couldn't be made. Try again, or use the long link.");
-  return { id, fragment: `${SHORT_PREFIX}${id}.${toBase64Url(keyBytes)}` };
+  if (error) throw new ShareError("The link couldn't be made. Check the connection and try again.");
+  return { id, fragment: `${STORED_PREFIX}${id}.${key}` };
 }
 
-export async function openShortLink(fragment: string): Promise<{ name: string; bytes: Uint8Array }> {
+export const isStoredLink = (fragment: string) => fragment.startsWith(SHORT_PREFIX) || fragment.startsWith(STORED_PREFIX);
+
+export async function openShortLink(fragment: string, password?: string): Promise<{ name: string; bytes: Uint8Array; expires?: number | null }> {
   const [id, key] = fragment.slice(SHORT_PREFIX.length).split(".");
   if (!id || !key || !ID.test(id) || !KEY.test(key)) throw new ShareError("This short link is incomplete. Ask for it again.");
   if (!accountConfig) throw new ShareError("Short links open on Crate's website. Open this link in a browser.");
   const res = await fetch(`${accountConfig.url}/storage/v1/object/public/${BUCKET}/${id}`).catch(() => null);
   if (!res) throw new ShareError("Couldn't reach Crate's account service. Check the connection and try again.");
-  if (res.status === 404 || res.status === 400) throw new ShareError("This short link has been deleted by the person who made it.");
+  if (res.status === 404 || res.status === 400) throw new ShareError("This link has been deleted by the person who made it, or it has expired.");
   if (!res.ok) throw new ShareError("This short link couldn't be opened right now. Try again in a moment.");
   const body = new Uint8Array(await res.arrayBuffer());
+  if (fragment.startsWith(STORED_PREFIX)) return unseal(key, body, password);
   let packed: Uint8Array;
   try {
     packed = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: body.slice(0, 12) }, await aesKey(fromBase64Url(key) as Uint8Array<ArrayBuffer>, "decrypt"), body.slice(12)));
@@ -66,6 +65,17 @@ export interface MyShortLink {
   fileId: string;
   link: string;
   at: number;
+  expires?: number | null;
+  password?: boolean;
+}
+/** Removes the stored copies behind links that have passed their end date. */
+export async function clearExpiredLinks(sb: SupabaseClient, now = Date.now()): Promise<void> {
+  for (const l of myShortLinks()) {
+    if (!l.expires || l.expires > now) continue;
+    await deleteShortLink(sb, l.id)
+      .then(() => forgetShortLink(l.id))
+      .catch(() => {});
+  }
 }
 export function myShortLinks(): MyShortLink[] {
   try {

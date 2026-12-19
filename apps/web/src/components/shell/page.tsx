@@ -26,10 +26,10 @@ export function AppPage({
   );
 }
 
-export function ComingLater({ phase }: { phase: number }) {
+export function ComingLater() {
   return (
     <span className="inline-flex items-center rounded-xs border border-dashed border-line-strong px-1.5 py-px text-2xs font-medium text-ink-2">
-      Coming later · Phase {phase}
+      Coming later
     </span>
   );
 }

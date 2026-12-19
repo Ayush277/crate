@@ -6,6 +6,8 @@ import { CalendarCheck, FileText, Keyboard, Library, NotebookPen, Palette, Prese
 import Link from "next/link";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useAccount } from "@/components/account/account-context";
+import { BackupBanner } from "@/components/backup/backup-context";
+import { FirstSteps } from "@/components/onboarding/checklist";
 import { FilePreview } from "@/components/library/file-preview";
 import { glyphExt } from "@/components/library/file-list";
 import { CrateScene } from "@/components/crate-scene";
@@ -74,7 +76,7 @@ function StartNew() {
             </span>
             <span className="min-w-0">
               <span className="block text-sm font-medium text-ink">{label}</span>
-              <span className="block truncate text-xs text-ink-3">{hint}</span>
+              <span className="block text-xs text-ink-3">{hint}</span>
             </span>
           </button>
         ))}
@@ -225,6 +227,8 @@ export default function HomePage() {
         )
       }
     >
+      <BackupBanner className="mb-6" />
+      <FirstSteps />
       {empty ? null : <HomeHero {...totals} />}
       {empty ? <DropZone folderId={null} title="Add your first files" /> : null}
       <ContinueRow files={continueFiles} />

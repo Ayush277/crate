@@ -72,9 +72,9 @@ async function add(page: Page, files: Fixture[]) {
 async function view(page: Page, name: string) {
   await page.getByRole("grid", { name: "Library" }).getByRole("row").filter({ hasText: name }).dblclick();
   await page.waitForURL(/\/app\/file\//);
-  await expect(page.locator("main h2.text-xl")).toHaveText(name);
+  await expect(page.locator("main h2[title]")).toHaveText(name);
   const preview = page.getByRole("region", { name: "Preview" });
-  await expect(preview.getByRole("status")).toHaveCount(0, { timeout: 15_000 });
+  await expect(preview.getByRole("status").filter({ hasText: /(Loading|Opening|Reading|Drawing).*…/ })).toHaveCount(0, { timeout: 15_000 });
   return preview;
 }
 
@@ -96,6 +96,8 @@ test.describe("viewers", () => {
         }),
       )
       .toBe(true);
+    // The whole first page fits to begin with.
+    await expect(p.getByRole("button", { name: "Fit page" })).toHaveAttribute("aria-pressed", "true");
     await p.getByRole("button", { name: "Next page" }).click();
     await expect(p.getByLabel("Page number")).toHaveValue("2");
     await p.getByRole("button", { name: "Zoom in" }).click();
@@ -168,24 +170,20 @@ test.describe("viewers", () => {
     expect(remote).toEqual([]);
   });
 
-  test("text and code: highlighted, searchable, read-only; bad UTF-8 falls back", async ({ page }) => {
+  test("text and code: open ready to edit; bad UTF-8 falls back", async ({ page }) => {
     await open(page);
     await add(page, [
       t("app.ts", "text/plain", "export const answer: number = 42;\n// done\n"),
       { name: "legacy.txt", mimeType: "text/plain", buffer: Buffer.from([0x63, 0x61, 0x66, 0xe9, 0x0a]) },
     ]);
     let p = await view(page, "app.ts");
-    const code = p.getByRole("textbox", { name: "Contents of app.ts" });
+    const code = p.getByRole("textbox", { name: "Edit app.ts" });
     await expect(code).toContainText("export const answer");
-    await expect(code).toHaveAttribute("aria-readonly", "true");
     await expect(p.getByRole("toolbar")).toContainText("2 lines");
-    await code.click();
-    await page.keyboard.type("zzz");
-    await expect(code).not.toContainText("zzz");
     await page.goBack();
     p = await view(page, "legacy.txt");
     await expect(p.getByRole("note")).toContainText("Windows-1252");
-    await expect(p.getByRole("textbox")).toContainText("café");
+    await expect(p.getByRole("textbox", { name: "Edit legacy.txt" })).toContainText("café");
   });
 
   test("JSON, YAML, XML: keyboard tree for valid files, located errors for invalid ones", async ({ page }) => {

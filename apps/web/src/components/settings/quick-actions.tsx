@@ -1,8 +1,9 @@
 "use client";
 
 import { cx, useToast } from "@crate/ui";
-import { AppWindowMac, ArrowDownToLine, Keyboard, Moon, RefreshCw, Rows3, Search, SpellCheck, Sun } from "lucide-react";
+import { AppWindowMac, ArrowDownToLine, DatabaseBackup, Eye, EyeOff, Keyboard, Moon, RefreshCw, Rows3, Search, SpellCheck, Sun } from "lucide-react";
 import { useSyncExternalStore, type ReactNode } from "react";
+import { useBackup } from "@/components/backup/backup-context";
 import { CrateScene } from "@/components/crate-scene";
 import { useShell } from "@/components/shell/shell-context";
 import { checkForUpdate, showUpdate } from "@/lib/desktop/updates";
@@ -25,6 +26,7 @@ export function QuickActions() {
   const t = useT();
   const toast = useToast();
   const desktop = useOnDesktop();
+  const backup = useBackup();
   const { prefs, setPrefs, setOverlay, navigate } = useShell();
   const systemDark = useSyncExternalStore(onDark, () => window.matchMedia(darkQuery).matches, () => false);
   const dark = resolveTheme(prefs.theme, systemDark) === "dark";
@@ -45,10 +47,12 @@ export function QuickActions() {
         <span className="px-5 max-md:hidden">
           <CrateScene size={68} />
         </span>
-        <div className="grid min-w-0 flex-1 grid-cols-2 gap-2 sm:grid-cols-3">
+        <div className="grid min-w-0 flex-1 grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
           <Quick icon={dark ? <Sun size={17} aria-hidden /> : <Moon size={17} aria-hidden />} label={t("Theme")} value={dark ? t("Dark") : t("Light")} onClick={() => setPrefs({ theme: dark ? "light" : "dark" })} />
           <Quick icon={<Rows3 size={17} aria-hidden />} label={t("Density")} value={t(DENSITY_LABEL[prefs.density])} onClick={() => setPrefs({ density: DENSITY[(DENSITY.indexOf(prefs.density) + 1) % DENSITY.length]! })} />
           <Quick icon={<SpellCheck size={17} aria-hidden />} label={t("Check spelling")} value={prefs.spellcheck ? t("On") : t("Off")} pressed={prefs.spellcheck} onClick={() => setPrefs({ spellcheck: !prefs.spellcheck })} />
+          <Quick icon={<DatabaseBackup size={17} aria-hidden />} label={t("Full backup")} value={backup.last ? t("Back up again") : t("Back up now")} onClick={() => void backup.backUp()} />
+          <Quick icon={prefs.blurPreviews ? <EyeOff size={17} aria-hidden /> : <Eye size={17} aria-hidden />} label={t("Blur previews")} value={prefs.blurPreviews ? t("On") : t("Off")} pressed={prefs.blurPreviews} onClick={() => setPrefs({ blurPreviews: !prefs.blurPreviews })} />
           <Quick icon={<Keyboard size={17} aria-hidden />} label={t("Shortcuts")} value={t("See them all")} onClick={() => setOverlay("shortcuts")} />
           {desktop ? (
             <>

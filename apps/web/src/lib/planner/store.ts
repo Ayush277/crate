@@ -43,6 +43,7 @@ export const plannerStore = {
   allTemplates: async () => (await db()).getAll("templates"),
   putTemplate: async (t: PlannerTemplate) => void (await (await db()).put("templates", t)),
   deleteTemplate: async (id: string) => (await db()).delete("templates", id),
+  allDoodles: async () => (await db()).getAll("doodles"),
   getDoodle: async (day: string) => (await (await db()).get("doodles", day)) ?? null,
   putDoodle: async (d: Doodle) => void (await (await db()).put("doodles", d)),
   deleteDoodle: async (day: string) => (await db()).delete("doodles", day),

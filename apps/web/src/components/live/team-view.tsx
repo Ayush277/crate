@@ -4,6 +4,7 @@ import { Button, cx, EmptyState, TextField } from "@crate/ui";
 import { Check, Radio, Users } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { useAccount } from "@/components/account/account-context";
 import { useLibrary } from "@/components/library/library-context";
 import { useLibraryUI } from "@/components/library/library-ui";
 import { AppPage } from "@/components/shell/page";
@@ -20,6 +21,7 @@ const COLOURS = ["#2f6fdb", "#d94f30", "#1f8a5b", "#9b51e0", "#c27c0e", "#d6336c
 /** Live files and how you appear to others. No accounts: people join with links. */
 export function TeamView() {
   const t = useT();
+  const { profile } = useAccount();
   const { prefs, setPrefs, navigate } = useShell();
   const { snapshot } = useLibrary();
   const ui = useLibraryUI();
@@ -111,7 +113,7 @@ export function TeamView() {
             <h3 id="you" className="text-md font-semibold text-ink">
               You
             </h3>
-            <TextField label="Your name" hint="Shown to others beside your cursor." value={prefs.liveName} maxLength={60} placeholder="Guest" onChange={(e) => setPrefs({ liveName: e.target.value })} onBlur={(e) => setPrefs({ liveName: e.target.value.trim() })} />
+            <TextField label="Your name" hint={prefs.liveName.trim() || profile?.display_name.trim() ? "Shown to others beside your cursor." : "Shown to others beside your cursor. Until you add it, they see “Guest”."} value={prefs.liveName} maxLength={60} placeholder={profile?.display_name.trim() || "Add your name"} onChange={(e) => setPrefs({ liveName: e.target.value })} onBlur={(e) => setPrefs({ liveName: e.target.value.trim() })} />
             <div>
               <div className="mb-1.5 text-sm font-medium text-ink">Your colour</div>
               <div role="radiogroup" aria-label="Your colour" className="flex flex-wrap gap-2">

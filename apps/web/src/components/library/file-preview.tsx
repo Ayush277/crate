@@ -4,6 +4,7 @@ import { formatBytes, getFormat, type FileRecord } from "@crate/file-core";
 import { cx, FormatGlyph } from "@crate/ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { docText, parseDoc } from "@/lib/docs/schema";
+import { useShell } from "@/components/shell/shell-context";
 import { useLibrary } from "./library-context";
 import type JSZip from "jszip";
 
@@ -302,8 +303,12 @@ export function FilePreview({ file, fallback, size = "md", className }: { file: 
   const text = size === "sm" ? "text-[8.5px] leading-[1.35]" : "text-[10px] leading-[1.4]";
   const sheet = "crate-preview-fade absolute inset-x-3 top-2.5 bottom-0 overflow-hidden rounded-t-[6px] border border-b-0 border-line-subtle shadow-1 [mask-image:linear-gradient(#000_60%,transparent)]";
 
+  const { prefs } = useShell();
+  // Only a drawn preview is blurred; the type icon behind it says nothing about the contents.
+  const blur = prefs.blurPreviews && !!preview && preview.kind !== "empty";
+
   return (
-    <div ref={box} className={cx("relative h-full w-full overflow-hidden", className)}>
+    <div ref={box} className={cx("relative h-full w-full overflow-hidden", blur && "crate-blur", className)}>
       {preview?.kind === "image" ? (
         <img src={preview.url} alt="" draggable={false} className="crate-preview-fade h-full w-full object-cover" />
       ) : preview?.kind === "page" ? (

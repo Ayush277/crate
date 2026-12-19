@@ -73,7 +73,7 @@ export function PricingPlans() {
             </div>
             <p className="mt-5 flex items-baseline gap-2">
               <span className="text-[44px] font-semibold leading-none tracking-[-0.04em] text-[#0A0A0A]">{plan.price[period]}</span>
-              <span className="text-[14px] text-[#737373]">{plan.note[period]}</span>
+              <span className="text-[14px] text-[#6B6B6B]">{plan.note[period]}</span>
             </p>
             <p className="mt-4 text-[14.5px] leading-[1.5] text-[#525252]">{plan.lead}</p>
             <ul className="mt-6 grid gap-2.5 text-[14px] text-[#404040]">
@@ -99,14 +99,14 @@ export function PricingPlans() {
                   >
                     Get notified on GitHub
                   </a>
-                  <p className="mt-2 text-center text-[12px] text-[#737373]">Not on sale yet. Nothing is charged.</p>
+                  <p className="mt-2 text-center text-[12px] text-[#6B6B6B]">Not on sale yet. Nothing is charged.</p>
                 </>
               )}
             </div>
           </article>
         ))}
       </div>
-      <p className="mt-5 text-[13px] text-[#737373]">Prices in Indian rupees, before GST.</p>
+      <p className="mt-5 text-[13px] text-[#6B6B6B]">Prices in Indian rupees, before GST.</p>
     </section>
   );
 }

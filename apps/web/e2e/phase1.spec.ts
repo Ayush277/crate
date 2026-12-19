@@ -29,10 +29,16 @@ test.describe("search inside files, Ask, share links", () => {
     await expect(page).toHaveURL(/\/app\/file\/\?id=/);
   });
 
-  test("Ask explains that an AI must be chosen first", async ({ page }) => {
+  test("Ask finds passages without an AI, and says written answers need your own", async ({ page }) => {
+    await openLibrary(page);
+    await addFiles(page, [notes]);
     await page.goto("/app/ask/");
-    await expect(page.getByRole("heading", { name: "Choose an AI to answer" })).toBeVisible();
-    await page.getByRole("button", { name: "Open Search & AI settings" }).click();
+    await expect(page.getByText(/1 of 1 files read/)).toBeVisible();
+    await page.getByRole("textbox", { name: "Question" }).fill("when is the Atlas Freight renewal?");
+    await page.getByRole("button", { name: "Find", exact: true }).click();
+    await expect(page.getByRole("button", { name: /Meeting notes\.txt.*Atlas Freight/s })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Copy question and passages" })).toBeVisible();
+    await page.getByRole("button", { name: "Connect an AI" }).click();
     await expect(page).toHaveURL(/\/app\/settings\/ai\/$/);
     await page.getByRole("radio", { name: "Claude" }).click();
     await expect(page.getByLabel("Anthropic API key")).toHaveAttribute("type", "password");
@@ -43,8 +49,9 @@ test.describe("search inside files, Ask, share links", () => {
     await addFiles(page, [notes]);
     await page.getByRole("button", { name: "Actions for Meeting notes.txt" }).click();
     await page.getByRole("menuitem", { name: "Share link…" }).click();
+    await page.getByRole("button", { name: "Create link" }).click();
     const box = page.getByRole("textbox", { name: "Share link" });
-    await expect(box).toHaveValue(/\/app\/shared\/#v1\./);
+    await expect(box).toHaveValue(/\/app\/shared\/#v2\./);
     const link = await box.inputValue();
     // Nothing of the file is in the part of the link a server would see.
     expect(link.split("#")[0]).toMatch(/\/app\/shared\/$/);
@@ -55,6 +62,24 @@ test.describe("search inside files, Ask, share links", () => {
     await page.getByRole("button", { name: "Save to my library" }).click();
     await page.getByRole("button", { name: "Open my copy" }).click();
     await expect(page).toHaveURL(/\/app\/file\/\?id=/);
+  });
+
+  test("a link with a password opens only with it", async ({ page }) => {
+    await openLibrary(page);
+    await addFiles(page, [notes]);
+    await page.getByRole("button", { name: "Actions for Meeting notes.txt" }).click();
+    await page.getByRole("menuitem", { name: "Share link…" }).click();
+    await page.getByRole("checkbox", { name: /password/ }).check();
+    await page.getByRole("textbox", { name: "Password for the link" }).fill("open sesame");
+    await page.getByRole("button", { name: "Create link" }).click();
+    const link = await page.getByRole("textbox", { name: "Share link" }).inputValue();
+    await page.goto(link);
+    await page.getByLabel("Password").fill("wrong one");
+    await page.getByRole("button", { name: "Open the file" }).click();
+    await expect(page.getByText("That password doesn't open this file.")).toBeVisible();
+    await page.getByLabel("Password").fill("open sesame");
+    await page.getByRole("button", { name: "Open the file" }).click();
+    await expect(page.getByText("We agreed the Atlas Freight renewal")).toBeVisible();
   });
 
   test("a cut link explains itself", async ({ page }) => {

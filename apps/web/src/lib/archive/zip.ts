@@ -110,7 +110,8 @@ function bigint(v: DataView, at: number): number {
   return n;
 }
 
-export async function listZip(blob: Blob): Promise<ZipListing> {
+/** `maxEntries` is only raised for Crate's own backups, which can hold a whole library. */
+export async function listZip(blob: Blob, maxEntries = MAX_ENTRIES): Promise<ZipListing> {
   const bad = (detail: string) => new ZipError("This archive couldn't be read", detail);
   if (blob.size < 22) throw bad("It's too small to be a ZIP archive.");
 
@@ -189,7 +190,7 @@ export async function listZip(blob: Blob): Promise<ZipListing> {
     }
     at = xEnd + commentLen;
 
-    if (entries.length >= MAX_ENTRIES) continue;
+    if (entries.length >= maxEntries) continue;
     const mode = madeBy === 3 ? ext >>> 16 : 0;
     const dir = name.endsWith("/") || name.endsWith("\\") || (ext & 0x10) !== 0;
     const segments = safeSegments(name);

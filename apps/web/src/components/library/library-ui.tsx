@@ -9,6 +9,7 @@ import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useM
 import { descendantFolderIds, folderHidden, folderMap, folderPath, itemId, itemName, takenNames, type Item } from "@/lib/library/ops";
 import { fileHref, hrefParam, markFresh, normalizePath } from "@/lib/places";
 import { useShell } from "@/components/shell/shell-context";
+import { AddDialog } from "./add-dialog";
 import { useLibrary } from "./library-context";
 import { listenDesktop, onDesktop, pickFiles as pickNative, placeWords, readSelection, useOnDesktop, type NativeSelection } from "@/lib/desktop/native";
 import { describeError } from "@/lib/library/import";
@@ -23,6 +24,7 @@ const ShareDialog = lazy(() => import("@/components/share/share-dialog"));
 const LiveDialog = lazy(() => import("@/components/live/live-dialog"));
 
 type DialogState =
+  | { kind: "add"; folderId: string | null }
   | { kind: "rename"; item: Item }
   | { kind: "move"; items: Item[] }
   | { kind: "newFolder"; parentId: string | null; then?: (id: string) => void; files?: string[] }
@@ -40,6 +42,8 @@ type DialogState =
 interface LibraryUIValue {
   /** The folder new files and folders go into for the current page (null = Library root). */
   currentFolder: string | null;
+  /** The Add files sheet: what Crate opens, where files are kept, and ways to bring them in. */
+  openAdd: (folderId?: string | null) => void;
   pickFiles: (folderId?: string | null) => void;
   openRename: (item: Item) => void;
   openMove: (items: Item[]) => void;
@@ -79,7 +83,7 @@ function isTyping(el: Element | null): boolean {
 export function LibraryUIProvider({ children }: { children: ReactNode }) {
   const where = placeWords(useOnDesktop());
   const lib = useLibrary();
-  const { href, overlay } = useShell();
+  const { href, overlay, prefs } = useShell();
   const { requireAccount } = useAccount();
   const [dialog, setDialogState] = useState<DialogState>(null);
   // Dialogs opened from the keyboard have no trigger button; return focus to where the user was.
@@ -139,6 +143,20 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
     [currentFolder, importNative],
   );
 
+  const openAdd = useCallback(
+    (folderId?: string | null) => {
+      if (prefs.addDirect) pickFiles(folderId);
+      else setDialog({ kind: "add", folderId: folderId === undefined ? currentFolder : folderId });
+    },
+    [prefs.addDirect, pickFiles, currentFolder, setDialog],
+  );
+  /** Dropping files answers the Add files sheet, so it closes and the files go where it said. */
+  const dropTarget = useCallback(() => {
+    if (dialog?.kind !== "add") return currentFolder;
+    setDialog(null);
+    return dialog.folderId;
+  }, [dialog, currentFolder, setDialog]);
+
   // Drop files anywhere in the workspace.
   const [dragging, setDragging] = useState(false);
   const depth = useRef(0);
@@ -166,7 +184,7 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       depth.current = 0;
       setDragging(false);
       const files = [...(e.dataTransfer?.files ?? [])].filter((f) => f.size > 0 || f.type !== "");
-      void lib.importFiles(files.length ? files : [...(e.dataTransfer?.files ?? [])], currentFolder);
+      void lib.importFiles(files.length ? files : [...(e.dataTransfer?.files ?? [])], dropTarget());
     };
     window.addEventListener("dragenter", enter);
     window.addEventListener("dragover", over);
@@ -178,7 +196,7 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("dragleave", leave);
       window.removeEventListener("drop", drop);
     };
-  }, [lib, currentFolder]);
+  }, [lib, dropTarget]);
 
   // Mac app: Finder drops arrive as native events with the dropped files already granted.
   useEffect(
@@ -187,10 +205,10 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
         drag: (over) => setDragging(over),
         drop: (sel) => {
           setDragging(false);
-          void importNative(sel, currentFolder);
+          void importNative(sel, dropTarget());
         },
       }),
-    [importNative, currentFolder],
+    [importNative, dropTarget],
   );
 
   // Paste files (e.g. a screenshot or files copied in Finder) when not typing.
@@ -215,6 +233,7 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
   const value = useMemo<LibraryUIValue>(
     () => ({
       currentFolder,
+      openAdd,
       pickFiles,
       createNew,
       openPdfTools: (file: FileRecord, mode?: PdfToolMode) => requireAccount("pdf") && setDialog({ kind: "pdfTools", file, mode }),
@@ -229,7 +248,7 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       confirmDeleteForever: (items) => setDialog({ kind: "deleteForever", items }),
       confirmEmptyTrash: () => setDialog({ kind: "emptyTrash" }),
     }),
-    [currentFolder, pickFiles, setDialog, createNew, requireAccount],
+    [currentFolder, openAdd, pickFiles, setDialog, createNew, requireAccount],
   );
 
   const close = () => setDialog(null);
@@ -266,6 +285,18 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
         </div>
       ) : null}
       <ImportTray />
+      {dialog?.kind === "add" ? (
+        <AddDialog
+          folderId={dialog.folderId}
+          folderName={lib.snapshot.folders.find((f) => f.id === dialog.folderId)?.name ?? "Library"}
+          onPick={() => {
+            const { folderId } = dialog;
+            close();
+            pickFiles(folderId);
+          }}
+          onClose={close}
+        />
+      ) : null}
       {dialog?.kind === "rename" ? <RenameDialog item={dialog.item} onClose={close} /> : null}
       {dialog?.kind === "move" ? <MoveDialog items={dialog.items} onClose={close} /> : null}
       {dialog?.kind === "newFolder" ? <NewFolderDialog parentId={dialog.parentId} preselected={dialog.files ?? []} onClose={close} /> : null}

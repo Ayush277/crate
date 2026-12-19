@@ -29,9 +29,10 @@ export default function PrivacyPage() {
           <p>Files leave your device only when you choose one of these:</p>
           <ul>
             <li>
-              <b>Share links.</b> A normal share link carries the file inside the link itself, after the &ldquo;#&rdquo;, which browsers never send to a server. A short link
-              encrypts the file in your browser first and stores only the encrypted bytes; the key stays in the link, so Crate can&apos;t read them. Anyone you give a link to can
-              open the file. You can delete a short link at any time.
+              <b>Share links.</b> Signed in, sharing encrypts the file in your browser first and stores only the encrypted bytes; the key stays in the link, after the
+              &ldquo;#&rdquo;, which browsers never send to a server, so Crate can&apos;t read them. Signed out, or if you choose to store nothing, the file travels inside the link
+              itself. A password you add is never stored. Anyone with the link (and the password, if there is one) can open the file until the link&apos;s end date. Crate deletes
+              the stored copy of an ended link the next time you open Crate on the device that made it, and you can delete one yourself at any time.
             </li>
             <li>
               <b>Live editing.</b> Changes are encrypted in your browser before they go to the relay server named in the invite, and the relay can&apos;t read them. People in the
@@ -58,7 +59,7 @@ export default function PrivacyPage() {
               feedback and to people editing live with you.
             </li>
             <li>Your feedback, if you give any: stars, the features you like and an optional comment. It&apos;s shown publicly on the website unless it&apos;s hidden by moderation.</li>
-            <li>The encrypted bytes of short links you make.</li>
+            <li>The encrypted bytes of share links you make.</li>
           </ul>
           <p>
             Crate asks Google only for your basic profile and email address. It doesn&apos;t read your Gmail, Drive, contacts or anything else in your Google account, and it
@@ -87,7 +88,7 @@ export default function PrivacyPage() {
 
         <Section title="Deleting your data">
           <p>
-            Go to Account and choose <b>Delete account</b>. Your account, email address, profile, pictures, feedback and short links are deleted straight away and can&apos;t be
+            Go to Account and choose <b>Delete account</b>. Your account, email address, profile, pictures, feedback and share links are deleted straight away and can&apos;t be
             recovered. Files on your devices aren&apos;t touched. You can also sign out, edit your profile or delete your feedback at any time.
           </p>
           <p>

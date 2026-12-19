@@ -10,6 +10,8 @@ import { useLibrary } from "./library-context";
 import { canPreview, FilePreview } from "./file-preview";
 import { useShell } from "@/components/shell/shell-context";
 import { colourHex } from "@/lib/pins";
+import { markPage } from "@/lib/places";
+import type { TextHit } from "@/lib/search/text";
 import { ActionMenuItems, useItemActions, useOpenItem, type Action, type ListContext } from "./item-actions";
 
 const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -72,6 +74,8 @@ interface Props {
   onSelect: (ids: Set<string>) => void;
   sort?: SortSpec | undefined;
   onSort?: ((key: SortKey) => void) | undefined;
+  /** Search results: where the words were found inside each file. */
+  hits?: ReadonlyMap<string, TextHit> | undefined;
 }
 
 const dateColumn: Record<ListContext, { label: string; key: SortKey | null }> = {
@@ -97,10 +101,16 @@ function dateValue(i: Item, context: ListContext): number {
  * Files and folders as an ARIA grid: one tab stop, arrow keys move, Shift extends, Space toggles,
  * ⌘/Ctrl+A selects all, Enter opens, F2 renames, Delete moves to Trash, Shift+F10 opens actions.
  */
-export function FileList({ items, context, view, label, selected, onSelect, sort, onSort }: Props) {
+export function FileList({ items, context, view, label, selected, onSelect, sort, onSort, hits }: Props) {
   const { snapshot } = useLibrary();
   const actionsFor = useItemActions(context);
-  const open = useOpenItem();
+  const openItem = useOpenItem();
+  const open = (i: Item) => {
+    // A result found inside a PDF opens at the page it was found on.
+    const page = hits?.get(itemId(i))?.page;
+    if (page) markPage(itemId(i), page);
+    openItem(i);
+  };
   const [focus, setFocus] = useState(0);
   const [anchor, setAnchor] = useState<number | null>(null);
   const [menuFor, setMenuFor] = useState<string | null>(null);
@@ -316,6 +326,7 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
               view={view}
               context={context}
               listCols={listCols}
+              hit={hits?.get(id)}
               location={showLocation ? locationOf(item) : null}
               isSel={selected.has(id)}
               ticking={selected.size > 1}
@@ -350,6 +361,7 @@ interface RowProps {
   context: ListContext;
   listCols: string;
   location: string | null;
+  hit?: TextHit | undefined;
   isSel: boolean;
   isFocus: boolean;
   /** Two or more are selected, so every tick box shows (otherwise only on hover). */
@@ -365,7 +377,7 @@ interface RowProps {
  * One file or folder. Memoised with only primitive or stable props, so selecting, focusing or opening
  * a menu re-renders the rows that changed rather than the whole library (5,000 rows took about a second).
  */
-const Row = memo(function Row({ item, index: i, view, context, listCols, location, isSel, isFocus, ticking, menuActions, registerRow, focusRow, api }: RowProps) {
+const Row = memo(function Row({ item, index: i, view, context, listCols, location, hit, isSel, isFocus, ticking, menuActions, registerRow, focusRow, api }: RowProps) {
   const id = itemId(item);
   // Handlers always reach the list's latest state through api, which it refreshes after every render.
   const call = () => api.current!;
@@ -485,8 +497,10 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
                 </span>
                 <span className="truncate text-xs text-ink-3">
                   {location ? `${location} · ` : ""}
+                  {context === "trash" ? "Deleted " : ""}
                   {formatDate(dateValue(item, context))}
                 </span>
+                {hit ? <HitLine hit={hit} className="line-clamp-2 text-xs" /> : null}
               </div>
             </div>
             <div role="gridcell" className="absolute left-2 top-2">
@@ -534,6 +548,8 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
                 {kindOf(item)}
                 {item.type === "file" ? ` · ${formatBytes(item.file.size)}` : ""}
               </span>
+              {context === "trash" ? <span className="-mt-2 truncate text-xs text-ink-3">Deleted {formatDate(dateValue(item, context))}</span> : null}
+              {hit ? <HitLine hit={hit} className="line-clamp-2 text-xs" /> : null}
             </div>
             <div role="gridcell" className="absolute left-2 top-2">
               {tick}
@@ -553,7 +569,8 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
           className={cx(
             listCols,
             "group cursor-default border-b border-line-subtle outline-none",
-            view === "compact" ? "h-7 text-xs" : "h-[var(--row-h)] text-sm",
+            view === "compact" ? "min-h-7 text-xs" : "min-h-[var(--row-h)] text-sm max-md:min-h-[52px]",
+            hit && "py-1.5",
             " last:border-b-0 focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]",
             isSel ? "bg-selected" : "hover:bg-hover",
           )}
@@ -561,8 +578,18 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
           <div role="gridcell" className="-ml-1 flex min-w-0 items-center gap-2.5">
             {tick}
             <ItemGlyph item={item} />
-            <span className="truncate" title={itemName(item)}>
-              {itemName(item)}
+            <span className="min-w-0">
+              <span className="block truncate" title={itemName(item)}>
+                {itemName(item)}
+              </span>
+              {/* Phones have no room for the columns, so the same facts sit under the name. */}
+              {view === "compact" ? null : (
+                <span className="block truncate text-xs text-ink-3 md:hidden">
+                  {context === "trash" ? "Deleted " : ""}
+                  {formatDate(dateValue(item, context))}
+                  {item.type === "file" ? ` · ${formatBytes(item.file.size)}` : ""}
+                </span>
+              )}
             </span>
             {starred ? <Star size={12} aria-label="Starred" className="shrink-0 fill-current text-warn" /> : null}
             {warn ? (
@@ -588,9 +615,29 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
           <div role="gridcell" className="flex justify-end">
             {menu}
           </div>
+          {hit ? (
+            <div role="gridcell" className="col-span-full -mt-2 min-w-0 pl-[25px]">
+              <HitLine hit={hit} className="truncate text-xs" />
+            </div>
+          ) : null}
         </div>
       );
 });
+
+/** The words around a match inside a file, with the match marked, the page, and how often it appears. */
+function HitLine({ hit, className }: { hit: TextHit; className?: string }) {
+  return (
+    <p className={cx("text-ink-2", className)}>
+      {hit.page ? <span className="text-ink-3">Page {hit.page}: </span> : null}
+      {/* On a phone only the last few words before the match fit; more would push the match off the line. */}
+      <span className="md:hidden">{hit.snippet.before.length > 18 ? `…${hit.snippet.before.slice(-16).replace(/^\S*\s/, "")}` : hit.snippet.before}</span>
+      <span className="max-md:hidden">{hit.snippet.before}</span>
+      <mark className="rounded-[2px] bg-accent/20 px-0.5 font-medium text-ink">{hit.snippet.match}</mark>
+      {hit.snippet.after}
+      {hit.count > 1 ? <span className="text-ink-3"> · {hit.count} times</span> : null}
+    </p>
+  );
+}
 
 /** A folder icon in the folder's chosen colour (Library → right-click → Folder colour). */
 export function FolderGlyph({ id, large, size }: { id: string; large?: boolean | undefined; size?: number }) {

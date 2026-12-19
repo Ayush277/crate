@@ -343,7 +343,7 @@ const STATUS: Record<SaveState, string> = {
   loading: "Loading annotations…",
   empty: "No annotations yet",
   saving: "Saving…",
-  saved: "Saved",
+  saved: "Saved in Crate",
   failed: "Not saved",
   unreadable: "Annotations couldn't be read",
 };

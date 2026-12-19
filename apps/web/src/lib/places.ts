@@ -24,6 +24,17 @@ export const places: readonly Place[] = [
   { id: "settings", label: "Settings", href: "/app/settings/", shortcut: "goSettings" },
 ];
 
+/** What the sidebar lists. Recent, Starred and Archived are views of the Library, at the top of it. */
+export const MAIN_PLACES: readonly PlaceId[] = ["home", "library", "templates", "ask"];
+/** Features still being tried out, in the sidebar's Labs group. */
+export const LAB_PLACES: readonly PlaceId[] = ["planner", "graph", "team"];
+export const LIBRARY_VIEWS: readonly { id: PlaceId; label: string }[] = [
+  { id: "library", label: "All files" },
+  { id: "recent", label: "Recent" },
+  { id: "starred", label: "Starred" },
+  { id: "archive", label: "Archived" },
+];
+
 export const settingsSections = [
   { id: "appearance", label: "Appearance" },
   { id: "ai", label: "Search & AI" },

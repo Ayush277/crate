@@ -107,12 +107,15 @@ export function tabsReducer(s: TabsState, a: TabsAction): TabsState {
         const opened = tabsReducer(s, { type: "open", href });
         if (opened !== s) return opened;
       }
+      // A page already open in another tab is switched to, so copies of it don't pile up.
+      const twin = s.tabs.find((t) => t.href === href);
+      if (twin) return tidy({ ...s, activeId: twin.id });
       return { ...s, tabs: s.tabs.map((t) => (t.id === s.activeId ? { ...t, href } : t)) };
     }
     case "open": {
       const href = normalizeHref(a.href);
-      // One tab per file: opening a file that is already open switches to it.
-      const existing = isFileHref(href) ? s.tabs.find((t) => t.href === href) : undefined;
+      // One tab per file or page: opening one that is already open switches to it.
+      const existing = s.tabs.find((t) => t.href === href);
       if (existing) return tidy({ ...s, activeId: existing.id });
       if (s.tabs.length >= MAX_TABS) return s;
       const seq = s.seq + 1;
@@ -255,7 +258,14 @@ const stored = z.object({
 export function parseTabs(raw: string | null, currentHref: string): TabsState {
   try {
     const s = stored.parse(JSON.parse(raw ?? "null"));
-    const tabs = s.tabs.map((t): Tab => {
+    // Copies saved before tabs were one per page are dropped, keeping the active or pinned one.
+    const rank = (t: { id: string; pinned?: boolean | undefined }) => (t.id === s.activeId ? 2 : t.pinned ? 1 : 0);
+    const best = new Map<string, (typeof s.tabs)[number]>();
+    for (const t of s.tabs) {
+      const held = best.get(normalizeHref(t.href));
+      if (!held || rank(t) > rank(held)) best.set(normalizeHref(t.href), t);
+    }
+    const tabs = s.tabs.filter((t) => best.get(normalizeHref(t.href)) === t).map((t): Tab => {
       const out: Tab = { id: t.id, href: normalizeHref(t.href) };
       if (t.pinned) out.pinned = true;
       if (t.groupId) out.groupId = t.groupId;

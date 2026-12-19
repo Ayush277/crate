@@ -170,7 +170,7 @@ export function GraphView() {
         icon={<Waypoints size={18} />}
         title="Your graph starts with a file"
         actions={
-          <Button variant="primary" icon={<Plus size={14} aria-hidden />} onClick={() => ui.pickFiles()}>
+          <Button variant="primary" icon={<Plus size={14} aria-hidden />} onClick={() => ui.openAdd()}>
             Add files
           </Button>
         }

@@ -20,7 +20,7 @@ export interface ThemePreset {
 /** The base theme's surface and text colours, for contrast checks against presets that keep them. */
 export const BASE: Record<Mode, Required<Pick<Vars, "--bg-app" | "--bg-surface" | "--text" | "--text-2" | "--text-3" | "--accent" | "--accent-ink">>> = {
   light: { "--bg-app": "#F6F4EF", "--bg-surface": "#FFFFFF", "--text": "#18171A", "--text-2": "#57534B", "--text-3": "#686256", "--accent": "#2747D9", "--accent-ink": "#FFFFFF" },
-  dark: { "--bg-app": "#141311", "--bg-surface": "#1C1B18", "--text": "#EDEAE3", "--text-2": "#A9A49A", "--text-3": "#8A857B", "--accent": "#7088FF", "--accent-ink": "#0B0F2A" },
+  dark: { "--bg-app": "#141311", "--bg-surface": "#1C1B18", "--text": "#EDEAE3", "--text-2": "#A9A49A", "--text-3": "#968F84", "--accent": "#7088FF", "--accent-ink": "#0B0F2A" },
 };
 
 export const THEME_PRESETS: ThemePreset[] = [

@@ -125,7 +125,7 @@ function FormulaFragment() {
       ].map((r, i) => (
         <div key={i} className="grid grid-cols-3 border-b border-white/[0.05] last:border-0">
           {r.map((c, j) => (
-            <span key={j} className={`px-3 py-1.5 ${i === 0 ? "text-white/40" : c === "Over" ? "text-[#FF8A80]" : "text-white/75"} ${i === 2 && j === 2 ? "shadow-[inset_0_0_0_2px_#7088FF]" : ""}`}>
+            <span key={j} className={`px-3 py-1.5 ${i === 0 ? "text-white/55" : c === "Over" ? "text-[#FF8A80]" : "text-white/75"} ${i === 2 && j === 2 ? "shadow-[inset_0_0_0_2px_#7088FF]" : ""}`}>
               {c}
             </span>
           ))}
@@ -141,7 +141,7 @@ function TabsFragment() {
       <div className="flex items-center gap-1">
         <span className="grid size-6 place-items-center rounded-[6px] bg-white/[0.06] text-white/60">+</span>
         <span className="rounded-[6px] bg-white/[0.1] px-2 py-1 text-white">Thesis draft.docx</span>
-        <span className="rounded-[6px] px-2 py-1 text-white/40">notes.md</span>
+        <span className="rounded-[6px] px-2 py-1 text-white/55">notes.md</span>
         <span className="ml-auto rounded-[6px] border border-white/10 px-2 py-1 text-white/50">Close others</span>
       </div>
       <div className="mt-2 flex items-center gap-2 rounded-[8px] border border-dashed border-white/15 px-3 py-2 text-white/55">
@@ -191,7 +191,7 @@ function LiveFragment() {
           <span className="absolute -top-4 left-0 whitespace-nowrap rounded-[4px] bg-[#d9480f] px-1 text-[9px] leading-4 text-white">Ben</span>
         </span>
       </p>
-      <div className="flex items-center gap-1.5 border-t border-white/[0.07] px-3 py-2 text-white/45">
+      <div className="flex items-center gap-1.5 border-t border-white/[0.07] px-3 py-2 text-white/55">
         <Lock size={11} /> Encrypted before it leaves each device
       </div>
     </div>
@@ -420,7 +420,7 @@ export default function HomePage() {
             <div id="tour" className="mt-14 scroll-mt-28 overflow-hidden rounded-[20px] border border-white/[0.08] bg-white/[0.02]">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] px-6 py-4">
                 <p className="flex items-center gap-2 text-[14px] font-medium text-white">
-                  <Play size={14} aria-hidden className="text-[#9DB0FF]" /> Product tour <span className="font-normal text-white/45">· seven demos, about a minute</span>
+                  <Play size={14} aria-hidden className="text-[#9DB0FF]" /> Product tour <span className="font-normal text-white/55">· seven demos, about a minute</span>
                 </p>
                 <Link href="/features/" className="text-[13px] text-white/55 hover:text-white">
                   Every feature →
@@ -534,7 +534,7 @@ export default function HomePage() {
           <div className="mx-auto grid max-w-[1180px] gap-8 rounded-[28px] border border-black/[0.06] bg-white px-6 py-14 shadow-[0_1px_0_rgb(0_0_0/0.03),0_20px_60px_rgb(0_0_0/0.04)] md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:items-center md:rounded-[36px] md:px-12">
             <div>
               <h2 id="open-title" className={`text-[clamp(30px,3.6vw,44px)] font-semibold leading-[1.04] tracking-[-0.035em] text-balance ${INK}`}>
-                Built in the open. <span className="text-[#A3A3A3]">Read every line.</span>
+                Built in the open. <span className="text-[#8A8A8A]">Read every line.</span>
               </h2>
               <p className={`mt-4 max-w-[52ch] text-[16px] leading-[1.55] ${INK2}`}>
                 Crate&apos;s code is public on GitHub, so anyone can check what it does with files: nothing leaves your device. Follow the build, report a problem or ask for a feature.

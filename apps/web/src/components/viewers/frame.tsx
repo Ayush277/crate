@@ -22,7 +22,7 @@ export function ViewerFrame({ toolbar, children, className }: { toolbar?: ReactN
   return (
     <div className="flex h-full min-h-0 flex-col">
       {toolbar ? (
-        <div role="toolbar" aria-label="Viewer" className="crate-toolbar crate-tools flex min-h-11 shrink-0 flex-wrap items-center gap-1 border-b border-line-subtle bg-raised px-2.5 py-1.5 text-xs text-ink-2">
+        <div role="toolbar" aria-label="Viewer" className="crate-toolbar crate-tools flex min-h-11 shrink-0 flex-wrap items-center max-md:flex-nowrap max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&>*]:shrink-0 gap-1 border-b border-line-subtle bg-raised px-2.5 py-1.5 text-xs text-ink-2">
           {toolbar}
         </div>
       ) : null}

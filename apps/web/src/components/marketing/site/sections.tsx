@@ -57,10 +57,10 @@ export function Compare() {
         <table className="w-full min-w-[720px] border-collapse text-left text-[14.5px]">
           <thead>
             <tr className="text-[13px]">
-              <th scope="col" className="w-[20%] px-6 py-4 font-medium text-[#737373] md:px-12">
+              <th scope="col" className="w-[20%] px-6 py-4 font-medium text-[#6B6B6B] md:px-12">
                 <span className="sr-only">Topic</span>
               </th>
-              <th scope="col" className="px-6 py-4 font-medium text-[#737373]">A typical office suite</th>
+              <th scope="col" className="px-6 py-4 font-medium text-[#6B6B6B]">A typical office suite</th>
               <th scope="col" className="bg-[#2747D9]/[0.06] px-6 py-4 font-semibold text-[#2747D9]">Crate</th>
             </tr>
           </thead>
@@ -70,7 +70,7 @@ export function Compare() {
                 <th scope="row" className={`px-6 py-4 font-medium md:px-12 ${INK}`}>
                   {r.topic}
                 </th>
-                <td className="px-6 py-4 text-[#737373]">
+                <td className="px-6 py-4 text-[#6B6B6B]">
                   <span className="flex gap-3">
                     <X size={15} aria-hidden className="mt-0.5 shrink-0 text-[#B0B0B0]" />
                     {r.usual}
@@ -87,7 +87,7 @@ export function Compare() {
           </tbody>
         </table>
       </div>
-      <p className="border-t border-black/[0.06] px-6 py-4 text-[12px] text-[#A3A3A3] md:px-12">
+      <p className="border-t border-black/[0.06] px-6 py-4 text-[12px] text-[#8A8A8A] md:px-12">
         Compared with office suites in general; features vary by product, edition and plan. Memory figures are the makers&apos; published minimums. Microsoft 365 and WPS Office are trademarks of their owners.
       </p>
     </Frame>

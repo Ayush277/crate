@@ -29,6 +29,14 @@ export const prefsSchema = z.object({
   folderColours: z.record(z.string(), z.string().max(16)).catch({}),
   /** Links drawn between files in the graph, as pairs of file ids (see lib/graph/links.ts). */
   fileLinks: z.array(z.tuple([z.string().min(1).max(64), z.string().min(1).max(64)])).max(5000).catch([]),
+  /** Add files opens the file picker straight away, without the sheet that explains what's supported. */
+  addDirect: z.boolean().catch(false),
+  /** Blur the pictures of files' contents in lists until pointed at, for shared screens. */
+  blurPreviews: z.boolean().catch(false),
+  /** Whether the sidebar's Labs group (features still being tried out) is open. */
+  labs: z.boolean().catch(false),
+  /** How PDFs open: the whole page, the page's width, or a fixed zoom. */
+  pdfZoom: z.union([z.enum(["page", "width"]), z.number().min(0.25).max(4)]).catch("page"),
   /** Read the text inside files on this device so search finds words in them. */
   readText: z.boolean().catch(true),
   /** The browser's own spell check in documents, notes, plain text and sheet cells. */
@@ -70,6 +78,10 @@ export const defaultPrefs: Prefs = {
   pinned: [],
   folderColours: {},
   fileLinks: [],
+  addDirect: false,
+  blurPreviews: false,
+  labs: false,
+  pdfZoom: "page",
   readText: true,
   spellcheck: true,
   language: "en",

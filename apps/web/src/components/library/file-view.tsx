@@ -202,7 +202,7 @@ export function FileView() {
                   </p>
                 </div>
               </div>
-              <div className="crate-actions flex flex-wrap items-center gap-1 rounded-[14px] border border-line-subtle bg-raised p-1 shadow-1">
+              <div className="crate-actions flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto [scrollbar-width:none] max-md:w-full [&>*]:shrink-0 rounded-[14px] border border-line-subtle bg-raised p-1 shadow-1">
                 {live ? (
                   <>
                     {canToggleEdit(file) ? (
@@ -233,7 +233,7 @@ export function FileView() {
                         <Star size={15} aria-hidden className={file.starred ? "fill-current text-warn" : undefined} />
                       </IconButton>
                     </Tooltip>
-                    <Tooltip content="Send a read-only copy as a link. The file travels inside the link; nothing is uploaded.">
+                    <Tooltip content="Make a link to this file: view or edit together, with an end date and a password if you like">
                       <Button size="sm" variant="ghost" icon={<Link2 size={14} aria-hidden />} onClick={() => ui.openShare(file)}>
                         Share
                       </Button>
@@ -320,7 +320,7 @@ export function FileView() {
                 ) : null}
                 {viewable ? (
                   <Tooltip content="Hide this bar to give the file more room (for every file)">
-                    <IconButton label="Hide file bar" size="sm" onClick={() => setPrefs({ fileHeader: false })}>
+                    <IconButton label="Hide file bar" size="sm" className="max-md:hidden" onClick={() => setPrefs({ fileHeader: false })}>
                       <ChevronUp size={15} aria-hidden />
                     </IconButton>
                   </Tooltip>
@@ -365,7 +365,7 @@ export function FileView() {
   );
 }
 
-/** Honest preview area: says which phase brings a viewer, or that the format is unsupported. */
+/** Honest preview area: says whether a viewer is coming, or that the format is unsupported. */
 function PreviewPlaceholder({ file }: { file: FileRecord }) {
   const format = getFormat(file.formatId);
   const view = format.support.view;
@@ -384,10 +384,10 @@ function PreviewPlaceholder({ file }: { file: FileRecord }) {
       ) : isAvailable(view) ? null : (
         <>
           <h3 className="flex flex-wrap items-center justify-center gap-2 text-md font-semibold">
-            Previewing {format.kind} files <ComingLater phase={view.phase} />
+            Previewing {format.kind} files <ComingLater />
           </h3>
           <p className="max-w-[52ch] text-sm text-ink-2">
-            The file is stored and its details are on the right. Until the viewer ships you can download it to open it in another app.
+            The file is stored and its details are on the right. Until Crate can show it, you can download it to open it in another app.
           </p>
         </>
       )}

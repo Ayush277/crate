@@ -31,7 +31,7 @@ async function add(page: Page, files: Fixture[]) {
 async function view(page: Page, name: string) {
   await page.getByRole("grid", { name: "Library" }).getByRole("row").filter({ hasText: name }).dblclick();
   await page.waitForURL(/\/app\/file\//);
-  await expect(page.locator("main h2.text-xl")).toHaveText(name);
+  await expect(page.locator("main h2[title]")).toHaveText(name);
   await expect(page.locator('[data-page="1"] canvas')).toBeVisible();
 }
 
@@ -82,7 +82,7 @@ function expectSamePlace(a: number[], b: number[]) {
 }
 
 async function saved(page: Page) {
-  await expect(status(page)).toHaveText("Saved", { timeout: 10_000 });
+  await expect(status(page)).toHaveText("Saved in Crate", { timeout: 10_000 });
 }
 
 test.describe("PDF annotations", () => {
@@ -157,7 +157,7 @@ test.describe("PDF annotations", () => {
     await expect(marks(page, 1)).toHaveCount(9);
 
     // The eraser removes whole marks it passes over.
-    await pick(page, "Eraser (removes whole marks)");
+    await pick(page, "Eraser");
     await drag(page, 1, [0.25, 0.45], [0.25, 0.55]);
     await expect(marks(page, 1)).toHaveCount(6);
     await tools(page).getByRole("button", { name: "Undo" }).click();
@@ -256,6 +256,7 @@ test.describe("PDF annotations", () => {
     await page.getByRole("link", { name: "Library" }).first().click();
     await view(page, "contract (annotated).pdf");
     await expect(marks(page, 1)).toHaveCount(0);
+    await page.getByRole("button", { name: "Fit width" }).click();
     const red = await page.locator('[data-page="1"] canvas').evaluate(async (c: HTMLCanvasElement) => {
       // Wait for PDF.js to finish drawing, then look along the rectangle's left edge (x = 20 %).
       for (let i = 0; i < 50; i++) {

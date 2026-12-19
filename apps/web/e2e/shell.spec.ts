@@ -15,8 +15,8 @@ const heading = (page: Page) => page.locator("main h2").first();
 test.describe("marketing site", () => {
   test("home links into the app and the format plan", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("All your files, opened and edited in one place");
-    await page.getByRole("contentinfo").getByRole("link", { name: "Formats" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Open Excel, Word, PDF and PowerPoint files");
+    await page.getByRole("contentinfo").getByRole("link", { name: "Supported files" }).click();
     await expect(page).toHaveURL(/\/formats\/$/);
     const plan = page.getByRole("table");
     await expect(plan.getByRole("row").filter({ hasText: "PowerPoint" })).toContainText("Available");
@@ -58,12 +58,24 @@ test.describe("app shell", () => {
   test("sidebar navigation updates the page, breadcrumb and current item", async ({ page }) => {
     await freshApp(page);
     const nav = page.getByRole("navigation", { name: "Workspace" });
-    for (const place of ["Recent", "Starred", "Library", "Trash", "Home"]) {
+    for (const place of ["Library", "Templates", "Trash", "Home"]) {
       await nav.getByRole("link", { name: place }).click();
       await expect(heading(page)).toHaveText(place);
       await expect(page.locator("header h1")).toHaveText(place);
       await expect(nav.getByRole("link", { name: place })).toHaveAttribute("aria-current", "page");
     }
+    // Recent, Starred and Archived are views at the top of the Library.
+    await nav.getByRole("link", { name: "Library" }).click();
+    const views = page.getByRole("navigation", { name: "Library views" });
+    for (const view of ["Recent", "Starred", "Archived"]) {
+      await views.getByRole("link", { name: view }).click();
+      await expect(heading(page)).toHaveText(view);
+      await expect(views.getByRole("link", { name: view })).toHaveAttribute("aria-current", "page");
+    }
+    // Planner, Graph and Team wait behind Labs.
+    await expect(nav.getByRole("link", { name: "Planner" })).toHaveCount(0);
+    await nav.getByRole("button", { name: "Labs" }).click();
+    await expect(nav.getByRole("link", { name: "Planner" })).toBeVisible();
   });
 
   test("two-key shortcuts navigate (G then S)", async ({ page }) => {
@@ -221,6 +233,8 @@ test.describe("accessibility", () => {
   ]) {
     for (const theme of ["light", "dark"] as const) {
       test(`${path} has no serious axe violations (${theme})`, async ({ page }) => {
+        // Measure the settled page, not its entrance: text that is still fading in is see-through.
+        await page.emulateMedia({ reducedMotion: "reduce" });
         await page.goto(path);
         await page.evaluate((t) => localStorage.setItem("crate.prefs.v1", JSON.stringify({ theme: t })), theme);
         await page.reload();

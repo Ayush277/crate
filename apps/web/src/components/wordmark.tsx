@@ -24,7 +24,7 @@ export function Wordmark({ compact, className, nameClassName, animate = false, s
         <path className="crate-logo-strap" pathLength={1} d="M6.5 4.75 13.5 8.25" stroke="var(--accent)" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
       {compact ? null : (
-        <span className={`crate-logo-name whitespace-nowrap text-md font-semibold tracking-[-0.01em] ${nameClassName ?? ""}`} aria-label="Crate">
+        <span className={`crate-logo-name whitespace-nowrap text-md font-semibold tracking-[-0.01em] ${nameClassName ?? ""}`} role="img" aria-label="Crate">
           {"Crate".split("").map((ch, i) => (
             <span key={i} aria-hidden className="inline-block" style={{ animationDelay: `${780 + i * 55}ms` }}>
               {ch}

@@ -224,13 +224,24 @@ describe("pinned tabs, groups and one tab per file", () => {
   const open = (s: TabsState, href: string) => tabsReducer(s, { type: "open", href });
   const hrefs = (s: TabsState) => s.tabs.map((t) => t.href);
 
-  it("switches to a file's tab instead of opening it twice, but allows several Home tabs", () => {
+  it("switches to the tab a file or page is already in instead of opening it twice", () => {
     let s = open(initialTabs(), "/app/file/?id=a");
     s = open(s, "/app/library/");
     const again = open(s, "/app/file/?id=a");
     expect(again.tabs).toHaveLength(3);
     expect(activeTab(again).href).toBe("/app/file/?id=a");
-    expect(open(open(s, HOME), HOME).tabs).toHaveLength(5);
+    expect(open(open(s, HOME), HOME).tabs).toHaveLength(3);
+    const home = tabsReducer(s, { type: "navigate", href: HOME });
+    expect(home.tabs).toHaveLength(3);
+    expect(activeTab(home).href).toBe(HOME);
+  });
+
+  it("drops copies of a page saved by an older version, keeping the active one", () => {
+    const tab = (id: string, href: string) => ({ id, href });
+    const raw = JSON.stringify({ tabs: [tab("t1", HOME), tab("t2", "/app/library/"), tab("t3", HOME), tab("t4", "/app/library")], activeId: "t3", closed: [], seq: 4, groups: [] });
+    const s = parseTabs(raw, HOME);
+    expect(s.tabs.map((t) => t.id)).toEqual(["t2", "t3"]);
+    expect(s.activeId).toBe("t3");
   });
 
   it("keeps pinned tabs first and through close other tabs", () => {

@@ -20,6 +20,8 @@ import { ConnectionsProvider } from "@/components/connections/connections-contex
 import { TextIndexProvider } from "@/components/search/text-index";
 import { ShellProvider, useShell } from "./shell-context";
 import { AccountProvider } from "@/components/account/account-context";
+import { BackupProvider } from "@/components/backup/backup-context";
+import { SampleProvider } from "@/components/onboarding/sample";
 import { SyncProvider } from "@/components/sync/sync-context";
 import { Sidebar } from "./sidebar";
 import { TabStrip } from "./tab-strip";
@@ -37,7 +39,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             <TextIndexProvider>
               <LibraryUIProvider>
                 <ConnectionsProvider>
-                  <ShellFrame>{children}</ShellFrame>
+                  <BackupProvider>
+                    <SampleProvider>
+                      <ShellFrame>{children}</ShellFrame>
+                    </SampleProvider>
+                  </BackupProvider>
                 </ConnectionsProvider>
               </LibraryUIProvider>
             </TextIndexProvider>
@@ -173,6 +179,7 @@ function ShortcutsDialog() {
       title="Keyboard shortcuts"
       description={`Press ${shortcutKeys(getShortcut("shortcuts"), mac).join("")} anywhere to open this list.`}
       width={520}
+      readable
     >
       <ShortcutTable groups={groups} mac={mac} />
     </Dialog>

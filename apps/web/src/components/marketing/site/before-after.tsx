@@ -44,7 +44,7 @@ export function BeforeAfter() {
             <span className="font-medium text-white">Crate</span>
             <span className="ml-3 flex gap-1">
               {["Lease agreement.pdf", "Budget 2026.xlsx", "Launch board"].map((t, i) => (
-                <span key={t} className={`rounded-t-[6px] px-2.5 py-1 ${i === 0 ? "bg-white/[0.07] text-white" : "text-white/45"}`}>
+                <span key={t} className={`rounded-t-[6px] px-2.5 py-1 ${i === 0 ? "bg-white/[0.07] text-white" : "text-white/55"}`}>
                   {t}
                 </span>
               ))}
@@ -87,7 +87,7 @@ export function BeforeAfter() {
               <i className="size-2 rounded-full bg-white/20" />
               <span className="ml-2 truncate text-[11px] text-white/55">{a.name}</span>
             </div>
-            <p className="truncate px-3 py-3 text-[12px] text-white/40">{a.file}</p>
+            <p className="truncate px-3 py-3 text-[12px] text-white/55">{a.file}</p>
           </div>
         ))}
         <span className="absolute bottom-5 left-6 rounded-[6px] border border-white/15 bg-black/50 px-2 py-1 font-mono text-[10.5px] uppercase tracking-[0.14em] text-white/60">Before · seven apps</span>

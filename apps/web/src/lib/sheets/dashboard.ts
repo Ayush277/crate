@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { display, type BookModel, type CellValue, type Row } from "./book";
+import { display, isDateCell, type BookModel, type CellValue, type Row, type SheetModel } from "./book";
 import type { ChartData } from "./chart";
 
 /**
@@ -217,24 +217,77 @@ export function tableValue(tables: Table[], w: TableWidget, f: DashboardFilter |
 let counter = 0;
 export const widgetId = () => `w${Date.now().toString(36)}${(counter++).toString(36)}`;
 
-const numericColumns = (t: Table) => t.columns.filter((_, i) => t.rows.length > 0 && t.rows.filter((r) => num(r[i] ?? null) !== null).length >= t.rows.length * 0.6);
 const labelColumns = (t: Table) =>
   t.columns.filter((_, i) => {
     const vals = new Set(t.rows.map((r) => key(r[i] ?? null).toLowerCase()).filter(Boolean));
     return vals.size >= 2 && vals.size <= Math.max(12, t.rows.length / 3) && t.rows.some((r) => typeof r[i] === "string");
   });
 
-/** A starting dashboard from the first sheet that looks like a table: row count, a total, a chart and the rows. */
+/** Numbers that name, place or date something: adding them up says nothing. */
+const NAMES_THINGS = /(^|[^a-z])(s\.? ?no|sr|serial|sl|id|ids|roll|reg|registration|enrol\w*|phone|mobile|tel|telephone|contact|pin|pincode|zip|postal|postcode|code|year|month|day|week|date|time|rank|position|index|number|no|num|nr|batch|semester|sem|lat|latitude|lon|lng|longitude|row)([^a-z]|$)/i;
+const COUNTS_THINGS = /(^|[^a-z])(number|no\.?|num) of /i;
+/** Numbers that make sense on average, not added up. */
+const AVERAGES = /(^|[^a-z])(rate|ratio|percent|percentage|pct|average|avg|mean|marks?|scores?|grade|gpa|cgpa|sgpa|age|price|temperature|temp|rating|height|weight|speed|attendance)([^a-z]|$)|%/i;
+
+/** How a column's numbers combine into one figure, or null when no single figure means anything. */
+export function measure(sheet: SheetModel, t: Table, i: number): "sum" | "average" | null {
+  const values = t.rows.map((r) => num(r[i] ?? null)).filter((n): n is number => n !== null);
+  if (!t.rows.length || values.length < t.rows.length * 0.6) return null;
+  const name = t.columns[i]!.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ");
+  if (NAMES_THINGS.test(name) && !COUNTS_THINGS.test(name)) return null;
+  const cells = sheet.rows.map((r) => r[i] ?? null);
+  if (cells.some(isDateCell)) return null;
+  if (AVERAGES.test(name) || cells.some((c) => typeof c?.v === "number" && c.z?.includes("%"))) return "average";
+  if (values.length > 2 && values.every(Number.isInteger)) {
+    // 1, 2, 3… is a serial; long whole numbers that never repeat are ids or phone numbers.
+    if (values.slice(1).filter((v, j) => v === values[j]! + 1).length >= (values.length - 1) * 0.8) return null;
+    if (values.every((v) => v >= 1e7) && new Set(values).size === values.length && new Set(values.map((v) => String(v).length)).size === 1) return null;
+  }
+  return "sum";
+}
+
+const measures = (book: BookModel, t: Table) => {
+  const sheet = book.sheets.find((s) => s.name === t.sheet);
+  return sheet ? t.columns.flatMap((name, i) => ((m) => (m ? [{ name, agg: m, percent: sheet.rows.some((r) => typeof r[i]?.v === "number" && !!r[i]?.z?.includes("%")) }] : []))(measure(sheet, t, i))) : [];
+};
+
+const titled = (agg: "sum" | "average", name: string) => (agg === "average" ? `Average ${name}` : /^total\b/i.test(name) ? name : `Total ${name}`);
+
+/**
+ * A starting dashboard from the first sheet that looks like a table: how many rows, a figure for each
+ * column where one means something, a chart and the rows. Serial numbers, ids, dates and phone numbers
+ * are never added up; with nothing to measure, it counts groups instead.
+ */
 export function suggestDashboard(book: BookModel): Dashboard {
   const t = bookTables(book).find((x) => x.rows.length > 0 && x.columns.length > 1);
   if (!t) return EMPTY_DASHBOARD;
-  const nums = numericColumns(t);
+  const nums = measures(book, t);
   const labels = labelColumns(t);
-  const widgets: Widget[] = [{ id: widgetId(), type: "kpi", title: "Rows", sheet: t.sheet, span: 1, column: null, agg: "count", target: null, format: "number" }];
-  for (const n of nums.slice(0, 3)) widgets.push({ id: widgetId(), type: "kpi", title: `Total ${n}`, sheet: t.sheet, span: 1, column: n, agg: "sum", target: null, format: "number" });
-  if (labels[0]) widgets.push({ id: widgetId(), type: "chart", title: nums[0] ? `${nums[0]} by ${labels[0]}` : `Rows by ${labels[0]}`, sheet: t.sheet, span: 2, kind: nums[0] ? "column" : "doughnut", label: labels[0], values: nums.slice(0, 1), agg: nums[0] ? "sum" : "count" });
+  const first = nums[0];
+  const kpiOf = (title: string, column: string | null, agg: Agg, format: KpiWidget["format"] = "number"): Widget => ({ id: widgetId(), type: "kpi", title, sheet: t.sheet, span: 1, column, agg, target: null, format });
+  const widgets: Widget[] = [kpiOf("Rows", null, "count")];
+  for (const n of nums.slice(0, 3)) widgets.push(kpiOf(titled(n.agg, n.name), n.name, n.agg, n.percent ? "percent" : "number"));
+  if (!first) for (const l of labels.slice(0, 3)) widgets.push(kpiOf(`Different ${l}`, l, "countDistinct"));
+  if (labels[0]) widgets.push({ id: widgetId(), type: "chart", title: first ? `${titled(first.agg, first.name)} by ${labels[0]}` : `Rows by ${labels[0]}`, sheet: t.sheet, span: 2, kind: first ? "column" : "doughnut", label: labels[0], values: first ? [first.name] : [], agg: first ? first.agg : "count" });
   widgets.push({ id: widgetId(), type: "table", title: t.sheet, sheet: t.sheet, span: labels[0] ? 2 : 4, columns: t.columns.slice(0, 6), sortBy: null, dir: 1, limit: 10, chips: labels.find((l) => /status|stage|state/i.test(l)) ?? null });
   return { widgets: widgets.slice(0, MAX_WIDGETS), filter: null };
+}
+
+/** Columns a saved dashboard adds up although the sum means nothing (days, ids, dates…), from older suggestions. */
+export function oddTotals(book: BookModel, d: Dashboard): string[] {
+  const tables = bookTables(book);
+  const odd = new Set<string>();
+  for (const w of d.widgets) {
+    if (w.type === "table" || w.agg !== "sum") continue;
+    const t = findTable(tables, w.sheet);
+    const sheet = book.sheets.find((s) => s.name === t?.sheet);
+    if (!t || !sheet) continue;
+    for (const name of w.type === "kpi" ? [w.column] : w.values) {
+      const i = col(t, name);
+      if (i >= 0 && t.rows.length && measure(sheet, t, i) === null) odd.add(t.columns[i]!);
+    }
+  }
+  return [...odd];
 }
 
 /** Moves a widget earlier or later. */

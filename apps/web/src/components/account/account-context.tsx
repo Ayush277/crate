@@ -132,6 +132,12 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Remember the profile on this device, so the next visit can show it before the network answers.
+  // Links made here that have passed their end date: their stored copies go.
+  useEffect(() => {
+    const sb = status === "signed-in" ? supabase() : null;
+    if (sb) void import("@/lib/account/short-links").then((m) => m.clearExpiredLinks(sb));
+  }, [status]);
+
   useEffect(() => {
     if (status === "signed-in" && user && profile) saveProfile(user.id, profile, admin);
   }, [status, user, profile, admin]);

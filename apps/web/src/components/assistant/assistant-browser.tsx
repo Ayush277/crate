@@ -150,8 +150,8 @@ export function AssistantBrowser() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-1 border-b border-line-subtle px-2 py-1.5">
-        <div role="radiogroup" aria-label="Assistant" className="flex min-w-0 gap-0.5 overflow-x-auto rounded-md bg-sunken p-0.5 [scrollbar-width:none]">
+      <div className="flex items-start gap-1 border-b border-line-subtle px-2 py-1.5">
+        <div role="radiogroup" aria-label="Assistant" className="flex min-w-0 flex-wrap gap-0.5 rounded-md bg-sunken p-0.5">
           {AI_SITES.map((s) => (
             <button
               key={s.id}

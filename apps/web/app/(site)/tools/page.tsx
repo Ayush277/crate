@@ -17,7 +17,7 @@ export default function ToolsPage() {
           {TOOLS.map((t) => (
             <li key={t.slug}>
               <Link href={`/tools/${t.slug}/`} className="block h-full rounded-2xl border border-black/[0.08] bg-white p-5 transition-colors hover:border-black/20">
-                <span className="text-xs font-medium uppercase tracking-wider text-[#737373]">{t.tag}</span>
+                <span className="text-xs font-medium uppercase tracking-wider text-[#6B6B6B]">{t.tag}</span>
                 <h2 className={`mt-2 text-lg font-semibold tracking-[-0.02em] ${INK}`}>{t.title}</h2>
                 <p className={`mt-1.5 text-[15px] ${INK2}`}>{t.description}</p>
               </Link>

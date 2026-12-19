@@ -22,6 +22,7 @@ import {
   MAX_WIDGETS,
   moveWidget,
   readDashboard,
+  oddTotals,
   suggestDashboard,
   tableValue,
   widgetId,
@@ -66,6 +67,7 @@ export function SheetDashboard({ file, book, onOpenGrid }: { file: FileRecord; b
 
   const save = (next: Dashboard | null) => void setDashboard(record, next);
   const update = (id: string, fn: (w: Widget) => Widget) => save({ ...dash, widgets: dash.widgets.map((w) => (w.id === id ? fn(w) : w)) });
+  const odd = useMemo(() => (readOnly ? [] : oddTotals(book, dash)), [book, dash, readOnly]);
   const full = dash.widgets.length >= MAX_WIDGETS;
 
   if (!dash.widgets.length) {
@@ -129,6 +131,16 @@ export function SheetDashboard({ file, book, onOpenGrid }: { file: FileRecord; b
           </div>
         </div>
 
+        {odd.length ? (
+          <div role="note" className="flex flex-wrap items-center gap-3 rounded-lg border border-line-subtle bg-sunken px-3 py-2 text-sm text-ink-2">
+            <span className="min-w-[220px] flex-1">
+              This dashboard adds up {odd.map((c) => `“${c}”`).join(", ")}, and that total doesn&apos;t mean much.
+            </span>
+            <Button size="sm" onClick={() => save(suggestDashboard(book))}>
+              Suggest a better one
+            </Button>
+          </div>
+        ) : null}
         <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Dashboard widgets">
           {dash.widgets.map((w, i) => (
             <li
