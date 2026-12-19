@@ -75,6 +75,8 @@ export interface DesktopEvents {
   drop?: (sel: NativeSelection) => void;
   /** Files were opened from Finder; collect them with takeOpened(). */
   opened?: () => void;
+  /** The browser came back from signing in; collect it with takeSignIn(). */
+  signIn?: () => void;
 }
 
 /** Subscribes to the Mac app's menu, drag and drop events. Returns an unsubscribe function. */
@@ -85,6 +87,7 @@ export function listenDesktop(events: DesktopEvents): () => void {
   if (events.drag) offs.push(listen<boolean>("crate:drag", (e) => events.drag!(e.payload)));
   if (events.drop) offs.push(listen<NativeSelection>("crate:drop", (e) => events.drop!(e.payload)));
   if (events.opened) offs.push(listen("crate:opened", () => events.opened!()));
+  if (events.signIn) offs.push(listen("crate:sign-in", () => events.signIn!()));
   return () => offs.forEach((p) => void p.then((off) => off()));
 }
 
@@ -156,6 +159,11 @@ export function defaultApps(): Promise<DefaultKind[]> {
 /** Makes Crate the app that opens these kinds, or gives them back to the app used before. */
 export function setDefaultApps(kinds: string[], on: boolean): Promise<DefaultKind[]> {
   return call("defaults_set", { kinds, on });
+}
+
+/** How the last sign-in in the browser came back, once. `code` is null when it was cancelled. */
+export function takeSignIn(): Promise<{ code: string | null } | null> {
+  return call("take_sign_in");
 }
 
 /** Where the Mac app keeps the library, and how much it uses. */

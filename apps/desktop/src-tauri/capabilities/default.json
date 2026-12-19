@@ -50,6 +50,10 @@
     "allow-origin-write",
     "allow-origin-reveal",
     "allow-defaults-status",
-    "allow-defaults-set"
+    "allow-defaults-set",
+    "allow-take-sign-in",
+    "allow-update-check",
+    "allow-update-install",
+    "allow-update-confirm"
   ]
 }

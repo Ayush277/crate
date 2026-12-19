@@ -2,8 +2,10 @@
 
 import { rememberSignedIn } from "@/lib/boot";
 import type { User } from "@supabase/supabase-js";
-import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { onDesktop } from "@/lib/desktop/native";
+import { useToast } from "@crate/ui";
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useEffectEvent, useMemo, useState, type ReactNode } from "react";
+import { listenDesktop, onDesktop, takeSignIn } from "@/lib/desktop/native";
+import { MAC_RETURN } from "@/lib/account/mac-sign-in";
 import { supabase } from "@/lib/account/client";
 import { accountsEnabled } from "@/lib/account/config";
 import * as api from "@/lib/account/api";
@@ -15,21 +17,19 @@ const FeedbackDialog = lazy(() => import("./feedback-dialog"));
 const SignUpWall = lazy(() => import("./sign-up-wall"));
 
 /**
- * off: this build has no account service (or it's the Mac app, which can't finish Google's
- * sign-in yet); loading: checking for a session; signed-out; signed-in with a profile.
+ * off: this build has no account service; loading: checking for a session; signed-out; signed-in with a profile.
  */
 export type AccountStatus = "off" | "loading" | "signed-out" | "signed-in";
 
 interface AccountValue {
   status: AccountStatus;
-  /** Why accounts are off, for the person reading the Account page. */
-  offReason: "not-set-up" | "desktop" | null;
   user: User | null;
   profile: Profile | null;
   isAdmin: boolean;
   /** Feedback is only offered to people with a name and a picture. */
   canGiveFeedback: boolean;
   googlePicture: string | null;
+  /** Leaves for Google, or in the Mac app opens Google in the person's browser and returns straight away. */
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
   saveProfile: (edit: ProfileEdit) => Promise<void>;
@@ -38,7 +38,7 @@ interface AccountValue {
   removePicture: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   openFeedback: () => void;
-  /** Signed out on a copy with accounts: two files, and the rest needs a free account (0073). */
+  /** Signed out on the website: two files, and the rest needs a free account (0073). Never in the Mac app. */
   guest: boolean;
   /** True when the feature can be used; otherwise shows the sign-up prompt and returns false. */
   requireAccount: (feature: LockedFeature) => boolean;
@@ -53,7 +53,7 @@ export function useAccount(): AccountValue {
 }
 
 export function AccountProvider({ children }: { children: ReactNode }) {
-  const [offReason, setOffReason] = useState<AccountValue["offReason"]>(accountsEnabled ? null : "not-set-up");
+  const toast = useToast();
   const [status, setStatus] = useState<AccountStatus>(accountsEnabled ? "loading" : "off");
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -63,11 +63,6 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!accountsEnabled) return;
-    if (onDesktop()) {
-      setOffReason("desktop"); // eslint-disable-line react-hooks/set-state-in-effect
-      setStatus("off");
-      return;
-    }
     const sb = supabase();
     if (!sb) return;
     let cancelled = false;
@@ -75,7 +70,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     const known = savedUser();
     const cached = known ? savedProfile(known.id) : null;
     if (known && cached) {
-      setUser(known);
+      setUser(known); // eslint-disable-line react-hooks/set-state-in-effect -- shown before the network answers
       setProfile(cached.profile);
       setAdmin(cached.admin);
       setStatus("signed-in");
@@ -111,6 +106,31 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // The Mac app: the browser hands back a one-time code, which only this window can turn into a sign-in.
+  const finishSignIn = useEffectEvent(async () => {
+    const back = await takeSignIn().catch(() => null);
+    const sb = supabase();
+    if (!back || !sb) return;
+    if (!back.code) {
+      toast.show({ message: "You're not signed in. The sign-in was cancelled or didn't finish." });
+      return;
+    }
+    const { data, error } = await sb.auth.exchangeCodeForSession(back.code);
+    if (error) {
+      console.warn("sign-in", error.message);
+      toast.show({ message: "Couldn't finish signing in. Choose Sign in to try again.", tone: "danger", duration: 8000 });
+      return;
+    }
+    const name = String((data.user?.user_metadata as Record<string, unknown> | undefined)?.full_name ?? "").trim();
+    toast.show({ message: name ? `Signed in as ${name}.` : "You're signed in." });
+  });
+  useEffect(() => {
+    if (!accountsEnabled || !onDesktop()) return;
+    const off = listenDesktop({ signIn: () => void finishSignIn() });
+    void finishSignIn(); // Crate was closed while the browser was open.
+    return off;
+  }, []);
+
   // Remember the profile on this device, so the next visit can show it before the network answers.
   useEffect(() => {
     if (status === "signed-in" && user && profile) saveProfile(user.id, profile, admin);
@@ -126,7 +146,6 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     const googlePic = api.googlePicture(user);
     return {
       status,
-      offReason,
       user,
       profile,
       isAdmin: admin,
@@ -135,11 +154,18 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       signIn: async () => {
         const sb = supabase();
         if (!sb) return;
-        const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/app/account/` } });
-        if (error) throw new api.AccountError("Couldn't start signing in with Google. Try again in a moment.");
+        const desktop = onDesktop();
+        const { data, error } = await sb.auth.signInWithOAuth({
+          provider: "google",
+          options: desktop ? { redirectTo: MAC_RETURN, skipBrowserRedirect: true } : { redirectTo: `${window.location.origin}/app/account/` },
+        });
+        if (error || (desktop && !data.url)) throw new api.AccountError("Couldn't start signing in with Google. Try again in a moment.");
+        // The Mac app sends web addresses to the default browser and stays where it is.
+        if (desktop && data.url) window.location.assign(data.url);
       },
       signOut: async () => {
-        await supabase()?.auth.signOut();
+        // Signing out of the Mac app leaves the website signed in.
+        await supabase()?.auth.signOut(onDesktop() ? { scope: "local" } : undefined);
       },
       saveProfile: async (edit) => {
         const { sb, id } = need();
@@ -165,14 +191,14 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         await api.deleteAccount(sb, id);
       },
       openFeedback: () => setFeedbackOpen(true),
-      guest: status === "signed-out",
+      guest: status === "signed-out" && !onDesktop(),
       requireAccount: (feature) => {
-        if (status !== "signed-out") return true;
+        if (status !== "signed-out" || onDesktop()) return true;
         setWall(feature);
         return false;
       },
     };
-  }, [status, offReason, user, profile, admin, need]);
+  }, [status, user, profile, admin, need]);
 
   return (
     <AccountContext.Provider value={value}>

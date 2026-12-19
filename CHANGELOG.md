@@ -2,6 +2,8 @@
 
 ## Unreleased (upgrades)
 
+- Mac app: Sign in. It opens Google in your own browser, then comes back to Crate signed in. Opening files in the Mac app never needs an account.
+- Mac app: updates. When Crate's website gets a new version, the app shows “A new version of Crate is ready” with Update now, and an Update button in the title bar until it's installed. Each update is checked before it's used, and Crate goes back to the previous version if one doesn't start. Crate → Check for Updates… looks straight away. Changes to the app's native side still need a new copy of the app.
 - Mac app: double-click a file in Finder (or Open With → Crate, or drop it on the Dock icon) and it opens in its own tab, behind the crate splash. One button makes Crate the default for Excel, Word, PowerPoint, PDF, CSV and Markdown files (macOS may ask you to confirm each kind), and switching it off gives them back to the app you used before (Settings → Formats).
 - Opening a file no longer turns the Home tab behind it into an empty “File” tab, and opening several files at once gives each its own tab.
 - Mac app: “Save to original” (⌥⌘S) puts an edited file back where it was opened from. Crate asks first if another app changed the original. The library database moves to version 4; older builds of the Mac app can't open it afterwards.

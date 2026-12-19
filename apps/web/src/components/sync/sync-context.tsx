@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useAccount } from "@/components/account/account-context";
 import { useLibrary } from "@/components/library/library-context";
 import { connectDrive, currentToken, DriveAuthError, driveSyncSetUp, forgetToken } from "@/lib/sync/drive";
+import { onDesktop } from "@/lib/desktop/native";
 import { emptyBase, librarySignature } from "@/lib/sync/plan";
 import { runSync, type SyncMemory, type SyncProgress } from "@/lib/sync/run";
 
@@ -212,7 +213,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<SyncValue>(
     () => ({
-      driveSetUp: driveSyncSetUp,
+      // Google's Drive permission window can't open inside the Mac app yet.
+      driveSetUp: driveSyncSetUp && !onDesktop(),
       driveOn: !!saved?.on,
       state,
       lastSyncedAt: saved?.memory.lastSyncedAt ?? null,

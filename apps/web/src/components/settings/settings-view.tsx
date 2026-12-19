@@ -711,17 +711,13 @@ function Account() {
 /** Sign-in exists only in builds with an account service (decision 0072); files never need it. */
 function AccountRow() {
   const t = useT();
-  const { status, offReason, profile } = useAccount();
+  const { status, profile } = useAccount();
   const { navigate } = useShell();
   if (status === "off")
     return (
       <Row
         label="Account"
-        hint={
-          offReason === "desktop"
-            ? "Sign in on Crate's website for now; the Mac app can't finish Google's sign-in yet. Everything here works without an account."
-            : "Accounts aren't set up on this copy of Crate. Everything works without one: your library, editing, annotations, conversion and exports all stay on this device."
-        }
+        hint="Accounts aren't set up on this copy of Crate. Everything works without one: your library, editing, annotations, conversion and exports all stay on this device."
       >
         <span className="text-xs text-ink-3">Not available</span>
       </Row>

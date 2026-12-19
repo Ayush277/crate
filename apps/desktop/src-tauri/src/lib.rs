@@ -7,18 +7,23 @@ pub mod connections;
 pub mod defaults;
 pub mod grants;
 pub mod originals;
+pub mod signin;
 pub mod store;
+pub mod updates;
 
 use grants::{Grants, Selection};
 use originals::{Opened, OpenedSelection, OriginStatus};
 use serde_json::Value;
+use signin::SignIn;
 use std::path::PathBuf;
+use std::sync::Arc;
 use store::{Snapshot, Store, StoreError, Usage};
 use tauri::ipc::{InvokeBody, Request, Response};
 use tauri::menu::{AboutMetadata, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, DragDropEvent, Emitter, Manager, RunEvent, Runtime, State, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_dialog::DialogExt;
+use updates::Updates;
 
 type CmdResult<T> = Result<T, StoreError>;
 
@@ -268,6 +273,34 @@ async fn defaults_set<R: Runtime>(app: AppHandle<R>, kinds: Vec<String>, on: boo
         .map_err(failed)
 }
 
+// ---- Signing in and updates ------------------------------------------------------------------
+
+/// How the last sign-in in the browser came back, once. The page asks when it's ready, and again on "crate:sign-in".
+#[tauri::command]
+async fn take_sign_in(sign_in: State<'_, SignIn>) -> CmdResult<Option<signin::Returned>> {
+    Ok(sign_in.take())
+}
+
+async fn off_thread<T: Send + 'static>(updates: &Arc<Updates>, f: impl FnOnce(&Updates) -> Result<T, String> + Send + 'static) -> CmdResult<T> {
+    let updates = updates.clone();
+    tauri::async_runtime::spawn_blocking(move || f(&updates)).await.map_err(|e| failed(e.to_string()))?.map_err(failed)
+}
+
+#[tauri::command]
+async fn update_check(updates: State<'_, Arc<Updates>>) -> CmdResult<Option<updates::Offer>> {
+    off_thread(&updates, Updates::check).await
+}
+
+#[tauri::command]
+async fn update_install(updates: State<'_, Arc<Updates>>) -> CmdResult<()> {
+    off_thread(&updates, Updates::install).await
+}
+
+#[tauri::command]
+async fn update_confirm(updates: State<'_, Arc<Updates>>) -> CmdResult<()> {
+    off_thread(&updates, Updates::confirm).await
+}
+
 // ---- Menus -----------------------------------------------------------------------------------
 // Item ids are the web app's shortcut ids; choosing one sends it to the page, which runs the same
 // action as the keyboard shortcut or palette command.
@@ -287,6 +320,7 @@ fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         true,
         &[
             &PredefinedMenuItem::about(app, Some("About Crate"), Some(about))?,
+            &item("checkUpdates", "Check for Updates…", None)?,
             &sep()?,
             &item("goSettings", "Settings…", Some("CmdOrCtrl+Comma"))?,
             &item("defaultApp", "Open Files with Crate…", None)?,
@@ -387,10 +421,16 @@ pub(crate) fn open_externally(url: &Url) {
 }
 
 pub fn run() {
+    let updates = Arc::new(Updates::default());
+    let mut context = tauri::generate_context!();
+    let built_in = context.set_assets(Box::new(tauri::utils::assets::EmbeddedAssets::new(Default::default(), &[], Default::default())));
+    context.set_assets(Box::new(updates::Pages { built_in, updates: updates.clone() }));
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(Grants::default())
         .manage(Opened::default())
+        .manage(SignIn::default())
+        .manage(updates.clone())
         .menu(menu)
         .on_menu_event(|app, event| {
             let _ = app.emit("crate:menu", event.id().as_ref());
@@ -413,8 +453,11 @@ pub fn run() {
                 }
             }
         })
-        .setup(|app| {
-            let root = app.path().app_data_dir()?.join("library");
+        .setup(move |app| {
+            let data = app.path().app_data_dir()?;
+            let built_in = app.asset_resolver().get(updates::BUILD_FILE.into()).and_then(|a| serde_json::from_slice(&a.bytes).ok());
+            updates.start(data.join("updates"), built_in);
+            let root = data.join("library");
             let store = Store::open(&root).map_err(|e| format!("{e:?}"))?;
             app.manage(store);
 
@@ -477,15 +520,24 @@ pub fn run() {
             origin_write,
             origin_reveal,
             defaults_status,
-            defaults_set
+            defaults_set,
+            take_sign_in,
+            update_check,
+            update_install,
+            update_confirm
         ])
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while starting Crate")
         .run(|app, event| {
             // Double-click in Finder, Open With → Crate, or a drop on the Dock icon. This can arrive before
             // the window exists, so the files wait until the page collects them.
             #[cfg(target_os = "macos")]
             if let RunEvent::Opened { urls } = event {
+                // Coming back from signing in in the browser, or files.
+                if let Some(returned) = urls.iter().find_map(signin::parse) {
+                    app.state::<SignIn>().put(returned);
+                    let _ = app.emit("crate:sign-in", ());
+                }
                 app.state::<Opened>().push(urls.iter().filter_map(|u| u.to_file_path().ok()));
                 let _ = app.emit("crate:opened", ());
                 if let Some(window) = app.get_webview_window("main") {
@@ -509,7 +561,8 @@ mod tests {
         let caps = include_str!("../capabilities/default.json");
         let list = &build[build.find("COMMANDS").unwrap()..build.find("];").unwrap()];
         let commands: Vec<&str> = list.split('"').skip(1).step_by(2).collect();
-        assert_eq!(commands.len(), 41);
+        // Added, removed or changed a command? Raise shell.json, so older apps aren't given pages that need it.
+        assert_eq!((commands.len(), updates::shell()), (45, 1));
         for c in commands {
             let permission = format!("\"allow-{}\"", c.replace('_', "-"));
             assert!(caps.contains(&permission), "{c} isn't granted in capabilities/default.json");

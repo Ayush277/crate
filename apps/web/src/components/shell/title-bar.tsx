@@ -1,5 +1,6 @@
 "use client";
 
+import { UpdateButton } from "@/components/desktop/update-prompt";
 import { Button, IconButton, Kbd, Menu, MenuContent, MenuLabel, MenuRadioGroup, MenuTrigger, Tooltip } from "@crate/ui";
 import { ArrowLeft, ArrowRight, Menu as MenuIcon, Monitor, Moon, PanelLeft, Search, Sun } from "lucide-react";
 import { useHrefTitle } from "@/components/library/use-href-title";
@@ -81,6 +82,7 @@ export function TitleBar() {
           />
         </MenuContent>
       </Menu>
+      <UpdateButton />
       <AccountButton />
     </header>
   );

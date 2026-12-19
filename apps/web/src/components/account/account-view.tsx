@@ -3,13 +3,14 @@
 import { GoogleMark } from "./google-mark";
 import { SyncCard } from "@/components/sync/sync-card";
 import { Button, Dialog, EmptyState, TextField, useToast } from "@crate/ui";
-import { Building2, Code2, Globe, HardDrive, ImagePlus, KeyRound, Laptop, LogOut, MessageSquareHeart, ShieldCheck, Trash2, UserRound } from "lucide-react";
+import { Building2, Code2, Globe, HardDrive, ImagePlus, KeyRound, LogOut, MessageSquareHeart, ShieldCheck, Trash2, UserRound } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AppPage } from "@/components/shell/page";
 import { useShell } from "@/components/shell/shell-context";
 import { getClaudeKey, providerLabel } from "@/lib/ai/ai";
 import { useT } from "@/lib/i18n";
 import { LIMITS, profileProblems, type Profile, type ProfileEdit } from "@/lib/account/profile";
+import { useOnDesktop } from "@/lib/desktop/native";
 import { useAccount } from "./account-context";
 import { Avatar } from "./avatar";
 import { FeedbackList } from "./feedback-list";
@@ -20,20 +21,14 @@ import { bannerCss, setBanner, useBanner } from "@/lib/banners";
 /** Sign in or create an account with Google, then a profile people see beside your feedback and cursor. */
 export function AccountView() {
   const t = useT();
-  const { status, offReason, profile } = useAccount();
+  const { status, profile } = useAccount();
 
   if (status === "off")
     return (
       <AppPage title={t("Account")}>
-        {offReason === "desktop" ? (
-          <EmptyState icon={<Laptop size={18} />} title="Sign in on the website for now">
-            The Mac app can&apos;t finish Google&apos;s sign-in yet. Everything else here works without an account; your profile and feedback are on Crate&apos;s website.
-          </EmptyState>
-        ) : (
-          <EmptyState icon={<UserRound size={18} />} title="Accounts aren't set up on this copy of Crate">
-            Crate works fully without an account. Accounts need an account service, which whoever runs this copy can add.
-          </EmptyState>
-        )}
+        <EmptyState icon={<UserRound size={18} />} title="Accounts aren't set up on this copy of Crate">
+          Crate works fully without an account. Accounts need an account service, which whoever runs this copy can add.
+        </EmptyState>
       </AppPage>
     );
   if (status === "loading" || (status === "signed-in" && !profile))
@@ -53,11 +48,17 @@ function SignIn() {
   const { signIn } = useAccount();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const desktop = useOnDesktop();
+  const [inBrowser, setInBrowser] = useState(false);
   const go = async () => {
     setBusy(true);
     setError(null);
     try {
-      await signIn(); // leaves for Google, then returns here
+      await signIn(); // leaves for Google, then returns here; the Mac app opens the browser and stays
+      if (desktop) {
+        setBusy(false);
+        setInBrowser(true);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't start signing in.");
       setBusy(false);
@@ -74,6 +75,11 @@ function SignIn() {
         <Button variant="primary" size="lg" className="mt-7 w-full justify-center !bg-white !text-[#0A0A0A] hover:!bg-[#EEF1FF]" disabled={busy} onClick={() => void go()} icon={<GoogleMark />}>
           {busy ? "Opening Google…" : t("Continue with Google")}
         </Button>
+        {desktop ? (
+          <p role="status" className="mt-3 text-sm text-white/75">
+            {inBrowser ? "Finish signing in in your browser. Crate comes back by itself." : "Opens in your browser, then comes back here."}
+          </p>
+        ) : null}
         {error ? (
           <p role="alert" className="mt-3 text-sm text-[#FFD2D4]">
             {error}

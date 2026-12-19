@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev --port 3100",
     "build": "next build",
+    "postbuild": "node scripts/build-info.mjs",
     "serve": "serve out -l 3101 --no-clipboard",
     "e2e": "playwright test --project=desktop --project=mobile",
     "vendor": "node scripts/copy-vendor.mjs",

@@ -21,6 +21,11 @@ tauri-plugin-dialog = "2"
 rusqlite = { version = "0.44", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# Checking and unpacking updates (src/updates.rs).
+base64 = "0.23"
+flate2 = "1"
+sha2 = "0.11"
+tar = { version = "0.4", default-features = false }
 
 # Asking macOS which app opens a file type, and making Crate that app (src/defaults.rs).
 [target.'cfg(target_os = "macos")'.dependencies]

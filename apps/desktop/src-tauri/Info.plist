@@ -2,6 +2,19 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key>
+      <string>Crate sign-in</string>
+      <key>CFBundleTypeRole</key>
+      <string>Viewer</string>
+      <key>CFBundleURLSchemes</key>
+      <array>
+        <string>io.github.ayush277.crate</string>
+      </array>
+    </dict>
+  </array>
   <key>NSDownloadsFolderUsageDescription</key>
   <string>Crate reads files you open from Downloads, and saves your changes back when you ask.</string>
   <key>NSDocumentsFolderUsageDescription</key>

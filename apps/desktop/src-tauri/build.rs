@@ -40,6 +40,10 @@ const COMMANDS: &[&str] = &[
     "origin_reveal",
     "defaults_status",
     "defaults_set",
+    "take_sign_in",
+    "update_check",
+    "update_install",
+    "update_confirm",
 ];
 
 fn main() {

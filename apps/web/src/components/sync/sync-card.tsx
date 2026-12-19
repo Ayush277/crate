@@ -3,6 +3,7 @@
 import { Button } from "@crate/ui";
 import { Check, Cloud, HardDrive, Loader2, RefreshCw, Server } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useOnDesktop } from "@/lib/desktop/native";
 import { useSync } from "./sync-context";
 
 function ago(t: number, now: number): string {
@@ -18,6 +19,7 @@ function ago(t: number, now: number): string {
 /** Profile → Sync: Google Drive (free, on straight away) and Crate Server (paid plans). Both can be on. */
 export function SyncCard() {
   const sync = useSync();
+  const desktop = useOnDesktop();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30_000);
@@ -25,7 +27,7 @@ export function SyncCard() {
   }, []);
 
   const status = (() => {
-    if (!sync.driveSetUp) return "Not set up on this copy of Crate yet.";
+    if (!sync.driveSetUp) return desktop ? "Works on the website for now, not in the Mac app." : "Not set up on this copy of Crate yet.";
     if (!sync.driveOn) return "Off";
     if (sync.state === "connecting") return "Connecting to Google Drive…";
     if (sync.state === "syncing") return sync.progress && sync.progress.total ? `Syncing ${sync.progress.done} of ${sync.progress.total}…` : "Syncing…";
