@@ -51,6 +51,8 @@ import { ConflictNotice, RecoveryPrompt, SaveStatus, useEditorSession, type Sess
 import { blockStats, blockText, bumpDecimals, clearBlock, fillDown, fillRight, fillSeries, formatBlock, NUMBER_FORMATS, removeDuplicates, splitToColumns, trimBlock, type Block } from "@/lib/sheets/range";
 import { chartData } from "@/lib/sheets/chart";
 import { ChartDialog } from "./sheet-chart";
+import { CHART_COLOURS } from "@/lib/sheets/chart";
+import type { NewChart } from "@/lib/sheets/keep-drawings";
 import { SheetDashboard } from "./sheet-dashboard";
 import { useShell } from "@/components/shell/shell-context";
 import type { LiveProvider } from "@/lib/live/provider";
@@ -1725,6 +1727,19 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
             open
             onOpenChange={(o) => !o && setCharting(false)}
             sheetName={sheet.name}
+            onAddToBook={
+              editable && book.source === "xlsx" && chart.src?.contiguous
+                ? (kind, title) => {
+                    const src = chart.src!;
+                    const series = chart.series.map((x) => ({ ...x, col: x.col ?? 0 }));
+                    const c2 = Math.max(...series.map((x) => x.col), src.labelCol ?? 0);
+                    const made: NewChart = { kind, title, ...src, series, labels: chart.labels, colours: CHART_COLOURS, at: { r: src.headerRow ?? src.r1, c: c2 + 2 } };
+                    commitSheet({ charts: [...(sheet.charts ?? []), made] });
+                    setCharting(false);
+                    toast.show({ message: "Chart added. It's saved into the spreadsheet as an Excel chart, beside the data, and updates when the numbers change." });
+                  }
+                : undefined
+            }
             onSaveImage={async (name, png) => {
               const made = await createFile(uniqueName(name, takenNames(snapshot, file.folderId)), file.folderId, png);
               setCharting(false);

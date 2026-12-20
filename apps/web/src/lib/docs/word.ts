@@ -109,6 +109,10 @@ export async function exportDocx(doc: JSONContent, title: string): Promise<Expor
         out.push(new TextRun({ break: 1 }));
         continue;
       }
+      if (n.type === "wordInline") {
+        if (n.attrs?.label) out.push(new TextRun({ text: String(n.attrs.label) }));
+        continue;
+      }
       if (n.type !== "text") continue;
       const marks = new Map((n.marks ?? []).map((m) => [m.type, m]));
       const code = extra.code || marks.has("code");
@@ -179,6 +183,9 @@ export async function exportDocx(doc: JSONContent, title: string): Promise<Expor
           break;
         case "blockquote":
           out.push(...blocks(n.content, { ...ctx, quote: true }));
+          break;
+        case "wordBlock":
+          if (n.attrs?.label) out.push(new Paragraph({ children: [new TextRun({ text: String(n.attrs.label) })] }));
           break;
         case "appBlock":
           out.push(new Paragraph({ children: [new TextRun({ text: `[Interactive block: ${String(n.attrs?.name ?? "")}]`, italics: true })] }));

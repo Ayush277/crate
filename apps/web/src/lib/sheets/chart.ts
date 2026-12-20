@@ -5,7 +5,9 @@ export type ChartKind = "column" | "bar" | "line" | "area" | "pie" | "doughnut";
 
 export interface ChartData {
   labels: string[];
-  series: { name: string; values: (number | null)[] }[];
+  series: { name: string; values: (number | null)[]; col?: number }[];
+  /** Where the data sits, to make an Excel chart from the same cells. */
+  src?: { r1: number; r2: number; headerRow: number | null; labelCol: number | null; contiguous: boolean };
 }
 
 /**
@@ -27,6 +29,7 @@ export function chartData(sheet: Row[], b: Block): ChartData | null {
   const valueCols = labelled ? cols.slice(1) : cols;
   const series = valueCols
     .map((c) => ({
+      col: c,
       name: headed ? display(cell(first, c)) || `Series ${c - b.c1 + 1}` : `Series ${c - b.c1 + 1}`,
       values: body.map((r) => {
         const v = cell(r, c)?.v;
@@ -36,7 +39,9 @@ export function chartData(sheet: Row[], b: Block): ChartData | null {
     .filter((s) => s.values.some((v) => v !== null));
   if (!series.length) return null;
   const labels = body.map((r, i) => (labelled ? display(cell(r, b.c1)) : String(i + 1)));
-  return { labels: labels.slice(0, 200), series: series.slice(0, 8).map((s) => ({ ...s, values: s.values.slice(0, 200) })) };
+  const contiguous = body.every((r, i) => i === 0 || r === body[i - 1]! + 1) && (!headed || body[0] === first + 1);
+  const src = { r1: body[0]!, r2: body.at(-1)!, headerRow: headed ? first : null, labelCol: labelled ? b.c1 : null, contiguous };
+  return { labels: labels.slice(0, 200), series: series.slice(0, 8).map((s) => ({ ...s, values: s.values.slice(0, 200) })), src };
 }
 
 /** Colours that stay apart in light and dark themes and for common colour-vision types. */

@@ -1,3 +1,5 @@
+import { unzipSync } from "fflate";
+import { hasDrawings, keepDrawings, type NewChart } from "./keep-drawings";
 import Papa from "papaparse";
 import * as XLSX from "xlsx";
 import { decodeText } from "@crate/file-core";
@@ -41,6 +43,8 @@ export interface SheetModel {
   cf?: CfRule[];
   /** Drop-down lists, checkboxes and input rules. */
   dv?: Validation[];
+  /** Charts made in Crate, written into the file as Excel charts when it's saved. */
+  charts?: NewChart[];
   /** Frozen rows and columns, as saved in the file. */
   freeze?: { rows: number; cols: number };
 }
@@ -108,6 +112,7 @@ export function readBook(bytes: Uint8Array, source: BookSource): LoadedBook {
     return { name, rows, merges: ws["!merges"]?.length ?? 0 };
   });
   if (source !== "xlsx") return { model: { source, sheets }, base: wb, fidelity: { lost: scan(wb, source), formulas } };
+  ORIGINALS.set(wb, bytes);
   const extras = readExtras(bytes);
   return { model: { source, sheets: applyExtras(sheets, extras) }, base: wb, fidelity: { lost: [...scan(wb, source), ...extras.dropped.map((d) => d[0]!.toUpperCase() + d.slice(1))], formulas } };
 }
@@ -133,8 +138,8 @@ function scan(wb: XLSX.WorkBook, source: BookSource): string[] {
   const keys = ((wb as { keys?: string[] }).keys ?? []).map((k) => k.toLowerCase());
   const count = (re: RegExp) => keys.filter((k) => re.test(k)).length;
   const add = (n: number, one: string, many: string) => n > 0 && lost.push(n === 1 ? one : many.replace("#", String(n)));
-  add(count(/^xl\/charts\/chart\d+\.xml$/), "1 chart", "# charts");
-  add(count(/^xl\/media\//), "1 image", "# images");
+  // Charts, pictures and shapes on sheets are carried over on save (keep-drawings.ts); whole chart sheets aren't.
+  add(count(/^xl\/chartsheets\/sheet\d+\.xml$/), "1 chart sheet", "# chart sheets");
   add(count(/^xl\/pivottables\/pivottable\d+\.xml$/), "1 pivot table", "# pivot tables");
   add(count(/^xl\/tables\/table\d+\.xml$/), "1 table style (the cells are kept)", "# table styles (the cells are kept)");
   if (keys.some((k) => k.endsWith("vbaproject.bin"))) lost.push("Macros");
@@ -233,6 +238,9 @@ export function parseInput(text: string, prev: Cell | null, source: BookSource):
 }
 
 /** Serialises the model in its own format. Settings from the original workbook are carried over. */
+/** Each workbook's original bytes, so saving can carry over what SheetJS doesn't write. */
+const ORIGINALS = new WeakMap<XLSX.WorkBook, Uint8Array>();
+
 export function writeBook(model: BookModel, base: XLSX.WorkBook | null, bookType: BookSource = model.source): Uint8Array<ArrayBuffer> {
   if (bookType === "csv" || bookType === "tsv") {
     const sheet = model.sheets[0]!;
@@ -267,7 +275,12 @@ export function writeBook(model: BookModel, base: XLSX.WorkBook | null, bookType
   if (base?.Workbook?.Names) wb.Workbook = { Names: base.Workbook.Names };
   if (base?.Props) wb.Props = base.Props;
   const out = new Uint8Array(XLSX.write(wb, { type: "array", bookType: bookType === "xls" ? "biff8" : bookType, compression: true }) as ArrayBuffer);
-  return bookType === "xlsx" ? (patchXlsx(out, model.sheets) as Uint8Array<ArrayBuffer>) : out;
+  if (bookType !== "xlsx") return out;
+  const patched = patchXlsx(out, model.sheets);
+  const original = base ? ORIGINALS.get(base) : undefined;
+  const files = original ? unzipSync(original) : {};
+  if (!hasDrawings(files) && !model.sheets.some((s) => s.charts?.length)) return patched as Uint8Array<ArrayBuffer>;
+  return (keepDrawings(files, patched, model.sheets) ?? patched) as Uint8Array<ArrayBuffer>;
 }
 
 export const mimeFor: Record<BookSource, string> = {

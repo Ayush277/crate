@@ -150,7 +150,7 @@ export function ChartSvg({ data, kind, title, svgRef, bare = false }: { data: Ch
 }
 
 /** Insert → Chart. The chart is a picture made from the selection; it isn't stored in the spreadsheet file. */
-export function ChartDialog({ data, open, onOpenChange, sheetName, onSaveImage }: { data: ChartData; open: boolean; onOpenChange: (o: boolean) => void; sheetName: string; onSaveImage: (name: string, png: Blob) => Promise<void> }) {
+export function ChartDialog({ data, open, onOpenChange, sheetName, onSaveImage, onAddToBook }: { data: ChartData; open: boolean; onOpenChange: (o: boolean) => void; sheetName: string; onSaveImage: (name: string, png: Blob) => Promise<void>; onAddToBook?: (kind: ChartKind, title: string) => void }) {
   const [kind, setKind] = useState<ChartKind>("column");
   const [title, setTitle] = useState(() => (data.series.length === 1 ? data.series[0]!.name : sheetName));
   const svg = useRef<SVGSVGElement>(null);
@@ -182,7 +182,7 @@ export function ChartDialog({ data, open, onOpenChange, sheetName, onSaveImage }
       open={open}
       onOpenChange={onOpenChange}
       title="Chart from your selection"
-      description="Charts are pictures made from the cells you selected. Save one as an image; it isn't stored inside the spreadsheet."
+      description={onAddToBook ? "Add the chart to this spreadsheet as a real Excel chart that follows the cells, or save it as a picture." : "Charts made here are pictures of the cells you selected. In an .xlsx file you're editing, they can also go into the spreadsheet itself."}
       width={760}
       footer={
         <>
@@ -192,16 +192,23 @@ export function ChartDialog({ data, open, onOpenChange, sheetName, onSaveImage }
           <Button variant="ghost" icon={<Download size={14} aria-hidden />} onClick={() => void png().then((b) => downloadBlob(`${safe}.png`, b)).catch((e: Error) => toast.show({ message: e.message, tone: "danger" }))}>
             PNG
           </Button>
+          {onAddToBook ? (
+            <Button variant="ghost" icon={<FilePlus2 size={14} aria-hidden />} onClick={() => void png().then((b) => onSaveImage(`${safe}.png`, b)).catch((e: Error) => toast.show({ message: e.message, tone: "danger" }))}>
+              Save as picture
+            </Button>
+          ) : null}
           <Button
             variant="primary"
-            icon={<FilePlus2 size={14} aria-hidden />}
+            icon={onAddToBook ? <ChartColumn size={14} aria-hidden /> : <FilePlus2 size={14} aria-hidden />}
             onClick={() =>
-              void png()
-                .then((b) => onSaveImage(`${safe}.png`, b))
-                .catch((e: Error) => toast.show({ message: e.message, tone: "danger" }))
+              onAddToBook
+                ? onAddToBook(kind, title)
+                : void png()
+                    .then((b) => onSaveImage(`${safe}.png`, b))
+                    .catch((e: Error) => toast.show({ message: e.message, tone: "danger" }))
             }
           >
-            Save image to library
+            {onAddToBook ? "Add to spreadsheet" : "Save image to library"}
           </Button>
         </>
       }

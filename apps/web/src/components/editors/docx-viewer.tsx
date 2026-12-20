@@ -16,8 +16,6 @@ import { fileHref } from "@/lib/places";
 
 const DocEditor = dynamic(() => import("./doc-editor"), { ssr: false });
 
-/** What rebuilding a Word file from Crate's editor can't carry over, said before the first edit. */
-const REBUILT_LOSES = "page size and margins, headers and footers, styles and themes, footnotes, tracked changes, comments made in Word, text boxes, charts and shapes";
 
 /**
  * Word documents are shown by converting them (Mammoth) and loading the result into the document
@@ -70,7 +68,7 @@ export default function DocxViewer({ file, blob, onReload, editable = false }: V
         open={mode === "ask"}
         onOpenChange={(o) => !o && setMode("preview")}
         title={`Edit “${file.name}” here?`}
-        description="Crate saves your changes back into this Word file. Text, headings, bold/italic, fonts, colours, alignment, lists, links, tables and images are kept."
+        description="Crate saves your changes back into this Word file and keeps everything you don't change exactly as Word wrote it."
         footer={
           <>
             <Button variant="ghost" onClick={() => setMode("preview")}>
@@ -84,8 +82,9 @@ export default function DocxViewer({ file, blob, onReload, editable = false }: V
         }
       >
         <p className="text-sm text-ink-2">
-          The first save rebuilds the file, so Word-only layout is lost: {REBUILT_LOSES}
-          {result.notKept.length ? `, and from this file: ${result.notKept.join("; ")}` : ""}. Crate doesn&apos;t keep old versions, so to keep the original as it is, edit a copy.
+          Styles, page setup, headers and footers, footnotes, comments, tracked changes, pictures, text boxes, charts and fields all stay. Fields, footnote marks,
+          tracked changes, pictures and text boxes show as locked pieces: you can type around them, move or delete them, but not change what&apos;s inside. A
+          paragraph you edit keeps its style and its text formatting. Earlier versions are in Details → Version history.
         </p>
       </Dialog>
     </>

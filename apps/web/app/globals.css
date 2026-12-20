@@ -818,3 +818,18 @@ a, button, summary, [role="button"], [role="tab"] { -webkit-tap-highlight-color:
 .crate-blur > * { filter: blur(9px); transition: filter 160ms ease-out; }
 @media (hover: hover) { .crate-blur:hover > * { filter: none; transition-delay: 250ms; } }
 @media (prefers-reduced-motion: reduce) { .crate-blur > * { transition: none; } }
+
+/* Word pieces Crate keeps exactly but can't edit (lib/docs/word-keep.ts). */
+.crate-doc .crate-word-inline { border-radius: 3px; cursor: default; }
+.crate-doc .crate-word-inline[data-kind="field"] { background: var(--bg-sunken); box-shadow: inset 0 -1px 0 var(--border-strong); }
+.crate-doc .crate-word-inline[data-kind="ins"] { color: #1a7f37; text-decoration: underline; }
+.crate-doc .crate-word-inline[data-kind="del"] { color: #c62828; text-decoration: line-through; }
+.crate-doc .crate-word-inline[data-kind="note"] { vertical-align: super; font-size: 0.75em; color: var(--accent); padding: 0 1px; }
+.crate-doc .crate-word-inline[data-kind="comment"]::before { content: ""; display: inline-block; width: 0.8em; height: 0.8em; margin: 0 2px; border-radius: 2px 2px 2px 0; background: #f5a524; vertical-align: middle; }
+.crate-doc .crate-word-inline[data-kind="math"] { font-family: "Cambria Math", "STIX Two Math", serif; font-style: italic; }
+.crate-doc .crate-word-inline[data-kind="other"], .crate-doc .crate-word-inline[data-kind="image"]:not(:has(img)) { background: var(--bg-sunken); padding: 0 4px; font-size: 0.85em; color: var(--text-2); }
+.crate-doc .crate-word-inline img { display: inline-block; max-width: 100%; height: auto; vertical-align: bottom; }
+.crate-doc .crate-word-inline.ProseMirror-selectednode { outline: 2px solid var(--accent); }
+.crate-doc .crate-word-block { margin: 0.75em 0; padding: 0.6em 0.8em; border: 1px dashed var(--border-strong); border-radius: 6px; color: var(--text-2); font-size: 0.9em; white-space: pre-wrap; }
+.crate-doc .crate-word-block[data-kind="mark"] { display: none; }
+.crate-doc .crate-word-block.ProseMirror-selectednode { border-color: var(--accent); }

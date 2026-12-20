@@ -119,14 +119,18 @@ import { displayName } from "@/components/live/use-room";
 import type { LiveProvider } from "@/lib/live/provider";
 import { FIELD } from "@/lib/live/rooms";
 import { ConflictNotice, RecoveryPrompt, SaveStatus, useEditorSession, type Session } from "./session";
+import type { WordBase } from "@/lib/docs/word-keep";
+import { TrackedChanges } from "./doc-tracked";
 
 const IMAGE_LIMIT = 5 * 1024 * 1024;
 
 /** Crate documents: rich text, autosaved, exportable to Word, Markdown and plain text. */
 export default function DocEditor({ file, blob, onReload, readOnly = false, format = "cratedoc", room = null }: ViewerProps & { onReload: () => void; readOnly?: boolean; format?: "cratedoc" | "docx"; room?: LiveProvider | null }) {
   const [parsed, setParsed] = useState<ReturnType<typeof parseDoc> | null>(null);
-  // A Word file is saved back as Word: rebuilt from the document, so Word-only layout isn't kept (the person agreed to that first).
-  const serialize = format === "docx" ? async (c: JSONContent) => (await (await import("@/lib/docs/word")).exportDocx(c, splitName(file.name).base)).blob : serializeDoc;
+  // A Word file is saved back into itself: untouched parts stay exactly as Word wrote them (lib/docs/word-keep.ts).
+  // If the file couldn't be read that way, it's rebuilt from the document instead.
+  const wordBase = useRef<WordBase | null>(null);
+  const serialize = format === "docx" ? (c: JSONContent) => saveWord(c, wordBase.current, file.name) : serializeDoc;
   const session = useEditorSession<JSONContent>({ file, kind: "doc", serialize });
   const [initial, setInitial] = useState<JSONContent | null>(null);
 
@@ -135,6 +139,14 @@ export default function DocEditor({ file, blob, onReload, readOnly = false, form
     const read =
       format === "docx"
         ? blob.arrayBuffer().then(async (b) => {
+            try {
+              const { openDocxForEditing } = await import("@/lib/docs/word-keep");
+              const opened = await openDocxForEditing(new Uint8Array(b));
+              wordBase.current = opened.base;
+              return { ok: true as const, doc: { format: "crate-doc" as const, version: 1 as const, content: opened.content } };
+            } catch {
+              wordBase.current = null;
+            }
             const [{ importDocx }, { generateJSON }] = await Promise.all([import("@/lib/docs/word"), import("@tiptap/core")]);
             const r = await importDocx(new Uint8Array(b));
             const content = generateJSON(r.html, docExtensions());
@@ -156,19 +168,25 @@ export default function DocEditor({ file, blob, onReload, readOnly = false, form
   }, [parsed, session.recovery, initial, readOnly]);
 
   // Live: the shared document is the source; the file here is this person's copy of it, kept up to date.
-  if (room) return <DocWorkspace file={file} initial={EMPTY_DOC} session={session} onReload={onReload} readOnly={readOnly || !room.canEdit} room={room} />;
+  if (room) return <DocWorkspace file={file} initial={EMPTY_DOC} session={session} onReload={onReload} readOnly={readOnly || !room.canEdit} room={room} toFile={serialize} />;
   if (parsed === null || session.recovery === undefined) return <p className="p-6 text-sm text-ink-3" role="status">Reading…</p>;
   if (!parsed.ok) return <ViewerError file={file} title="This document couldn't be opened">{parsed.message}</ViewerError>;
   if (session.recovery && !readOnly) {
     return <RecoveryPrompt draft={session.recovery} file={file} onChoose={(restore) => void session.resolveRecovery(restore).then((v) => setInitial(v ?? parsed.doc.content))} />;
   }
   if (!initial) return null;
-  return <DocWorkspace file={file} initial={initial} session={session} onReload={onReload} readOnly={readOnly} />;
+  return <DocWorkspace file={file} initial={initial} session={session} onReload={onReload} readOnly={readOnly} toFile={serialize} />;
+}
+
+/** Saves a Word file: into the original when it was opened that way, else rebuilt from the document. */
+async function saveWord(c: JSONContent, base: WordBase | null, name: string): Promise<Blob> {
+  if (base) return (await import("@/lib/docs/word-keep")).saveDocxKeeping(base, c);
+  return (await (await import("@/lib/docs/word")).exportDocx(c, splitName(name).base)).blob;
 }
 
 const EMPTY_DOC: JSONContent = { type: "doc", content: [{ type: "paragraph" }] };
 
-function DocWorkspace({ file, initial, session, onReload, readOnly, room = null }: { file: FileRecord; initial: JSONContent; session: Session<JSONContent>; onReload: () => void; readOnly: boolean; room?: LiveProvider | null }) {
+function DocWorkspace({ file, initial, session, onReload, readOnly, room = null, toFile = serializeDoc }: { file: FileRecord; initial: JSONContent; session: Session<JSONContent>; onReload: () => void; readOnly: boolean; room?: LiveProvider | null; toFile?: (c: JSONContent) => Blob | Promise<Blob> }) {
   const { prefs } = useShell();
   const { profile } = useAccount();
   const editor = useEditor({
@@ -210,7 +228,7 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null 
     setSkillRun(null);
     // A restore point of exactly what was there before the AI changed it.
     const json = editor.getJSON();
-    const before = file.formatId === "docx" ? (await (await import("@/lib/docs/word")).exportDocx(json, splitName(file.name).base)).blob : serializeDoc(json);
+    const before = await toFile(json);
     await checkpoint(file, before, `Before AI: ${skill.title}`, "ai");
     insertAiText(editor, text, skill.name, mode, at);
   };
@@ -258,6 +276,7 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null 
           }} />}>
       <div className="flex h-full min-h-0 flex-col">
         <ConflictNotice session={session} onReload={onReload} />
+        {editor ? <TrackedChanges editor={editor} readOnly={readOnly} /> : null}
         {finding ? <FindBar editor={editor} readOnly={readOnly} onClose={() => setFinding(false)} /> : null}
         <DocContextMenu editor={editor} at={menu} onClose={() => setMenu(null)} onNote={() => setNoteOpen(true)} />
         {noteOpen ? <DocNoteDialog editor={editor} me={me} onClose={() => setNoteOpen(false)} onAdded={() => setCommentsOpen(true)} /> : null}

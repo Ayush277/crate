@@ -132,6 +132,77 @@ export const PageBreak = Node.create({
   renderHTML: ({ HTMLAttributes }) => ["div", mergeAttributes(HTMLAttributes, { "data-page-break": "", class: "crate-page-break", contenteditable: "false" }), ["span", {}, "Page break"]],
 });
 
+/**
+ * Word files edited in place (lib/docs/word-keep.ts): where each paragraph, table, row and cell
+ * came from in the original file, so untouched ones are saved back exactly as they were.
+ */
+export const WordSource = Extension.create({
+  name: "wordSource",
+  addGlobalAttributes() {
+    return [
+      {
+        types: ["paragraph", "heading", "table", "tableRow", "tableCell", "tableHeader", "pageBreak"],
+        attributes: {
+          wx: { default: null, parseHTML: (el) => el.getAttribute("data-wx"), renderHTML: (a) => (a.wx ? { "data-wx": String(a.wx) } : {}) },
+        },
+      },
+    ];
+  },
+});
+
+/** A Word run's own formatting (character style, language, spacing…), kept for when its paragraph is rewritten. */
+export const WordRun = Mark.create({
+  name: "wordRun",
+  addAttributes() {
+    return { rpr: { default: "", parseHTML: (el) => el.getAttribute("data-wr") ?? "", renderHTML: (a) => (a.rpr ? { "data-wr": String(a.rpr) } : {}) } };
+  },
+  parseHTML: () => [{ tag: "span[data-wr]" }],
+  renderHTML: ({ HTMLAttributes }) => ["span", HTMLAttributes, 0],
+});
+
+const wordAttrs = {
+  wx: { default: null },
+  kind: { default: "other" },
+  label: { default: "" },
+  title: { default: "" },
+  img: { default: null },
+};
+const readWordAttrs = (el: HTMLElement) => ({ wx: el.getAttribute("data-wx"), kind: el.getAttribute("data-kind") ?? "other", label: el.getAttribute("data-label") ?? "", title: el.getAttribute("title") ?? "", img: el.querySelector("img")?.getAttribute("src") ?? null });
+
+/**
+ * Something in a Word file that Crate keeps exactly but can't edit: a field, footnote or comment
+ * mark, tracked change, picture, text box or equation. It can be moved or deleted with the text
+ * around it.
+ */
+export const WordInline = Node.create({
+  name: "wordInline",
+  group: "inline",
+  inline: true,
+  atom: true,
+  selectable: true,
+  addAttributes: () => wordAttrs,
+  parseHTML: () => [{ tag: "span[data-word-inline]", getAttrs: (el) => readWordAttrs(el as HTMLElement) }],
+  renderHTML: ({ node }) => {
+    const a = node.attrs as { wx: string | null; kind: string; label: string; title: string; img: string | null };
+    const attrs = { "data-word-inline": "", "data-wx": a.wx ?? "", "data-kind": a.kind, "data-label": a.label, title: a.title || a.label, class: "crate-word-inline", contenteditable: "false" };
+    return a.img ? ["span", attrs, ["img", { src: a.img, alt: a.label || "Picture" }]] : ["span", attrs, a.label];
+  },
+});
+
+/** A whole block from a Word file that Crate keeps but can't edit, such as a table of contents. */
+export const WordBlock = Node.create({
+  name: "wordBlock",
+  group: "block",
+  atom: true,
+  selectable: true,
+  addAttributes: () => wordAttrs,
+  parseHTML: () => [{ tag: "div[data-word-block]", getAttrs: (el) => readWordAttrs(el as HTMLElement) }],
+  renderHTML: ({ node }) => {
+    const a = node.attrs as { wx: string | null; kind: string; label: string };
+    return ["div", { "data-word-block": "", "data-wx": a.wx ?? "", "data-kind": a.kind, "data-label": a.label, class: "crate-word-block", contenteditable: "false", title: "Kept as it is in Word" }, a.label];
+  },
+});
+
 /** Without history when editing live: the shared document brings its own undo, per person. */
 export function docExtensions(opts: { history?: boolean } = {}): Extensions {
   return [
@@ -169,6 +240,10 @@ export function docExtensions(opts: { history?: boolean } = {}): Extensions {
     CoverAttribute,
     MathAnswer,
     AppBlock,
+    WordSource,
+    WordRun,
+    WordInline,
+    WordBlock,
   ];
 }
 
@@ -208,7 +283,7 @@ export function parseDoc(text: string): { ok: true; doc: CrateDoc } | { ok: fals
 /** Plain text of a document, paragraphs separated by blank lines. */
 export function docText(node: JSONContent): string {
   const blocks: string[] = [];
-  const inline = (n: JSONContent): string => (n.type === "text" ? (n.text ?? "") : n.type === "hardBreak" ? "\n" : (n.content ?? []).map(inline).join(""));
+  const inline = (n: JSONContent): string => (n.type === "text" ? (n.text ?? "") : n.type === "hardBreak" ? "\n" : n.type === "wordInline" ? String(n.attrs?.label ?? "") : (n.content ?? []).map(inline).join(""));
   const walk = (n: JSONContent, prefix = "") => {
     switch (n.type) {
       case "paragraph":
@@ -232,6 +307,9 @@ export function docText(node: JSONContent): string {
         return;
       case "image":
         blocks.push(`[Image${n.attrs?.alt ? `: ${n.attrs.alt}` : ""}]`);
+        return;
+      case "wordBlock":
+        if (n.attrs?.label) blocks.push(String(n.attrs.label));
         return;
       case "appBlock":
         blocks.push(`[Interactive block: ${String(n.attrs?.name ?? "")}]`);
