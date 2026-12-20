@@ -600,8 +600,8 @@ function Shape({ a, selected }: { a: Annotation; selected?: boolean }) {
     case "note":
       body = (
         <g>
-          <rect x={a.at[0]} y={a.at[1]} width={NOTE_SIZE} height={NOTE_SIZE} rx={3} fill={a.colour} stroke="rgba(0,0,0,.35)" strokeWidth={0.75} />
-          <path d={`M${a.at[0] + 5} ${a.at[1] + 7}h8M${a.at[0] + 5} ${a.at[1] + 11}h6`} stroke="rgba(0,0,0,.55)" strokeWidth={1.25} strokeLinecap="round" />
+          {/* Drawn by the note's button instead, at a size you can see and tap at any zoom. */}
+          <rect x={a.at[0]} y={a.at[1]} width={NOTE_SIZE} height={NOTE_SIZE} fill="transparent" />
         </g>
       );
       break;
@@ -997,6 +997,8 @@ export function PageAnnotations({
     .map((a) => (drag?.id === a.id ? moved(a, drag.d[0], drag.d[1]) : a))
     .map(resized);
   const cursor = !active ? undefined : settings.tool === "select" ? "default" : settings.tool === "text" ? "text" : settings.tool === "eraser" ? "none" : settings.tool === "sign" ? "copy" : "crosshair";
+  // A note's on-screen width in page points: never smaller than NOTE_MIN pixels.
+  const noteW = Math.max(NOTE_SIZE, NOTE_MIN / scale);
   const pct = (p: Point) => ({ left: `${(p[0] / size.w) * 100}%`, top: `${(p[1] / size.h) * 100}%` });
 
   return (
@@ -1070,8 +1072,10 @@ export function PageAnnotations({
               noteDrag?.id === a.id && noteDrag.moved ? "scale-110 cursor-grabbing drop-shadow-lg" : editable && "cursor-grab",
               active && settings.tool !== "select" && "pointer-events-none",
             )}
-            style={{ ...pct(noteAt(a)), width: `${(NOTE_SIZE / size.w) * 100}%`, height: `${(NOTE_SIZE / size.h) * 100}%` }}
-          />
+            style={{ ...pct(noteAt(a)), width: `max(${NOTE_SIZE * scale}px, ${NOTE_MIN}px)`, height: `max(${NOTE_SIZE * scale}px, ${NOTE_MIN}px)` }}
+          >
+            <NoteIcon colour={a.colour} />
+          </button>
         ) : null,
       )}
 
@@ -1082,8 +1086,8 @@ export function PageAnnotations({
             note={a}
             editable={noteShown(a.id)}
             canChange={editable}
-            flip={a.at[0] + NOTE_SIZE + 4 + 260 / scale > size.w}
-            style={a.at[0] + NOTE_SIZE + 4 + 260 / scale > size.w ? { right: `${((size.w - a.at[0] + 4) / size.w) * 100}%`, top: pct(a.at).top } : pct([a.at[0] + NOTE_SIZE + 4, a.at[1]])}
+            flip={a.at[0] + noteW + 4 + 260 / scale > size.w}
+            style={a.at[0] + noteW + 4 + 260 / scale > size.w ? { right: `${((size.w - a.at[0] + 4) / size.w) * 100}%`, top: pct(a.at).top } : pct([a.at[0] + noteW + 4, a.at[1]])}
             onEdit={() => setEditing({ kind: "note", id: a.id })}
             onColour={(c) => recolour(a.id, c)}
             onDelete={() => removeNote(a.id)}
@@ -1144,6 +1148,18 @@ function TextInput({ initial, colour, fontSize, style, onDone, onCancel }: { ini
       className="absolute z-10 min-w-[8ch] resize-none rounded-xs border border-accent bg-white/90 p-0 leading-[1.25] outline-none"
       style={{ ...style, color: colour, fontSize, fontFamily: "Helvetica, Arial, sans-serif", width: `${Math.max(8, ...text.split("\n").map((l) => l.length + 2))}ch` }}
     />
+  );
+}
+
+/** Smallest on-screen size of a sticky note, in pixels, so it stays easy to find and tap when zoomed out. */
+const NOTE_MIN = 26;
+
+/** The sticky note itself: a coloured square with lines, filling its button. */
+export function NoteIcon({ colour }: { colour: string }) {
+  return (
+    <span aria-hidden className="grid size-full place-items-center rounded-[4px] border border-black/30 shadow-[0_1px_3px_rgb(0_0_0/0.3)]" style={{ background: colour }}>
+      <StickyNote className="size-[60%] text-black/60" strokeWidth={2} />
+    </span>
   );
 }
 

@@ -4,10 +4,10 @@ import { hitTest, NOTE_SIZE, type Annotation } from "@crate/file-core";
 import { Button, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, TextField, useToast } from "@crate/ui";
 import { Bookmark, BookmarkCheck, ChevronDown, ChevronUp, Copy, Eraser, Highlighter, Lock, Minus, PanelLeft, Plus, StickyNote, Strikethrough, Underline as UnderlineIcon } from "lucide-react";
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { downloadBlob } from "@/lib/download";
-import { AnnotationNotices, AnnotationToolbar, annotationKeys, fresh, PageAnnotations, useAnnotations, type Annotations, type Tool, type ToolSettings } from "./pdf-annotations";
+import { AnnotationNotices, AnnotationToolbar, annotationKeys, fresh, NoteIcon, PageAnnotations, useAnnotations, type Annotations, type Tool, type ToolSettings } from "./pdf-annotations";
 import { Meta, Sep, ToolbarToggle, ViewerError, ViewerFrame, type ViewerProps } from "./frame";
 import { PdfSidebar, useBookmarks } from "./pdf-sidebar";
 import { useShell } from "@/components/shell/shell-context";
@@ -370,6 +370,9 @@ function PdfPage({
   const [menu, setMenu] = useState<{ x: number; y: number; at: [number, number]; rects: [number, number, number, number][]; text: string; mark: Annotation | null } | null>(null);
   const toast = useToast();
   const [pending, setPending] = useState<string | null>(null);
+  // Notes that are part of the PDF itself (saved into it by Crate or by another app). Read-only here.
+  const [fileNotes, setFileNotes] = useState<{ id: string; x: number; y: number; text: string; by: string; colour: string }[]>([]);
+  const [openFileNote, setOpenFileNote] = useState<string | null>(null);
 
   // Right-click anywhere on the page: a note there, or a highlight on the selected text.
   const onContextMenu = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -447,6 +450,21 @@ function PdfPage({
         pageRef.current = page;
         const base = page.getViewport({ scale: 1 });
         if (!cancelled) setSize({ w: base.width, h: base.height });
+        void page.getAnnotations({ intent: "display" }).then(
+          (list: { id?: string; subtype?: string; rect?: number[]; contents?: string; contentsObj?: { str?: string }; titleObj?: { str?: string }; color?: ArrayLike<number> | null }[]) => {
+            if (cancelled) return;
+            const notes = list
+              .filter((a) => a.subtype === "Text" && a.rect && a.rect.length === 4)
+              .map((a, i) => {
+                const [x1, y1] = base.convertToViewportPoint(a.rect![0]!, a.rect![1]!) as number[];
+                const [x2, y2] = base.convertToViewportPoint(a.rect![2]!, a.rect![3]!) as number[];
+                const c = a.color && a.color.length >= 3 ? `rgb(${a.color[0]}, ${a.color[1]}, ${a.color[2]})` : "#f5a524";
+                return { id: a.id ?? `n${i}`, x: Math.min(x1!, x2!), y: Math.min(y1!, y2!), text: a.contentsObj?.str ?? a.contents ?? "", by: a.titleObj?.str ?? "", colour: c };
+              });
+            setFileNotes(notes);
+          },
+          () => undefined,
+        );
         const dpr = window.devicePixelRatio || 1;
         const vp = page.getViewport({ scale: scale * dpr });
         const c = canvas.current;
@@ -499,6 +517,36 @@ function PdfPage({
         </>
       )}
       {near ? <PageAnnotations page={n} size={size} scale={scale} {...layer} pending={pending} onPendingDone={() => setPending(null)} reveal={reveal} onRevealed={onRevealed} /> : null}
+      {fileNotes.map((note) => (
+        <Fragment key={note.id}>
+          <button
+            type="button"
+            aria-label={`Note in the PDF: ${note.text || "empty"}`}
+            aria-expanded={openFileNote === note.id}
+            title={note.text}
+            onClick={() => setOpenFileNote(openFileNote === note.id ? null : note.id)}
+            className="absolute z-[1] outline-none transition-transform duration-150 hover:scale-110 focus-visible:shadow-focus"
+            style={{ left: note.x * scale, top: note.y * scale, width: Math.max(18 * scale, 26), height: Math.max(18 * scale, 26) }}
+          >
+            <NoteIcon colour={note.colour} />
+          </button>
+          {openFileNote === note.id ? (
+            <div
+              role="dialog"
+              aria-label="Note in the PDF"
+              className="crate-pop absolute z-10 w-64 overflow-hidden rounded-md border border-line bg-raised text-sm text-ink shadow-3"
+              style={note.x * scale + Math.max(18 * scale, 26) + 268 > size.w * scale ? { right: size.w * scale - note.x * scale + 4, top: note.y * scale } : { left: note.x * scale + Math.max(18 * scale, 26) + 4, top: note.y * scale }}
+            >
+              <div className="flex items-center gap-2 px-2.5 py-1.5 text-[11px] font-medium text-black/70" style={{ background: note.colour }}>
+                <StickyNote size={12} aria-hidden />
+                <span>Page {n}{note.by ? ` · ${note.by}` : ""}</span>
+              </div>
+              <p className="max-h-48 overflow-auto whitespace-pre-wrap break-words p-2.5">{note.text || <span className="text-ink-3">Empty note</span>}</p>
+              <p className="border-t border-line-subtle px-2.5 py-1.5 text-2xs text-ink-3">Saved inside the PDF, so every app shows it.</p>
+            </div>
+          ) : null}
+        </Fragment>
+      ))}
       {bookmarked ? <Bookmark aria-label={`Page ${n} is bookmarked`} size={22} className="crate-pop absolute -top-1 right-6 fill-accent text-accent drop-shadow" /> : null}
       <Menu open={menu !== null} onOpenChange={(o) => !o && setMenu(null)}>
         <MenuTrigger asChild>
