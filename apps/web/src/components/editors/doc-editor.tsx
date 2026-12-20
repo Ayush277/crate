@@ -61,6 +61,7 @@ import {
   LayoutDashboard,
   ChevronsDownUp,
   ChevronsUpDown,
+  Mic,
 } from "lucide-react";
 import { DocTabs } from "./doc-tabs";
 import { commentAttrs, CommentsPanel } from "./doc-comments";
@@ -121,6 +122,7 @@ import { FIELD } from "@/lib/live/rooms";
 import { ConflictNotice, RecoveryPrompt, SaveStatus, useEditorSession, type Session } from "./session";
 import type { WordBase } from "@/lib/docs/word-keep";
 import { TrackedChanges } from "./doc-tracked";
+import { DictateDialog } from "@/components/voice/dictate-dialog";
 
 const IMAGE_LIMIT = 5 * 1024 * 1024;
 
@@ -490,6 +492,7 @@ function DocToolbar({
   const toast = useToast();
   const [linkOpen, setLinkOpen] = useState(false);
   const [drawing, setDrawing] = useState(false);
+  const [dictating, setDictating] = useState(false);
   const [pickingBlock, setPickingBlock] = useState(false);
   const imageInput = useRef<HTMLInputElement>(null);
   const s = useEditorState({
@@ -791,6 +794,10 @@ function DocToolbar({
           </div>
         </MenuContent>
       </Menu>
+      <Button size="sm" variant="ghost" icon={<Mic size={14} aria-hidden />} title="Speak to write: talk, and Crate writes it as text, points or a to-do list" onMouseDown={(e) => e.preventDefault()} onClick={() => setDictating(true)}>
+        Dictate
+      </Button>
+      {dictating ? <DictateDialog editor={editor} onClose={() => setDictating(false)} /> : null}
         </>
       )}
       <Tool label={readOnly ? "Find" : "Find and replace"} onClick={onFind}>

@@ -12,7 +12,6 @@ import {
   Languages,
   Laptop,
   Lock,
-  PanelsTopLeft,
   PenLine,
   Printer,
   Repeat2,
@@ -28,6 +27,7 @@ import {
   Play,
   FolderOpen,
   Wand2,
+  Mic,
 } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
@@ -459,8 +459,8 @@ export default function HomePage() {
 
             <ul className="mt-16 grid gap-8 border-t border-white/[0.08] pt-10 sm:grid-cols-2 lg:grid-cols-4">
               {[
+                [<Mic key="mi" size={18} />, "Speak to write", "Press Dictate and talk. To-dos become a checklist, points become bullets, the rest becomes paragraphs."],
                 [<Command key="k" size={18} />, "Keyboard first", "Every action is one palette away."],
-                [<PanelsTopLeft key="p" size={18} />, "Details on demand", "Show or hide the details panel when you need the space."],
                 [<Search key="s" size={18} />, "Search inside files", "Find the words in PDFs, Word files, sheets and slides, scanned pages included. Read on your device."],
                 [<Bot key="b" size={18} />, "Ask your files", "Answers with the passages they came from, using your own Claude key or a model on your computer."],
                 [<Printer key="pr" size={18} />, "Print or save as PDF", "From documents, notes and spreadsheets, through your browser's own print dialog."],

@@ -63,7 +63,7 @@ const GROUPS: { id: string; tag: string; title: string; dim: string; side: strin
       { icon: Waypoints, title: "Canvas and connections", body: "Put files, notes and links on one board and connect them with labelled lines, like a mind map. Saved as JSON Canvas, so Obsidian opens it too." },
       { icon: CalendarDays, title: "Planner", body: "Days, weeks and months. Type “Call Sam tomorrow 3pm” and it lands on the right hour. Drag tasks, set repeats and reminders, doodle notes." },
       { icon: LayoutTemplate, title: `${TEMPLATES.length} templates`, body: "Journals, to-dos, budgets, trackers, planners and meeting notes. Each makes a normal file you can edit, and you can save your own." },
-      { icon: Mic, title: "Speak instead of typing", body: "Mic buttons in the editors turn speech into text, using your browser's own speech recognition." },
+      { icon: Mic, title: "Speak to write", body: "Press Dictate and talk. Say “my to-do list is…” and it becomes a checklist with boxes; list your points and they become bullets; anything else becomes tidy paragraphs. Uses your browser's own speech recognition." },
       { icon: Users, title: "Meeting notes", body: "Take notes and, if everyone agrees, transcribe what your microphone hears. Get a summary, decisions and action items from the AI you choose." },
       { icon: PanelsTopLeft, title: "Tabs, groups and split view", body: "Keep files open in tabs, pin them, put them in named, coloured groups, or work on two side by side." },
     ],
