@@ -2,7 +2,7 @@
 
 import { hitTest, NOTE_SIZE, type Annotation } from "@crate/file-core";
 import { Button, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, TextField, useToast } from "@crate/ui";
-import { Bookmark, BookmarkCheck, ChevronDown, ChevronUp, Copy, Eraser, Highlighter, Lock, Minus, PanelLeft, Plus, StickyNote, Strikethrough, Underline as UnderlineIcon } from "lucide-react";
+import { Bookmark, BookmarkCheck, ChevronDown, ChevronUp, Copy, Eraser, Highlighter, Lock, Minus, PanelLeft, Plus, Search, StickyNote, Strikethrough, Underline as UnderlineIcon } from "lucide-react";
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
 import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useLibrary } from "@/components/library/library-context";
@@ -13,6 +13,8 @@ import { PdfSidebar, useBookmarks } from "./pdf-sidebar";
 import { useShell } from "@/components/shell/shell-context";
 import { takePage } from "@/lib/places";
 import "./pdf-text-layer.css";
+import { PdfFind } from "./pdf-find";
+import { useFindShortcut } from "@/components/find/find-bar";
 
 const ASSETS = "/vendor/pdfjs";
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
@@ -116,6 +118,7 @@ export default function PdfViewer({ file, blob, editing = false, room = null }: 
   const scale = zoom === "page" ? (space.w < 640 ? byWidth : Math.min(byWidth, byHeight)) : zoom === "width" ? byWidth : zoom;
   const pages = load.state === "ready" ? load.doc.numPages : 0;
 
+  const [finding, setFinding] = useState(false);
   const goTo = useCallback(
     (n: number) => {
       const target = Math.max(1, Math.min(pages, n));
@@ -174,6 +177,7 @@ export default function PdfViewer({ file, blob, editing = false, room = null }: 
     }
   };
 
+  useFindShortcut(scroller, () => setFinding(true));
   if (load.state === "loading") return <p className="p-6 text-sm text-ink-3" role="status">Opening PDF…</p>;
   if (load.state === "error") return <ViewerError file={file} title={load.title}>{load.detail}</ViewerError>;
   if (load.state === "password") return <PasswordForm wrong={load.wrong} onSubmit={(pw) => { setLoad({ state: "loading" }); load.retry(pw); }} />;
@@ -187,6 +191,9 @@ export default function PdfViewer({ file, blob, editing = false, room = null }: 
           </IconButton>
           <IconButton label="Next page" size="sm" disabled={page >= pages} onClick={() => goTo(page + 1)}>
             <ChevronDown size={14} aria-hidden />
+          </IconButton>
+          <IconButton label="Find in PDF (⌘F)" size="sm" aria-pressed={finding} onClick={() => setFinding((f) => !f)}>
+            <Search size={14} aria-hidden />
           </IconButton>
           <form
             className="flex items-center gap-1"
@@ -275,6 +282,7 @@ export default function PdfViewer({ file, blob, editing = false, room = null }: 
             }}
           />
         ) : null}
+        {finding ? <PdfFind doc={load.doc} scroller={scroller} goTo={goTo} onClose={() => setFinding(false)} /> : null}
         <AnnotationNotices notes={notes} />
         {/* While annotating this row is always there, so the page doesn't move under the pen after the first mark. */}
         {(editing || notes.list.length) && !room ? (

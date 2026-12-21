@@ -4,7 +4,7 @@ import { MacroDialog } from "./sheet-macros";
 import { splitName, uniqueName, type FileRecord } from "@crate/file-core";
 import { Button, cx, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, TextField, useToast } from "@crate/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowDownAZ, ArrowDownToLine, Braces, ArrowRightToLine, ArrowUpZA, ChartColumn, Check, ChevronDown, Copy, Database, DecimalsArrowLeft, DecimalsArrowRight, Download, ExternalLink, Filter, Plus, Redo2, Replace, Rows3, Search, Sigma, SquareFunction, StickyNote, Undo2, Printer, X } from "lucide-react";
+import { ArrowDownAZ, ArrowDownToLine, Braces, ArrowRightToLine, ArrowUpZA, ChartColumn, Check, ChevronDown, Copy, Database, DecimalsArrowLeft, DecimalsArrowRight, Download, ExternalLink, Filter, Plus, Redo2, Rows3, Search, Sigma, SquareFunction, StickyNote, Undo2, Printer, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { useLibrary } from "@/components/library/library-context";
@@ -51,6 +51,8 @@ import { ConflictNotice, RecoveryPrompt, SaveStatus, useEditorSession, type Sess
 import { blockStats, blockText, bumpDecimals, clearBlock, fillDown, fillRight, fillSeries, formatBlock, NUMBER_FORMATS, removeDuplicates, splitToColumns, trimBlock, type Block } from "@/lib/sheets/range";
 import { chartData } from "@/lib/sheets/chart";
 import { ChartDialog } from "./sheet-chart";
+import { FindBar, useFindShortcut } from "@/components/find/find-bar";
+import { findPattern, NO_OPTIONS, type FindOptions } from "@/lib/find";
 import { CHART_COLOURS } from "@/lib/sheets/chart";
 import type { NewChart } from "@/lib/sheets/keep-drawings";
 import { SheetDashboard } from "./sheet-dashboard";
@@ -184,8 +186,9 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
   const [header, setHeader] = useState(true);
   const [filter, setFilter] = useState("");
   const [find, setFind] = useState("");
-  const [found, setFound] = useState<string | null>(null);
-  const [replacing, setReplacing] = useState(false);
+  const [finding, setFinding] = useState(false);
+  const [findOpts, setFindOpts] = useState<FindOptions>(NO_OPTIONS);
+  const [findAt, setFindAt] = useState(0);
   const [replaceWith, setReplaceWith] = useState("");
   /** The fill handle's drag: where the pointer is, while dragging. */
   const [fillTo, setFillTo] = useState<{ vr: number; c: number } | null>(null);
@@ -200,6 +203,8 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
   const [dialog, setDialog] = useState<"rules" | "validation" | "pivot" | null>(null);
   const [pick, setPick] = useState<{ x: number; y: number; r: number; c: number; options: string[] } | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  const findHost = useRef<HTMLDivElement>(null);
+  useFindShortcut(findHost, () => setFinding(true));
   const toast = useToast();
   const { createFile, snapshot, getBytes } = useLibrary();
   const router = useRouter();
@@ -455,22 +460,34 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
     scroller.current?.focus();
   };
 
-  const runFind = (backwards = false) => {
-    const q = find.trim().toLowerCase();
-    if (!q) return;
-    const total = visible.length * cols;
-    const start = active.vr * cols + active.c;
-    for (let step = 1; step <= total; step++) {
-      const i = (((backwards ? start - step : start + step) % total) + total) % total;
-      const vr = Math.floor(i / cols);
-      const c = i % cols;
-      if (display(rows[visible[vr]!]?.[c] ?? null).toLowerCase().includes(q)) {
-        move(vr, c);
-        setFound(`Found in ${columnName(c)}${visible[vr]! + 1}`);
-        return;
+  /** Every cell whose shown text matches, in reading order (rows, then columns). */
+  const hitsFor = (q: string, o: FindOptions) => {
+    const re = findPattern(q, o);
+    const out: { vr: number; c: number }[] = [];
+    if (!re) return out;
+    for (let vr = 0; vr < visible.length && out.length < 5000; vr++)
+      for (let c = 0; c < cols; c++) {
+        re.lastIndex = 0;
+        if (re.test(display(rows[visible[vr]!]?.[c] ?? null))) out.push({ vr, c });
       }
-    }
-    setFound("No matches");
+    return out;
+  };
+  const hits = finding ? hitsFor(find, findOpts) : [];
+  const findGo = (dir: 1 | -1) => {
+    if (!hits.length) return;
+    const here = active.vr * cols + active.c;
+    const onHit = hits.findIndex((h) => h.vr * cols + h.c === here);
+    let i = onHit >= 0 ? onHit + dir : dir === 1 ? hits.findIndex((h) => h.vr * cols + h.c > here) : hits.findLastIndex((h) => h.vr * cols + h.c < here);
+    if (i < 0 || i >= hits.length) i = dir === 1 ? 0 : hits.length - 1;
+    setFindAt(i);
+    move(hits[i]!.vr, hits[i]!.c);
+  };
+  const findQuery = (q: string, o: FindOptions) => {
+    setFind(q);
+    setFindOpts(o);
+    setFindAt(0);
+    const first = hitsFor(q, o)[0];
+    if (first) move(first.vr, first.c);
   };
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -718,8 +735,9 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
   const replaceIn = (cell: Cell | null, q: string) => {
     if (!cell || cell.f) return null;
     const text = editText(cell);
-    const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
-    if (!re.test(text)) return null;
+    const re = findPattern(q, findOpts);
+    if (!re || !re.test(text)) return null;
+    re.lastIndex = 0;
     return parseInput(text.replace(re, () => replaceWith), cell, book.source);
   };
   /** Replaces the match in the current cell, then moves to the next match. */
@@ -729,7 +747,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
     const r = rowAt(active.vr);
     const next = replaceIn(rows[r]?.[active.c] ?? null, q);
     if (next) commitRows(setCell(rows, r, active.c, next));
-    runFind();
+    findGo(1);
   };
   const replaceAll = () => {
     const q = find.trim();
@@ -737,10 +755,12 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
     let next = rows;
     let count = 0;
     let formulas = 0;
-    const lower = q.toLowerCase();
+    const re = findPattern(q, findOpts);
     for (const r of visible)
       (rows[r] ?? []).forEach((cell, c) => {
-        if (!cell || !editText(cell).toLowerCase().includes(lower)) return;
+        if (!cell || !re) return;
+        re.lastIndex = 0;
+        if (!re.test(editText(cell))) return;
         if (cell.f) return void formulas++;
         const made = replaceIn(cell, q);
         if (made) {
@@ -1063,55 +1083,9 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
               <Sep />
             </>
           ) : null}
-          <label className="flex h-7 items-center gap-1 rounded-sm border border-line bg-surface px-1.5 focus-within:shadow-focus">
-            <Search size={13} aria-hidden className="text-ink-3" />
-            <span className="sr-only">Find in sheet</span>
-            <input
-              value={find}
-              onChange={(e) => {
-                setFind(e.target.value);
-                setFound(null);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  runFind(e.shiftKey);
-                }
-              }}
-              placeholder="Find"
-              className="w-24 bg-transparent text-xs text-ink outline-none placeholder:text-ink-3"
-            />
-          </label>
-          {editable ? (
-            <IconButton label={replacing ? "Hide replace" : "Find and replace"} size="sm" aria-pressed={replacing} className={cx(replacing && "bg-surface text-ink shadow-1")} onClick={() => setReplacing(!replacing)}>
-              <Replace size={14} aria-hidden />
-            </IconButton>
-          ) : null}
-          {editable && replacing ? (
-            <>
-              <label className="flex h-7 items-center gap-1 rounded-sm border border-line bg-surface px-1.5 focus-within:shadow-focus">
-                <span className="sr-only">Replace with</span>
-                <input
-                  value={replaceWith}
-                  onChange={(e) => setReplaceWith(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      replaceOne();
-                    }
-                  }}
-                  placeholder="Replace with"
-                  className="w-24 bg-transparent text-xs text-ink outline-none placeholder:text-ink-3"
-                />
-              </label>
-              <Button size="xs" variant="ghost" disabled={!find.trim()} onClick={replaceOne}>
-                Replace
-              </Button>
-              <Button size="xs" variant="ghost" disabled={!find.trim()} onClick={replaceAll}>
-                All
-              </Button>
-            </>
-          ) : null}
+          <IconButton label={editable ? "Find and replace (⌘F)" : "Find (⌘F)"} size="sm" aria-pressed={finding} className={cx(finding && "bg-surface text-ink shadow-1")} onClick={() => setFinding(!finding)}>
+            <Search size={14} aria-hidden />
+          </IconButton>
           <label className="flex h-7 items-center gap-1 rounded-sm border border-line bg-surface px-1.5 focus-within:shadow-focus">
             <Filter size={13} aria-hidden className="text-ink-3" />
             <span className="sr-only">Filter rows</span>
@@ -1144,8 +1118,27 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
         </>
       }
     >
-      <div className="flex h-full min-h-0 flex-col">
+      <div ref={findHost} className="flex h-full min-h-0 flex-col">
         <ConflictNotice session={session} onReload={onReload} />
+        {finding ? (
+          <FindBar
+            label="Find in sheet"
+            query={find}
+            onQuery={(q) => findQuery(q, findOpts)}
+            options={findOpts}
+            onOptions={(o) => findQuery(find, o)}
+            count={hits.length}
+            index={Math.min(findAt, Math.max(0, hits.length - 1))}
+            onNext={() => findGo(1)}
+            onPrev={() => findGo(-1)}
+            onClose={() => {
+              setFinding(false);
+              scroller.current?.focus();
+            }}
+            replace={editable ? { value: replaceWith, onChange: setReplaceWith, onOne: replaceOne, onAll: replaceAll } : undefined}
+            extra={hits.length ? <span className="px-1 text-ink-3">{`${columnName(hits[Math.min(findAt, hits.length - 1)]!.c)}${visible[hits[Math.min(findAt, hits.length - 1)]!.vr]! + 1}`}</span> : null}
+          />
+        ) : null}
         {!editable && workbook ? (
           <div role="note" className="flex flex-wrap items-start gap-3 border-b border-line-subtle bg-sunken px-3 py-2 text-xs text-ink-2">
             <span className="min-w-[240px] flex-1">
@@ -1257,11 +1250,6 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
             </span>
           ) : null}
           {filtering ? <Meta>{`${Math.max(0, visible.length - (header ? 1 : 0)).toLocaleString()} of ${Math.max(0, rows.length - (header ? 1 : 0)).toLocaleString()} rows`}</Meta> : null}
-          {found ? (
-            <span role="status" className="font-sans text-ink-2">
-              {found}
-            </span>
-          ) : null}
         </div>
 
         <div

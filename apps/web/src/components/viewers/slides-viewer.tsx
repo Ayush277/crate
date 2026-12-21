@@ -318,6 +318,7 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
 
   return (
     <ViewerFrame
+      findable
       toolbar={
         <>
           <ViewSwitch value={view} onChange={setView} label="View" options={[["slides", "Slides"], ["outline", "Outline"]]} />

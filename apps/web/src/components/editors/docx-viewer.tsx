@@ -119,6 +119,7 @@ function Preview({ file, result, onEdit }: { file: ViewerProps["file"]; result: 
 
   return (
     <ViewerFrame
+      findable
       toolbar={
         <>
           <Meta>Preview · converted from Word</Meta>
@@ -140,7 +141,7 @@ function Preview({ file, result, onEdit }: { file: ViewerProps["file"]; result: 
           {result.notKept.length ? ` Not kept from this file: ${result.notKept.join("; ")}.` : ""}
         </ViewerNotice>
         {result.warnings.length ? (
-          <details className="shrink-0 border-b border-line-subtle bg-sunken px-3 py-2 text-xs text-ink-2">
+          <details data-find-skip className="shrink-0 border-b border-line-subtle bg-sunken px-3 py-2 text-xs text-ink-2">
             <summary className="cursor-pointer font-medium text-ink">
               {result.warnings.length} conversion {result.warnings.length === 1 ? "note" : "notes"}
             </summary>

@@ -57,6 +57,7 @@ export default function TextViewer({ file, blob }: ViewerProps) {
   if (isNote && mode === "page" && !d.truncated)
     return (
       <ViewerFrame
+        findable
         toolbar={
           <>
             <ViewSwitch label="Text view" value={mode} onChange={setMode} options={[["page", "Page"], ["plain", "Plain"]]} />

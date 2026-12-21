@@ -2,9 +2,11 @@
 
 import type { LiveProvider } from "@/lib/live/provider";
 import { formatBytes, TEXT_VIEW_LIMIT, type FileRecord } from "@crate/file-core";
-import { Button, cx } from "@crate/ui";
-import { AlertTriangle, Download, FileWarning, Info, X } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { Button, IconButton, cx } from "@crate/ui";
+import { AlertTriangle, Download, FileWarning, Info, Search, X } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
+import { FindBar, useDomFind, useFindShortcut } from "@/components/find/find-bar";
+import { NO_OPTIONS, type FindOptions } from "@/lib/find";
 import { useShell } from "@/components/shell/shell-context";
 import { useLibrary } from "@/components/library/library-context";
 
@@ -17,18 +19,43 @@ export interface ViewerProps {
   room?: LiveProvider | null;
 }
 
-/** Fills the preview area: toolbar on top, scrolling body below. */
-export function ViewerFrame({ toolbar, children, className }: { toolbar?: ReactNode; children: ReactNode; className?: string }) {
+/**
+ * Fills the preview area: toolbar on top, scrolling body below. `findable` adds find (a toolbar
+ * button and ⌘F) over the text shown in the body.
+ */
+export function ViewerFrame({ toolbar, children, className, findable = false }: { toolbar?: ReactNode; children: ReactNode; className?: string; findable?: boolean }) {
+  const [finding, setFinding] = useState(false);
+  const host = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  useFindShortcut(host, () => findable && setFinding(true));
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      {toolbar ? (
+    <div ref={host} className="flex h-full min-h-0 flex-col">
+      {toolbar || findable ? (
         <div role="toolbar" aria-label="Viewer" className="crate-toolbar crate-tools flex min-h-11 shrink-0 flex-wrap items-center max-md:flex-nowrap max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&>*]:shrink-0 gap-1 border-b border-line-subtle bg-raised px-2.5 py-1.5 text-xs text-ink-2">
           {toolbar}
+          {findable ? (
+            <IconButton label="Find (⌘F)" size="sm" aria-pressed={finding} className={cx(!toolbar ? "" : "ml-auto")} onClick={() => setFinding(!finding)}>
+              <Search size={14} aria-hidden />
+            </IconButton>
+          ) : null}
         </div>
       ) : null}
-      <div className={cx("min-h-0 flex-1", className)}>{children}</div>
+      {finding ? <DomFind body={body} onClose={() => setFinding(false)} /> : null}
+      <div ref={body} className={cx("min-h-0 flex-1", className)}>
+        {children}
+      </div>
     </div>
   );
+}
+
+function DomFind({ body, onClose }: { body: React.RefObject<HTMLDivElement | null>; onClose: () => void }) {
+  const [q, setQ] = useState(() => {
+    const sel = window.getSelection()?.toString().trim() ?? "";
+    return sel.length < 80 && !sel.includes("\n") ? sel : "";
+  });
+  const [options, setOptions] = useState<FindOptions>(NO_OPTIONS);
+  const found = useDomFind(body, q, options, { skip: "[role='note'],[role='alert'],[role='status'],[role='toolbar']" });
+  return <FindBar query={q} onQuery={setQ} options={options} onOptions={setOptions} count={found.count} index={found.index} onNext={found.next} onPrev={found.prev} onClose={onClose} />;
 }
 
 /** A specific explanation of why a file couldn't be shown, plus a way out. */

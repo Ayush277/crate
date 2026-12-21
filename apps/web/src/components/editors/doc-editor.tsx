@@ -107,7 +107,7 @@ function withBlockViews(list: Extensions): Extensions {
 }
 import { DocSummary, SummaryDialog } from "./doc-summary";
 import { foldAll } from "@/lib/docs/fold";
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { Meta, Sep, ViewerError, ViewerFrame, type ViewerProps } from "@/components/viewers/frame";
 import { docText, docExtensions, isSafeHref, LINE_SPACINGS, parseDoc, serializeDoc } from "@/lib/docs/schema";
 import { downloadBlob } from "@/lib/download";
@@ -123,6 +123,8 @@ import { ConflictNotice, RecoveryPrompt, SaveStatus, useEditorSession, type Sess
 import type { WordBase } from "@/lib/docs/word-keep";
 import { TrackedChanges } from "./doc-tracked";
 import { DictateDialog } from "@/components/voice/dictate-dialog";
+import { FindBar as SharedFindBar, useDomFind, useFindShortcut } from "@/components/find/find-bar";
+import { NO_OPTIONS, type FindOptions } from "@/lib/find";
 
 const IMAGE_LIMIT = 5 * 1024 * 1024;
 
@@ -259,6 +261,8 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null,
       }
       return !v;
     });
+  const findHost = useRef<HTMLDivElement>(null);
+  useFindShortcut(findHost, () => setFinding(true));
   if (!editor) return <p className="p-6 text-sm text-ink-3" role="status">Starting editor…</p>;
 
   const onContextMenu = (e: React.MouseEvent) => {
@@ -276,7 +280,7 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null,
             const n = acceptAiText(editor);
             toast.show({ message: n ? "AI text accepted: it's now ordinary text." : "There's no AI-written text here." });
           }} />}>
-      <div className="flex h-full min-h-0 flex-col">
+      <div ref={findHost} className="flex h-full min-h-0 flex-col">
         <ConflictNotice session={session} onReload={onReload} />
         {editor ? <TrackedChanges editor={editor} readOnly={readOnly} /> : null}
         {finding ? <FindBar editor={editor} readOnly={readOnly} onClose={() => setFinding(false)} /> : null}
@@ -1089,20 +1093,6 @@ function LinkDialog({ open, onOpenChange, editor }: { open: boolean; onOpenChang
   );
 }
 
-/** Every match of `q` in the document, as positions; searches each paragraph's text, ignoring case. */
-function findAll(editor: Editor, q: string): { from: number; to: number }[] {
-  const out: { from: number; to: number }[] = [];
-  if (!q) return out;
-  const needle = q.toLowerCase();
-  editor.state.doc.descendants((node, pos) => {
-    if (!node.isTextblock) return true;
-    // One character per position: inline images and breaks become a placeholder.
-    const text = node.textBetween(0, node.content.size, undefined, "\ufffc").toLowerCase();
-    for (let i = text.indexOf(needle); i !== -1; i = text.indexOf(needle, i + needle.length)) out.push({ from: pos + 1 + i, to: pos + 1 + i + needle.length });
-    return false;
-  });
-  return out;
-}
 
 /** Replaces a range with text that keeps the formatting (and note) of the text it replaces. */
 function replaceKeepingMarks(tr: Transaction, m: { from: number; to: number }, text: string) {
@@ -1112,96 +1102,56 @@ function replaceKeepingMarks(tr: Transaction, m: { from: number; to: number }, t
 }
 
 function FindBar({ editor, readOnly, onClose }: { editor: Editor; readOnly: boolean; onClose: () => void }) {
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(() => {
+    const { from, to } = editor.state.selection;
+    const picked = editor.state.doc.textBetween(from, to, " ");
+    return picked.length < 80 && !picked.includes("\n") ? picked : "";
+  });
+  const [options, setOptions] = useState<FindOptions>(NO_OPTIONS);
   const [rep, setRep] = useState("");
-  const [index, setIndex] = useState(-1);
-  const [version, setVersion] = useState(0);
-  useEffect(() => {
-    const bump = () => setVersion((v) => v + 1);
-    editor.on("update", bump);
-    return () => {
-      editor.off("update", bump);
-    };
-  }, [editor]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `version` re-runs the search after edits
-  const matches = useMemo(() => findAll(editor, q), [editor, q, version]);
-  const go = (dir: 1 | -1) => {
-    if (!matches.length) return;
-    const at = editor.state.selection.from;
-    let i = dir === 1 ? matches.findIndex((m) => m.from > at) : matches.findLastIndex((m) => m.from < at);
-    if (i === -1) i = dir === 1 ? 0 : matches.length - 1;
-    const m = matches[i]!;
-    editor.chain().setTextSelection(m).scrollIntoView().run();
-    setIndex(i);
+  const root = useRef<HTMLElement | null>(editor.view.dom as HTMLElement);
+  const found = useDomFind(root, q, options, { skip: "[contenteditable='false']" });
+  /** A match's place in the document. */
+  const toPos = (r: Range) => {
+    try {
+      return { from: editor.view.posAtDOM(r.startContainer, r.startOffset), to: editor.view.posAtDOM(r.endContainer, r.endOffset) };
+    } catch {
+      return null;
+    }
   };
   const replaceOne = () => {
-    const { from, to } = editor.state.selection;
-    const hit = matches.find((m) => m.from === from && m.to === to);
-    if (!hit) return go(1);
-    editor.chain().command(({ tr }) => (replaceKeepingMarks(tr, hit, rep), true)).run();
-    go(1);
+    const m = found.ranges[found.index] && toPos(found.ranges[found.index]!);
+    if (!m) return;
+    editor.chain().command(({ tr }) => (replaceKeepingMarks(tr, m, rep), true)).run();
   };
   const replaceAll = () => {
-    if (!matches.length) return;
-    const n = matches.length;
+    const all = found.ranges.map(toPos).filter((m): m is { from: number; to: number } => !!m);
+    if (!all.length) return;
     editor
       .chain()
       .command(({ tr }) => {
-        for (const m of [...matches].reverse()) replaceKeepingMarks(tr, m, rep);
+        for (const m of [...all].reverse()) replaceKeepingMarks(tr, m, rep);
         return true;
       })
       .run();
-    setIndex(-1);
-    setStatus(`Replaced ${n}.`);
   };
-  const [status, setStatus] = useState<string | null>(null);
-  const field = "h-7 w-40 rounded-sm border border-line bg-surface px-2 text-xs text-ink outline-none focus:shadow-focus";
   return (
-    <div role="search" aria-label="Find in document" className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-line-subtle bg-app px-3 py-1.5 text-xs">
-      <input
-        autoFocus
-        aria-label="Find"
-        placeholder="Find"
-        value={q}
-        onChange={(e) => {
-          setQ(e.target.value);
-          setIndex(-1);
-          setStatus(null);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            go(e.shiftKey ? -1 : 1);
-          } else if (e.key === "Escape") onClose();
-        }}
-        className={field}
-      />
-      <span role="status" className="min-w-[5rem] text-ink-3">
-        {status ?? (q ? (matches.length ? `${index >= 0 ? `${index + 1} of ` : ""}${matches.length} found` : "No matches") : "")}
-      </span>
-      <Button size="xs" variant="ghost" disabled={!matches.length} onClick={() => go(-1)}>
-        Previous
-      </Button>
-      <Button size="xs" variant="ghost" disabled={!matches.length} onClick={() => go(1)}>
-        Next
-      </Button>
-      {!readOnly ? (
-        <>
-          <Sep />
-          <input aria-label="Replace with" placeholder="Replace with" value={rep} onChange={(e) => setRep(e.target.value)} className={field} />
-          <Button size="xs" variant="ghost" disabled={!matches.length} onClick={replaceOne}>
-            Replace
-          </Button>
-          <Button size="xs" variant="ghost" disabled={!matches.length} onClick={replaceAll}>
-            Replace all
-          </Button>
-        </>
-      ) : null}
-      <span className="flex-1" />
-      <Button size="xs" variant="ghost" onClick={onClose}>
-        Close
-      </Button>
-    </div>
+    <SharedFindBar
+      label="Find in document"
+      query={q}
+      onQuery={setQ}
+      options={options}
+      onOptions={setOptions}
+      count={found.count}
+      index={found.index}
+      onNext={found.next}
+      onPrev={found.prev}
+      onClose={() => {
+        onClose();
+        editor.commands.focus();
+      }}
+      replace={readOnly ? undefined : { value: rep, onChange: setRep, onOne: replaceOne, onAll: replaceAll }}
+    />
   );
 }
 

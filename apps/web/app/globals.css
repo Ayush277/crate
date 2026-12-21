@@ -833,3 +833,8 @@ a, button, summary, [role="button"], [role="tab"] { -webkit-tap-highlight-color:
 .crate-doc .crate-word-block { margin: 0.75em 0; padding: 0.6em 0.8em; border: 1px dashed var(--border-strong); border-radius: 6px; color: var(--text-2); font-size: 0.9em; white-space: pre-wrap; }
 .crate-doc .crate-word-block[data-kind="mark"] { display: none; }
 .crate-doc .crate-word-block.ProseMirror-selectednode { border-color: var(--accent); }
+
+/* Find in file (lib/find.ts): every match, and the current one. */
+::highlight(crate-find) { background-color: rgb(255 214 10 / 0.45); color: inherit; }
+::highlight(crate-find-current) { background-color: rgb(255 140 0 / 0.75); color: inherit; }
+.textLayer ::highlight(crate-find), .textLayer ::highlight(crate-find-current) { color: transparent; }
