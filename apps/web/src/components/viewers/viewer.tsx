@@ -28,6 +28,7 @@ const SheetEditor = dynamic(() => import("@/components/editors/sheet-editor"), {
 const DocEditor = dynamic(() => import("@/components/editors/doc-editor"), { ssr: false, loading });
 const Docx = dynamic(() => import("@/components/editors/docx-viewer"), { ssr: false, loading });
 const Slides = dynamic(() => import("./slides-viewer"), { ssr: false, loading });
+const Odp = dynamic(() => import("./odp-viewer"), { ssr: false, loading });
 const Archive = dynamic(() => import("./archive-viewer"), { ssr: false, loading });
 const Media = dynamic(() => import("./media-viewer"), { ssr: false, loading });
 
@@ -49,6 +50,7 @@ const viewers: Record<string, ComponentType<ViewerProps>> = {
   csv: Csv,
   tsv: Csv,
   pptx: Slides,
+  odp: Odp,
   zip: Archive,
   mp3: Media,
   wav: Media,
@@ -65,7 +67,7 @@ const has = (file: FileRecord, c: "view" | "edit") => isAvailable(getFormat(file
 
 /** True when this build has a tested viewer or editor for the file's format. */
 export function canView(file: FileRecord): boolean {
-  return has(file, "view") && (file.formatId in viewers || WORKBOOKS.has(file.formatId) || file.formatId === "cratedoc" || file.formatId === "docx" || file.formatId === "plan");
+  return has(file, "view") && (file.formatId in viewers || WORKBOOKS.has(file.formatId) || file.formatId === "cratedoc" || file.formatId === "docx" || file.formatId === "odt" || file.formatId === "plan");
 }
 
 /** Formats with a separate Edit mode (the page shows Edit / Done). For PDFs that mode is Annotate. */
@@ -127,6 +129,7 @@ export function FileViewer({ file, editing, live, room = null }: { file: FileRec
   if (room && (WORKBOOKS.has(id) || TABLE_EDIT.has(id))) return <SheetEditor key={`live${generation}`} {...props} onReload={reload} editable={live && room.canEdit} live={live} room={room} />;
   if (id === "cratedoc") return <DocEditor key={generation} {...props} onReload={reload} readOnly={!live} />;
   if (id === "pptx") return <Slides key={generation} {...props} editable={live} />;
+  if (id === "odt") return <Docx key={generation} {...props} />;
   if (id === "docx") return <Docx key={generation} {...props} onReload={reload} editable={live} />;
   if (WORKBOOKS.has(id)) return <SheetEditor key={generation} {...props} onReload={reload} editable={live && file.origin === "crate"} live={live} />;
   if (editing && live && TABLE_EDIT.has(id)) return <SheetEditor key={generation} {...props} onReload={reload} editable />;
@@ -145,6 +148,7 @@ export function ReadOnlyViewer({ file, blob }: { file: FileRecord; blob: Blob })
   const none = () => undefined;
   if (id === "cratedoc") return <DocEditor {...props} onReload={none} readOnly />;
   if (id === "pptx") return <Slides {...props} editable={false} />;
+  if (id === "odt") return <Docx {...props} />;
   if (id === "docx") return <Docx {...props} onReload={none} editable={false} />;
   if (WORKBOOKS.has(id)) return <SheetEditor {...props} onReload={none} editable={false} live={false} />;
   const View = viewers[id];

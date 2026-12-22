@@ -21,7 +21,7 @@ export type ExtractKind = "text" | "ocr";
 export function extractable(file: Pick<FileRecord, "formatId" | "size">): ExtractKind | null {
   if (file.size > MAX_INDEX_BYTES) return null;
   if (IMAGE_FORMATS.has(file.formatId)) return "ocr";
-  if (TEXT_FORMATS.has(file.formatId) || SHEET_FORMATS.has(file.formatId) || ["pdf", "docx", "cratedoc", "pptx"].includes(file.formatId)) return "text";
+  if (TEXT_FORMATS.has(file.formatId) || SHEET_FORMATS.has(file.formatId) || ["pdf", "docx", "cratedoc", "pptx", "odt", "odp"].includes(file.formatId)) return "text";
   return null;
 }
 
@@ -120,16 +120,15 @@ export async function extractText(file: FileRecord, blob: Blob, opts: ExtractOpt
     const r = parseDoc(new TextDecoder().decode(await bytes()));
     return one(r.ok ? docText(r.doc.content) : "");
   }
-  if (id === "docx") {
-    const { importDocx } = await import("@/lib/docs/word");
-    const { html } = await importDocx(await bytes());
+  if (id === "docx" || id === "odt") {
+    const { html } = id === "odt" ? (await import("@/lib/odf/text")).readOdt(await bytes()) : await (await import("@/lib/docs/word")).importDocx(await bytes());
     const box = new DOMParser().parseFromString(html, "text/html");
     box.querySelectorAll("p, h1, h2, h3, h4, h5, h6, li, tr").forEach((el) => el.append("\n"));
     return one(box.body.textContent ?? "");
   }
-  if (id === "pptx") {
+  if (id === "pptx" || id === "odp") {
     const { readDeck } = await import("@/lib/slides/outline");
-    const deck = await readDeck(await bytes());
+    const deck = await readDeck(id === "odp" ? await (await (await import("@/lib/odf/slides")).odpToPptx(await bytes(), file.name)).blob.arrayBuffer() : await bytes());
     return {
       pages: cap(
         deck.slides.map((s) =>

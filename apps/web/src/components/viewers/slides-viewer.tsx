@@ -85,7 +85,7 @@ const slideName = (s: SlideOutline) => s.title || "Untitled slide";
 
 const PPTX_MIME = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
 
-export default function SlidesViewer({ file, blob, editable = false }: ViewerProps & { editable?: boolean }) {
+export default function SlidesViewer({ file, blob, editable = false, note, onEditCopy }: ViewerProps & { editable?: boolean; note?: string; onEditCopy?: () => void }) {
   const [editMode, setEditMode] = useState(false);
   const [saving, setSaving] = useState(false);
   const { saveContent } = useLibrary();
@@ -244,6 +244,14 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
               <Sep />
             </>
           ) : null}
+          {onEditCopy ? (
+            <>
+              <Button size="sm" variant="primary" icon={<Pencil size={14} aria-hidden />} onClick={onEditCopy}>
+                Edit a PowerPoint copy
+              </Button>
+              <Sep />
+            </>
+          ) : null}
           <ViewSwitch value={view} onChange={setView} label="View" options={[["slides", "Slides"], ["outline", "Outline"]]} />
           <Sep />
           <IconButton label="Previous slide" size="sm" disabled={current === 0} onClick={() => go(current - 1)}>
@@ -276,7 +284,7 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
           <Button size="sm" variant="ghost" icon={<FileText size={14} aria-hidden />} disabled={previews.state === "loading" || pdfCopy.busy} onClick={() => setPdfDialog(true)}>
             PDF copy
           </Button>
-          <Button size="sm" variant="ghost" icon={<Download size={14} aria-hidden />} onClick={() => downloadBlob(file.name.replace(/\.pptx$/i, "") + " outline.md", new Blob([outlineMarkdown(deck, file.name)], { type: "text/markdown" }))}>
+          <Button size="sm" variant="ghost" icon={<Download size={14} aria-hidden />} onClick={() => downloadBlob(file.name.replace(/\.(pptx|odp)$/i, "") + " outline.md", new Blob([outlineMarkdown(deck, file.name)], { type: "text/markdown" }))}>
             Save outline
           </Button>
           {editable ? (
@@ -296,6 +304,7 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
       }
     >
       <div className="flex h-full min-h-0 flex-col">
+        {note ? <ViewerNotice tone="warn">{note}</ViewerNotice> : null}
         {previews.state === "ready" ? (
           <ViewerNotice tone={smartArt || media ? "warn" : "info"}>
             Approximate preview: fonts, embedded audio and video, and some styling can differ from PowerPoint.

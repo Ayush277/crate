@@ -7,7 +7,7 @@ import type { Cell } from "@/lib/sheets/book";
  * really produces, with a note on what the target can't hold. Sources are read, never changed.
  */
 
-export type TargetId = "xlsx" | "ods" | "csv" | "tsv" | "json" | "yaml" | "cratedoc" | "docx" | "md" | "txt" | "html" | "png" | "jpeg" | "webp" | "pdf" | "png-pages" | "jpeg-pages";
+export type TargetId = "pptx" | "xlsx" | "ods" | "csv" | "tsv" | "json" | "yaml" | "cratedoc" | "docx" | "md" | "txt" | "html" | "png" | "jpeg" | "webp" | "pdf" | "png-pages" | "jpeg-pages";
 
 export interface Target {
   id: TargetId;
@@ -36,7 +36,7 @@ export type Progress = (done: number, total: number) => void;
 
 const SHEETS = new Set(["csv", "tsv", "xlsx", "xls", "ods"]);
 const IMAGES = new Set(["png", "jpeg", "gif", "webp"]);
-const DOCS = new Set(["cratedoc", "docx", "md", "txt"]);
+const DOCS = new Set(["cratedoc", "docx", "odt", "md", "txt"]);
 export const MAX_PDF_PAGES = 300;
 
 const T: Record<TargetId, Target> = {
@@ -48,6 +48,7 @@ const T: Record<TargetId, Target> = {
   yaml: { id: "yaml", label: "YAML", ext: "yaml", note: "The same data written as YAML." },
   cratedoc: { id: "cratedoc", label: "Crate document", ext: "cratedoc", note: "An editable document. Headings, lists, tables, links and images are kept; fonts, colours and page layout aren't." },
   docx: { id: "docx", label: "Word document", ext: "docx", note: "Headings, lists, tables, links and images. Page layout is Word's default." },
+  pptx: { id: "pptx", label: "PowerPoint deck", ext: "pptx", note: "Text, pictures, tables, common shapes, backgrounds and speaker notes. Animations, video and free-drawn shapes aren't kept." },
   md: { id: "md", label: "Markdown", ext: "md", note: "Headings, lists, tables, links and emphasis. Underline and images stored inside the document aren't kept." },
   txt: { id: "txt", label: "Plain text", ext: "txt", note: "Text only: all formatting, tables and images are dropped." },
   html: { id: "html", label: "Web page (HTML)", ext: "html", note: "A standalone page that opens in any browser. Fonts and page layout aren't kept." },
@@ -79,13 +80,15 @@ export function targetsFor(formatId: string): Target[] {
   else if (formatId === "yaml") ids.push("json");
   else if (formatId === "cratedoc") ids.push("docx", "pdf", "md", "html", "txt");
   else if (formatId === "docx") ids.push("pdf", "cratedoc", "md", "html", "txt");
+  else if (formatId === "odt") ids.push("docx", "pdf", "cratedoc", "md", "html", "txt");
   else if (formatId === "md") ids.push("cratedoc", "pdf", "html");
   else if (formatId === "txt") ids.push("cratedoc", "pdf");
   else if (formatId === "pptx") ids.push("pdf");
+  else if (formatId === "odp") ids.push("pptx", "pdf");
   else if (IMAGES.has(formatId)) ids.push("pdf", "png", "jpeg", ...(canWriteWebp() ? (["webp"] as const) : []));
   else if (formatId === "pdf") ids.push("docx", "cratedoc", "txt", "png-pages", "jpeg-pages");
   const own: Record<string, TargetId> = { xlsx: "xlsx", ods: "ods", csv: "csv", tsv: "tsv", png: "png", jpeg: "jpeg", webp: "webp", cratedoc: "cratedoc" };
-  return ids.filter((id) => id !== own[formatId]).map((id) => (id === "pdf" && !IMAGES.has(formatId) ? { ...T.pdf, note: SHEETS.has(formatId) ? TO_PDF.sheet : formatId === "pptx" ? TO_PDF.slides : TO_PDF.doc } : formatId === "pdf" && PDF_TEXT_NOTES[id] ? { ...T[id], note: PDF_TEXT_NOTES[id] } : formatId === "csv" || formatId === "tsv" ? sheetNoteForText(T[id]) : T[id]));
+  return ids.filter((id) => id !== own[formatId]).map((id) => (id === "pdf" && !IMAGES.has(formatId) ? { ...T.pdf, note: SHEETS.has(formatId) ? TO_PDF.sheet : formatId === "pptx" || formatId === "odp" ? TO_PDF.slides : TO_PDF.doc } : formatId === "pdf" && PDF_TEXT_NOTES[id] ? { ...T[id], note: PDF_TEXT_NOTES[id] } : formatId === "csv" || formatId === "tsv" ? sheetNoteForText(T[id]) : T[id]));
 }
 
 const TO_PDF = {
@@ -159,7 +162,7 @@ async function sheet(file: FileRecord, blob: Blob, t: Target, onProgress?: Progr
     const html = model.sheets.map((s) => sheetTableHtml(s.name, s.rows.map((r) => r.map((c) => (c ? (typeof c.v === "number" && !c.z ? c.v : display(c)) : null))))).join('<div class="crate-page-break"></div>');
     return pdfResult(name, await htmlToPdf(html, name, { kind: "sheet", paper: { width: A4.height, height: A4.width, margin: 45, numbers: true }, onProgress }));
   }
-  const notes = [...fidelity.lost];
+  const notes = [...(fidelity.rewrite ?? fidelity.lost)];
   if ((t.id === "csv" || t.id === "tsv" || t.id === "json") && model.sheets.length > 1) notes.push(`Only the first sheet, “${model.sheets[0]!.name}”, was converted; ${model.sheets.length - 1} other sheet${model.sheets.length === 2 ? " isn't" : "s aren't"} included.`);
   if (t.id === "json") {
     const [head = [], ...rows] = model.sheets[0]!.rows;
@@ -258,14 +261,22 @@ function pdfResult(name: string, r: { pdf: Uint8Array<ArrayBuffer>; drawnLetters
   return { outputs: [{ name: `${name}.pdf`, blob: new Blob([r.pdf], { type: "application/pdf" }) }], notes };
 }
 
-async function slides(file: FileRecord, blob: Blob): Promise<Result> {
+async function slides(file: FileRecord, blob: Blob, t: Target): Promise<Result> {
+  const name = splitName(file.name).base;
+  const notes: string[] = [];
+  if (file.formatId === "odp") {
+    const { odpToPptx } = await import("@/lib/odf/slides");
+    const made = await odpToPptx(new Uint8Array(await blob.arrayBuffer()), name);
+    notes.push(...made.notKept.map((n) => `Not kept exactly: ${n}.`));
+    if (t.id === "pptx") return { outputs: [{ name: `${name}.pptx`, blob: made.blob }], notes };
+    blob = made.blob;
+  }
   const [{ readDeck }, { renderSlides }, { presentationToPdf }] = await Promise.all([import("@/lib/slides/outline"), import("@/lib/slides/preview"), import("@/lib/slides/to-pdf")]);
   const bytes = await blob.arrayBuffer();
   const deck = await readDeck(bytes);
   const html = await renderSlides(bytes, deck).catch(() => null);
-  const name = splitName(file.name).base;
   const r = await presentationToPdf(deck, html, name);
-  return { outputs: [{ name: `${name}.pdf`, blob: new Blob([r.pdf], { type: "application/pdf" }) }], notes: r.textOnly ? [`${r.textOnly} slide${r.textOnly === 1 ? "" : "s"} couldn't be drawn in this browser, so ${r.textOnly === 1 ? "its page has" : "their pages have"} the text and tables only.`] : [] };
+  return { outputs: [{ name: `${name}.pdf`, blob: new Blob([r.pdf], { type: "application/pdf" }) }], notes: r.textOnly ? [...notes, `${r.textOnly} slide${r.textOnly === 1 ? "" : "s"} couldn't be drawn in this browser, so ${r.textOnly === 1 ? "its page has" : "their pages have"} the text and tables only.`] : notes };
 }
 
 async function doc(file: FileRecord, blob: Blob, t: Target, onProgress?: Progress): Promise<Result> {
@@ -289,6 +300,17 @@ async function doc(file: FileRecord, blob: Blob, t: Target, onProgress?: Progres
       throw new ConvertError(`This Word document couldn't be read. It may be damaged or password-protected. (${e instanceof Error ? e.message : e})`);
     }
     notes.push(...r.notKept.map((n) => `Not kept from the Word file: ${n}.`));
+    content = generateJSON(r.html, schema.docExtensions());
+    if (r.page) content.attrs = { ...content.attrs, page: r.page };
+  } else if (file.formatId === "odt") {
+    const { readOdt } = await import("@/lib/odf/text");
+    let r;
+    try {
+      r = readOdt(new Uint8Array(await blob.arrayBuffer()));
+    } catch (e) {
+      throw new ConvertError(`This OpenDocument text couldn't be read. ${e instanceof Error ? e.message : e}`);
+    }
+    notes.push(...r.notKept.map((n) => `Not kept from the file: ${n}.`));
     content = generateJSON(r.html, schema.docExtensions());
     if (r.page) content.attrs = { ...content.attrs, page: r.page };
   } else if (file.formatId === "md") {
@@ -465,7 +487,7 @@ export async function convert(file: FileRecord, blob: Blob, target: TargetId, on
     if (SHEETS.has(file.formatId)) return await sheet(file, blob, t, onProgress);
     if (file.formatId === "json" || file.formatId === "yaml") return await data(file, blob, t);
     if (DOCS.has(file.formatId)) return await doc(file, blob, t, onProgress);
-    if (file.formatId === "pptx") return await slides(file, blob);
+    if (file.formatId === "pptx" || file.formatId === "odp") return await slides(file, blob, t);
     if (IMAGES.has(file.formatId)) return await image(file, blob, t);
     return await pdf(file, blob, t, onProgress);
   } catch (e) {

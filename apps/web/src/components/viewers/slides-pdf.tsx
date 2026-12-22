@@ -120,7 +120,7 @@ export function OpenChoiceDialog({ file, editable, ready, busy, onEditor, onPdf 
           </span>
           <span>
             <span className="block text-sm font-medium text-ink">{busy ? "Making the PDF…" : ready ? "PDF copy" : "PDF copy (getting slides ready…)"}</span>
-            <span className="block text-xs text-ink-2">A separate PDF, one page per slide, to read, mark up and share. Animations and video aren&apos;t kept, and the look may differ a little. The .pptx stays as it is.</span>
+            <span className="block text-xs text-ink-2">A separate PDF, one page per slide, to read, mark up and share. Animations and video aren&apos;t kept, and the look may differ a little. The original file stays as it is.</span>
           </span>
         </button>
         <label className="mt-1 flex items-center gap-2 text-xs text-ink-2">

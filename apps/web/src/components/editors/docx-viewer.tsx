@@ -38,11 +38,12 @@ export default function DocxViewer({ file, blob, onReload, editable = false }: V
       toast.show({ message: `Couldn't make a copy. ${e instanceof Error ? e.message : ""}`, tone: "danger" });
     }
   };
+  const odt = file.formatId === "odt";
   useEffect(() => {
     let cancelled = false;
     blob
       .arrayBuffer()
-      .then((b) => importDocx(new Uint8Array(b)))
+      .then(async (b) => (odt ? (await import("@/lib/odf/text")).readOdt(new Uint8Array(b)) : importDocx(new Uint8Array(b))))
       .then(
         (r) => !cancelled && setResult(r),
         (e) => !cancelled && setResult({ error: e instanceof Error ? e.message : "Unknown error" }),
@@ -50,20 +51,20 @@ export default function DocxViewer({ file, blob, onReload, editable = false }: V
     return () => {
       cancelled = true;
     };
-  }, [blob]);
+  }, [blob, odt]);
 
   if (result === null) return <p className="p-6 text-sm text-ink-3" role="status">Converting for preview…</p>;
   if ("error" in result) {
     return (
-      <ViewerError file={file} title="This Word document couldn't be read">
-        It may be damaged, password-protected, or an older .doc file renamed to .docx. ({result.error})
+      <ViewerError file={file} title={odt ? "This OpenDocument text couldn't be read" : "This Word document couldn't be read"}>
+        {odt ? result.error : <>It may be damaged, password-protected, or an older .doc file renamed to .docx. ({result.error})</>}
       </ViewerError>
     );
   }
   if (mode === "edit") return <DocEditor file={file} blob={blob} onReload={onReload ?? (() => undefined)} format="docx" />;
   return (
     <>
-      <Preview file={file} result={result} onEdit={editable ? () => setMode("ask") : undefined} />
+      <Preview file={file} result={result} onEdit={editable && !odt ? () => setMode("ask") : undefined} />
       <Dialog
         open={mode === "ask"}
         onOpenChange={(o) => !o && setMode("preview")}
@@ -105,6 +106,25 @@ function Preview({ file, result, onEdit }: { file: ViewerProps["file"]; result: 
     editorProps: { attributes: { class: "crate-md crate-doc mx-auto max-w-[72ch] px-6 py-8", "aria-label": `Preview of ${file.name}` } },
   });
 
+  const odt = file.formatId === "odt";
+  /** An .odt can't be saved back here, so it's edited as a Word file made next to it. */
+  const wordCopy = async () => {
+    if (!editor) return;
+    setBusy(true);
+    try {
+      const base = splitName(file.name).base;
+      const { exportDocx } = await import("@/lib/docs/word");
+      const content = editor.getJSON();
+      const { blob } = await exportDocx(result.page ? { ...content, attrs: { ...content.attrs, page: result.page } } : content, base);
+      const copy = await createFile(uniqueName(`${base}.docx`, takenNames(snapshot, file.folderId)), file.folderId, blob);
+      toast.show({ message: `Made “${copy.name}”, a Word copy. Choose Edit there to change it. “${file.name}” is unchanged.` });
+      router.push(fileHref(copy.id));
+    } catch (e) {
+      toast.show({ message: `Couldn't make a copy. ${e instanceof Error ? e.message : ""}`, tone: "danger" });
+      setBusy(false);
+    }
+  };
+
   const convert = async () => {
     if (!editor) return;
     setBusy(true);
@@ -123,14 +143,19 @@ function Preview({ file, result, onEdit }: { file: ViewerProps["file"]; result: 
       findable
       toolbar={
         <>
-          <Meta>Preview · converted from Word</Meta>
+          <Meta>Preview · converted from {odt ? "OpenDocument" : "Word"}</Meta>
           <span className="flex-1" />
           {onEdit ? (
             <Button size="sm" variant="primary" icon={<Pencil size={14} aria-hidden />} onClick={onEdit}>
               Edit
             </Button>
           ) : null}
-          <Button size="sm" variant={onEdit ? "ghost" : "primary"} icon={<FilePen size={14} aria-hidden />} disabled={busy || !editor} onClick={() => void convert()}>
+          {odt ? (
+            <Button size="sm" variant="primary" icon={<Pencil size={14} aria-hidden />} disabled={busy || !editor} onClick={() => void wordCopy()}>
+              Edit a Word copy
+            </Button>
+          ) : null}
+          <Button size="sm" variant={onEdit || odt ? "ghost" : "primary"} icon={<FilePen size={14} aria-hidden />} disabled={busy || !editor} onClick={() => void convert()}>
             Convert to Crate document
           </Button>
         </>

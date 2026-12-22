@@ -108,6 +108,8 @@ function spacing(n: JSONContent): { spacing?: { line: number } } {
 
 export async function exportDocx(doc: JSONContent, title: string): Promise<ExportResult> {
   const skipped: string[] = [];
+  /** Numbers that ordered lists start from, other than 1. */
+  const starts = new Set<number>();
   let listInstance = 0;
   const comments: { id: number; text: string; open: ParagraphChild[]; endAt: number }[] = [];
 
@@ -163,7 +165,7 @@ export async function exportDocx(doc: JSONContent, title: string): Promise<Expor
     return out;
   };
 
-  const blocks = (nodes: JSONContent[] | undefined, ctx: { list?: { ordered: boolean; level: number; instance: number }; quote?: boolean } = {}): (Paragraph | Table)[] => {
+  const blocks = (nodes: JSONContent[] | undefined, ctx: { list?: { ordered: boolean; level: number; instance: number; from?: number }; quote?: boolean } = {}): (Paragraph | Table)[] => {
     const out: (Paragraph | Table)[] = [];
     const indent = ctx.quote ? { indent: { left: 720 }, border: { left: { style: BorderStyle.SINGLE, size: 12, color: "BBBBBB", space: 8 } } } : {};
     for (const n of nodes ?? []) {
@@ -175,7 +177,7 @@ export async function exportDocx(doc: JSONContent, title: string): Promise<Expor
               ...align(n),
               ...spacing(n),
               ...indent,
-              ...(ctx.list ? (ctx.list.ordered ? { numbering: { reference: "crate-numbers", level: ctx.list.level, instance: ctx.list.instance } } : { bullet: { level: ctx.list.level } }) : {}),
+              ...(ctx.list ? (ctx.list.ordered ? { numbering: { reference: ctx.list.from ? `crate-numbers-${ctx.list.from}` : "crate-numbers", level: ctx.list.level, instance: ctx.list.instance } } : { bullet: { level: ctx.list.level } }) : {}),
             }),
           );
           break;
@@ -209,11 +211,14 @@ export async function exportDocx(doc: JSONContent, title: string): Promise<Expor
           const level = ctx.list ? ctx.list.level + 1 : 0;
           // A top-level list starts its own numbering; nested lists continue their parent's.
           const instance = ctx.list?.instance ?? ++listInstance;
+          const first = Math.round(Number(n.attrs?.start) || 1);
+          const from = ctx.list ? ctx.list.from : ordered && first !== 1 ? first : undefined;
+          if (from) starts.add(from);
           for (const li of n.content ?? []) {
             const parts = li.content ?? [];
-            out.push(...blocks(parts.slice(0, 1), { ...ctx, list: { ordered, level, instance } }));
+            out.push(...blocks(parts.slice(0, 1), { ...ctx, list: { ordered, level, instance, from } }));
             for (const rest of parts.slice(1)) {
-              if (rest.type === "bulletList" || rest.type === "orderedList") out.push(...blocks([rest], { ...ctx, list: { ordered, level, instance } }));
+              if (rest.type === "bulletList" || rest.type === "orderedList") out.push(...blocks([rest], { ...ctx, list: { ordered, level, instance, from } }));
               else out.push(...blocks([rest], { ...ctx, list: undefined }));
             }
           }
@@ -286,18 +291,17 @@ export async function exportDocx(doc: JSONContent, title: string): Promise<Expor
     creator: "Crate",
     ...(comments.length ? { comments: { children: comments.map((c) => ({ id: c.id, author: "Crate", initials: "CR", date: new Date(), children: [new Paragraph({ children: [new TextRun(c.text)] })] })) } } : {}),
     numbering: {
-      config: [
-        {
-          reference: "crate-numbers",
+      config: [undefined, ...starts].map((from) => ({
+          reference: from ? `crate-numbers-${from}` : "crate-numbers",
           levels: Array.from({ length: 9 }, (_, level) => ({
             level,
             format: [LevelFormat.DECIMAL, LevelFormat.LOWER_LETTER, LevelFormat.LOWER_ROMAN][level % 3]!,
             text: `%${level + 1}.`,
             alignment: AlignmentType.START,
+            ...(from && level === 0 ? { start: from } : {}),
             style: { paragraph: { indent: { left: 720 * (level + 1), hanging: 360 } } },
           })),
-        },
-      ],
+      })),
     },
     sections: [{ ...sectionLayout(readPage(doc.attrs?.page)), children: body }],
   });
