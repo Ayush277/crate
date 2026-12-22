@@ -1,7 +1,7 @@
 "use client";
 
 import { hitTest, NOTE_SIZE, type Annotation } from "@crate/file-core";
-import { Button, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, TextField, useToast } from "@crate/ui";
+import { Button, cx, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, TextField, useToast } from "@crate/ui";
 import { Bookmark, BookmarkCheck, ChevronDown, ChevronUp, Copy, Eraser, Highlighter, Lock, Minus, PanelLeft, Plus, Search, StickyNote, Strikethrough, Underline as UnderlineIcon } from "lucide-react";
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
@@ -20,6 +20,8 @@ import { useFindShortcut } from "@/components/find/find-bar";
 const ASSETS = "/vendor/pdfjs";
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 const GAP = 16;
+/** About as wide as a sheet of paper is when it opens in an office app. */
+const PAPER_W = 800;
 let loads = 0;
 
 type Load =
@@ -63,19 +65,19 @@ export default function PdfViewer({ file, blob, editing = false, room = null }: 
     setWasEditing(editing);
     if (!editing) setSelected(null);
   }
-  // Remembered for every PDF; the whole page at first.
+  // Remembered for every PDF; a comfortable reading size at first.
   const { prefs, setPrefs, reading } = useShell();
   // A pinch is for a closer look at this file only, until a zoom is chosen again.
   const [pinched, setPinched] = useState<number | null>(null);
-  const [chosen, setChosen] = useState(prefs.pdfZoom);
-  if (chosen !== prefs.pdfZoom) {
-    setChosen(prefs.pdfZoom);
+  const [chosen, setChosen] = useState(prefs.pdfView);
+  if (chosen !== prefs.pdfView) {
+    setChosen(prefs.pdfView);
     setPinched(null);
   }
-  const zoom = pinched ?? prefs.pdfZoom;
-  const setZoom = (pdfZoom: typeof zoom) => {
+  const zoom = pinched ?? prefs.pdfView;
+  const setZoom = (pdfView: typeof zoom) => {
     setPinched(null);
-    setPrefs({ pdfZoom });
+    setPrefs({ pdfView });
   };
   const sheets = useRef<HTMLDivElement>(null);
   /** The point on a page under the pointer while zooming, to keep it there. */
@@ -139,8 +141,22 @@ export default function PdfViewer({ file, blob, editing = false, room = null }: 
   const byWidth = base && space.w ? Math.max(0.25, (space.w - GAP * (spread ? 3 : 2)) / (base.w * (spread ? 2 : 1))) : 1;
   const byHeight = base && space.h ? Math.max(0.25, (space.h - GAP * 2) / base.h) : 1;
   // On a phone the whole page is already as wide as the screen; shrinking it further to fit the height is unreadable.
-  const scale = zoom === "page" ? (space.w < 640 ? byWidth : Math.min(byWidth, byHeight)) : zoom === "width" ? byWidth : zoom;
+  const whole = space.w < 640 ? byWidth : Math.min(byWidth, byHeight);
+  // Tall pages open as wide as a sheet of paper on screen, so the words can be read; wide ones (slides) open whole.
+  const comfortable = base && base.h > base.w && !spread ? Math.min(byWidth, Math.max(whole, PAPER_W / base.w)) : whole;
+  const scale = zoom === "auto" ? comfortable : zoom === "page" ? whole : zoom === "width" ? byWidth : zoom;
   const pages = load.state === "ready" ? load.doc.numPages : 0;
+
+  // The page number, over the pages, while they scroll.
+  const [moving, setMoving] = useState(false);
+  const rest = useRef(0);
+  const onVisible = useCallback((n: number) => setPage(n), []);
+  const onScroll = () => {
+    setMoving(true);
+    window.clearTimeout(rest.current);
+    rest.current = window.setTimeout(() => setMoving(false), 900);
+  };
+  useEffect(() => () => window.clearTimeout(rest.current), []);
 
   const [finding, setFinding] = useState(false);
   const goTo = useCallback(
@@ -411,6 +427,7 @@ export default function PdfViewer({ file, blob, editing = false, room = null }: 
         <div
           ref={scroller}
           data-reader-scroll="pdf"
+          onScroll={onScroll}
           tabIndex={0}
           role="region"
           aria-label={`Pages of ${file.name}`}
@@ -428,7 +445,7 @@ export default function PdfViewer({ file, blob, editing = false, room = null }: 
                 scale={scale}
                 guess={load.base}
                 root={scroller}
-                onVisible={setPage}
+                onVisible={onVisible}
                 bookmarked={bookmarks.has(i + 1)}
                 reveal={reveal}
                 onRevealed={() => setReveal(null)}
@@ -437,6 +454,16 @@ export default function PdfViewer({ file, blob, editing = false, room = null }: 
             ))}
           </div>
         </div>
+        {pages > 1 ? (
+          <div aria-hidden className={cx("pointer-events-none absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-black/75 px-3.5 py-1.5 text-[13px] font-medium tabular-nums text-white shadow-2 transition-opacity duration-300", moving ? "opacity-100" : "opacity-0")}>
+            {page} of {pages}
+          </div>
+        ) : null}
+        {pages > 1 ? (
+          <div aria-hidden data-reader-hide className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[2px]">
+            <span className="block h-full origin-left bg-accent transition-transform duration-300 ease-out" style={{ transform: `scaleX(${page / pages})` }} />
+          </div>
+        ) : null}
         </div>
       </div>
     </ViewerFrame>

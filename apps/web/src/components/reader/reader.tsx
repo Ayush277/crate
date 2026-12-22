@@ -198,7 +198,7 @@ function Controls({ file, kind, scroller, place, neighbours }: { file: FileRecor
   };
   const resize = (dir: 1 | -1) => {
     if (kind === "text") setPrefs({ readSize: clampSize(prefs.readSize + dir * 0.1) });
-    else if (kind === "pdf") setPrefs({ pdfZoom: dir === 1 ? "width" : "page" });
+    else if (kind === "pdf") setPrefs({ pdfView: dir === 1 ? "width" : "page" });
   };
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
@@ -385,7 +385,7 @@ function ReadingSettings({ kind, voices }: { kind: ReaderKind; voices: SpeechSyn
             <Segmented label="Pages" value={prefs.pdfSpread ? "two" : "one"} onValueChange={(v) => setPrefs({ pdfSpread: v === "two" })} options={[{ value: "one", label: "One" }, { value: "two", label: "Two" }]} />
           </Line>
           <Line label="Page size">
-            <Segmented label="Page size" value={prefs.pdfZoom === "width" ? "width" : "page"} onValueChange={(v) => setPrefs({ pdfZoom: v === "width" ? "width" : "page" })} options={[{ value: "page", label: "Whole page" }, { value: "width", label: "Fit width" }]} />
+            <Segmented label="Page size" value={prefs.pdfView === "width" || prefs.pdfView === "page" ? prefs.pdfView : "auto"} onValueChange={(v) => setPrefs({ pdfView: v === "width" || v === "page" ? v : "auto" })} options={[{ value: "auto", label: "Comfortable" }, { value: "page", label: "Whole page" }, { value: "width", label: "Fit width" }]} />
           </Line>
         </>
       )}

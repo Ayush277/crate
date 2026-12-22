@@ -126,7 +126,7 @@ export const es: Record<string, string> = {
   "Show notes": "Mostrar notas",
   "Warnings only": "Solo avisos",
   "File bar (name, location and actions)": "Barra del archivo (nombre, ubicación y acciones)",
-  "Notes above files": "Notas sobre los archivos",
+  "Notes about files": "Notas sobre los archivos",
   "Density preview": "Vista previa de la densidad",
   "Check spelling": "Revisar ortografía",
   "Underlines misspelt words in documents, Markdown notes, text files and sheet cells, using your browser's or Mac's own dictionary. Right-click a word for suggestions (Shift+right-click in documents). Code, data and formulas aren't checked.": "Subraya las palabras mal escritas en documentos, notas Markdown, archivos de texto y celdas, con el diccionario de tu navegador o de tu Mac. Haz clic derecho en una palabra para ver sugerencias (Mayús+clic derecho en documentos). El código, los datos y las fórmulas no se revisan.",

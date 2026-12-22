@@ -126,7 +126,7 @@ export const hi: Record<string, string> = {
   "Show notes": "नोट दिखाएँ",
   "Warnings only": "केवल चेतावनियाँ",
   "File bar (name, location and actions)": "फ़ाइल बार (नाम, स्थान और कार्य)",
-  "Notes above files": "फ़ाइलों के ऊपर नोट",
+  "Notes about files": "फ़ाइलों के बारे में नोट",
   "Density preview": "घनत्व का पूर्वावलोकन",
   "Check spelling": "वर्तनी जाँचें",
   "Underlines misspelt words in documents, Markdown notes, text files and sheet cells, using your browser's or Mac's own dictionary. Right-click a word for suggestions (Shift+right-click in documents). Code, data and formulas aren't checked.": "दस्तावेज़ों, Markdown नोट्स, टेक्स्ट फ़ाइलों और शीट सेल में ग़लत शब्दों को रेखांकित करता है, आपके ब्राउज़र या Mac के अपने शब्दकोश से। सुझावों के लिए शब्द पर राइट-क्लिक करें (दस्तावेज़ों में Shift+राइट-क्लिक)। कोड, डेटा और फ़ॉर्मूले नहीं जाँचे जाते।",

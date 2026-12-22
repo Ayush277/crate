@@ -4,7 +4,7 @@ import { MacroDialog } from "./sheet-macros";
 import { splitName, uniqueName, type FileRecord } from "@crate/file-core";
 import { Button, cx, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, TextField, useToast } from "@crate/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowDownAZ, ArrowDownToLine, Braces, ArrowRightToLine, ArrowUpZA, ChartColumn, Check, ChevronDown, Copy, Database, DecimalsArrowLeft, DecimalsArrowRight, Download, ExternalLink, Filter, Plus, Redo2, Rows3, Search, Sigma, SquareFunction, StickyNote, Undo2, Printer, X } from "lucide-react";
+import { ArrowDownAZ, ArrowDownToLine, Braces, ArrowRightToLine, ArrowUpZA, ChartColumn, Check, ChevronDown, ChevronUp, Copy, Database, DecimalsArrowLeft, DecimalsArrowRight, Download, ExternalLink, Filter, Paintbrush, PanelTop, Plus, Redo2, Rows3, Search, Sigma, SquareFunction, StickyNote, Undo2, Printer } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { useLibrary } from "@/components/library/library-context";
@@ -76,6 +76,33 @@ const ROW_H = 28;
 const HEAD_H = 28;
 const NUM_W = 56;
 const COL_W = 120;
+
+/** Columns as wide as the file says, or wide enough for what's in them when it doesn't say. */
+function startWidths(book: BookModel, base: LoadedBook["base"]): Record<string, number> {
+  const out: Record<string, number> = {};
+  const ctx = typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d");
+  const family = ctx ? getComputedStyle(document.body).fontFamily : "";
+  book.sheets.forEach((s, i) => {
+    const own = base?.Sheets[s.origin ?? s.name]?.["!cols"];
+    for (let c = 0; c < Math.min(100, columnCount(s.rows)); c++) {
+      const set = own?.[c]?.wpx;
+      if (set && !own[c]!.hidden) {
+        out[`${i}:${c}`] = Math.max(32, Math.min(600, Math.round(set)));
+        continue;
+      }
+      if (!ctx) continue;
+      let max = 0;
+      for (let r = 0; r < Math.min(300, s.rows.length); r++) {
+        const cell = s.rows[r]?.[c];
+        if (!cell || cell.st?.wrap) continue;
+        ctx.font = `${cell.st?.b || r === 0 ? 600 : 400} ${cell.st?.sz ? Math.round(cell.st.sz * 1.1) : 12}px ${family}`;
+        max = Math.max(max, ctx.measureText(display(cell).slice(0, 200)).width);
+      }
+      if (max) out[`${i}:${c}`] = Math.max(72, Math.min(320, Math.ceil(max) + 22));
+    }
+  });
+  return out;
+}
 const EXTRA_ROWS = 50;
 const EXTRA_COLS = 8;
 const HISTORY = 100;
@@ -141,8 +168,6 @@ export default function SheetEditor({ file, blob: latest, editable: asked, live 
   return <Workspace file={file} blob={blob} loaded={loaded} initial={initial} editable={editable} session={session} onReload={onReload} room={room} />;
 }
 
-/** Files whose "which file am I editing" note was closed, until the app is reopened. */
-const hiddenBanners = new Set<string>();
 
 interface Active {
   /** Index into the visible rows. */
@@ -151,7 +176,7 @@ interface Active {
 }
 
 function Workspace({ file, blob, loaded, initial, editable, session, onReload, room }: { file: FileRecord; blob: Blob; loaded: LoadedBook; initial: BookModel; editable: boolean; session: Session<BookModel>; onReload: () => void; room: LiveProvider | null }) {
-  const { prefs } = useShell();
+  const { prefs, setPrefs } = useShell();
   const [book, setBook] = useState(initial);
   const [past, setPast] = useState<BookModel[]>([]);
   const [future, setFuture] = useState<BookModel[]>([]);
@@ -166,7 +191,8 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
   const [lineMenu, setLineMenu] = useState<{ x: number; y: number; axis: "row" | "col" } | null>(null);
   const [charting, setCharting] = useState(false);
   const [macros, setMacros] = useState(false);
-  const [bannerOff, setBannerOff] = useState(() => hiddenBanners.has(file.id));
+  // On a phone the grid gets the room until the tools are asked for.
+  const [tools, setTools] = useState(() => (window.innerWidth < 768 ? false : prefs.sheetTools));
   const [splitting, setSplitting] = useState(false);
   const [editing, setEditingState] = useState<string | null>(null);
   // Mirrors `editing` synchronously so a blur right after a commit can't commit twice.
@@ -197,7 +223,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
   const [fillTo, setFillTo] = useState<{ vr: number; c: number } | null>(null);
   const fillRef = useRef<{ vr: number; c: number } | null>(null);
   const filling = useRef(false);
-  const [widths, setWidths] = useState<Record<string, number>>({});
+  const [widths, setWidths] = useState<Record<string, number>>(() => startWidths(initial, loaded.base));
   /** Row heights you dragged, as in Excel and Google Sheets (this session; saved files keep automatic heights). */
   const [tall, setTall] = useState<Record<string, number>>({});
   /** Paint format: the style being copied, until the next selection takes it. */
@@ -975,13 +1001,14 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
           {editable ? (
             <>
               <SaveStatus session={session} />
-              <Sep />
               <IconButton label="Undo" size="sm" disabled={!past.length} onClick={() => travel("undo")}>
                 <Undo2 size={14} aria-hidden />
               </IconButton>
               <IconButton label="Redo" size="sm" disabled={!future.length} onClick={() => travel("redo")}>
                 <Redo2 size={14} aria-hidden />
               </IconButton>
+              {tools ? (
+              <>
               <Sep />
               <IconButton label={lockReason ?? `Sort column ${columnName(active.c)} A to Z`} size="sm" disabled={!structural} onClick={() => sort(1)}>
                 <ArrowDownAZ size={14} aria-hidden />
@@ -992,7 +1019,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
               <Menu>
                 <MenuTrigger asChild>
                   <Button size="sm" variant="ghost" icon={<Rows3 size={14} aria-hidden />} disabled={!lined} title={lined ? undefined : lockReason}>
-                    Rows &amp; columns <ChevronDown size={12} aria-hidden />
+                    <span className="max-2xl:sr-only">Rows &amp; columns</span> <ChevronDown size={12} aria-hidden />
                   </Button>
                 </MenuTrigger>
                 <MenuContent label="Rows and columns">
@@ -1018,7 +1045,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
                   <Menu>
                     <MenuTrigger asChild>
                       <Button size="sm" variant="ghost" icon={<SquareFunction size={14} aria-hidden />}>
-                        Functions <ChevronDown size={12} aria-hidden />
+                        <span className="max-2xl:sr-only">Functions</span> <ChevronDown size={12} aria-hidden />
                       </Button>
                     </MenuTrigger>
                     <MenuContent label="Insert a function" className="max-h-[70vh] overflow-auto">
@@ -1038,7 +1065,6 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
                   <IconButton label={activeNote ? `Edit note on ${address}` : `Add a note to ${address}`} size="sm" onClick={() => setNoteFor({ r: activeRow, c: active.c, text: activeNote })}>
                     <StickyNote size={14} aria-hidden />
                   </IconButton>
-                  <Sep />
                   <Menu>
                     <MenuTrigger asChild>
                       <Button size="sm" variant="ghost" aria-label="Number format">
@@ -1064,11 +1090,10 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
                   </IconButton>
                 </>
               ) : null}
-              <Sep />
               <Menu>
                 <MenuTrigger asChild>
                   <Button size="sm" variant="ghost" icon={<Database size={14} aria-hidden />}>
-                    Data <ChevronDown size={12} aria-hidden />
+                    <span className="max-2xl:sr-only">Data</span> <ChevronDown size={12} aria-hidden />
                   </Button>
                 </MenuTrigger>
                 <MenuContent label="Data">
@@ -1092,8 +1117,14 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
                   <MenuItem disabled={!structural} onSelect={() => setSplitting(true)}>
                     Split column {columnName(active.c)} to columns…
                   </MenuItem>
+                  <MenuSeparator />
+                  <MenuItem icon={<Braces size={14} aria-hidden />} onSelect={() => setMacros(true)}>
+                    Macros…
+                  </MenuItem>
                 </MenuContent>
               </Menu>
+              </>
+              ) : null}
               <Sep />
             </>
           ) : null}
@@ -1103,22 +1134,37 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
           <label className="flex h-7 items-center gap-1 rounded-sm border border-line bg-surface px-1.5 focus-within:shadow-focus">
             <Filter size={13} aria-hidden className="text-ink-3" />
             <span className="sr-only">Filter rows</span>
-            <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter rows" className="w-24 bg-transparent text-xs text-ink outline-none placeholder:text-ink-3" />
+            <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter rows" className="w-20 bg-transparent text-xs text-ink outline-none placeholder:text-ink-3" />
           </label>
-          <ToolbarToggle pressed={header} onClick={() => setHeader(!header)}>
-            Freeze header row
-          </ToolbarToggle>
+          <IconButton label="Freeze header row" size="sm" aria-pressed={header} onClick={() => setHeader(!header)}>
+            <PanelTop size={14} aria-hidden />
+          </IconButton>
           <IconButton label={multi ? `Chart from ${selLabel}` : "Chart: select the cells to chart first"} size="sm" onClick={() => (multi ? setCharting(true) : toast.show({ message: "Select the cells to chart first: drag across them, or hold Shift and use the arrow keys." }))}>
             <ChartColumn size={14} aria-hidden />
           </IconButton>
-          <IconButton label="Macros: run a small program on this sheet" size="sm" onClick={() => setMacros(true)}>
+          <IconButton label="Macros: run a small program on this sheet" size="sm" className={cx(tools && editable && "max-2xl:hidden")} onClick={() => setMacros(true)}>
             <Braces size={14} aria-hidden />
           </IconButton>
           <span className="flex-1" />
+          {editable ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-expanded={tools}
+              title={tools ? "Hide the formatting tools and give the sheet more room" : "Show fonts, colours, sorting, functions and more"}
+              icon={tools ? <ChevronUp size={14} aria-hidden /> : <Paintbrush size={14} aria-hidden />}
+              onClick={() => {
+                setTools(!tools);
+                if (window.innerWidth >= 768) setPrefs({ sheetTools: !tools });
+              }}
+            >
+              {tools ? <span className="max-2xl:sr-only">Hide tools</span> : "Tools"}
+            </Button>
+          ) : null}
           <Menu>
             <MenuTrigger asChild>
               <Button size="sm" variant="ghost" icon={<Download size={14} aria-hidden />}>
-                Export <ChevronDown size={12} aria-hidden />
+                <span className={cx(tools && "max-2xl:sr-only")}>Export</span> <ChevronDown size={12} aria-hidden />
               </Button>
             </MenuTrigger>
             <MenuContent label="Export" align="end">
@@ -1164,26 +1210,13 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
             </Button>
           </div>
         ) : null}
-        {editable && !room && !bannerOff ? (
-          <div role="note" data-testid="sheet-banner" className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line-subtle bg-accent/6 px-3 py-1.5 text-xs text-ink-2">
-            <span className="min-w-[220px] flex-1">
-              You&apos;re editing <span className="font-medium text-ink">{file.name}</span> itself. Changes save to this file as you type. Earlier versions are in Details → Version history.
-            </span>
-            <Button size="xs" variant="ghost" icon={<Copy size={13} aria-hidden />} onClick={() => void editCopy()}>
+        {editable && !room ? (
+          <ViewerNotice>
+            Changes save to <span className="font-medium text-ink">{file.name}</span> itself as you type. Earlier versions are in Details → Version history.{" "}
+            <button type="button" className="font-medium text-accent underline underline-offset-2" onClick={() => void editCopy()}>
               Edit a copy instead
-            </Button>
-            <IconButton
-              label="Hide this note"
-              size="sm"
-              className="size-6"
-              onClick={() => {
-                hiddenBanners.add(file.id);
-                setBannerOff(true);
-              }}
-            >
-              <X size={12} aria-hidden />
-            </IconButton>
-          </div>
+            </button>
+          </ViewerNotice>
         ) : null}
         {editable && workbook && lost.length ? (
           <ViewerNotice tone="warn">
@@ -1210,7 +1243,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
         ) : null}
         {editable && book.reencoded ? <ViewerNotice tone="warn">This file isn&apos;t UTF-8. Saving changes converts it to UTF-8.</ViewerNotice> : null}
 
-        {editable ? (
+        {editable && tools ? (
           <FormatBar
             style={activeCell?.st}
             workbook={isBook}

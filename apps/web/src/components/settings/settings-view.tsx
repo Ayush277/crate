@@ -328,7 +328,7 @@ function Appearance() {
             ]}
           />
           <Segmented<"shown" | "hidden">
-            label="Notes above files"
+            label="Notes about files"
             value={prefs.fileTips ? "shown" : "hidden"}
             onValueChange={(v) => setPrefs({ fileTips: v === "shown" })}
             options={[

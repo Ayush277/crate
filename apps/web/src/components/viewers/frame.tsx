@@ -4,7 +4,8 @@ import type { LiveProvider } from "@/lib/live/provider";
 import { formatBytes, TEXT_VIEW_LIMIT, type FileRecord } from "@crate/file-core";
 import { Button, IconButton, cx } from "@crate/ui";
 import { AlertTriangle, Download, FileWarning, Info, Search, X } from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { FindBar, useDomFind, useFindShortcut } from "@/components/find/find-bar";
 import { NO_OPTIONS, type FindOptions } from "@/lib/find";
 import { useShell } from "@/components/shell/shell-context";
@@ -19,6 +20,9 @@ export interface ViewerProps {
   room?: LiveProvider | null;
 }
 
+/** Where a viewer's information notes go: a small panel behind the toolbar's (i) button. */
+const NotesContext = createContext<{ panel: HTMLElement | null; add: () => () => void } | null>(null);
+
 /**
  * Fills the preview area: toolbar on top, scrolling body below. `findable` adds find (a toolbar
  * button and ⌘F) over the text shown in the body.
@@ -27,10 +31,30 @@ export function ViewerFrame({ toolbar, children, className, findable = false, on
   const [finding, setFinding] = useState(false);
   const host = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
+  const [panel, setPanel] = useState<HTMLElement | null>(null);
+  const [notes, setNotes] = useState(0);
+  const [open, setOpen] = useState(false);
+  const [slot] = useState(() => () => {
+    setNotes((n) => n + 1);
+    return () => setNotes((n) => n - 1);
+  });
+  const hasBar = !!(toolbar || findable || onFind);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => !(e.target as Element).closest?.("[data-file-notes]") && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
   useFindShortcut(host, () => (onFind ? onFind() : findable && setFinding(true)));
   return (
-    <div ref={host} className="flex h-full min-h-0 flex-col">
-      {toolbar || findable || onFind ? (
+    <NotesContext.Provider value={hasBar ? { panel, add: slot } : null}>
+    <div ref={host} className="relative flex h-full min-h-0 flex-col">
+      {hasBar ? (
         <div role="toolbar" aria-label="Viewer" className="crate-toolbar crate-tools flex min-h-11 shrink-0 flex-wrap items-center max-md:flex-nowrap max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&>*]:shrink-0 gap-1 border-b border-line-subtle bg-raised px-2.5 py-1.5 text-xs text-ink-2">
           {toolbar}
           {findable || onFind ? (
@@ -38,14 +62,29 @@ export function ViewerFrame({ toolbar, children, className, findable = false, on
               <Search size={14} aria-hidden />
             </IconButton>
           ) : null}
+          {notes ? (
+            <span data-file-notes>
+              <IconButton label="About this view" size="sm" aria-expanded={open} aria-pressed={open} onClick={() => setOpen(!open)}>
+                <Info size={14} aria-hidden />
+              </IconButton>
+            </span>
+          ) : null}
         </div>
       ) : null}
+      <div
+        ref={setPanel}
+        data-file-notes
+        data-find-skip
+        hidden={!open || !notes}
+        className="absolute right-2 top-12 z-40 w-[min(360px,calc(100%-16px))] space-y-2 rounded-lg border border-line-subtle bg-raised p-3.5 text-[13px] leading-relaxed text-ink-2 shadow-2"
+      />
       {finder}
       {finding && findable && !onFind ? <DomFind body={body} onClose={() => setFinding(false)} /> : null}
       <div ref={body} className={cx("min-h-0 flex-1", className)}>
         {children}
       </div>
     </div>
+    </NotesContext.Provider>
   );
 }
 
@@ -77,13 +116,17 @@ export function ViewerError({ file, title, children }: { file: FileRecord; title
 }
 
 /**
- * A notice above a viewer. Warnings (something won't be kept, the file was cut short) always show
- * in full. Information is one slim line that opens when clicked, and its × hides information notes
- * on every file, so the file gets the room; Settings → Appearance brings them back.
+ * A notice about a file. Warnings (something won't be kept, the file was cut short) always show in
+ * full above it. Information waits behind the toolbar's (i) button, so the file gets the room;
+ * Settings → Appearance can hide it altogether. A viewer without a toolbar shows it as one line.
  */
 export function ViewerNotice({ children, tone = "info", keep = false }: { children: ReactNode; tone?: "info" | "warn"; /** Information with a control in it: always shown in full. */ keep?: boolean }) {
   const { prefs, setPrefs } = useShell();
   const [open, setOpen] = useState(false);
+  const notes = useContext(NotesContext);
+  const add = notes?.add;
+  const tucked = !!add && tone === "info" && !keep && prefs.fileTips;
+  useEffect(() => (tucked ? add() : undefined), [tucked, add]);
   if (tone === "warn") {
     return (
       <p role="note" className="flex shrink-0 items-start gap-2 border-b border-warn/30 bg-warn/10 px-3 py-2 text-xs text-ink">
@@ -101,6 +144,7 @@ export function ViewerNotice({ children, tone = "info", keep = false }: { childr
     );
   }
   if (!prefs.fileTips) return null;
+  if (notes) return notes.panel ? createPortal(<p role="note">{children}</p>, notes.panel) : null;
   return (
     <div role="note" className="flex shrink-0 items-start gap-1 border-b border-line-subtle bg-sunken pl-3 pr-1 text-xs text-ink-2">
       <button

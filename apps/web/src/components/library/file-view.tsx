@@ -215,17 +215,18 @@ export function FileView() {
           </div>
         )}
         {header ? (
-          <div className={cx("w-full px-4 pt-5 md:px-8", viewable ? "pb-3" : "mx-auto max-w-[1080px] pb-6")}>
-            <div className={cx("flex flex-wrap items-center justify-between gap-x-4 gap-y-3", !viewable && "mb-6")}>
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="crate-enter grid size-12 shrink-0 place-items-center">
-                  <FileTypeIcon ext={glyphExt(file.name, file.formatId)} family={getFormat(file.formatId).family} size={46} />
+          <div className={cx("w-full", viewable ? "px-3 py-1.5" : "mx-auto max-w-[1080px] px-4 pb-6 pt-5 md:px-8")}>
+            <div className={cx("flex items-center justify-between gap-x-4 gap-y-3", viewable ? "min-w-0" : "mb-6 flex-wrap")}>
+              {/* On a phone the name is already in the top bar and the tab. */}
+              <div className={cx("flex min-w-0 items-center", viewable ? "gap-2.5 max-md:hidden" : "gap-3")}>
+                <span className={cx("grid shrink-0 place-items-center", viewable ? "size-8" : "size-12")}>
+                  <FileTypeIcon ext={glyphExt(file.name, file.formatId)} family={getFormat(file.formatId).family} size={viewable ? 30 : 46} />
                 </span>
                 <div className="min-w-0">
-                  <h2 className="min-w-0 truncate text-lg font-semibold tracking-[-0.02em] text-ink" title={file.name}>
+                  <h2 className={cx("min-w-0 truncate font-semibold text-ink", viewable ? "text-sm leading-[1.25] tracking-[-0.01em]" : "text-lg tracking-[-0.02em]")} title={file.name}>
                     {file.name}
                   </h2>
-                  <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-ink-3">
+                  <p className={cx("flex min-w-0 items-center gap-x-1.5 text-xs text-ink-3", viewable ? "overflow-hidden whitespace-nowrap leading-[1.35]" : "mt-0.5 flex-wrap")}>
                     <span className={cx("flex items-center gap-1", focus && "hidden")}>
                       {[{ label: "Library", href: "/app/library/" }, ...path.map((f) => ({ label: f.name, href: folderHref(f.id) }))].map((c, i) => (
                         <span key={c.href} className="flex items-center gap-1">
@@ -245,7 +246,7 @@ export function FileView() {
                   </p>
                 </div>
               </div>
-              <div className="crate-actions flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto [scrollbar-width:none] max-md:w-full [&>*]:shrink-0 rounded-[14px] border border-line-subtle bg-raised p-1 shadow-1">
+              <div className="crate-actions flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto [scrollbar-width:none] max-md:w-full [&>*]:shrink-0">
                 {live ? (
                   <>
                     {canToggleEdit(file) ? (
@@ -273,18 +274,18 @@ export function FileView() {
                     ) : null}
                     <span aria-hidden className="mx-1 h-5 w-px bg-line-subtle" />
                     <Tooltip content={file.starred ? "Starred" : "Star"}>
-                      <IconButton label={file.starred ? "Starred" : "Star"} size="sm" aria-pressed={file.starred} onClick={() => void setStarred([file], !file.starred)}>
+                      <IconButton label={file.starred ? "Starred" : "Star"} size="sm" className="max-md:hidden" aria-pressed={file.starred} onClick={() => void setStarred([file], !file.starred)}>
                         <Star size={15} aria-hidden className={file.starred ? "fill-current text-warn" : undefined} />
                       </IconButton>
                     </Tooltip>
                     <Tooltip content="Make a link to this file: view or edit together, with an end date and a password if you like">
                       <Button size="sm" variant="ghost" icon={<Link2 size={14} aria-hidden />} onClick={() => ui.openShare(file)}>
-                        Share
+                        <span className="max-md:sr-only">Share</span>
                       </Button>
                     </Tooltip>
                     <OriginalButton key={file.id} file={file} />
                     <Button size="sm" variant="ghost" className="!text-accent" icon={<Download size={14} aria-hidden />} onClick={() => void download(file)}>
-                      Download
+                      <span className="max-md:sr-only">Download</span>
                     </Button>
                   </>
                 ) : (
@@ -295,14 +296,14 @@ export function FileView() {
                 {viewable ? <span aria-hidden className="mx-1 h-5 w-px bg-line-subtle" /> : null}
                 {viewable ? (
                   <Tooltip content={focus ? "Leave focus mode" : "Focus: hide everything but this file"}>
-                    <IconButton label="Focus" size="sm" aria-pressed={focus} onClick={() => setFocus(!focus)}>
+                    <IconButton label="Focus" size="sm" className="max-md:hidden" aria-pressed={focus} onClick={() => setFocus(!focus)}>
                       {focus ? <Minimize2 size={15} aria-hidden /> : <Maximize2 size={15} aria-hidden />}
                     </IconButton>
                   </Tooltip>
                 ) : null}
                 {viewable ? (
                   <Tooltip content={prefs.assistant ? "Close the assistant" : "Work with an AI assistant beside this file (copy and paste; nothing is sent)"}>
-                    <IconButton label="Assistant" size="sm" aria-pressed={prefs.assistant} onClick={() => setPrefs({ assistant: !prefs.assistant, ...(prefs.assistant ? {} : { inspector: false }) })}>
+                    <IconButton label="Assistant" size="sm" className="max-md:hidden" aria-pressed={prefs.assistant} onClick={() => setPrefs({ assistant: !prefs.assistant, ...(prefs.assistant ? {} : { inspector: false }) })}>
                       <MessagesSquare size={15} aria-hidden />
                     </IconButton>
                   </Tooltip>
@@ -331,6 +332,15 @@ export function FileView() {
                       </MenuTrigger>
                     </Tooltip>
                     <MenuContent align="end">
+                      {/* On a phone these leave the bar for this menu. */}
+                      <MenuItem className="md:hidden" icon={<Star size={14} />} onSelect={() => void setStarred([file], !file.starred)}>
+                        {file.starred ? "Remove star" : "Star"}
+                      </MenuItem>
+                      {viewable ? (
+                        <MenuItem className="md:hidden" icon={<Maximize2 size={14} />} onSelect={() => setFocus(!focus)}>
+                          {focus ? "Leave focus" : "Focus on this file"}
+                        </MenuItem>
+                      ) : null}
                       {canConvert(file) ? (
                         <MenuItem icon={<ArrowRightLeft size={14} />} onSelect={() => ui.openConvert([file])}>
                           Convert…
@@ -380,8 +390,8 @@ export function FileView() {
           </div>
         ) : null}
         {viewable ? (
-          <div className={cx("flex min-h-0 flex-1", header ? "mx-4 mb-4 gap-3 md:mx-8" : "gap-px bg-line-subtle", layout === "rows" || beside.length === 0 || inReader ? "flex-col" : "max-md:flex-col")}>
-            <section aria-label="Preview" className={cx("flex min-h-[420px] min-w-0 flex-1 flex-col overflow-hidden bg-surface", header && "rounded-xl border border-line-subtle shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-12px_rgb(0_0_0/0.12)]")}>
+          <div className={cx("flex min-h-0 flex-1", header ? "gap-2 md:mx-3 md:mb-3" : "gap-px bg-line-subtle", layout === "rows" || beside.length === 0 || inReader ? "flex-col" : "max-md:flex-col")}>
+            <section aria-label="Preview" className={cx("flex min-h-[420px] min-w-0 flex-1 flex-col overflow-hidden bg-surface", header && "border-line-subtle max-md:border-t md:rounded-xl md:border shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-12px_rgb(0_0_0/0.12)]")}>
               {liveRec && room && !inReader ? <LiveBar rec={liveRec} room={room} onInvite={() => ui.openLive(file)} /> : null}
               <Reader file={file} kind={readerKind(file)} neighbours={neighbours}>
                 <FileViewer key={`${file.id}:${file.storage}`} file={file} editing={editingId === file.id && !inReader} live={live && !inReader} room={room} />

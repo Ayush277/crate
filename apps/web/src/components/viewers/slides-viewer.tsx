@@ -2,7 +2,7 @@
 
 import { formatBytes } from "@crate/file-core";
 import { Button, cx, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, useToast } from "@crate/ui";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, EyeOff, FileText, GalleryVertical, MonitorSpeaker, Pencil, Play, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, EyeOff, FileText, GalleryVertical, MonitorSpeaker, MoreHorizontal, NotebookText, Pencil, Play, Trash2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useLibrary } from "@/components/library/library-context";
 import { changeSlides, type SlideOp } from "@/lib/slides/edit";
@@ -14,8 +14,8 @@ import { countInHtml, findPattern, markHtml, NO_OPTIONS, type FindOptions } from
 import { downloadBlob } from "@/lib/download";
 import { DeckError, outlineMarkdown, readDeck, type Deck, type SlideOutline } from "@/lib/slides/outline";
 import { PREVIEW_LIMIT_BYTES, renderSlides } from "@/lib/slides/preview";
-import { OpenChoiceDialog, PdfCopyDialog, shouldAskHowToOpen, usePdfCopy } from "./slides-pdf";
-import { Meta, Sep, ViewerError, ViewerFrame, ViewerNotice, ViewSwitch, type ViewerProps } from "./frame";
+import { PdfCopyDialog, usePdfCopy } from "./slides-pdf";
+import { Meta, Sep, ToolbarToggle, ViewerError, ViewerFrame, ViewerNotice, ViewSwitch, type ViewerProps } from "./frame";
 
 const SlideStudio = dynamic(() => import("@/components/editors/slide-studio").then((m) => m.SlideStudio), { ssr: false, loading: () => <p role="status" className="p-6 text-sm text-ink-3">Opening the editor…</p> });
 
@@ -102,9 +102,10 @@ export default function SlidesViewer({ file, blob, editable = false, note, onEdi
   const [rail, setRail] = useState<HTMLElement | null>(null);
   const [stageRef, stage] = useSize<HTMLDivElement>();
   const bytesRef = useRef<ArrayBuffer | null>(null);
+  const [textOpen, setTextOpen] = useState(false);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
   const [slideMenu, setSlideMenu] = useState<{ x: number; y: number; index: number } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{ op: SlideOp; then: number } | null>(null);
-  const [asking, setAsking] = useState(() => shouldAskHowToOpen(file.id));
   const [pdfDialog, setPdfDialog] = useState(false);
   const pdfCopy = usePdfCopy(file);
 
@@ -239,7 +240,8 @@ export default function SlidesViewer({ file, blob, editable = false, note, onEdi
           {editable ? (
             <>
               <Button size="sm" variant="primary" icon={<Pencil size={14} aria-hidden />} disabled={saving} onClick={() => setEditMode(true)}>
-                Edit slides
+                <span className="md:hidden">Edit</span>
+                <span className="max-md:hidden">Edit slides</span>
               </Button>
               <Sep />
             </>
@@ -253,46 +255,11 @@ export default function SlidesViewer({ file, blob, editable = false, note, onEdi
             </>
           ) : null}
           <ViewSwitch value={view} onChange={setView} label="View" options={[["slides", "Slides"], ["outline", "Outline"]]} />
-          <Sep />
-          <IconButton label="Previous slide" size="sm" disabled={current === 0} onClick={() => go(current - 1)}>
-            <ChevronLeft size={14} aria-hidden />
-          </IconButton>
-          <IconButton label="Next slide" size="sm" disabled={current >= count - 1} onClick={() => go(current + 1)}>
-            <ChevronRight size={14} aria-hidden />
-          </IconButton>
-          <form
-            className="flex items-center gap-1"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const v = Number(new FormData(e.currentTarget).get("slide"));
-              if (Number.isFinite(v)) go(v - 1);
-            }}
-          >
-            <label className="sr-only" htmlFor="slide-number">
-              Slide number
-            </label>
-            <input id="slide-number" name="slide" key={current} defaultValue={current + 1} inputMode="numeric" className="h-6 w-10 rounded-xs border border-line bg-surface text-center font-mono text-xs text-ink outline-none focus-visible:shadow-focus" />
-            <Meta>of {count}</Meta>
-          </form>
-          <Sep />
-          <Button size="sm" variant="ghost" icon={<Play size={14} aria-hidden />} disabled={!html} onClick={() => present(false)}>
-            Present
-          </Button>
-          <Button size="sm" variant="ghost" icon={<MonitorSpeaker size={14} aria-hidden />} title="Notes, timer and the next slide in a second window" disabled={!html} onClick={() => present(true)}>
-            Presenter view
-          </Button>
-          <Button size="sm" variant="ghost" icon={<FileText size={14} aria-hidden />} disabled={previews.state === "loading" || pdfCopy.busy} onClick={() => setPdfDialog(true)}>
-            PDF copy
-          </Button>
-          <Button size="sm" variant="ghost" icon={<Download size={14} aria-hidden />} onClick={() => downloadBlob(file.name.replace(/\.(pptx|odp)$/i, "") + " outline.md", new Blob([outlineMarkdown(deck, file.name)], { type: "text/markdown" }))}>
-            Save outline
-          </Button>
           {editable ? (
             <>
-              <Sep />
               <Menu>
                 <MenuTrigger asChild>
-                  <Button size="sm" variant="ghost" icon={<GalleryVertical size={14} aria-hidden />} disabled={saving}>
+                  <Button size="sm" variant="ghost" className="max-md:hidden" icon={<GalleryVertical size={14} aria-hidden />} disabled={saving}>
                     Slide <ChevronDown size={12} aria-hidden />
                   </Button>
                 </MenuTrigger>
@@ -300,6 +267,28 @@ export default function SlidesViewer({ file, blob, editable = false, note, onEdi
               </Menu>
             </>
           ) : null}
+          <span className="flex-1" />
+          <Button size="sm" variant="ghost" className="!text-accent" icon={<Play size={14} aria-hidden />} disabled={!html} onClick={() => present(false)}>
+            Present
+          </Button>
+          <Menu>
+            <MenuTrigger asChild>
+              <IconButton label="More: presenter view, PDF copy, outline" size="sm">
+                <MoreHorizontal size={14} aria-hidden />
+              </IconButton>
+            </MenuTrigger>
+            <MenuContent align="end">
+              <MenuItem icon={<MonitorSpeaker size={14} aria-hidden />} disabled={!html} onSelect={() => present(true)}>
+                Presenter view (notes and timer)
+              </MenuItem>
+              <MenuItem icon={<FileText size={14} aria-hidden />} disabled={previews.state === "loading" || pdfCopy.busy} onSelect={() => setPdfDialog(true)}>
+                PDF copy…
+              </MenuItem>
+              <MenuItem icon={<Download size={14} aria-hidden />} onSelect={() => downloadBlob(file.name.replace(/\.(pptx|odp)$/i, "") + " outline.md", new Blob([outlineMarkdown(deck, file.name)], { type: "text/markdown" }))}>
+                Save outline
+              </MenuItem>
+            </MenuContent>
+          </Menu>
         </>
       }
     >
@@ -340,9 +329,10 @@ export default function SlidesViewer({ file, blob, editable = false, note, onEdi
             </ol>
           </div>
         ) : (
-          <div className="flex min-h-0 flex-1">
-            <nav ref={setRail} aria-label="Slides" className="hidden w-[184px] shrink-0 overflow-y-auto border-r border-line-subtle bg-app p-2 md:block">
-              <ol className="space-y-2">
+          <div className="flex min-h-0 flex-1 max-md:flex-col">
+            {/* Down the side; along the bottom on a phone. */}
+            <nav ref={setRail} aria-label="Slides" className="shrink-0 overflow-auto border-line-subtle bg-app p-2 [scrollbar-width:thin] max-md:order-last max-md:border-t md:w-[184px] md:border-r">
+              <ol className="max-md:flex max-md:gap-1 md:space-y-1.5">
                 {deck.slides.map((s, i) => (
                   <li key={s.n}>
                     <button
@@ -365,8 +355,8 @@ export default function SlidesViewer({ file, blob, editable = false, note, onEdi
                       }}
                       className={cx("flex w-full gap-2 rounded-sm p-1 text-left outline-none transition-[background-color,transform] duration-150 hover:translate-x-0.5 focus-visible:shadow-focus", i === current ? "bg-selected" : "hover:bg-hover")}
                     >
-                      <span className="w-5 shrink-0 pt-0.5 text-right font-mono text-[11px] text-ink-3">{s.n}</span>
-                      <span className={cx("relative", s.hidden && "opacity-50")}>
+                      <span className={cx("w-5 shrink-0 pt-0.5 text-right text-[11px] tabular-nums max-md:hidden", i === current ? "font-semibold text-accent" : "text-ink-3")}>{s.n}</span>
+                      <span className={cx("relative rounded-[5px] transition-shadow duration-150", s.hidden && "opacity-50", i === current && "shadow-[0_0_0_2px_var(--bg-app),0_0_0_4px_var(--accent)]")}>
                         {html ? <LazyThumb html={html[i]} deck={deck} root={rail} /> : <span className="block w-[128px] truncate text-xs text-ink-2">{slideName(s)}</span>}
                         {s.hidden ? <EyeOff size={12} aria-hidden className="absolute right-1 top-1 text-ink-3" /> : null}
                       </span>
@@ -375,7 +365,7 @@ export default function SlidesViewer({ file, blob, editable = false, note, onEdi
                 ))}
               </ol>
             </nav>
-            <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto bg-sunken">
+            <div className="flex min-h-0 crate-pdf-canvas min-w-0 flex-1 flex-col">
               <div
                 ref={stageRef}
                 tabIndex={0}
@@ -383,11 +373,22 @@ export default function SlidesViewer({ file, blob, editable = false, note, onEdi
                 aria-roledescription="slide"
                 aria-label={`Slide ${slide.n} of ${count}: ${slideName(slide)}`}
                 onKeyDown={onNavKey}
-                className="grid min-h-[240px] flex-1 place-items-center p-4 outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]"
+                onTouchStart={(e) => {
+                  swipe.current = e.touches.length === 1 ? { x: e.touches[0]!.clientX, y: e.touches[0]!.clientY } : null;
+                }}
+                onTouchEnd={(e) => {
+                  const from = swipe.current;
+                  swipe.current = null;
+                  const t = e.changedTouches[0];
+                  if (!from || !t) return;
+                  const dx = t.clientX - from.x;
+                  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(t.clientY - from.y) * 1.5) go(current + (dx < 0 ? 1 : -1));
+                }}
+                className="grid min-h-0 flex-1 place-items-center overflow-hidden p-4 outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]"
               >
                 {marked !== undefined ? (
                   <div key={current} className="crate-enter">
-                    <SlideFrame html={marked} deck={deck} width={fit(stage.w - 32, stage.h - 32)} className="shadow-2" />
+                    <SlideFrame html={marked} deck={deck} width={fit(stage.w - 32, stage.h - 32)} className="rounded-[3px] shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_4px_rgb(0_0_0/0.05),0_18px_40px_-16px_rgb(0_0_0/0.35)]" />
                   </div>
                 ) : previews.state === "loading" ? (
                   <p role="status" className="text-sm text-ink-3">Drawing slides…</p>
@@ -427,22 +428,45 @@ export default function SlidesViewer({ file, blob, editable = false, note, onEdi
                 </MenuTrigger>
                 {slideMenu ? <SlideMenuItems index={slideMenu.index} count={count} onOp={reorder} /> : <MenuContent>{null}</MenuContent>}
               </Menu>
-              <section aria-label="Slide text" className="shrink-0 border-t border-line-subtle bg-surface px-4 py-3 text-sm text-ink">
-                <p className="mb-1 flex items-center gap-2 text-xs text-ink-2">
-                  <span aria-live="polite">
-                    Slide {slide.n} of {count}
-                  </span>
-                  {slide.hidden ? <span className="rounded-xs bg-sunken px-1.5 py-0.5 font-medium">Hidden in slideshows</span> : null}
-                </p>
-                {html ? (
-                  <details>
-                    <summary className="cursor-pointer text-xs font-medium text-ink-2">Text and notes</summary>
-                    <div className="mt-2">
-                      <SlideText slide={slide} />
-                    </div>
-                  </details>
-                ) : null}
-              </section>
+              {html && textOpen ? (
+                <section aria-label="Slide text" className="crate-enter max-h-[38%] shrink-0 overflow-auto border-t border-line-subtle bg-surface px-5 py-3 text-sm text-ink">
+                  <SlideText slide={slide} />
+                </section>
+              ) : null}
+              <div className="flex h-11 shrink-0 items-center gap-1 border-t border-line-subtle bg-raised px-2 text-xs">
+                <div className="flex min-w-0 flex-1 items-center gap-2">
+                  {html ? (
+                    <ToolbarToggle pressed={textOpen} onClick={() => setTextOpen(!textOpen)} label="Notes and text">
+                      <NotebookText size={14} aria-hidden /> <span className="max-sm:sr-only">{slide.notes ? "Notes" : "Text"}</span>
+                    </ToolbarToggle>
+                  ) : null}
+                  {slide.hidden ? <span className="truncate rounded-xs bg-sunken px-1.5 py-0.5 font-medium text-ink-2">Hidden in slideshows</span> : null}
+                </div>
+                <IconButton label="Previous slide" size="sm" disabled={current === 0} onClick={() => go(current - 1)}>
+                  <ChevronLeft size={16} aria-hidden />
+                </IconButton>
+                <form
+                  className="flex items-center gap-1.5"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const v = Number(new FormData(e.currentTarget).get("slide"));
+                    if (Number.isFinite(v)) go(v - 1);
+                  }}
+                >
+                  <label className="sr-only" htmlFor="slide-number">
+                    Slide number
+                  </label>
+                  <input id="slide-number" name="slide" key={current} defaultValue={current + 1} inputMode="numeric" className="h-7 w-10 rounded-[7px] border border-line bg-surface text-center tabular-nums text-ink outline-none focus-visible:shadow-focus" />
+                  <Meta>of {count}</Meta>
+                </form>
+                <span aria-live="polite" className="sr-only">
+                  Slide {slide.n} of {count}
+                </span>
+                <IconButton label="Next slide" size="sm" disabled={current >= count - 1} onClick={() => go(current + 1)}>
+                  <ChevronRight size={16} aria-hidden />
+                </IconButton>
+                <span className="flex-1" />
+              </div>
             </div>
           </div>
         )}
@@ -459,16 +483,6 @@ export default function SlidesViewer({ file, blob, editable = false, note, onEdi
             setPresenting(null);
             setCurrent(i);
           }}
-        />
-      ) : null}
-      {asking ? (
-        <OpenChoiceDialog
-          file={file}
-          editable={editable}
-          ready={previews.state !== "loading"}
-          busy={pdfCopy.busy}
-          onEditor={() => setAsking(false)}
-          onPdf={() => void pdfCopy.run(deck, html).then(() => setAsking(false))}
         />
       ) : null}
       {pdfDialog ? (

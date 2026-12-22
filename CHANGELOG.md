@@ -2,6 +2,11 @@
 
 ## Unreleased (upgrades)
 
+- Files are easier to look at. One slim bar above each file instead of several, more room for the file itself, and notes about a file sit behind the (i) button; warnings still show.
+- PDF opens at a readable size, with a page count while you scroll and a thin progress line.
+- Word files show on a sheet of their own paper size, in their own fonts, sizes, colours and spacing, with a contents list, zoom and reading time.
+- Excel opens with each column as wide as the file says, or wide enough for what's in it, and the formatting tools fold away.
+- PowerPoint opens straight to the slides, with no question first. Previous and next sit under the slide, slides run along the bottom on a phone, and you can swipe between them.
 - Tools (sidebar, or G then O): scan paper to PDF, get a photo under a size limit, passport photos and signatures, QR codes, voice notes, links to read later, invoices with GST, expenses, and flashcards with a quiz. All on your device.
 - Opens iPhone photos (HEIC), EPUB books, and Word and PowerPoint 97–2003 files; .xlsm workbooks save with their macros kept. Macros never run.
 - Password-locked folders, tags with a filter, Make a ZIP, and Copy text on pictures.

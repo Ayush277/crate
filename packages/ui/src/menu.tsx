@@ -45,12 +45,13 @@ export interface MenuItemProps {
   shortcut?: readonly string[] | undefined;
   danger?: boolean;
   disabled?: boolean;
+  className?: string;
   children: ReactNode;
 }
 
-export function MenuItem({ onSelect, icon, shortcut, danger, disabled, children }: MenuItemProps) {
+export function MenuItem({ onSelect, icon, shortcut, danger, disabled, className, children }: MenuItemProps) {
   return (
-    <DM.Item onSelect={onSelect} disabled={disabled ?? false} className={cx(item, danger && "text-danger")}>
+    <DM.Item onSelect={onSelect} disabled={disabled ?? false} className={cx(item, danger && "text-danger", className)}>
       <span className="grid w-4 place-items-center text-ink-2">{icon}</span>
       <span className="flex-1">{children}</span>
       {shortcut ? <Kbd keys={shortcut} /> : null}

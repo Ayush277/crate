@@ -146,6 +146,8 @@ export default function DocEditor({ file, blob: latest, onReload, readOnly = fal
   const [initial, setInitial] = useState<JSONContent | null>(null);
   // The header and footer lines of a Word file that's edited in place.
   const [headers, setHeaders] = useState<HeaderLine[] | null>(null);
+  // Its own fonts and spacing too, so the page looks the same as when it's only being read.
+  const [look, setLook] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -154,7 +156,8 @@ export default function DocEditor({ file, blob: latest, onReload, readOnly = fal
         ? blob.arrayBuffer().then(async (b) => {
             try {
               const { openDocxForEditing } = await import("@/lib/docs/word-keep");
-              const opened = await openDocxForEditing(new Uint8Array(b));
+              const [opened, css] = await Promise.all([openDocxForEditing(new Uint8Array(b)), import("@/lib/docs/word-look").then((m) => m.wordLook(new Uint8Array(b))).catch(() => "")]);
+              if (!cancelled) setLook(css);
               wordBase.current = opened.base;
               if (!cancelled) setHeaders(opened.base.headers);
               return { ok: true as const, doc: { format: "crate-doc" as const, version: 1 as const, content: opened.content } };
@@ -189,7 +192,12 @@ export default function DocEditor({ file, blob: latest, onReload, readOnly = fal
     return <RecoveryPrompt draft={session.recovery} file={file} onChoose={(restore) => void session.resolveRecovery(restore).then((v) => setInitial(v ?? parsed.doc.content))} />;
   }
   if (!initial) return null;
-  return <DocWorkspace file={file} initial={initial} session={session} onReload={onReload} readOnly={readOnly} toFile={serialize} headers={headers} />;
+  return (
+    <div data-word-look={look ? "" : undefined} className="contents">
+      {look ? <style>{look}</style> : null}
+      <DocWorkspace file={file} initial={initial} session={session} onReload={onReload} readOnly={readOnly} toFile={serialize} headers={headers} />
+    </div>
+  );
 }
 
 /** Saves a Word file: into the original when it was opened that way, else rebuilt from the document. */
@@ -875,7 +883,7 @@ function DocToolbar({
       <Menu>
         <MenuTrigger asChild>
           <Button size="sm" variant="ghost" icon={<Download size={14} aria-hidden />}>
-            Export <ChevronDown size={12} aria-hidden />
+            <span className="max-2xl:sr-only">Export</span> <ChevronDown size={12} aria-hidden />
           </Button>
         </MenuTrigger>
         <MenuContent label="Export" align="end">

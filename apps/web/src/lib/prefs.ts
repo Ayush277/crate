@@ -35,8 +35,10 @@ export const prefsSchema = z.object({
   blurPreviews: z.boolean().catch(false),
   /** Whether the sidebar's Labs group (features still being tried out) is open. */
   labs: z.boolean().catch(false),
-  /** How PDFs open: the whole page, the page's width, or a fixed zoom. */
-  pdfZoom: z.union([z.enum(["page", "width"]), z.number().min(0.25).max(4)]).catch("page"),
+  /** How PDFs open: a comfortable reading size, the whole page, the page's width, or a fixed zoom. */
+  pdfView: z.union([z.enum(["auto", "page", "width"]), z.number().min(0.25).max(4)]).catch("auto"),
+  /** Spreadsheets: the row of formatting tools above the grid. */
+  sheetTools: z.boolean().catch(true),
   /** Reading: the page's colour, and how text is set. */
   readPaper: z.enum(["auto", "warm", "grey", "night"]).catch("auto"),
   readSize: z.number().min(0.8).max(2).catch(1),
@@ -94,7 +96,8 @@ export const defaultPrefs: Prefs = {
   addDirect: false,
   blurPreviews: false,
   labs: false,
-  pdfZoom: "page",
+  pdfView: "auto",
+  sheetTools: true,
   readPaper: "auto",
   readSize: 1,
   readFace: "sans",
