@@ -13,6 +13,7 @@ export const WHATS_NEW: readonly Release[] = [
     id: "2026-12-23-b",
     title: "Works without internet, and much easier on a phone",
     items: [
+      { title: "Scan to PDF", note: "Add photos of paper pages. Crate finds the edges, straightens them, and you choose colour, grey or black and white.", href: "/app/tools/?t=scan" },
       { title: "Works without internet", note: "Open Crate once with a connection. After that it opens without one, and you can keep working on your files.", href: "/app/" },
       { title: "Your day on Home", note: "Today's tasks and reminders. Tick them off or add one right there.", href: "/app/" },
       { title: "Big buttons on phones", note: "Word and Excel tools sit at the bottom, by your thumb, and stay above the keyboard." },

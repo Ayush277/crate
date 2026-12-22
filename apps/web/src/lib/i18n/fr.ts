@@ -82,6 +82,8 @@ export const fr: Record<string, string> = {
   "Reminder on": "Rappel activé",
   "No internet. Your files are on this device, so you can keep working.": "Pas d'internet. Vos fichiers sont sur cet appareil, vous pouvez continuer à travailler.",
   "Offline": "Hors ligne",
+  "Scan to PDF": "Numériser en PDF",
+  "Scan to PDF…": "Numériser en PDF…",
   "Pin tab": "Épingler l'onglet",
   "Unpin tab": "Détacher l'onglet",
   "Add to new group": "Ajouter à un nouveau groupe",

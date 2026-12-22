@@ -1,5 +1,5 @@
 export const TOOLS = [
-  { id: "scan", label: "Scan a document", note: "Photograph pages, straighten them and save one PDF.", words: ["scanner", "camera", "pdf", "photo"] },
+  { id: "scan", label: "Scan to PDF", note: "Add photos of pages. Crate finds the edges, straightens them and saves one PDF.", words: ["scan a document", "scanner", "camera", "pdf", "photo"] },
   { id: "photo", label: "Photo under a size limit", note: "Get a photo below 20, 50 or 100 KB for online forms.", words: ["compress", "resize", "kb", "reduce", "form", "jpg"] },
   { id: "passport", label: "Passport photo & signature", note: "Crop to the right size, make a print sheet, clean up a signature.", words: ["visa", "pan", "id photo", "signature", "print"] },
   { id: "qr", label: "QR codes", note: "Make one for text, a link, Wi-Fi or UPI, or read one.", words: ["barcode", "scan", "upi", "wifi"] },

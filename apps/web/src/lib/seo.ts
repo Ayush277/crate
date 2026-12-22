@@ -246,9 +246,9 @@ export const TOOLS: Tool[] = [
     description: "Turn photos of paper into a clean PDF online for free. Finds the page, straightens it and brightens it. Several pages in one PDF, with no watermark and no upload.",
     lead: "Photograph each page. Crate finds the corners, straightens the paper, clears the shadows and puts every page into one PDF.",
     formats: [],
-    can: ["Finds the page's corners, which you can drag to correct", "Clean colour, black and white, or as photographed", "Add, turn, reorder and remove pages", "Use your camera, photos on your device or files in Crate", "One PDF, with no watermark"],
-    steps: ["Open the scanner and photograph a page", "Check the corners and add more pages", "Save the PDF"],
-    limits: ["Works best with the paper on a darker surface and all four corners in the photo.", "In the Mac app, choose photos from your files; the live camera works in the browser."],
+    can: ["Finds the page's corners, which you can drag to correct", "Colour, grey, black and white, or as photographed, and lighter or darker", "Add many photos at once, then turn, reorder or remove pages", "Use your camera, photos on your device or files in Crate", "One PDF, with no watermark"],
+    steps: ["Photograph each page, then add all the photos", "Pick colour, grey or black and white", "Save the PDF"],
+    limits: ["Works best with all four corners in the photo. On strongly patterned cloth you may need to drag the corners yourself.", "In the Mac app, choose photos from your files; the live camera works in the browser."],
     faq: [
       { q: "Are my papers uploaded?", a: LOCAL },
       { q: "Can I search the text?", a: "Yes, for printed English text. Once the PDF is in your Crate library, its text is read on your device so search can find it." },

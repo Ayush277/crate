@@ -2,6 +2,8 @@
 
 ## Unreleased (upgrades)
 
+- Scan to PDF is easy to find: in the New menu, on Home, and in the menu of photos in the library. Drop many photos at once. Each page opens large, with colour, grey, black and white or original, a lighter–darker slider, corners and turning, for one page or all of them. A scan in progress survives switching tabs.
+- Page edges are found far more often, including white paper on a light table and under a hard shadow.
 - Crate opens without internet. After it has been opened once with a connection, it keeps a copy of itself on the device and uses it when the network doesn't answer; with a connection the newest version always wins. The title bar says Offline while there's no connection, and signed-in people stay signed in.
 - Your day on Home: today's and late tasks from the Planner, with reminders and times. Tick them off or add one in place.
 - On phones, documents and sheets have a bar of big buttons at the bottom that stays above the keyboard. Sheets also get a large typing box, with the signs formulas need.

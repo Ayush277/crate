@@ -82,6 +82,8 @@ export const hi: Record<string, string> = {
   "Reminder on": "रिमाइंडर चालू",
   "No internet. Your files are on this device, so you can keep working.": "इंटरनेट नहीं है। आपकी फ़ाइलें इसी डिवाइस पर हैं, इसलिए आप काम जारी रख सकते हैं।",
   "Offline": "ऑफ़लाइन",
+  "Scan to PDF": "PDF में स्कैन करें",
+  "Scan to PDF…": "PDF में स्कैन करें…",
   "Pin tab": "टैब पिन करें",
   "Unpin tab": "टैब अनपिन करें",
   "Add to new group": "नए समूह में जोड़ें",

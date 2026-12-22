@@ -82,6 +82,8 @@ export const es: Record<string, string> = {
   "Reminder on": "Recordatorio activado",
   "No internet. Your files are on this device, so you can keep working.": "Sin internet. Tus archivos están en este dispositivo, así que puedes seguir trabajando.",
   "Offline": "Sin conexión",
+  "Scan to PDF": "Escanear a PDF",
+  "Scan to PDF…": "Escanear a PDF…",
   "Pin tab": "Fijar pestaña",
   "Unpin tab": "Dejar de fijar pestaña",
   "Add to new group": "Añadir a un grupo nuevo",

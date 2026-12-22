@@ -2,8 +2,9 @@
 
 import { formatBytes, getFormat, type FileRecord } from "@crate/file-core";
 import { Button, cx, FileTypeIcon, FormatGlyph, Kbd } from "@crate/ui";
-import { CalendarCheck, FileText, Keyboard, Library, NotebookPen, Palette, Presentation, Search, Sheet, StickyNote } from "lucide-react";
+import { CalendarCheck, FileText, Keyboard, Library, NotebookPen, Palette, Presentation, Search, Sheet, StickyNote, ScanLine } from "lucide-react";
 import Link from "next/link";
+import { SCAN_HREF } from "@/lib/tools/scan-inbox";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useAccount } from "@/components/account/account-context";
 import { BackupBanner } from "@/components/backup/backup-context";
@@ -64,7 +65,7 @@ function StartNew() {
           Browse templates
         </Link>
       </div>
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-7">
         {STARTERS.map(({ kind, label, hint, icon: Icon, tint }) => (
           <button
             key={kind}
@@ -81,6 +82,15 @@ function StartNew() {
             </span>
           </button>
         ))}
+        <Link href={SCAN_HREF} className="group flex items-center gap-3 rounded-lg border border-line-subtle bg-surface p-3 text-left outline-none transition-[box-shadow,transform] duration-200 hover:shadow-2 focus-visible:shadow-focus">
+          <span className="grid size-9 shrink-0 place-items-center rounded-md bg-[#be3455]/10 text-[#be3455]">
+            <ScanLine size={18} aria-hidden />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-sm font-medium text-ink">Scan to PDF</span>
+            <span className="block text-xs text-ink-3">From photos of paper pages</span>
+          </span>
+        </Link>
       </div>
     </section>
   );

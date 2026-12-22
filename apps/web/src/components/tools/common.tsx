@@ -155,7 +155,7 @@ function CameraDialog({ many, onShot, onClose }: { many: boolean; onShot: (b: Bl
 }
 
 /** What to do with something a tool made: keep it in the library, or download it. */
-export function SaveResult({ name, blob, note }: { name: string; blob: Blob; note?: ReactNode }) {
+export function SaveResult({ name, blob, note, label = "Save to library" }: { name: string; blob: Blob; note?: ReactNode; label?: string }) {
   const { createFile } = useLibrary();
   const { navigate } = useShell();
   const toast = useToast();
@@ -173,7 +173,7 @@ export function SaveResult({ name, blob, note }: { name: string; blob: Blob; not
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button variant="primary" disabled={busy} icon={<Save size={14} aria-hidden />} onClick={() => void keep()}>
-        Save to library
+        {label}
       </Button>
       <Button icon={<Download size={14} aria-hidden />} onClick={() => downloadBlob(name, blob)}>
         Download

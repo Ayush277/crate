@@ -26,7 +26,9 @@ import {
   PinOff,
   TableProperties,
   FileArchive, Lock, Tag, Link2, Radio, Archive, ArchiveRestore, LayoutTemplate, NotebookPen } from "lucide-react";
+import { ScanLine } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
+import { SCAN_HREF, scannable, sendToScanner } from "@/lib/tools/scan-inbox";
 import { fileHref, folderHref } from "@/lib/places";
 import type { Item } from "@/lib/library/ops";
 import { useShell } from "@/components/shell/shell-context";
@@ -132,6 +134,9 @@ export function useItemActions(context: ListContext) {
     a.push({ id: "move", label: t("Move to…"), icon: <FolderInput size={14} aria-hidden />, separatorBefore: !single, run: () => ui.openMove(items) });
     if (files.length && files.length === items.length && files.length <= 50 && convertible(files)) {
       a.push({ id: "convert", label: t("Convert…"), icon: <ArrowRightLeft size={14} aria-hidden />, run: () => ui.openConvert(files) });
+    }
+    if (files.length && files.length === items.length && files.length <= 50 && files.every(scannable)) {
+      a.push({ id: "scan", label: t("Scan to PDF…"), icon: <ScanLine size={14} aria-hidden />, run: () => (sendToScanner(files), navigate(SCAN_HREF)) });
     }
     if (files.length && files.length === items.length && files.length <= 100 && files.every((f) => extractable(f))) {
       a.push({ id: "extract", label: t("Extract to spreadsheet…"), icon: <TableProperties size={14} aria-hidden />, run: () => ui.openExtract(files) });

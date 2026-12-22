@@ -3,6 +3,8 @@
 import { CustomOr } from "@/components/library/custom-icon";
 import { cx, FileTypeIcon, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Tooltip } from "@crate/ui";
 import { CalendarCheck, ChevronDown, FileText, FileType, FolderPlus, FolderSync, HardDrive, LifeBuoy, Plus, Presentation, Sheet, Upload, Waypoints, X } from "lucide-react";
+import { ScanLine } from "lucide-react";
+import { SCAN_HREF } from "@/lib/tools/scan-inbox";
 import Link from "next/link";
 import type { MouseEvent, ReactNode } from "react";
 import { hrefParam, NAV_GROUPS, normalizePath, places, placeForPath, type PlaceId } from "@/lib/places";
@@ -154,7 +156,7 @@ export function Sidebar({ variant }: { variant: Variant }) {
 /** Everything you can make or bring in, from any page. */
 function NewMenu({ rail, variant }: { rail: boolean; variant: Variant }) {
   const t = useT();
-  const { mac, setOverlay } = useShell();
+  const { mac, setOverlay, navigate } = useShell();
   const ui = useLibraryUI();
   const make = (kind: NewFileKind) => () => {
     setOverlay(null);
@@ -188,6 +190,9 @@ function NewMenu({ rail, variant }: { rail: boolean; variant: Variant }) {
             {t(label)}
           </MenuItem>
         ))}
+        <MenuItem icon={<ScanLine size={14} aria-hidden />} onSelect={() => (setOverlay(null), navigate(SCAN_HREF))}>
+          {t("Scan to PDF")}
+        </MenuItem>
         <MenuSeparator />
         <MenuItem icon={<FolderPlus size={14} aria-hidden />} shortcut={shortcutKeys(getShortcut("newFolder"), mac)} onSelect={() => (setOverlay(null), ui.openNewFolder())}>
           {t("Folder")}
