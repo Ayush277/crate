@@ -24,7 +24,7 @@ export function Tooltip({ content, shortcut, side = "bottom", children }: Toolti
         <RT.Content
           side={side}
           sideOffset={6}
-          className="z-[var(--z-toast)] flex items-center gap-2 rounded-md bg-raised px-2 py-1 text-xs text-ink shadow-2 data-[state=delayed-open]:animate-[crate-fade_var(--motion-fast)_var(--ease-out)]"
+          className="z-[var(--z-toast)] flex items-center gap-2 crate-float rounded-sm px-2.5 py-1.5 text-xs text-ink shadow-2 data-[state=delayed-open]:animate-[crate-fade_var(--motion-fast)_var(--ease-out)]"
         >
           {content}
           {shortcut ? <Kbd keys={shortcut} /> : null}

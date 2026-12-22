@@ -8,7 +8,7 @@ import { SiteFooter, SiteHeader } from "@/components/marketing/site-chrome";
  */
 export default function SiteLayout({ children }: { children: ReactNode }) {
   return (
-    <div data-theme="light" className="relative min-h-dvh bg-[#F7F6F2] text-ink">
+    <div data-theme="light" className="site-desk relative min-h-dvh text-ink">
       <SiteHeader />
       {children}
       <SiteFooter />

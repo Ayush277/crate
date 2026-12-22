@@ -101,16 +101,16 @@ export function YourDay({ className }: { className?: string }) {
 
   return (
     <section aria-labelledby="day-heading" className={className}>
-      <div className="mb-2 flex items-baseline justify-between">
-        <h3 id="day-heading" className="text-sm font-semibold text-ink">
+      <div className="mb-3 flex items-baseline justify-between">
+        <h3 id="day-heading" className="text-md font-semibold tracking-[-0.01em] text-ink">
           {t("Your day")}
           {list.length ? <span className="ml-2 text-xs font-normal tabular-nums text-ink-3">{t("{done} of {all} done", { done, all: list.length })}</span> : null}
         </h3>
-        <Link href="/app/planner/" className="text-xs font-medium text-accent hover:underline">
+        <Link href="/app/planner/" className="text-xs font-medium text-ink-3 hover:text-ink">
           {t("Open Planner")}
         </Link>
       </div>
-      <div className="flex flex-col rounded-lg border border-line-subtle bg-surface p-3.5">
+      <div className="flex flex-col rounded-lg bg-surface p-4 shadow-0">
         {rows.length ? (
           <ul>{rows.slice(0, SHOWN).map((r) => row(r.x, r.day))}</ul>
         ) : (
@@ -128,7 +128,7 @@ export function YourDay({ className }: { className?: string }) {
             maxLength={200}
             aria-label={t("Add a task for today")}
             placeholder={t("Add a task, like “Call Sam 3pm”")}
-            className="h-8 min-w-0 flex-1 rounded-sm border border-line bg-sunken px-2.5 text-sm text-ink outline-none placeholder:text-ink-3 focus-visible:border-accent focus-visible:shadow-focus"
+            className="h-8 min-w-0 flex-1 rounded-sm border border-line bg-surface px-2.5 text-sm text-ink outline-none placeholder:text-ink-3 focus-visible:border-accent focus-visible:shadow-focus"
           />
           <Button type="submit" size="sm" variant="primary" disabled={!text.trim()} icon={<Plus size={14} aria-hidden />}>
             {t("Add")}

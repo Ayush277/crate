@@ -72,7 +72,7 @@ export function SelectionBar({ items, context, onClear, min = 2 }: { items: Item
   if (items.length < min) return null;
   const bulk = actionsFor(items).filter((a) => !["open", "openTab", "rename", "duplicate", "download", "reveal", "pin", "folderColour"].includes(a.id));
   return (
-    <div role="toolbar" aria-label={t("Selection")} className="sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-1 rounded-md bg-selected px-2 py-1 shadow-1">
+    <div role="toolbar" aria-label={t("Selection")} className="sticky top-0 z-10 mb-3 crate-float flex flex-wrap items-center gap-1 rounded-md px-2 py-1 shadow-2">
       <span className="mr-2 text-sm font-medium" aria-live="polite">
         {items.length} selected
       </span>
@@ -131,8 +131,8 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
   return (
     <div className="flex h-full min-h-0">
       <div className="min-w-0 flex-1 overflow-auto">
-        <div className="mx-auto w-full max-w-[1200px] px-4 py-6 md:px-8">
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div className="mx-auto w-full max-w-[1200px] px-4 py-6 md:px-10 md:py-9">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div className="min-w-0">
               {crumbs && crumbs.length ? (
                 <nav aria-label={t("Folder path")} className="mb-1">
@@ -148,7 +148,7 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
                   </ol>
                 </nav>
               ) : null}
-              <h2 className="truncate text-xl font-semibold tracking-[-0.02em] text-ink">{title}</h2>
+              <h2 className="truncate text-xl font-semibold tracking-[-0.022em] text-ink">{title}</h2>
               {description ? <p className="mt-1 max-w-[62ch] text-sm text-ink-2">{description}</p> : null}
             </div>
             {headerActions ? <div className="flex flex-wrap gap-2">{headerActions}</div> : null}
@@ -328,7 +328,7 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
         </div>
       </div>
       {prefs.inspector ? (
-        <div className="w-[300px] shrink-0 overflow-auto border-l border-line-subtle bg-app max-lg:hidden" data-testid="inspector">
+        <div className="w-[300px] shrink-0 overflow-auto border-l border-line-subtle bg-surface max-lg:hidden" data-testid="inspector">
           <Inspector items={selectedItems} context={context === "trash" ? "trash" : "other"} />
         </div>
       ) : null}
@@ -347,7 +347,7 @@ export function ViewSwitch() {
           {prefs.blurPreviews ? <EyeOff size={14} aria-hidden /> : <Eye size={14} aria-hidden />}
         </IconButton>
       </Tooltip>
-      <div role="group" aria-label={t("View")} className="flex rounded-sm bg-sunken p-0.5">
+      <div role="group" aria-label={t("View")} className="flex rounded-md bg-sunken p-0.5">
         {(
           [
             ["list", "List view", <List key="i" size={14} aria-hidden />],
@@ -384,7 +384,7 @@ function LibraryViews({ current }: { current: string }) {
               e.preventDefault();
               navigate(href);
             }}
-            className={cx("whitespace-nowrap rounded-full px-3 py-1 text-sm outline-none transition-colors focus-visible:shadow-focus", on ? "bg-selected font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink")}
+            className={cx("whitespace-nowrap rounded-sm px-3 py-1.5 text-sm outline-none transition-colors focus-visible:shadow-focus", on ? "bg-sunken font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink")}
           >
             {t(v.label)}
           </Link>

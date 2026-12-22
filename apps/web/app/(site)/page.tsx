@@ -107,7 +107,7 @@ function PdfFragment() {
 
 function FormulaFragment() {
   return (
-    <div aria-hidden className="mt-5 overflow-hidden rounded-[10px] border border-white/10 bg-[#131315] font-mono text-[11px]">
+    <div aria-hidden className="mt-5 overflow-hidden rounded-[10px] border border-white/10 bg-black/30 font-mono text-[11px]">
       <div className="flex gap-3 border-b border-white/[0.07] px-3 py-2">
         <span className="text-white">C4</span>
         <span className="text-[#9DB0FF]">=IF(B4&gt;A4,&quot;Over&quot;,&quot;OK&quot;)</span>
@@ -131,7 +131,7 @@ function FormulaFragment() {
 
 function TabsFragment() {
   return (
-    <div aria-hidden className="mt-5 rounded-[10px] border border-white/10 bg-[#131315] p-2 text-[11px]">
+    <div aria-hidden className="mt-5 rounded-[10px] border border-white/10 bg-black/30 p-2 text-[11px]">
       <div className="flex items-center gap-1">
         <span className="grid size-6 place-items-center rounded-[6px] bg-white/[0.06] text-white/60">+</span>
         <span className="rounded-[6px] bg-white/[0.1] px-2 py-1 text-white">Thesis draft.docx</span>
@@ -147,7 +147,7 @@ function TabsFragment() {
 
 function LiveFragment() {
   return (
-    <div aria-hidden className="mt-5 rounded-[10px] border border-white/10 bg-[#131315] text-[11px]">
+    <div aria-hidden className="mt-5 rounded-[10px] border border-white/10 bg-black/30 text-[11px]">
       <div className="flex items-center gap-2 border-b border-white/[0.07] px-3 py-2 text-white/60">
         <span className="size-2 rounded-full bg-[#3FCF8E]" /> Live · 3 connected
         <span className="ml-auto flex -space-x-1.5">
@@ -196,7 +196,7 @@ function Bento({ className, title, body, children, tone = "dark" }: { className?
   return (
     <div
       style={{ ["--spot" as string]: tone === "accent" ? "rgb(255 255 255 / 0.18)" : "rgb(77 107 255 / 0.16)" }}
-      className={`relative overflow-hidden rounded-[18px] p-6 ${tone === "accent" ? "bg-[#2747D9] text-white" : "border border-white/[0.08] bg-[#141416] text-white"} ${className ?? ""}`}
+      className={`relative overflow-hidden rounded-[18px] p-6 ${tone === "accent" ? "bg-[#2747D9] text-white" : "crate-smoke border text-white"} ${className ?? ""}`}
     >
       <h3 className="text-[17px] font-semibold tracking-[-0.01em]">{title}</h3>
       <p className={`mt-1.5 max-w-[42ch] text-[14px] leading-[1.45] ${tone === "accent" ? "text-white/80" : "text-white/55"}`}>{body}</p>
@@ -218,7 +218,7 @@ const story: { icon: ReactNode; title: string; body: string; shot: ReactNode }[]
           ["docx", "doc", "Thesis draft v7.docx", "611 KB"],
           ["pptx", "slide", "Board update, November.pptx", "6.4 MB"],
         ].map(([ext, fam, name, size]) => (
-          <div key={name} className="flex items-center gap-3 rounded-[10px] border border-black/[0.06] bg-white px-3 py-2">
+          <div key={name} className="flex items-center gap-3 rounded-[10px] border crate-pane px-3 py-2">
             <FormatGlyph family={fam as FileFamily} ext={ext!} className="w-12 shrink-0" />
             <span className={`truncate ${INK}`}>{name}</span>
             <span className={`ml-auto font-mono text-[11px] ${INK2}`}>{size}</span>
@@ -232,7 +232,7 @@ const story: { icon: ReactNode; title: string; body: string; shot: ReactNode }[]
     title: "Open and edit in place",
     body: "Each kind of file opens in a studio built for it: formulas in spreadsheets, fonts and alignment in documents, words on slides, marks on PDFs.",
     shot: (
-      <div className="rounded-[12px] border border-black/[0.06] bg-white p-4 text-[12px]">
+      <div className="rounded-[12px] border crate-pane p-4 text-[12px]">
         <div className="mb-3 flex flex-wrap gap-1.5 text-[11px] text-[#525252]">
           {["Georgia", "14", "B", "I", "U", "A", "≡", "Note", "Find"].map((b) => (
             <span key={b} className="rounded-[6px] border border-black/10 px-2 py-0.5">
@@ -253,7 +253,7 @@ const story: { icon: ReactNode; title: string; body: string; shot: ReactNode }[]
     title: "Mark it up",
     body: "Right-click anywhere to leave a note: on a PDF page, a spreadsheet cell or a word in a document. Notes travel with the file as real comments.",
     shot: (
-      <div className="relative rounded-[12px] border border-black/[0.06] bg-white p-4 text-[12px]">
+      <div className="relative rounded-[12px] border crate-pane p-4 text-[12px]">
         <p className={`leading-6 ${INK2}`}>
           Revenue grew <mark className="rounded-[2px] bg-[#fff59d] px-0.5">twelve percent</mark> while costs stayed flat.
         </p>
@@ -280,7 +280,7 @@ const story: { icon: ReactNode; title: string; body: string; shot: ReactNode }[]
           ["pdf", "png", "Every page as an image"],
           ["md", "docx", "Headings, lists, tables, links"],
         ].map(([a, b, note]) => (
-          <div key={`${a}-${b}`} className="flex items-center gap-3 rounded-[10px] border border-black/[0.06] bg-white px-3 py-2.5">
+          <div key={`${a}-${b}`} className="flex items-center gap-3 rounded-[10px] border crate-pane px-3 py-2.5">
             <span className="rounded-[6px] bg-[#F1F0EC] px-2 py-0.5 font-mono text-[11px] uppercase text-[#404040]">{a}</span>
             <ArrowRight size={13} className="text-[#A1A1A1]" />
             <span className="rounded-[6px] bg-[#2747D9]/10 px-2 py-0.5 font-mono text-[11px] uppercase text-[#2747D9]">{b}</span>
@@ -373,7 +373,7 @@ export default function HomePage() {
           </div>
           <div className="mt-10 grid gap-4 md:grid-cols-3">
             {GLANCE.map(({ icon, title, body, href, cta }) => (
-              <Link key={title} href={href} className="group rounded-[18px] border border-black/[0.07] bg-white p-6 shadow-[0_1px_2px_rgb(0_0_0/0.04)] outline-none transition-shadow hover:shadow-[0_8px_30px_rgb(0_0_0/0.06)] focus-visible:shadow-focus">
+              <Link key={title} href={href} className="group rounded-[18px] border crate-pane p-6 shadow-[0_1px_2px_rgb(0_0_0/0.04)] outline-none transition-shadow hover:shadow-[0_8px_30px_rgb(0_0_0/0.06)] focus-visible:shadow-focus">
                 <span className="grid size-10 place-items-center rounded-[11px] bg-[#2747D9]/10 text-[#2747D9]">{icon}</span>
                 <h3 className={`mt-5 text-[18px] font-semibold tracking-[-0.015em] ${INK}`}>{title}</h3>
                 <p className={`mt-1.5 text-[15px] leading-[1.5] ${INK2}`}>{body}</p>
@@ -397,7 +397,7 @@ export default function HomePage() {
           <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {everydayTools.slice(0, 11).map((t) => (
               <li key={t.slug}>
-                <Link href={`/tools/${t.slug}/`} className="flex h-full flex-col rounded-[16px] border border-black/[0.07] bg-white p-5 outline-none transition-shadow hover:shadow-[0_8px_30px_rgb(0_0_0/0.07)] focus-visible:shadow-focus">
+                <Link href={`/tools/${t.slug}/`} className="flex h-full flex-col rounded-[16px] border crate-pane p-5 outline-none transition-shadow hover:shadow-[0_8px_30px_rgb(0_0_0/0.07)] focus-visible:shadow-focus">
                   <span className={`text-[16px] font-semibold tracking-[-0.015em] ${INK}`}>{t.name}</span>
                   <span className={`mt-1 text-[13px] ${INK2}`}>{t.tag}</span>
                 </Link>
@@ -413,7 +413,7 @@ export default function HomePage() {
 
         {/* The dark half of the page is a rounded panel that rises out of the light page as it scrolls in. */}
         <section id="features" className="px-2 md:px-3">
-          <div className="relative overflow-hidden rounded-[28px] bg-[#0B0B0C] pb-24 pt-20 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] md:rounded-[44px] md:pt-24">
+          <div className="relative overflow-hidden rounded-[28px] crate-night pb-24 pt-20 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] md:rounded-[44px] md:pt-24">
           <div className="relative mx-auto max-w-[1180px] px-5 md:px-8">
             <div className="mx-auto max-w-[860px] text-center">
               <h2 className="text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance">Everything a file needs, nothing it doesn&apos;t</h2>
@@ -502,7 +502,7 @@ export default function HomePage() {
               <ol className="mt-8 space-y-1">
                 {story.map((s, i) => (
                   <li key={s.title} className="flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-[15px] font-medium text-[#262626]">
-                    <span className="grid size-8 place-items-center rounded-[9px] border border-black/[0.08] bg-white text-[#2747D9]">{s.icon}</span>
+                    <span className="grid size-8 place-items-center rounded-[9px] border crate-pane text-[#2747D9]">{s.icon}</span>
                     <span className="text-[#A1A1A1]">0{i + 1}</span> {s.title}
                   </li>
                 ))}
@@ -513,7 +513,7 @@ export default function HomePage() {
             </div>
             <div className="space-y-6">
               {story.map((s, i) => (
-                <article key={s.title} className="rounded-[18px] border border-black/[0.06] bg-[#EFEDE7] p-6 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
+                <article key={s.title} className="rounded-[18px] border crate-pane p-6 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
                   <p className="text-[12px] font-medium text-[#2747D9]">Step 0{i + 1}</p>
                   <h3 className={`mt-1 text-[20px] font-semibold tracking-[-0.015em] ${INK}`}>{s.title}</h3>
                   <p className={`mt-1.5 max-w-[56ch] text-[15px] leading-[1.5] ${INK2}`}>{s.body}</p>
@@ -538,7 +538,7 @@ export default function HomePage() {
         <Compare />
 
         <section id="open" aria-labelledby="open-title" className="px-2 md:px-3">
-          <div className="mx-auto grid max-w-[1180px] gap-8 rounded-[28px] border border-black/[0.06] bg-white px-6 py-14 shadow-[0_1px_0_rgb(0_0_0/0.03),0_20px_60px_rgb(0_0_0/0.04)] md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:items-center md:rounded-[36px] md:px-12">
+          <div className="mx-auto grid max-w-[1180px] gap-8 rounded-[28px] border crate-pane px-6 py-14 shadow-[0_1px_0_rgb(0_0_0/0.03),0_20px_60px_rgb(0_0_0/0.04)] md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:items-center md:rounded-[36px] md:px-12">
             <div>
               <h2 id="open-title" className={`text-[clamp(30px,3.6vw,44px)] font-semibold leading-[1.04] tracking-[-0.035em] text-balance ${INK}`}>
                 Built in the open. <span className="text-[#8A8A8A]">Read every line.</span>

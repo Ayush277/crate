@@ -538,7 +538,7 @@ function Workspace({ file, initial, dropped, session, onReload }: { file: FileRe
 
           {doc.nodes.length === 0 ? (
             <div className="pointer-events-none absolute inset-0 grid place-items-center">
-              <div className="pointer-events-auto max-w-sm rounded-lg border border-line-subtle bg-surface p-5 text-center shadow-2">
+              <div className="pointer-events-auto max-w-sm rounded-lg bg-surface p-5 text-center shadow-2">
                 <p className="text-sm font-medium text-ink">An empty canvas</p>
                 <p className="mt-1 text-xs text-ink-2">Double-click to add a note, add files from your library, then drag from a card&apos;s edge dot to another card to connect them.</p>
                 <div className="mt-3 flex justify-center gap-2">
@@ -557,7 +557,7 @@ function Workspace({ file, initial, dropped, session, onReload }: { file: FileRe
           {edge ? (
             <EdgeBar edge={edge} onChange={(p) => patchEdge(edge.id, p)} onDelete={removeSelection} />
           ) : selected.length ? (
-            <div className="absolute left-1/2 top-3 flex -translate-x-1/2 items-center gap-1 rounded-md border border-line bg-surface px-1.5 py-1 shadow-2" onPointerDown={(e) => e.stopPropagation()}>
+            <div className="absolute left-1/2 top-3 flex -translate-x-1/2 items-center gap-1 rounded-md bg-surface px-1.5 py-1 shadow-2" onPointerDown={(e) => e.stopPropagation()}>
               <span className="px-1 text-xs text-ink-3">{selected.length} selected</span>
               <Swatches value={selected[0]?.color} onPick={(c) => patchNodes(sel, (n) => ({ ...n, color: c }))} />
               {selected.length > 1 ? (
@@ -635,7 +635,7 @@ function EdgeBar({ edge, onChange, onDelete }: { edge: CanvasEdge; onChange: (p:
   const [label, setLabel] = useState(edge.label ?? "");
   const dir = edge.fromEnd === "arrow" && (edge.toEnd ?? "arrow") === "arrow" ? "both" : (edge.toEnd ?? "arrow") === "arrow" ? "one" : "none";
   return (
-    <div className="absolute left-1/2 top-3 flex -translate-x-1/2 flex-wrap items-center gap-1.5 rounded-md border border-line bg-surface px-2 py-1 shadow-2" onPointerDown={(e) => e.stopPropagation()}>
+    <div className="absolute left-1/2 top-3 flex -translate-x-1/2 flex-wrap items-center gap-1.5 rounded-md bg-surface px-2 py-1 shadow-2" onPointerDown={(e) => e.stopPropagation()}>
       <input
         aria-label="Connection label"
         list="crate-relations"
@@ -811,7 +811,7 @@ function Minimap({ doc, view, size, onJump }: { doc: CanvasDoc; view: { x: numbe
       height={H}
       role="img"
       aria-label="Minimap. Click to move there."
-      className="absolute bottom-3 right-3 cursor-pointer rounded-md border border-line bg-surface/90 shadow-2"
+      className="absolute bottom-3 right-3 cursor-pointer rounded-md bg-surface/90 shadow-2"
       onPointerDown={(e) => {
         e.stopPropagation();
         const r = e.currentTarget.getBoundingClientRect();

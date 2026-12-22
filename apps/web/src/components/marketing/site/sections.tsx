@@ -22,7 +22,7 @@ export function Faq({ limit, more = false }: { limit?: number; more?: boolean })
         </div>
         <div className="space-y-2">
           {items.map((f) => (
-            <details key={f.q} className="group rounded-[14px] border border-black/[0.07] bg-white px-5 py-4 open:shadow-[0_2px_8px_rgb(0_0_0/0.04)]">
+            <details key={f.q} className="group rounded-[14px] border crate-pane px-5 py-4 open:shadow-[0_2px_8px_rgb(0_0_0/0.04)]">
               <summary className={`flex cursor-pointer list-none items-center justify-between gap-4 rounded-xs text-[16px] font-medium outline-none focus-visible:shadow-focus [&::-webkit-details-marker]:hidden ${INK}`}>
                 {f.q}
                 <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-[#F1F0EC] text-[#525252] transition-transform duration-200 group-open:rotate-45">
@@ -98,7 +98,7 @@ export function Compare() {
 export function FinalCta() {
   return (
     <section className="px-2 pt-8 md:px-3">
-      <div className="relative overflow-hidden rounded-[28px] bg-[#0B0B0C] text-center text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] md:rounded-[44px]">
+      <div className="relative overflow-hidden rounded-[28px] crate-night text-center text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] md:rounded-[44px]">
         <div className="relative mx-auto max-w-[1180px] px-5 py-24 md:px-8">
           <CrateScene size={112} onBlue />
           <h2 className="mx-auto mt-5 max-w-[16ch] text-[clamp(34px,4.6vw,56px)] font-semibold leading-[1] tracking-[-0.04em]">Open your first file in seconds</h2>

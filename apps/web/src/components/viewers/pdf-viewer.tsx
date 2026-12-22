@@ -700,7 +700,7 @@ function PdfPage({
             <div
               role="dialog"
               aria-label="Note in the PDF"
-              className="crate-pop absolute z-10 w-64 overflow-hidden rounded-md border border-line bg-raised text-sm text-ink shadow-3"
+              className="crate-pop absolute z-10 w-64 overflow-hidden rounded-md bg-raised text-sm text-ink shadow-3"
               style={note.x * scale + Math.max(18 * scale, 26) + 268 > size.w * scale ? { right: size.w * scale - note.x * scale + 4, top: note.y * scale } : { left: note.x * scale + Math.max(18 * scale, 26) + 4, top: note.y * scale }}
             >
               <div className="flex items-center gap-2 px-2.5 py-1.5 text-[11px] font-medium text-black/70" style={{ background: note.colour }}>

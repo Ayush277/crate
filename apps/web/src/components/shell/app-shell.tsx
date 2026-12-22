@@ -23,7 +23,6 @@ import { BackupProvider } from "@/components/backup/backup-context";
 import { SampleProvider } from "@/components/onboarding/sample";
 import { SyncProvider } from "@/components/sync/sync-context";
 import { Sidebar } from "./sidebar";
-import { TabStrip } from "./tab-strip";
 import { TitleBar } from "./title-bar";
 import { useContentResults, useGlobalShortcuts, usePaletteItems } from "./use-commands";
 
@@ -97,7 +96,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
 
   const bare = focus || reading;
   return (
-    <div className="flex h-dvh overflow-hidden bg-app text-ink">
+    <div className="crate-desk crate-glass flex h-dvh overflow-hidden text-ink">
       <HoverNames />
       <LaunchFiles />
       <DefaultAppPrompt />
@@ -113,7 +112,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
       </a>
       <aside
         className={cx(
-          "hidden shrink-0 border-r border-line-subtle md:block",
+          "hidden shrink-0 md:block",
           bare && "!hidden",
           "w-[var(--sidebar-rail-w)] transition-[width] duration-[var(--motion-slow)] ease-in-out",
           !prefs.sidebarCollapsed && "lg:w-[var(--sidebar-w)]",
@@ -125,19 +124,18 @@ function ShellFrame({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {bare ? null : (
-          <>
-            <TitleBar />
-            <TabStrip />
-          </>
-        )}
+        {bare ? null : <TitleBar />}
         <main
           ref={mainRef}
           id="main"
           tabIndex={-1}
           aria-labelledby={`tab-${tabs.activeId}`}
           role="tabpanel"
-          className="min-h-0 flex-1 overflow-auto bg-surface outline-none"
+          className={cx(
+            "min-h-0 flex-1 overflow-auto outline-none", bare ? "crate-solid bg-surface" : "crate-sheet",
+            // The page is a sheet of glass over the desk. Reading and focus fill the screen instead.
+            !bare && "max-md:border-t max-md:border-line-subtle md:mb-2.5 md:mr-2.5 md:rounded-xl",
+          )}
         >
           {/* h-full, not min-h-full: file viewers fill this with h-full and scroll inside themselves,
               which only works when this box has a definite height. Taller pages still overflow it
@@ -209,7 +207,12 @@ function NavDrawer() {
         <RD.Overlay className="crate-scrim fixed inset-0 z-[var(--z-overlay)] md:hidden" />
         <RD.Content
           aria-describedby={undefined}
-          className="fixed inset-y-0 left-0 z-[var(--z-dialog)] w-[min(280px,85vw)] border-r border-line bg-app shadow-3 outline-none md:hidden data-[state=open]:animate-[crate-fade_var(--motion-base)_var(--ease-out)]"
+          // Focus the drawer itself: focusing its first link opened that link's hint over the menu.
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            (e.currentTarget as HTMLElement | null)?.focus();
+          }}
+          className="fixed inset-y-0 left-0 z-[var(--z-dialog)] w-[min(280px,85vw)] crate-float rounded-r-xl shadow-3 outline-none md:hidden data-[state=open]:animate-[crate-fade_var(--motion-base)_var(--ease-out)]"
         >
           <RD.Title className="sr-only">Navigation</RD.Title>
           <Sidebar variant="drawer" />

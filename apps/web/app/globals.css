@@ -35,7 +35,87 @@
   :focus-visible {
     outline: none;
   }
+  /* Icons a touch finer than their default, so they sit level with the text beside them. */
+  .lucide[stroke-width="2"] {
+    stroke-width: 1.75;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--border-strong) 70%, transparent) transparent;
+  }
 }
+
+/* ---------- Glass ----------
+ * One flat colour lies behind everything (crate-desk), tinted by the theme's accent, so each theme
+ * gets its own. No gradients. Panels over it are see-through (crate-glass turns every surface inside
+ * it into glass), and what floats above the page (menus, dialogs, search) is frosted (crate-float).
+ * Open files switch back to solid paper (crate-solid): text and tables stay easy to read, and rows
+ * that stick while you scroll never show what is under them. Only floating things blur, which keeps
+ * scrolling light.
+ */
+:root, [data-theme="light"], [data-theme="dark"] {
+  --solid-surface: var(--bg-surface); --solid-raised: var(--bg-raised); --solid-app: var(--bg-app); --solid-sunken: var(--bg-sunken);
+  --solid-text-3: var(--text-3); --solid-line-subtle: var(--border-subtle); --solid-line: var(--border);
+  --solid-elev-0: var(--elev-0); --solid-elev-1: var(--elev-1); --solid-elev-2: var(--elev-2); --solid-elev-3: var(--elev-3);
+}
+:root, [data-theme="light"] { --glass-tint: 7%; --glass-sheet: 58%; --glass-tile: 66%; --glass-well: 6%; --glass-float: 84%; --glass-edge: rgb(255 255 255 / 0.85); --glass-shade: 20 24 60; }
+[data-theme="dark"] { --glass-tint: 7%; --glass-sheet: 56%; --glass-tile: 60%; --glass-well: 8%; --glass-float: 86%; --glass-edge: rgb(255 255 255 / 0.07); --glass-shade: 0 0 0; }
+
+.crate-desk {
+  background-color: color-mix(in srgb, var(--accent) var(--glass-tint), var(--solid-app));
+}
+.crate-glass {
+  --bg-surface: color-mix(in srgb, var(--solid-raised) var(--glass-tile), transparent);
+  --bg-app: color-mix(in srgb, var(--accent) var(--glass-well), transparent);
+  --bg-sunken: color-mix(in srgb, var(--text) 6%, transparent);
+  /* A touch stronger than on white, since the glass is tinted. */
+  --text-3: color-mix(in srgb, var(--solid-text-3) 80%, var(--text));
+  --border-subtle: color-mix(in srgb, var(--text) 9%, transparent);
+  --border: color-mix(in srgb, var(--text) 15%, transparent);
+  --elev-0: inset 0 1px 0 var(--glass-edge), 0 0 0 1px color-mix(in srgb, var(--text) 7%, transparent);
+  --elev-1: inset 0 1px 0 var(--glass-edge), 0 0 0 1px color-mix(in srgb, var(--text) 7%, transparent), 0 1px 3px rgb(var(--glass-shade) / 0.08);
+  --elev-2: inset 0 1px 0 var(--glass-edge), 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent), 0 6px 16px -8px rgb(var(--glass-shade) / 0.22);
+}
+.crate-sheet {
+  background-color: color-mix(in srgb, var(--solid-surface) var(--glass-sheet), transparent);
+  box-shadow: inset 0 1px 0 var(--glass-edge), 0 0 0 1px color-mix(in srgb, var(--text) 7%, transparent), 0 1px 3px rgb(var(--glass-shade) / 0.08);
+}
+.crate-solid {
+  --bg-surface: var(--solid-surface); --bg-app: var(--solid-app); --bg-sunken: var(--solid-sunken);
+  --border-subtle: var(--solid-line-subtle); --border: var(--solid-line);
+  --elev-0: var(--solid-elev-0); --elev-1: var(--solid-elev-1); --elev-2: var(--solid-elev-2);
+}
+/* The desk around a document's pages: the glass shows through it. */
+.crate-viewer:has(.crate-pdf-canvas):not(:fullscreen) { background-color: transparent; }
+.crate-float {
+  /* Whatever lies behind, the quiet text on it stays readable. */
+  --text-3: var(--text-2);
+  --elev-2: inset 0 1px 0 var(--glass-edge), var(--solid-elev-2);
+  --elev-3: inset 0 1px 0 var(--glass-edge), var(--solid-elev-3);
+  background-color: color-mix(in srgb, var(--solid-raised) var(--glass-float), transparent);
+  -webkit-backdrop-filter: blur(40px);
+  backdrop-filter: blur(40px);
+}
+@media (prefers-reduced-transparency: reduce), print {
+  :root, [data-theme] { --glass-sheet: 100%; --glass-tile: 100%; --glass-float: 100%; }
+  .crate-float { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* The website wears the same glass, on the same flat colour. */
+.site-desk { background: #E6EAF6; }
+.crate-pane {
+  background-color: rgb(255 255 255 / 0.58);
+  border-color: rgb(255 255 255 / 0.8);
+  box-shadow: 0 0 0 1px rgb(20 24 60 / 0.05), 0 1px 3px rgb(20 24 60 / 0.06);
+}
+.site-bar {
+  background-color: rgb(255 255 255 / 0.84); border-color: rgb(255 255 255 / 0.9);
+  box-shadow: 0 0 0 1px rgb(20 24 60 / 0.06), 0 6px 16px -10px rgb(20 24 60 / 0.25);
+  -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px);
+}
+/* The dark parts of the website: one flat night blue, with smoked glass on it. */
+.crate-night { background-color: #0D1020; }
+.crate-smoke { background-color: rgb(255 255 255 / 0.055); border-color: rgb(255 255 255 / 0.1); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07); }
 
 /* Transparent-image backdrop for the image viewer. */
 .crate-checker {
@@ -224,7 +304,7 @@
 
 /* File views: a soft canvas behind PDF pages, and sheet tabs that read as tabs. */
 .crate-pdf-canvas {
-  background-color: color-mix(in oklab, var(--bg-sunken, #f1f0ec) 97%, #000);
+  background-color: color-mix(in srgb, var(--text) 7%, transparent);
 }
 .crate-sheet-tabs [aria-pressed="true"] { box-shadow: inset 0 -2px 0 var(--accent), 0 1px 2px rgb(0 0 0 / 0.06); }
 .crate-paper { box-shadow: 0 0 0 1px color-mix(in oklab, var(--text, #000) 8%, transparent), 0 2px 4px rgb(0 0 0 / 0.05), 0 18px 40px -16px rgb(0 0 0 / 0.3); }
@@ -350,9 +430,9 @@ html[data-intro] body { overflow: hidden; }
 .crate-install-tile { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #2747D9; }
 .crate-install[data-state="installed"] .crate-install-tile { background: #15803D; }
 .crate-install[data-state="checking"] { opacity: 0.85; }
-.crate-install-card { position: relative; background: #111113; }
-.crate-install-card .crate-install { background: #2A2A2E; }
-.crate-install-card .crate-install:hover { background: #38383D; }
+.crate-install-card { position: relative; }
+.crate-install-card .crate-install { background: rgb(255 255 255 / 0.1); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08); }
+.crate-install-card .crate-install:hover { background: rgb(255 255 255 / 0.16); }
 .crate-install-compact { height: 36px; gap: 7px; padding: 0 13px; border-radius: 10px; font-size: 13px; font-weight: 500; background: #262629; }
 .crate-install-compact:hover { background: #36363A; }
 .crate-guide { animation: crate-guide-fade 200ms ease-out; }
@@ -361,9 +441,9 @@ html[data-intro] body { overflow: hidden; }
 @keyframes crate-guide-rise { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .crate-guide, .crate-guide-card { animation: none; } }
 
-/* Pop-up backdrop: a flat, light wash instead of a dark, blurred screen. Dark theme gets a dark one. */
-.crate-scrim { background: rgb(240 241 244 / 0.8); }
-[data-theme="dark"] .crate-scrim:not(.crate-guide) { background: rgb(10 11 13 / 0.72); }
+/* Pop-up backdrop: a light tint, so the page stays in view behind the frosted panel. */
+.crate-scrim { background: rgb(24 28 56 / 0.2); }
+[data-theme="dark"] .crate-scrim:not(.crate-guide) { background: rgb(4 5 10 / 0.5); }
 /* Still and solid: the page behind can't be seen moving. For the install guide and the sign-up pop-up. */
 .crate-scrim.crate-scrim-solid { background-color: #F6F7FA; }
 [data-theme="dark"] .crate-scrim.crate-scrim-solid:not(.crate-guide) { background-color: #0E0F12; }

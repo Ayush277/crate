@@ -194,7 +194,7 @@ export function BackupProvider({ children }: { children: ReactNode }) {
         }}
       />
       {busy ? (
-        <div role="status" className="fixed bottom-[calc(1rem+var(--phone-bar,0px))] left-1/2 z-[var(--z-toast)] flex w-[min(360px,calc(100vw-2rem))] -translate-x-1/2 items-center gap-3 rounded-lg border border-line-subtle bg-raised px-4 py-3 text-sm shadow-3">
+        <div role="status" className="fixed bottom-[calc(1rem+var(--phone-bar,0px))] left-1/2 z-[var(--z-toast)] flex w-[min(360px,calc(100vw-2rem))] -translate-x-1/2 items-center gap-3 rounded-lg bg-raised px-4 py-3 text-sm shadow-3">
           <Loader2 size={16} aria-hidden className="shrink-0 animate-spin text-accent motion-reduce:animate-none" />
           <span className="min-w-0 flex-1">
             <span className="block text-ink">{busy.what === "backup" ? "Backing up" : "Restoring"}{busy.total ? ` ${busy.done} of ${busy.total}` : "…"}</span>
@@ -248,13 +248,11 @@ export function BackupBanner({ className = "" }: { className?: string }) {
   const files = `${n} ${n === 1 ? "file" : "files"}`;
   const place = onDesktop() ? "this Mac" : "this browser";
   return (
-    <section role="region" aria-label="Backup" className={`flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border border-warn/35 bg-warn/8 px-4 py-3 ${className}`}>
-      <span className="grid size-9 shrink-0 place-items-center rounded-md bg-warn/15 text-warn">
-        <DatabaseBackup size={18} aria-hidden />
-      </span>
+    <section role="region" aria-label="Backup" className={`flex flex-wrap items-center gap-x-3.5 gap-y-3 rounded-lg bg-warn/8 px-4 py-3 ${className}`}>
+      <DatabaseBackup size={18} aria-hidden className="shrink-0 text-warn max-sm:hidden" />
       <div className="min-w-[200px] flex-1">
         <p className="text-sm font-medium text-ink">{health.state === "never" ? `${n === 1 ? "Your file lives" : `Your ${files} live`} only in ${place}` : `${files} changed since your last backup`}</p>
-        <p className="mt-0.5 text-xs text-ink-2">
+        <p className="mt-0.5 text-pretty text-xs text-ink-2">
           {health.state === "stale"
             ? `That was ${last ? new Date(last.at).toLocaleDateString(undefined, { dateStyle: "medium" }) : "a while ago"}.`
             : onDesktop()
@@ -266,7 +264,7 @@ export function BackupBanner({ className = "" }: { className?: string }) {
         <Button size="sm" variant="ghost" onClick={remindLater}>
           Tomorrow
         </Button>
-        <Button size="sm" variant="primary" disabled={!!busy} icon={<DatabaseBackup size={14} aria-hidden />} onClick={() => void backUp()}>
+        <Button size="sm" disabled={!!busy} onClick={() => void backUp()}>
           Back up now
         </Button>
       </div>

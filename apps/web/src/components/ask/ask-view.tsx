@@ -230,7 +230,7 @@ export function AskView() {
           {pending ? <SkillConfirm pending={pending} onChange={setPending} onRun={(p) => void ask(p.question, p)} onWithout={() => void ask(stripMentions(pending.question, pending.skills) || pending.question, { ...pending, skills: [] })} onCancel={() => setPending(null)} /> : null}
           {suggestions.length && !pending ? <SkillSuggestions items={suggestions} active={Math.min(pick, suggestions.length - 1)} onPick={complete} className="sticky bottom-24 self-start" /> : null}
           <form
-            className="sticky bottom-4 flex items-end gap-2 rounded-lg border border-line bg-raised p-2 shadow-2"
+            className="sticky bottom-4 flex items-end gap-2 rounded-lg bg-raised p-2 shadow-2"
             onSubmit={(e) => {
               e.preventDefault();
               void ask(draft);

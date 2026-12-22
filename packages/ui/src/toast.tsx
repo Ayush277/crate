@@ -56,7 +56,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {items.map((t) => (
           <div
             key={t.id}
-            className="pointer-events-auto flex max-w-[480px] items-center gap-3 rounded-md bg-ink px-3 py-2 text-sm text-surface shadow-3 animate-[crate-pop_var(--motion-base)_var(--ease-out)]"
+            className="pointer-events-auto flex max-w-[480px] items-center gap-3 rounded-md bg-ink px-3.5 py-2.5 text-sm text-paper shadow-3 animate-[crate-pop_var(--motion-base)_var(--ease-out)]"
           >
             <span className={t.tone === "danger" ? "text-[color:var(--danger)]" : undefined}>{t.message}</span>
             {t.action ? (

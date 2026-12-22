@@ -205,7 +205,7 @@ export function MentionInput({ value, onChange, onSubmit, people, placeholder = 
       />
       <MicButton size="xs" onText={(t) => dictateInto(ref, value, onChange, t)} label="Reply by voice" />
       {matches.length ? (
-        <ul role="listbox" aria-label="People" className="absolute left-0 top-full z-[var(--z-dropdown)] mt-1 w-full overflow-hidden rounded-md border border-line bg-surface py-1 shadow-3">
+        <ul role="listbox" aria-label="People" className="absolute left-0 top-full z-[var(--z-dropdown)] mt-1 w-full overflow-hidden rounded-md bg-surface py-1 shadow-3">
           {matches.map((p) => (
             <li key={p} role="option" aria-selected={false} onMouseDown={(e) => (e.preventDefault(), pick(p))} className="flex cursor-pointer items-center gap-1.5 px-2 py-1 text-xs hover:bg-sunken">
               <AtSign size={11} aria-hidden className="text-ink-3" />

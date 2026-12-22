@@ -13,7 +13,7 @@ export function Locked({ feature, children }: { feature: LockedFeature; children
   if (!guest) return <>{children}</>;
   return (
     <AppPage title={LOCKED[feature]}>
-      <div className="mx-auto mt-4 max-w-[480px] rounded-lg border border-line-subtle bg-raised p-6 shadow-1">
+      <div className="mx-auto mt-4 max-w-[480px] rounded-lg bg-raised p-6 shadow-1">
         <SignUpPrompt feature={feature} />
       </div>
     </AppPage>

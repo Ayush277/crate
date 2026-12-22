@@ -1,5 +1,5 @@
 /**
- * Crate design tokens — direction A, "Paper & Graphite".
+ * Crate design tokens — "White sheet on a quiet desk".
  *
  * This file is the single source of truth. `src/tokens.css` is generated from it
  * (`npm run tokens -w @crate/design-system`) and a unit test fails if the two drift.
@@ -10,18 +10,18 @@ export type ThemedValue = Readonly<Record<Theme, string>>;
 
 /** Semantic colours. Components use these through CSS variables, never raw hex. */
 export const colors = {
-  "bg-app": { light: "#F6F4EF", dark: "#141311" },
-  "bg-surface": { light: "#FFFFFF", dark: "#1C1B18" },
-  "bg-raised": { light: "#FFFFFF", dark: "#24231F" },
-  "bg-sunken": { light: "#EEEBE4", dark: "#100F0D" },
-  "bg-hover": { light: "#18171A0A", dark: "#FFFFFF0D" },
-  "bg-selected": { light: "#2747D914", dark: "#7088FF24" },
-  "border-subtle": { light: "#E7E3DA", dark: "#2A2925" },
-  border: { light: "#D9D4C8", dark: "#36342F" },
-  "border-strong": { light: "#BAB4A6", dark: "#4A4842" },
-  text: { light: "#18171A", dark: "#EDEAE3" },
-  "text-2": { light: "#57534B", dark: "#A9A49A" },
-  "text-3": { light: "#686256", dark: "#968F84" },
+  "bg-app": { light: "#F1F2F4", dark: "#0D0E10" },
+  "bg-surface": { light: "#FFFFFF", dark: "#151619" },
+  "bg-raised": { light: "#FFFFFF", dark: "#1D1E23" },
+  "bg-sunken": { light: "#EFF0F3", dark: "#0F1013" },
+  "bg-hover": { light: "#14152B0B", dark: "#FFFFFF0F" },
+  "bg-selected": { light: "#2747D912", dark: "#7088FF24" },
+  "border-subtle": { light: "#E7E8EC", dark: "#26272D" },
+  border: { light: "#D9DBE1", dark: "#33343C" },
+  "border-strong": { light: "#B0B3BD", dark: "#4C4E59" },
+  text: { light: "#15161C", dark: "#EDEEF2" },
+  "text-2": { light: "#4D505B", dark: "#A8AAB6" },
+  "text-3": { light: "#636671", dark: "#8E909D" },
   accent: { light: "#2747D9", dark: "#7088FF" },
   "accent-hover": { light: "#1E3AB8", dark: "#8B9DFF" },
   "accent-ink": { light: "#FFFFFF", dark: "#0B0F2A" },
@@ -50,39 +50,40 @@ export const fileFamilies = {
 
 export type FileFamily = keyof typeof fileFamilies;
 
+/** The hairline comes from the border colour, so every theme gets edges in its own tone. */
 export const shadows = {
-  "elev-0": { light: "0 0 0 1px #E7E3DA", dark: "0 0 0 1px #2A2925" },
+  "elev-0": { light: "0 0 0 1px var(--border-subtle)", dark: "0 0 0 1px var(--border-subtle)" },
   "elev-1": {
-    light: "0 0 0 1px #18171A0F, 0 1px 1px #18171A0A, 0 2px 4px -1px #18171A0A",
-    dark: "0 0 0 1px #FFFFFF12, 0 1px 2px #00000066",
+    light: "0 0 0 1px var(--border-subtle), 0 1px 2px #14152B12",
+    dark: "0 0 0 1px var(--border-subtle), 0 1px 2px #00000059",
   },
   "elev-2": {
-    light: "0 0 0 1px #18171A14, 0 4px 8px -2px #18171A14, 0 12px 24px -6px #18171A1A",
-    dark: "0 0 0 1px #FFFFFF14, 0 4px 8px -2px #00000080, 0 12px 24px -6px #00000099",
+    light: "0 0 0 1px #14152B12, 0 2px 6px -1px #14152B12, 0 14px 32px -10px #14152B29",
+    dark: "0 0 0 1px var(--border), 0 4px 10px -2px #00000073, 0 16px 32px -8px #00000099",
   },
   "elev-3": {
-    light: "0 0 0 1px #18171A14, 0 16px 32px -8px #18171A29, 0 32px 64px -16px #18171A29",
-    dark: "0 0 0 1px #FFFFFF1A, 0 16px 32px -8px #000000A6, 0 32px 64px -16px #000000B3",
+    light: "0 0 0 1px #14152B14, 0 10px 24px -8px #14152B24, 0 36px 72px -20px #14152B47",
+    dark: "0 0 0 1px var(--border), 0 16px 32px -8px #000000A6, 0 36px 72px -16px #000000BF",
   },
 } as const satisfies Record<string, ThemedValue>;
 
 /** Theme-independent tokens. */
 export const scalars = {
-  "radius-xs": "3px",
-  "radius-sm": "6px",
-  "radius-md": "8px",
-  "radius-lg": "12px",
-  "radius-xl": "16px",
+  "radius-xs": "4px",
+  "radius-sm": "8px",
+  "radius-md": "10px",
+  "radius-lg": "14px",
+  "radius-xl": "18px",
   "motion-press": "80ms",
   "motion-fast": "140ms",
   "motion-base": "200ms",
   "motion-slow": "280ms",
   "ease-out": "cubic-bezier(.2,.8,.2,1)",
   "ease-in-out": "cubic-bezier(.4,0,.2,1)",
-  "sidebar-w": "232px",
-  "sidebar-rail-w": "52px",
-  "titlebar-h": "44px",
-  "tabstrip-h": "36px",
+  "sidebar-w": "244px",
+  "sidebar-rail-w": "60px",
+  "titlebar-h": "50px",
+  "tabstrip-h": "40px",
   "toolbar-h": "40px",
   "z-sticky": "10",
   "z-dropdown": "20",
@@ -93,9 +94,9 @@ export const scalars = {
 } as const satisfies Record<string, string>;
 
 export const densities = {
-  compact: { "row-h": "28px", "control-h": "28px" },
-  default: { "row-h": "32px", "control-h": "32px" },
-  comfortable: { "row-h": "40px", "control-h": "36px" },
+  compact: { "row-h": "30px", "control-h": "28px" },
+  default: { "row-h": "38px", "control-h": "32px" },
+  comfortable: { "row-h": "46px", "control-h": "36px" },
 } as const;
 
 export type Density = keyof typeof densities;
@@ -107,7 +108,7 @@ export const typeScale = {
   sm: [13, 18],
   md: [14, 20],
   lg: [16, 24],
-  xl: [20, 26],
+  xl: [22, 28],
   "display-s": [32, 34],
   "display-m": [44, 46],
   "display-l": [64, 64],

@@ -2,7 +2,7 @@
 
 import { CustomIconView, useCustomIcon } from "./custom-icon";
 import { formatBytes, getFormat, splitName } from "@crate/file-core";
-import { cx, FormatGlyph, Menu, MenuContent, MenuTrigger } from "@crate/ui";
+import { cx, FileTypeIcon, FormatGlyph, Menu, MenuContent, MenuTrigger } from "@crate/ui";
 import { AlertTriangle, ArrowDown, ArrowUp, Check, Folder as FolderIcon, MoreHorizontal, Star } from "lucide-react";
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { folderMap, folderPath, itemId, itemName, type Item, type SortKey, type SortSpec } from "@/lib/library/ops";
@@ -44,15 +44,21 @@ export function ItemGlyph({ item, large }: { item: Item; large?: boolean }) {
         {label ? <span className="font-mono text-2xs uppercase leading-none text-ink-2">{label}</span> : null}
       </span>
     ) : (
-      <span className="inline-flex w-[64px] shrink-0 items-center gap-1.5">
-        <CustomIconView icon={custom} size={17} />
-        {label ? <span className="font-mono text-2xs uppercase text-ink-2">{label}</span> : null}
+      <span className="inline-grid w-6 shrink-0 place-items-center">
+        <CustomIconView icon={custom} size={20} />
       </span>
     );
   }
   if (item.type === "folder") return <FolderGlyph id={item.folder.id} large={large} />;
   const f = getFormat(item.file.formatId);
-  return <FormatGlyph family={f.family} ext={glyphExt(item.file.name, f.id)} size={large ? "lg" : "sm"} className={cx("shrink-0", !large && "w-[64px]")} />;
+  // In rows the kind has its own column (and the name its extension), so the icon stands alone.
+  if (!large)
+    return (
+      <span className="inline-grid w-6 shrink-0 place-items-center">
+        <FileTypeIcon ext={glyphExt(item.file.name, f.id)} family={f.family} size={20} />
+      </span>
+    );
+  return <FormatGlyph family={f.family} ext={glyphExt(item.file.name, f.id)} size="lg" className="shrink-0" />;
 }
 
 /** A card's picture: the file's preview where Crate can draw one, otherwise its glyph. */
@@ -299,11 +305,11 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
       aria-label={label}
       aria-multiselectable="true"
       aria-rowcount={items.length + (isRows(view) ? 1 : 0)}
-      className={cx(isRows(view) ? "rounded-md border border-line-subtle" : "")}
+      className={cx(isRows(view) ? "-mx-3 max-md:-mx-2" : "")}
     >
       {isRows(view) ? (
         <div role="rowgroup">
-          <div role="row" className={cx(listCols, "h-8 border-b border-line-subtle text-2xs font-medium text-ink-3")}>
+          <div role="row" className={cx(listCols, "mb-1 h-8 text-xs text-ink-3 shadow-[inset_0_-1px_0_var(--border-subtle)]")}>
             {header(onSort ? "name" : null, "Name")}
             {header(onSort ? "kind" : null, "Kind", "max-md:hidden")}
             {showLocation ? header(null, "Location", "max-lg:hidden") : null}
@@ -479,8 +485,8 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
             key={id}
             {...common}
             className={cx(
-              "group relative flex cursor-default flex-col overflow-hidden rounded-lg border outline-none transition-shadow duration-200 focus-visible:shadow-focus",
-              isSel ? "border-accent bg-selected" : "border-line-subtle bg-surface hover:shadow-2",
+              "group relative flex cursor-default flex-col overflow-hidden rounded-lg outline-none transition-shadow duration-200 focus-visible:shadow-focus",
+              isSel ? "bg-selected shadow-[0_0_0_1.5px_var(--accent)]" : "bg-surface shadow-0 hover:shadow-2",
             )}
           >
             <div role="gridcell" className="flex min-w-0 flex-col">
@@ -531,8 +537,8 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
             key={id}
             {...common}
             className={cx(
-              "group relative flex cursor-default flex-col gap-2 rounded-md border p-3 outline-none focus-visible:shadow-focus",
-              isSel ? "border-accent bg-selected" : "border-line-subtle hover:bg-hover",
+              "group relative flex cursor-default flex-col gap-2 rounded-lg p-2.5 outline-none transition-shadow duration-200 focus-visible:shadow-focus",
+              isSel ? "bg-selected shadow-[0_0_0_1.5px_var(--accent)]" : "bg-surface shadow-0 hover:shadow-2",
             )}
           >
             <div role="gridcell" className="flex min-w-0 flex-col gap-3">
@@ -577,10 +583,10 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
           {...common}
           className={cx(
             listCols,
-            "group cursor-default border-b border-line-subtle outline-none",
+            "group cursor-default rounded-sm outline-none",
             view === "compact" ? "min-h-7 text-xs" : "min-h-[var(--row-h)] text-sm max-md:min-h-[52px]",
             hit && "py-1.5",
-            " last:border-b-0 focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]",
+            "focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]",
             isSel ? "bg-selected" : "hover:bg-hover",
           )}
         >
@@ -616,7 +622,7 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
               {location}
             </div>
           ) : null}
-          <div role="gridcell" className="text-right font-mono text-xs tabular-nums text-ink-2 max-md:hidden">
+          <div role="gridcell" className="text-right tabular-nums text-ink-2 max-md:hidden">
             {item.type === "file" ? formatBytes(item.file.size) : "—"}
           </div>
           <div role="gridcell" className="truncate text-ink-2 max-md:hidden">
@@ -653,6 +659,6 @@ function HitLine({ hit, className }: { hit: TextHit; className?: string }) {
 export function FolderGlyph({ id, large, size }: { id: string; large?: boolean | undefined; size?: number }) {
   const { prefs } = useShell();
   const hex = colourHex(prefs.folderColours[id]);
-  const icon = <FolderIcon size={size ?? (large ? 28 : 15)} aria-hidden className={cx("shrink-0 transition-colors", !hex && "text-ink-3")} style={hex ? { color: hex, fill: hex, fillOpacity: 0.28 } : undefined} />;
-  return large || size ? icon : <span className="inline-flex w-[64px] shrink-0">{icon}</span>;
+  const icon = <FolderIcon size={size ?? (large ? 28 : 19)} aria-hidden className={cx("shrink-0 transition-colors", !hex && "text-ink-3")} style={hex ? { color: hex, fill: hex, fillOpacity: 0.28 } : undefined} />;
+  return large || size ? icon : <span className="inline-grid w-6 shrink-0 place-items-center">{icon}</span>;
 }

@@ -273,7 +273,7 @@ export function SkillRunDialog({ skill, context, onClose, onUse }: { skill: Skil
 export function SkillSuggestions({ items, active, onPick, style, className }: { items: Skill[]; active: number; onPick: (s: Skill) => void; style?: React.CSSProperties; className?: string }) {
   if (!items.length) return null;
   return (
-    <ul role="listbox" aria-label="Skills" style={style} className={cx("z-[var(--z-dropdown)] w-72 overflow-hidden rounded-md border border-line bg-surface py-1 shadow-3", className)}>
+    <ul role="listbox" aria-label="Skills" style={style} className={cx("z-[var(--z-dropdown)] w-72 overflow-hidden rounded-md bg-surface py-1 shadow-3", className)}>
       {items.map((s, i) => (
         <li
           key={s.id}

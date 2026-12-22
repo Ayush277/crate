@@ -21,7 +21,7 @@ import { useT } from "@/lib/i18n";
  * collapses and expands the group; right-click a tab or a label for its options. Drag a tab to move
  * it, or use Control+Shift+arrow on it, or Move left and Move right in its menu.
  */
-export function TabStrip() {
+export function TabStrip({ className }: { className?: string }) {
   const t = useT();
   const { tabs, dispatchTabs, mac } = useShell();
   const actions = useShortcutActions();
@@ -76,7 +76,7 @@ export function TabStrip() {
   const many = tabs.tabs.length > 1;
   const newTab = (
     <Tooltip content={t("New tab")} shortcut={shortcutKeys(getShortcut("newTab"), mac)}>
-      <IconButton label={t("New tab")} size="xs" className="mb-[3px] shrink-0" onClick={actions.newTab}>
+      <IconButton label={t("New tab")} size="xs" className="shrink-0" onClick={actions.newTab}>
         <Plus size={14} aria-hidden />
       </IconButton>
     </Tooltip>
@@ -101,13 +101,12 @@ export function TabStrip() {
         style={drag ? (drag.id === tab.id ? { transform: `translateX(${drag.dx}px)`, zIndex: 5, background: "var(--bg-surface)" } : { transform: `translateX(${drag.shift[tab.id] ?? 0}px)`, transition: "transform 160ms var(--ease-out)" }) : undefined}
         className={cx(
           drag?.id === tab.id && "shadow-2",
-          "group relative flex h-[30px] shrink-0 items-center rounded-t-sm border border-b-0 text-sm",
-          pinned ? "w-9 justify-center" : "min-w-[120px] max-w-[220px]",
-          active ? "border-line-subtle bg-surface text-ink" : "border-transparent text-ink-2 hover:bg-hover hover:text-ink",
+          "group relative flex h-8 shrink-0 items-center rounded-sm text-sm transition-colors duration-[var(--motion-fast)]",
+          pinned ? "w-9 justify-center" : "min-w-[92px] max-w-[210px]",
+          active ? "bg-surface font-medium text-ink shadow-1" : "text-ink-2 hover:bg-hover hover:text-ink",
         )}
       >
-        {active ? <span aria-hidden className="absolute inset-x-2 top-0 h-[2px] rounded-full bg-accent" /> : null}
-        {group ? <span aria-hidden className="absolute inset-x-1 bottom-0 h-[2px] rounded-full" style={{ background: colourHex(group.colour) ?? undefined }} /> : null}
+        {group ? <span aria-hidden className="absolute inset-x-2.5 bottom-0 h-[2px] rounded-full" style={{ background: colourHex(group.colour) ?? undefined }} /> : null}
         <button
           type="button"
           role="tab"
@@ -125,7 +124,7 @@ export function TabStrip() {
           }}
           onKeyDown={(e) => onKeyDown(e, i, tab.id)}
           className={cx(
-            "flex h-full min-w-0 flex-1 items-center gap-2 rounded-t-sm text-left outline-none focus-visible:shadow-focus",
+            "flex h-full min-w-0 flex-1 items-center gap-2 rounded-sm text-left outline-none focus-visible:shadow-focus",
             pinned ? "justify-center px-0" : "pl-2.5 pr-1",
           )}
         >
@@ -154,10 +153,9 @@ export function TabStrip() {
   };
 
   return (
-    <div className="flex h-[var(--tabstrip-h)] items-end gap-1 border-b border-line-subtle px-2">
-      <div className="flex min-w-0 flex-1 items-end gap-1">
-        {newTab}
-        <div ref={listRef} role="tablist" aria-label={t("Open tabs")} className="flex min-w-0 items-end gap-0.5 overflow-x-auto [scrollbar-width:none]">
+    <div className={cx("flex min-w-0 items-center gap-1", className)}>
+      <div className="flex min-w-0 flex-1 items-center gap-1">
+        <div ref={listRef} role="tablist" aria-label={t("Open tabs")} className="-my-1 flex min-w-0 items-center gap-1 overflow-x-auto px-0.5 py-1 [scrollbar-width:none]">
           {tabs.tabs.map((tab) => {
             const group = tab.groupId ? tabs.groups.find((g) => g.id === tab.groupId) : undefined;
             const first = group && tabs.tabs.find((x) => x.groupId === group.id)?.id === tab.id;
@@ -183,14 +181,15 @@ export function TabStrip() {
             );
           })}
         </div>
+        {newTab}
+        {many ? (
+          <Tooltip content={t("Close other tabs: keep only this one")}>
+            <IconButton label={t("Close other tabs")} size="xs" className="shrink-0" onClick={() => dispatchTabs({ type: "closeOthers", id: tabs.activeId })}>
+              <SquareX size={14} aria-hidden />
+            </IconButton>
+          </Tooltip>
+        ) : null}
       </div>
-      {many ? (
-        <Tooltip content={t("Close other tabs: keep only this one")}>
-          <IconButton label={t("Close other tabs")} size="xs" className="mb-[3px] shrink-0" onClick={() => dispatchTabs({ type: "closeOthers", id: tabs.activeId })}>
-            <SquareX size={14} aria-hidden />
-          </IconButton>
-        </Tooltip>
-      ) : null}
       <Menu open={menuFor !== null} onOpenChange={(o) => !o && setMenuFor(null)}>
         <MenuTrigger asChild>
           <span aria-hidden className="pointer-events-none fixed size-0" style={{ left: menuFor?.x ?? 0, top: menuFor?.y ?? 0 }} />
@@ -314,7 +313,7 @@ function useTabDrag(list: React.RefObject<HTMLDivElement | null>, tabs: Tab[], o
     const from = boxes.findIndex((b) => b.id === id);
     const me = boxes[from];
     if (!me || boxes.length < 2) return;
-    const step = me.width + 2;
+    const step = me.width + 4;
     let now: Drag | null = null;
     const move = (ev: PointerEvent) => {
       const raw = ev.clientX - x0;
@@ -402,7 +401,7 @@ function GroupChip({
           if (e.key === "Enter") onRename(e.currentTarget.value);
           if (e.key === "Escape") onRename(null);
         }}
-        className="mb-[3px] h-6 w-28 shrink-0 rounded-sm border border-line bg-surface px-2 text-xs text-ink outline-none focus-visible:shadow-focus"
+        className="h-6 w-28 shrink-0 rounded-sm border border-line bg-surface px-2 text-xs text-ink outline-none focus-visible:shadow-focus"
       />
     );
   }
@@ -417,7 +416,7 @@ function GroupChip({
         e.preventDefault();
         onMenu(e.clientX, e.clientY);
       }}
-      className="mb-[3px] flex h-6 max-w-[140px] shrink-0 items-center gap-1.5 rounded-sm px-2 text-xs font-medium text-ink outline-none transition-opacity hover:opacity-80 focus-visible:shadow-focus"
+      className="flex h-6 max-w-[140px] shrink-0 items-center gap-1.5 rounded-sm px-2 text-xs font-medium text-ink outline-none transition-opacity hover:opacity-80 focus-visible:shadow-focus"
       style={{ background: `color-mix(in srgb, ${hex} 22%, transparent)` }}
     >
       <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: hex }} />

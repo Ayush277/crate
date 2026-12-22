@@ -25,7 +25,7 @@ function Group({ id, label, tools }: { id?: string; label: string; tools: Tool[]
       <ul className="grid gap-3 p-6 sm:grid-cols-2 md:p-10 md:pt-6 lg:grid-cols-3">
         {tools.map((t) => (
           <li key={t.slug}>
-            <Link href={`/tools/${t.slug}/`} className="block h-full rounded-2xl border border-black/[0.08] bg-white p-5 transition-colors hover:border-black/20">
+            <Link href={`/tools/${t.slug}/`} className="block h-full rounded-2xl border crate-pane p-5 transition-colors hover:border-black/20">
               <span className="text-xs font-medium uppercase tracking-wider text-[#6B6B6B]">{t.tag}</span>
               <h3 className={`mt-2 text-lg font-semibold tracking-[-0.02em] ${INK}`}>{t.title}</h3>
               <p className={`mt-1.5 text-[15px] ${INK2}`}>{t.lead}</p>

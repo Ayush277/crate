@@ -30,7 +30,7 @@ const SOURCES: [string, string][] = [
 
 function Chart({ title, unit, pick, label, max }: { title: string; unit: string; pick: (e: Entry) => number; label: (e: Entry) => string; max: number }) {
   return (
-    <figure className="rounded-[18px] border border-black/[0.07] bg-white p-6">
+    <figure className="rounded-[18px] border crate-pane p-6">
       <figcaption className="flex items-baseline justify-between gap-3">
         <span className="text-[15px] font-semibold text-[#0A0A0A]">{title}</span>
         <span className="text-[12px] text-[#6B6B6B]">{unit}</span>
@@ -79,7 +79,7 @@ export function LighterSection() {
               { n: 20, s: "×", l: "less memory than Microsoft 365’s 4 GB minimum" },
               { n: 580, s: "×", l: "smaller than the 10 GB Microsoft 365 needs on a Mac" },
             ].map((x) => (
-              <div key={x.l} className="rounded-[16px] border border-black/[0.07] bg-white px-3 py-5">
+              <div key={x.l} className="rounded-[16px] border crate-pane px-3 py-5">
                 <dt className="sr-only">{x.l}</dt>
                 <dd className="font-mono text-[clamp(24px,3vw,34px)] font-semibold tracking-[-0.03em] text-[#0A0A0A]">
                   {x.n}{x.s}

@@ -13,7 +13,7 @@ export function Kbd({ keys, className }: KbdProps) {
       {keys.map((k, i) => (
         <kbd
           key={`${k}-${i}`}
-          className="inline-grid h-[18px] min-w-[18px] place-items-center rounded-xs border border-line bg-sunken px-1 font-sans text-2xs text-ink-2"
+          className="inline-grid h-[18px] min-w-[18px] place-items-center rounded-xs bg-[color-mix(in_srgb,currentColor_11%,transparent)] px-1 font-sans text-2xs"
         >
           {k}
         </kbd>

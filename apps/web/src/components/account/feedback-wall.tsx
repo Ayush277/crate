@@ -66,7 +66,7 @@ function Wall() {
           {comments.length ? (
             <ul className="grid content-start gap-3 sm:grid-cols-2">
               {comments.map((r) => (
-                <li key={r.id} className="rounded-[16px] border border-black/[0.07] bg-white p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
+                <li key={r.id} className="rounded-[16px] border crate-pane p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
                   <Stars n={r.stars} className="text-[#0A0A0A]" />
                   <p className="mt-2 whitespace-pre-line break-words text-[15px] leading-[1.5] text-[#262626]">{r.comment}</p>
                   <div className="mt-4 flex items-center gap-3">

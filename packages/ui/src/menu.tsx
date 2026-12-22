@@ -10,11 +10,11 @@ export const Menu = DM.Root;
 export const MenuTrigger = DM.Trigger;
 
 const panel =
-  "z-[var(--z-dialog)] min-w-[200px] rounded-md bg-raised p-1 text-sm text-ink shadow-2 " +
+  "z-[var(--z-dialog)] max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-[216px] overflow-y-auto overscroll-contain crate-float rounded-lg p-1.5 text-sm text-ink shadow-2 " +
   "data-[state=open]:animate-[crate-pop_var(--motion-base)_var(--ease-out)] data-[state=closed]:animate-[crate-pop-out_110ms_ease-in_forwards]";
 
 const item =
-  "relative flex h-7 cursor-default select-none items-center gap-2 rounded-sm px-2 outline-none " +
+  "relative flex h-[30px] cursor-default select-none items-center gap-2.5 rounded-sm px-2 outline-none " +
   "data-[highlighted]:bg-hover data-[disabled]:opacity-50";
 
 export function MenuContent({
@@ -32,7 +32,7 @@ export function MenuContent({
 }) {
   return (
     <DM.Portal>
-      <DM.Content align={align} sideOffset={4} className={cx(panel, className)} aria-label={label} {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}>
+      <DM.Content align={align} sideOffset={6} collisionPadding={10} className={cx(panel, className)} aria-label={label} {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}>
         {children}
       </DM.Content>
     </DM.Portal>
@@ -87,7 +87,7 @@ export function MenuLabel({ children }: { children: ReactNode }) {
 }
 
 export function MenuSeparator() {
-  return <DM.Separator className="-mx-1 my-1 h-px bg-line-subtle" />;
+  return <DM.Separator className="mx-2 my-1.5 h-px bg-line-subtle" />;
 }
 
 /** A toggle inside a menu. The menu stays open so several can be changed in a row. */

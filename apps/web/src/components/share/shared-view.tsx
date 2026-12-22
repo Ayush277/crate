@@ -134,7 +134,7 @@ export function SharedView() {
   if ("locked" in shared)
     return (
       <form
-        className="mx-auto mt-[12vh] flex w-[min(360px,calc(100vw-2rem))] flex-col gap-4 rounded-lg border border-line-subtle bg-raised p-6 shadow-1"
+        className="mx-auto mt-[12vh] flex w-[min(360px,calc(100vw-2rem))] flex-col gap-4 rounded-lg bg-raised p-6 shadow-1"
         onSubmit={(e) => {
           e.preventDefault();
           if (!password || opening) return;

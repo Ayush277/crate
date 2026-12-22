@@ -92,7 +92,7 @@ export function SettingsView({ section }: { section: SettingsSectionId }) {
             })}
           </ul>
         </nav>
-        <div key={section} className="min-w-0 rounded-[20px] border border-line-subtle bg-raised p-5 shadow-1 md:p-6">{body[section]}</div>
+        <div key={section} className="min-w-0 rounded-[20px] bg-raised p-5 shadow-1 md:p-6">{body[section]}</div>
       </div>
     </AppPage>
   );

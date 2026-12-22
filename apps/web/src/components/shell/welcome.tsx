@@ -68,7 +68,7 @@ export function Welcome() {
       role="dialog"
       aria-modal="false"
       aria-labelledby="welcome-title"
-      className={`fixed bottom-4 right-4 z-[var(--z-dialog)] w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-[16px] border border-line-subtle bg-raised text-ink shadow-3 ${leaving ? "hidden" : ""}`}
+      className={`fixed bottom-4 right-4 z-[var(--z-dialog)] w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-[16px] bg-raised text-ink shadow-3 ${leaving ? "hidden" : ""}`}
     >
       <button type="button" aria-label="Close" onClick={close} className="absolute right-2.5 top-2.5 grid size-7 place-items-center rounded-full text-ink-3 outline-none hover:bg-hover hover:text-ink focus-visible:shadow-focus">
         <X size={14} aria-hidden />

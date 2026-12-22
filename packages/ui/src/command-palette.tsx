@@ -99,7 +99,7 @@ export function CommandPalette({ open, onOpenChange, items, placeholder = "Type 
         <RD.Overlay className="crate-scrim fixed inset-0 z-[var(--z-overlay)] data-[state=open]:animate-[crate-fade_var(--motion-base)_ease-out]" />
         <RD.Content
           aria-describedby={undefined}
-          className="fixed left-1/2 top-[14%] z-[var(--z-palette)] w-[calc(100vw-32px)] max-w-[760px] -translate-x-1/2 overflow-hidden rounded-xl border border-line-subtle bg-raised text-ink shadow-3 focus:outline-none data-[state=open]:animate-[crate-pop_var(--motion-base)_var(--ease-out)]"
+          className="fixed left-1/2 top-[14%] z-[var(--z-palette)] w-[calc(100vw-32px)] max-w-[760px] -translate-x-1/2 overflow-hidden crate-float rounded-xl text-ink shadow-3 focus:outline-none data-[state=open]:animate-[crate-pop_var(--motion-base)_var(--ease-out)]"
         >
           <VisuallyHidden>
             <RD.Title>Command palette</RD.Title>
@@ -154,12 +154,12 @@ export function CommandPalette({ open, onOpenChange, items, placeholder = "Type 
               ))}
             </Command.List>
             {current?.preview ? (
-              <aside aria-hidden className="hidden w-[260px] shrink-0 border-l border-line-subtle bg-surface/60 md:block">
+              <aside aria-hidden className="hidden w-[260px] shrink-0 border-l border-line-subtle md:block">
                 {current.preview()}
               </aside>
             ) : null}
             </div>
-            <div className="flex items-center gap-4 border-t border-line-subtle bg-surface/60 px-4 py-2 text-xs text-ink-3">
+            <div className="flex items-center gap-4 border-t border-line-subtle px-4 py-2 text-xs text-ink-3">
               <span className="flex items-center gap-1.5">
                 <Kbd keys={["↑", "↓"]} /> move
               </span>

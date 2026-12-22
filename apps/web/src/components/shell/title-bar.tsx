@@ -1,12 +1,13 @@
 "use client";
 
 import { UpdateButton } from "@/components/desktop/update-prompt";
-import { Button, IconButton, Kbd, Menu, MenuContent, MenuLabel, MenuRadioGroup, MenuTrigger, Tooltip } from "@crate/ui";
+import { Button, cx, IconButton, Menu, MenuContent, MenuLabel, MenuRadioGroup, MenuTrigger, Tooltip } from "@crate/ui";
 import { ArrowLeft, ArrowRight, Menu as MenuIcon, Monitor, Moon, PanelLeft, Search, Sun, WifiOff } from "lucide-react";
 import { useHrefTitle } from "@/components/library/use-href-title";
 import type { ThemePref } from "@/lib/prefs";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import { useShell } from "./shell-context";
+import { TabStrip } from "./tab-strip";
 import { useT } from "@/lib/i18n";
 import { useOnline } from "@/lib/use-online";
 import { WhatsNewBell } from "./whats-new";
@@ -29,29 +30,32 @@ function Offline() {
   );
 }
 
+/**
+ * One bar above the page: the sidebar button and history, the open tabs, then the bell, theme and
+ * account. On a phone the tabs drop to a second row, and only when there's more than one.
+ */
 export function TitleBar() {
   const t = useT();
-  const { href, mac, prefs, setPrefs, setOverlay } = useShell();
+  const { href, mac, prefs, setPrefs, setOverlay, tabs } = useShell();
   const titleFor = useHrefTitle();
-  const paletteKeys = shortcutKeys(getShortcut("palette"), mac);
   const ThemeIcon = themeIcon[prefs.theme];
 
   return (
-    <header className="flex h-[var(--titlebar-h)] items-center gap-1 border-b border-line-subtle px-2 md:px-3">
+    <header className="flex shrink-0 flex-wrap items-center gap-x-1 px-2 md:h-[var(--titlebar-h)] md:flex-nowrap md:pl-1 md:pr-3">
       <IconButton label={t("Open navigation")} className="md:hidden" onClick={() => setOverlay("drawer")}>
-        <MenuIcon size={16} aria-hidden />
+        <MenuIcon size={18} aria-hidden />
       </IconButton>
-      <Tooltip content={t("Toggle sidebar")} shortcut={shortcutKeys(getShortcut("toggleSidebar"), mac)}>
-        <IconButton
-          label={t("Toggle sidebar")}
-          className="max-lg:hidden"
-          aria-pressed={!prefs.sidebarCollapsed}
-          onClick={() => setPrefs({ sidebarCollapsed: !prefs.sidebarCollapsed })}
-        >
-          <PanelLeft size={16} aria-hidden />
-        </IconButton>
-      </Tooltip>
-      <div className="flex items-center max-sm:hidden">
+      <div className="flex shrink-0 items-center max-md:hidden">
+        <Tooltip content={t("Toggle sidebar")} shortcut={shortcutKeys(getShortcut("toggleSidebar"), mac)}>
+          <IconButton
+            label={t("Toggle sidebar")}
+            className="max-lg:hidden"
+            aria-pressed={!prefs.sidebarCollapsed}
+            onClick={() => setPrefs({ sidebarCollapsed: !prefs.sidebarCollapsed })}
+          >
+            <PanelLeft size={16} aria-hidden />
+          </IconButton>
+        </Tooltip>
         <Tooltip content={t("Back")}>
           <IconButton label={t("Back")} onClick={() => window.history.back()}>
             <ArrowLeft size={16} aria-hidden />
@@ -63,46 +67,42 @@ export function TitleBar() {
           </IconButton>
         </Tooltip>
       </div>
-      <h1 className="ml-1 truncate text-sm font-medium text-ink">{titleFor(href)}</h1>
+      {/* On wider screens the tab already says it, so it's only spoken there. */}
+      <h1 className="flex h-12 min-w-0 flex-1 items-center text-md font-semibold tracking-[-0.01em] text-ink md:sr-only">
+        <span className="truncate">{titleFor(href)}</span>
+      </h1>
+      <TabStrip className={cx("max-md:order-last max-md:basis-full max-md:pb-1.5 md:ml-1 md:flex-1", tabs.tabs.length < 2 && "max-md:hidden")} />
 
-      <div className="flex flex-1 justify-center px-2">
-        <button
-          type="button"
-          onClick={() => setOverlay("palette")}
-         
-          className="flex h-8 w-full max-w-[420px] items-center gap-2 rounded-sm border border-line bg-sunken px-2.5 text-sm text-ink-3 outline-none transition-colors duration-[var(--motion-fast)] hover:border-line-strong hover:text-ink-2 focus-visible:shadow-focus max-sm:w-8 max-sm:justify-center max-sm:px-0"
-        >
-          <Search size={15} aria-hidden />
-          <span className="flex-1 text-left max-sm:sr-only">{t("Search files and commands")}</span>
-          <Kbd keys={paletteKeys} className="max-sm:hidden" />
-        </button>
+      <div className="flex shrink-0 items-center gap-0.5">
+        <Offline />
+        <IconButton label={t("Search files and commands")} className="md:hidden" onClick={() => setOverlay("palette")}>
+          <Search size={17} aria-hidden />
+        </IconButton>
+        <WhatsNewBell />
+        <Menu>
+          <Tooltip content={t("Theme")}>
+            <MenuTrigger asChild>
+              <Button variant="ghost" size="sm" className="w-7 px-0" aria-label={`Theme: ${prefs.theme}`}>
+                <ThemeIcon size={16} aria-hidden />
+              </Button>
+            </MenuTrigger>
+          </Tooltip>
+          <MenuContent align="end">
+            <MenuLabel>{t("Theme")}</MenuLabel>
+            <MenuRadioGroup<ThemePref>
+              value={prefs.theme}
+              onValueChange={(theme) => setPrefs({ theme })}
+              options={[
+                { value: "light", label: t("Light") },
+                { value: "dark", label: t("Dark") },
+                { value: "system", label: t("Match system") },
+              ]}
+            />
+          </MenuContent>
+        </Menu>
+        <UpdateButton />
+        <AccountButton />
       </div>
-
-      <Offline />
-      <WhatsNewBell />
-      <Menu>
-        <Tooltip content={t("Theme")}>
-          <MenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="w-7 px-0" aria-label={`Theme: ${prefs.theme}`}>
-              <ThemeIcon size={16} aria-hidden />
-            </Button>
-          </MenuTrigger>
-        </Tooltip>
-        <MenuContent align="end">
-          <MenuLabel>{t("Theme")}</MenuLabel>
-          <MenuRadioGroup<ThemePref>
-            value={prefs.theme}
-            onValueChange={(theme) => setPrefs({ theme })}
-            options={[
-              { value: "light", label: t("Light") },
-              { value: "dark", label: t("Dark") },
-              { value: "system", label: t("Match system") },
-            ]}
-          />
-        </MenuContent>
-      </Menu>
-      <UpdateButton />
-      <AccountButton />
     </header>
   );
 }

@@ -116,7 +116,7 @@ export function WhatsNewBell() {
         {unread || pending ? <span aria-hidden className="absolute right-1 top-1 size-2 rounded-full border-[1.5px] border-[color:var(--bg-app)] bg-accent" /> : null}
       </IconButton>
       {open ? (
-        <div role="dialog" aria-label={t("What's new")} className="absolute right-0 top-[calc(100%+8px)] z-[var(--z-overlay)] flex max-h-[min(560px,75vh)] w-[min(360px,calc(100vw-24px))] flex-col overflow-hidden rounded-lg border border-line bg-raised shadow-2 max-sm:fixed max-sm:inset-x-3 max-sm:top-[calc(var(--titlebar-h)+4px)] max-sm:w-auto">
+        <div role="dialog" aria-label={t("What's new")} className="absolute right-0 top-[calc(100%+8px)] z-[var(--z-overlay)] flex max-h-[min(560px,75vh)] w-[min(360px,calc(100vw-24px))] flex-col overflow-hidden rounded-lg bg-raised shadow-2 max-sm:fixed max-sm:inset-x-3 max-sm:top-[calc(var(--titlebar-h)+4px)] max-sm:w-auto">
           <h2 className="shrink-0 border-b border-line-subtle px-4 py-3 text-md font-semibold">{t("What's new")}</h2>
           <div className="min-h-0 overflow-y-auto">
             {pending ? (
@@ -135,7 +135,7 @@ export function WhatsNewBell() {
             ) : null}
             {WHATS_NEW.map((r) => (
               <section key={r.id} className="border-b border-line-subtle px-4 py-3 last:border-0">
-                <h3 className="text-xs text-ink-3">{new Date(`${r.id}T00:00`).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}</h3>
+                <h3 className="text-xs text-ink-3">{new Date(`${r.id.slice(0, 10)}T00:00`).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}</h3>
                 <ul className="mt-2 flex flex-col gap-2.5">
                   {r.items.map((i) => (
                     <li key={i.title}>

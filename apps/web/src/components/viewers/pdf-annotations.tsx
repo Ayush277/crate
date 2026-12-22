@@ -1193,7 +1193,7 @@ function NotePopover({
     <div
       role="dialog"
       aria-label="Sticky note"
-      className={cx("crate-pop absolute z-10 w-64 overflow-hidden rounded-md border border-line bg-raised text-sm text-ink shadow-3", flip ? "origin-top-right" : "origin-top-left")}
+      className={cx("crate-pop absolute z-10 w-64 overflow-hidden rounded-md bg-raised text-sm text-ink shadow-3", flip ? "origin-top-right" : "origin-top-left")}
       style={style}
       onPointerDown={(e) => e.stopPropagation()}
     >

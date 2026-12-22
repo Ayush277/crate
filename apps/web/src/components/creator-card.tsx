@@ -73,7 +73,7 @@ export function CreatorCard({ tone = "app" }: { tone?: "app" | "dark" }) {
     <div className={dark ? "flex flex-wrap items-center gap-4" : "flex flex-wrap items-center gap-4 rounded-lg border border-line-subtle bg-app p-4"}>
       <a href={creator.github} target="_blank" rel="noopener noreferrer" className="group relative shrink-0 rounded-full outline-none focus-visible:shadow-focus" aria-label={`${creator.name} on GitHub (@${creator.handle})`}>
         <img src="/creator/ayush277.jpg" alt="" width={48} height={48} className={`size-12 rounded-full object-cover ring-2 transition-transform duration-300 ${dark ? "ring-white/15" : "ring-line"}`} />
-        <span className={`absolute -bottom-0.5 -right-0.5 grid size-5 place-items-center rounded-full ${dark ? "bg-white text-black" : "bg-ink text-surface"}`}>
+        <span className={`absolute -bottom-0.5 -right-0.5 grid size-5 place-items-center rounded-full ${dark ? "bg-white text-black" : "bg-ink text-paper"}`}>
           <GitHubMark className="size-3" />
         </span>
       </a>

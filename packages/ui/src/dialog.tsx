@@ -38,15 +38,15 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
           }}
           style={{ maxWidth: width }}
           className={cx(
-            "fixed left-1/2 z-[var(--z-dialog)] flex w-[calc(100vw-32px)] -translate-x-1/2 flex-col rounded-lg bg-raised text-ink shadow-3",
+            "fixed left-1/2 z-[var(--z-dialog)] flex w-[calc(100vw-32px)] -translate-x-1/2 flex-col crate-float rounded-xl text-ink shadow-3",
             // Never taller than the window: the middle scrolls, the title and buttons stay in reach.
             tall ? "top-[max(16px,6%)] max-h-[calc(94dvh-16px)]" : "top-[max(16px,18%)] max-h-[calc(82dvh-16px)]",
             "focus:outline-none data-[state=open]:animate-[crate-pop_240ms_cubic-bezier(.2,.8,.2,1)] data-[state=closed]:animate-[crate-pop-out_130ms_ease-in_forwards]",
           )}
         >
-          <div className="flex items-start justify-between gap-4 px-5 pt-4">
+          <div className="flex items-start justify-between gap-4 px-6 pt-5">
             <div>
-              <RD.Title className="text-md font-semibold">{title}</RD.Title>
+              <RD.Title className="text-lg font-semibold leading-6 tracking-[-0.015em]">{title}</RD.Title>
               {description ? <RD.Description className="mt-1 text-sm text-ink-2">{description}</RD.Description> : null}
             </div>
             <RD.Close asChild>
@@ -55,8 +55,8 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
               </IconButton>
             </RD.Close>
           </div>
-          {children ? <div {...(readable ? { tabIndex: 0, role: "region", "aria-label": title } : {})} className="min-h-0 overflow-y-auto overscroll-contain px-5 py-4 text-sm">{children}</div> : <div className="h-4" />}
-          {footer ? <div className="flex justify-end gap-2 border-t border-line-subtle px-5 py-3">{footer}</div> : null}
+          {children ? <div {...(readable ? { tabIndex: 0, role: "region", "aria-label": title } : {})} className="min-h-0 overflow-y-auto overscroll-contain px-6 py-4 text-sm">{children}</div> : <div className="h-4" />}
+          {footer ? <div className="flex justify-end gap-2 px-6 pb-5 pt-2">{footer}</div> : null}
         </RD.Content>
       </RD.Portal>
     </RD.Root>

@@ -50,7 +50,7 @@ export function CrateOverview() {
             aria-controls={`kind-panel-${k.ext}`}
             tabIndex={i === at ? 0 : -1}
             onClick={() => pick(i)}
-            className={cx("flex flex-col items-start gap-3 rounded-[18px] border p-4 text-left outline-none transition-[background-color,border-color,box-shadow] duration-200 focus-visible:shadow-focus", i === at ? "border-[#2747D9]/40 bg-[#EEF1FF] shadow-[0_10px_28px_rgb(39_71_217/0.12)]" : "border-black/[0.07] bg-[#FAFAF8] hover:border-black/15 hover:bg-white")}
+            className={cx("flex flex-col items-start gap-3 rounded-[18px] border p-4 text-left outline-none transition-[background-color,border-color,box-shadow] duration-200 focus-visible:shadow-focus", i === at ? "border-[#2747D9]/40 bg-[#EEF1FF] shadow-[0_10px_28px_rgb(39_71_217/0.12)]" : "crate-pane hover:border-black/15 hover:bg-white")}
           >
             <FileTypeIcon ext={k.ext} family={k.family} size={50} />
             <span className="text-[15px] font-semibold tracking-[-0.01em] text-[#0A0A0A]">{k.name}</span>

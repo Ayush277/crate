@@ -19,12 +19,27 @@ export interface ThemePreset {
 
 /** The base theme's surface and text colours, for contrast checks against presets that keep them. */
 export const BASE: Record<Mode, Required<Pick<Vars, "--bg-app" | "--bg-surface" | "--text" | "--text-2" | "--text-3" | "--accent" | "--accent-ink">>> = {
-  light: { "--bg-app": "#F6F4EF", "--bg-surface": "#FFFFFF", "--text": "#18171A", "--text-2": "#57534B", "--text-3": "#686256", "--accent": "#2747D9", "--accent-ink": "#FFFFFF" },
-  dark: { "--bg-app": "#141311", "--bg-surface": "#1C1B18", "--text": "#EDEAE3", "--text-2": "#A9A49A", "--text-3": "#968F84", "--accent": "#7088FF", "--accent-ink": "#0B0F2A" },
+  light: { "--bg-app": "#F1F2F4", "--bg-surface": "#FFFFFF", "--text": "#15161C", "--text-2": "#4D505B", "--text-3": "#636671", "--accent": "#2747D9", "--accent-ink": "#FFFFFF" },
+  dark: { "--bg-app": "#0D0E10", "--bg-surface": "#151619", "--text": "#EDEEF2", "--text-2": "#A8AAB6", "--text-3": "#8E909D", "--accent": "#7088FF", "--accent-ink": "#0B0F2A" },
 };
 
 export const THEME_PRESETS: ThemePreset[] = [
-  { id: "crate", name: "Crate", description: "Warm paper and ink blue. The default.", light: {}, dark: {} },
+  { id: "crate", name: "Crate", description: "Clear glass on a flat, pale blue. The default.", light: {}, dark: {} },
+  {
+    id: "paper",
+    name: "Paper",
+    description: "Warm paper and ink blue. How Crate looked at first.",
+    light: {
+      "--bg-app": "#F6F4EF", "--bg-surface": "#FFFFFF", "--bg-raised": "#FFFFFF", "--bg-sunken": "#EEEBE4",
+      "--border-subtle": "#E7E3DA", "--border": "#D9D4C8", "--border-strong": "#BAB4A6",
+      "--text": "#18171A", "--text-2": "#57534B", "--text-3": "#686256",
+    },
+    dark: {
+      "--bg-app": "#141311", "--bg-surface": "#1C1B18", "--bg-raised": "#24231F", "--bg-sunken": "#100F0D",
+      "--border-subtle": "#2A2925", "--border": "#36342F", "--border-strong": "#4A4842",
+      "--text": "#EDEAE3", "--text-2": "#A9A49A", "--text-3": "#968F84",
+    },
+  },
   {
     id: "slate",
     name: "Slate",

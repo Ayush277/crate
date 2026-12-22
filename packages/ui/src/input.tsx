@@ -13,7 +13,7 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
 }
 
 export const inputClass =
-  "h-8 w-full rounded-sm border border-line bg-sunken px-2.5 text-sm text-ink outline-none placeholder:text-ink-3 " +
+  "h-8 w-full rounded-sm border border-line bg-surface px-2.5 text-sm text-ink outline-none placeholder:text-ink-3 " +
   "transition-colors duration-[var(--motion-fast)] hover:border-line-strong focus-visible:border-accent focus-visible:shadow-focus " +
   "aria-[invalid=true]:border-danger";
 

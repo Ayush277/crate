@@ -143,7 +143,7 @@ export function FileView() {
   // Guests open two files; the next one asks them to sign up (decision 0073).
   if (guest && file.trashedAt === null && !guestMayOpen(file.id)) {
     return (
-      <div className="mx-auto mt-10 max-w-[480px] rounded-lg border border-line-subtle bg-raised p-6 shadow-1">
+      <div className="mx-auto mt-10 max-w-[480px] rounded-lg bg-raised p-6 shadow-1">
         <p className="mb-4 truncate text-sm text-ink-3">{file.name}</p>
         <SignUpPrompt feature="files" />
       </div>
@@ -234,7 +234,7 @@ export function FileView() {
           </div>
         )}
         {header ? (
-          <div className={cx("w-full", viewable ? "px-3 py-1.5" : "mx-auto max-w-[1080px] px-4 pb-6 pt-5 md:px-8")}>
+          <div className={cx("w-full", viewable ? "px-3 py-2 md:px-4" : "mx-auto max-w-[1080px] px-4 pb-6 pt-5 md:px-8")}>
             <div className={cx("flex items-center justify-between gap-x-4 gap-y-3", viewable ? "min-w-0" : "mb-6 flex-wrap")}>
               {/* On a phone the name is already in the top bar and the tab. */}
               <div className={cx("flex min-w-0 items-center", viewable ? "gap-2.5 max-md:hidden" : "gap-3")}>
@@ -306,7 +306,7 @@ export function FileView() {
                       </Button>
                     </Tooltip>
                     <OriginalButton key={file.id} file={file} />
-                    <Button size="sm" variant="ghost" className="!text-accent" icon={<Download size={14} aria-hidden />} onClick={() => void download(file)}>
+                    <Button size="sm" variant="ghost" icon={<Download size={14} aria-hidden />} onClick={() => void download(file)}>
                       <span className="max-md:sr-only">Download</span>
                     </Button>
                   </>
@@ -412,8 +412,8 @@ export function FileView() {
           </div>
         ) : null}
         {viewable ? (
-          <div className={cx("flex min-h-0 flex-1", header ? "gap-2 md:mx-3 md:mb-3" : "gap-px bg-line-subtle", layout === "rows" || beside.length === 0 || inReader ? "flex-col" : "max-md:flex-col")}>
-            <section aria-label="Preview" className={cx("flex min-h-[420px] min-w-0 flex-1 flex-col overflow-hidden bg-surface", header && "border-line-subtle max-md:border-t md:rounded-xl md:border shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-12px_rgb(0_0_0/0.12)]")}>
+          <div className={cx("crate-solid flex min-h-0 flex-1", beside.length > 0 && !inReader && "gap-px bg-line-subtle", header && viewable && "border-t border-line-subtle", layout === "rows" || beside.length === 0 || inReader ? "flex-col" : "max-md:flex-col")}>
+            <section aria-label="Preview" className="crate-viewer flex min-h-[420px] min-w-0 flex-1 flex-col overflow-hidden bg-surface">
               {liveRec && room && !inReader ? <LiveBar rec={liveRec} room={room} onInvite={() => ui.openLive(file)} /> : null}
               <SaveSlot.Provider value={wide ? saveSlot : null}>
                 <Reader file={file} kind={readerKind(file)} neighbours={neighbours}>
@@ -437,7 +437,7 @@ export function FileView() {
       </div>
       {prefs.assistant && viewable && !inReader ? <AssistantPane file={file} onClose={() => setPrefs({ assistant: false })} /> : null}
       {prefs.inspector && !focus && !inReader && !(prefs.assistant && viewable) ? (
-        <div className="w-[300px] shrink-0 overflow-auto border-l border-line-subtle bg-app max-lg:hidden" data-testid="inspector">
+        <div className="w-[300px] shrink-0 overflow-auto border-l border-line-subtle bg-surface max-lg:hidden" data-testid="inspector">
           <Inspector items={[item]} context={live ? "other" : "trash"} />
         </div>
       ) : null}

@@ -1,8 +1,8 @@
 "use client";
 
 import { CustomOr } from "@/components/library/custom-icon";
-import { cx, FileTypeIcon, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Tooltip } from "@crate/ui";
-import { CalendarCheck, ChevronDown, FileText, FileType, FolderPlus, FolderSync, HardDrive, LifeBuoy, Plus, Presentation, Sheet, Upload, Waypoints, X } from "lucide-react";
+import { cx, FileTypeIcon, Kbd, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Tooltip } from "@crate/ui";
+import { CalendarCheck, ChevronDown, FileText, FileType, FolderPlus, FolderSync, HardDrive, LifeBuoy, Plus, Presentation, Search, Sheet, Upload, Waypoints, X } from "lucide-react";
 import { ScanLine } from "lucide-react";
 import { SCAN_HREF } from "@/lib/tools/scan-inbox";
 import Link from "next/link";
@@ -30,8 +30,8 @@ const wordsHidden = (rail: boolean, variant: Variant) => cx(rail && "sr-only", v
 
 const rowClass = (rail: boolean, variant: Variant, active = false) =>
   cx(
-    "group flex h-8 w-full items-center gap-2.5 rounded-sm px-2 text-sm outline-none transition-colors focus-visible:shadow-focus",
-    active ? "bg-selected font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink",
+    "group flex h-8 w-full items-center gap-2.5 rounded-sm px-2.5 text-sm outline-none transition-colors duration-[var(--motion-fast)] focus-visible:shadow-focus",
+    active ? "bg-surface font-medium text-ink shadow-1" : "text-ink-2 hover:bg-hover hover:text-ink",
     rail ? "justify-center px-0" : variant === "auto" && "max-lg:justify-center max-lg:px-0",
   );
 
@@ -48,13 +48,13 @@ function Group({ id, label, beta, rail, variant, hasCurrent, children }: { id: s
         type="button"
         aria-expanded={!closed}
         onClick={() => setPrefs({ navClosed: closed ? prefs.navClosed.filter((x) => x !== id) : [...prefs.navClosed.filter((x) => x !== id), id] })}
-        className={cx("group/head mt-4 flex h-6 w-full items-center gap-1.5 rounded-sm px-2 text-xs font-medium text-ink-3 outline-none hover:text-ink-2 focus-visible:shadow-focus", heading)}
+        className={cx("group/head mt-5 flex h-6 w-full items-center gap-1.5 rounded-sm px-2.5 text-2xs font-medium text-ink-3 outline-none hover:text-ink-2 focus-visible:shadow-focus", heading)}
       >
         {t(label)}
-        {beta ? <span className="rounded-full bg-sunken px-1.5 text-2xs font-normal text-ink-2">{t("Beta")}</span> : null}
+        {beta ? <span className="rounded-full bg-hover px-1.5 text-2xs font-normal text-ink-2">{t("Beta")}</span> : null}
         <ChevronDown size={12} aria-hidden className={cx("ml-auto", closed ? "-rotate-90" : "opacity-0 group-hover/head:opacity-100 group-focus-visible/head:opacity-100")} />
       </button>
-      <ul className={cx("mt-0.5 flex flex-col gap-0.5", closed && (rail ? "" : variant === "auto" ? "lg:hidden" : "hidden"))}>{children}</ul>
+      <ul className={cx("mt-1 flex flex-col gap-px", closed && (rail ? "" : variant === "auto" ? "lg:hidden" : "hidden"))}>{children}</ul>
     </section>
   );
 }
@@ -103,18 +103,21 @@ export function Sidebar({ variant }: { variant: Variant }) {
       </li>
     );
   };
-  const foot = cx("flex h-7 min-w-0 items-center gap-2 rounded-sm px-2 text-xs text-ink-3 outline-none hover:bg-hover hover:text-ink-2 focus-visible:shadow-focus", rail ? "justify-center px-0" : variant === "auto" && "max-lg:justify-center max-lg:px-0");
+  const foot = cx("flex h-8 min-w-0 items-center gap-2.5 rounded-sm px-2.5 text-xs text-ink-3 outline-none hover:bg-hover hover:text-ink-2 focus-visible:shadow-focus", rail ? "justify-center px-0" : variant === "auto" && "max-lg:justify-center max-lg:px-0");
 
   return (
-    <nav aria-label={t("Workspace")} className="flex h-full flex-col px-2 pb-2">
-      <div className={cx("flex h-[var(--titlebar-h)] shrink-0 items-center px-2", rail ? "justify-center" : variant === "auto" && "max-lg:justify-center")}>
+    <nav aria-label={t("Workspace")} className="flex h-full flex-col px-2.5 pb-2.5">
+      <div className={cx("flex h-[var(--titlebar-h)] shrink-0 items-center px-2.5", rail ? "justify-center" : variant === "auto" && "max-lg:justify-center")}>
         <Link href="/" className="rounded-xs outline-none focus-visible:shadow-focus" aria-label={t("Crate website")}>
           <Wordmark compact={rail || undefined} nameClassName={variant === "auto" ? "max-lg:hidden" : undefined} />
         </Link>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto pb-3">
+      <div className="flex shrink-0 flex-col gap-1.5">
         <NewMenu rail={rail} variant={variant} />
-        <ul className="mt-2 flex flex-col gap-0.5">{item("home")}</ul>
+        <SearchButton rail={rail} variant={variant} />
+      </div>
+      <div className="-mx-1 mt-1.5 min-h-0 flex-1 overflow-y-auto px-1 pb-3 pt-1">
+        <ul className="flex flex-col gap-px">{item("home")}</ul>
         {NAV_GROUPS.map((g) => (
           <Group key={g.id} id={g.id} label={g.label} beta={g.beta} rail={rail} variant={variant} hasCurrent={g.places.some((id) => id === current)}>
             {g.places.map(item)}
@@ -123,12 +126,13 @@ export function Sidebar({ variant }: { variant: Variant }) {
         <PinnedLinks rail={rail} variant={variant} />
         <ConnectedLinks rail={rail} variant={variant} />
       </div>
-      <div className="flex shrink-0 flex-col gap-0.5 border-t border-line-subtle pt-2">
-        <ul className="flex flex-col gap-0.5">
+      <div className="flex shrink-0 flex-col gap-px pt-2">
+        <ul className="flex flex-col gap-px">
           {item("trash")}
           {item("settings")}
         </ul>
-        <SidebarAccount labelHidden={hidden} center={cx(rail ? "justify-center" : variant === "auto" && "max-lg:justify-center")} />
+        {/* On wider screens your picture is already in the top corner. */}
+        {variant === "drawer" ? <SidebarAccount labelHidden={hidden} center="" /> : null}
         <div className={cx("flex items-center", rail ? "flex-col" : variant === "auto" && "max-lg:flex-col")}>
           <Link
             href="/app/settings/storage/"
@@ -150,6 +154,19 @@ export function Sidebar({ variant }: { variant: Variant }) {
         </div>
       </div>
     </nav>
+  );
+}
+
+/** Files, words inside them, and every command. */
+function SearchButton({ rail, variant }: { rail: boolean; variant: Variant }) {
+  const t = useT();
+  const { mac, setOverlay } = useShell();
+  return (
+    <button type="button" aria-label={t("Search files and commands")} onClick={() => setOverlay("palette")} className={rowClass(rail, variant)}>
+      <Search size={16} aria-hidden className="shrink-0" />
+      <span className={wordsHidden(rail, variant)}>{t("Search")}</span>
+      <Kbd keys={shortcutKeys(getShortcut("palette"), mac)} className={cx("ml-auto", rail ? "hidden" : variant === "auto" && "max-lg:hidden")} />
+    </button>
   );
 }
 
@@ -177,7 +194,7 @@ function NewMenu({ rail, variant }: { rail: boolean; variant: Variant }) {
         <button
           type="button"
           aria-label={t("New")}
-          className={cx("flex h-9 w-full items-center gap-2 rounded-md border border-line bg-raised px-2.5 text-sm font-medium text-ink outline-none hover:border-line-strong hover:bg-hover focus-visible:shadow-focus", rail ? "justify-center px-0" : variant === "auto" && "max-lg:justify-center max-lg:px-0")}
+          className={cx("flex h-9 w-full items-center gap-2.5 rounded-sm bg-surface px-2.5 text-sm font-medium text-ink shadow-1 outline-none transition-shadow duration-[var(--motion-fast)] hover:shadow-2 focus-visible:shadow-focus", rail ? "justify-center px-0" : variant === "auto" && "max-lg:justify-center max-lg:px-0")}
         >
           <Plus size={16} aria-hidden className="shrink-0 text-accent" />
           <span className={wordsHidden(rail, variant)}>{t("New")}</span>

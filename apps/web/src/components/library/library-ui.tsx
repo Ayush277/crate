@@ -615,7 +615,7 @@ function ImportTray() {
   return (
     <section
       aria-label="Import"
-      className="fixed bottom-[calc(1rem+var(--phone-bar,0px))] right-4 z-[var(--z-toast)] w-[min(380px,calc(100vw-32px))] rounded-md border border-line-subtle bg-raised text-sm text-ink shadow-3"
+      className="fixed bottom-[calc(1rem+var(--phone-bar,0px))] right-4 z-[var(--z-toast)] w-[min(380px,calc(100vw-32px))] rounded-md bg-raised text-sm text-ink shadow-3"
     >
       <div className="flex items-center gap-2 px-3 py-2.5">
         <p className="flex-1 font-medium" aria-live="polite">

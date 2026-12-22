@@ -10,6 +10,16 @@ export interface Release {
 
 export const WHATS_NEW: readonly Release[] = [
   {
+    id: "2026-12-23-c",
+    title: "A new look for Crate",
+    items: [
+      { title: "Clear glass panels", note: "See-through panels on one flat colour, in light and dark. Open files stay on solid white, so they read as before." },
+      { title: "One bar at the top", note: "Tabs, back and forward share a single bar, so your file gets more room. Search is now in the sidebar." },
+      { title: "A simpler Home", note: "New files, what you had open and your day, without the clutter.", href: "/app/" },
+      { title: "Prefer the old colours?", note: "Choose the Paper theme in Settings.", href: "/app/settings/appearance/" },
+    ],
+  },
+  {
     id: "2026-12-23-b",
     title: "Works without internet, and much easier on a phone",
     items: [

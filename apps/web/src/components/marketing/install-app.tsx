@@ -323,7 +323,7 @@ const STEPS = [
 export function InstallSection() {
   return (
     <section id="install" aria-labelledby="install-title" className="scroll-mt-24 px-2 md:px-3">
-      <div className="crate-install-card mx-auto grid max-w-[1180px] gap-10 overflow-hidden rounded-[28px] px-6 py-14 text-white md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center md:rounded-[36px] md:px-12">
+      <div className="crate-install-card crate-night mx-auto grid max-w-[1180px] gap-10 overflow-hidden rounded-[28px] px-6 py-14 text-white md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center md:rounded-[36px] md:px-12">
         <div className="text-center md:text-left">
           <p className="text-[13px] font-medium uppercase tracking-[0.14em] text-[#7C9BFF]">New · Crate as an app</p>
           <h2 id="install-title" className="mt-3 text-[clamp(30px,3.6vw,46px)] font-semibold leading-[1.04] tracking-[-0.035em] text-balance">

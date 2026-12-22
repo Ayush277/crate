@@ -51,7 +51,7 @@ export default function DownloadPage() {
         <Head tag="Why the app" title="Everything on the website," dim="plus your Mac." />
         <ul className="grid gap-4 px-6 pb-12 sm:grid-cols-2 md:px-12 md:pb-16 lg:grid-cols-4">
           {PERKS.map((p) => (
-            <li key={p.title} className="rounded-[18px] border border-black/[0.07] bg-[#FAFAF8] p-5 hover:shadow-[0_12px_30px_rgb(16_24_64/0.08)]">
+            <li key={p.title} className="rounded-[18px] border crate-pane p-5 hover:shadow-[0_12px_30px_rgb(16_24_64/0.08)]">
               <span className="grid size-11 place-items-center rounded-[13px] bg-[#2747D9] text-white">
                 <p.icon size={20} aria-hidden />
               </span>
@@ -86,7 +86,7 @@ export default function DownloadPage() {
           </div>
           <div className="space-y-2">
             {QUESTIONS.map((f) => (
-              <details key={f.q} className="group rounded-[14px] border border-black/[0.07] bg-white px-5 py-4">
+              <details key={f.q} className="group rounded-[14px] border crate-pane px-5 py-4">
                 <summary className={`flex cursor-pointer list-none items-center justify-between gap-4 rounded-xs text-[16px] font-medium outline-none focus-visible:shadow-focus [&::-webkit-details-marker]:hidden ${INK}`}>
                   {f.q}
                   <FolderOpen size={17} aria-hidden className="shrink-0 text-[#2747D9] transition-transform duration-200 group-open:-rotate-12 group-open:scale-110" />

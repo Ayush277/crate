@@ -8,7 +8,7 @@ import { StarRepo } from "@/components/account/star-repo";
 export function AccountSection() {
   return (
     <section id="account" aria-labelledby="account-title" className="px-2 md:px-3">
-      <div className="relative overflow-hidden rounded-[28px] bg-[#0B0B0C] text-white md:rounded-[44px]">
+      <div className="relative overflow-hidden rounded-[28px] crate-night text-white md:rounded-[44px]">
         <div className="relative mx-auto grid max-w-[1180px] gap-12 px-5 py-24 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:px-8">
           <div>
             <p className="text-[13px] font-medium uppercase tracking-[0.08em] text-[#8FA3FF]">Free account</p>
@@ -41,7 +41,7 @@ export function AccountSection() {
 
           {/* A profile card, the way it appears beside feedback and live cursors. */}
           <div aria-hidden className="relative mx-auto w-full max-w-[420px] self-center">
-            <div className="rounded-[22px] border border-white/10 bg-[#141416] p-6 shadow-[0_30px_80px_rgb(0_0_0/0.5)]">
+            <div className="rounded-[22px] crate-smoke border p-6 shadow-[0_30px_80px_rgb(0_0_0/0.5)]">
               <div className="h-20 rounded-[14px] bg-[#2747D9]" />
               <div className="-mt-10 flex items-end gap-4 px-2">
                 <span className="relative grid size-20 place-items-center">

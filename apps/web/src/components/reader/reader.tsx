@@ -23,7 +23,7 @@ export function readerKind(file: FileRecord): ReaderKind | null {
 }
 
 const PAPERS: { value: Prefs["readPaper"]; label: string; swatch: string; ink: string }[] = [
-  { value: "auto", label: "Theme", swatch: "linear-gradient(135deg, #ffffff 50%, #1c1b18 50%)", ink: "transparent" },
+  { value: "auto", label: "Theme", swatch: "linear-gradient(135deg, #ffffff 50%, #151619 50%)", ink: "transparent" },
   { value: "warm", label: "Warm", swatch: "#fbf3e1", ink: "#3a2e1f" },
   { value: "grey", label: "Grey", swatch: "#e6e6e3", ink: "#262626" },
   { value: "night", label: "Night", swatch: "#141312", ink: "#cfcac0" },
@@ -251,7 +251,7 @@ function Controls({ file, kind, scroller, place, neighbours }: { file: FileRecor
         onPointerLeave={() => setHeld(false)}
       >
         {panel ? <ReadingSettings kind={kind} voices={voices} /> : null}
-        <div role="toolbar" aria-label="Reading" className="flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-line-subtle bg-raised p-1.5 text-ink shadow-3 [scrollbar-width:none] [&>*]:shrink-0">
+        <div role="toolbar" aria-label="Reading" className="flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-raised p-1.5 text-ink shadow-3 [scrollbar-width:none] [&>*]:shrink-0">
           <Tip content="Leave read mode" keys={["Esc"]}>
             <IconButton label="Leave read mode" size="sm" onClick={() => setReading(false)}>
               <X size={16} aria-hidden />
@@ -334,7 +334,7 @@ function ReadingSettings({ kind, voices }: { kind: ReaderKind; voices: SpeechSyn
   const { prefs, setPrefs } = useShell();
   const sorted = [...voices].sort((a, b) => Number(b.localService) - Number(a.localService) || a.lang.localeCompare(b.lang) || a.name.localeCompare(b.name));
   return (
-    <section aria-label="Reading settings" className="crate-pop max-h-[min(70vh,480px)] w-[340px] max-w-full overflow-y-auto rounded-xl border border-line-subtle bg-raised p-3 text-ink shadow-3">
+    <section aria-label="Reading settings" className="crate-pop max-h-[min(70vh,480px)] w-[340px] max-w-full overflow-y-auto rounded-xl bg-raised p-3 text-ink shadow-3">
       <div role="radiogroup" aria-label="Page colour" className="mb-2 grid grid-cols-4 gap-2">
         {PAPERS.map((p) => (
           <button

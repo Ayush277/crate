@@ -1,21 +1,20 @@
 "use client";
 
 import { formatBytes, getFormat, type FileRecord } from "@crate/file-core";
-import { Button, cx, FileTypeIcon, FormatGlyph, Kbd } from "@crate/ui";
-import { CalendarCheck, FileText, Keyboard, Library, NotebookPen, Palette, Presentation, Search, Sheet, StickyNote, ScanLine } from "lucide-react";
+import { Button, cx, FileTypeIcon, FormatGlyph } from "@crate/ui";
+import { CalendarCheck, Keyboard, LayoutTemplate, Palette, ScanLine, Upload } from "lucide-react";
 import Link from "next/link";
 import { SCAN_HREF } from "@/lib/tools/scan-inbox";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { useAccount } from "@/components/account/account-context";
 import { BackupBanner } from "@/components/backup/backup-context";
 import { YourDay } from "@/components/planner/your-day";
 import { FirstSteps } from "@/components/onboarding/checklist";
 import { FilePreview } from "@/components/library/file-preview";
 import { glyphExt } from "@/components/library/file-list";
-import { CrateScene } from "@/components/crate-scene";
 import { fileHref } from "@/lib/places";
 import { placeLabel, readPlaces, type Place } from "@/lib/reading";
-import { AddButtons, DropZone, SelectionBar, ViewSwitch } from "@/components/library/browser";
+import { DropZone, SelectionBar, ViewSwitch } from "@/components/library/browser";
 import { FileList } from "@/components/library/file-list";
 import { useLibrary } from "@/components/library/library-context";
 import { useLibraryUI } from "@/components/library/library-ui";
@@ -25,77 +24,70 @@ import { fileActive, folderMap, itemId, recentFiles, recentlyAdded, recentlyEdit
 
 const asItems = (files: ReturnType<typeof recentFiles>): Item[] => files.map((file) => ({ type: "file", file }));
 
-function Section({ id, title, href, items, context, selected, onSelect }: { id: string; title: string; href: string; items: Item[]; context: "recent" | "home" | "library"; selected: Set<string>; onSelect: (ids: Set<string>) => void }) {
+const sectionTitle = "text-md font-semibold tracking-[-0.01em] text-ink";
+const seeAll = "rounded-xs text-xs font-medium text-ink-3 outline-none hover:text-ink focus-visible:shadow-focus";
+
+function Section({ id, title, href, extra, items, context, selected, onSelect }: { id: string; title: string; href: string; extra?: ReactNode; items: Item[]; context: "recent" | "home" | "library"; selected: Set<string>; onSelect: (ids: Set<string>) => void }) {
   const { prefs } = useShell();
   if (!items.length) return null;
   return (
-    <section className="mt-8" aria-labelledby={`${id}-heading`}>
-      <div className="mb-2 flex items-baseline justify-between">
-        <h3 id={`${id}-heading`} className="text-sm font-semibold text-ink">
+    <section className="mt-10" aria-labelledby={`${id}-heading`}>
+      <div className="mb-2 flex min-h-8 items-center gap-2">
+        <h3 id={`${id}-heading`} className={sectionTitle}>
           {title}
         </h3>
-        <Link href={href} className="text-xs font-medium text-accent hover:underline">
+        <Link href={href} className={cx(seeAll, "ml-2")}>
           See all
         </Link>
+        {extra ? <div className="ml-auto flex items-center gap-1">{extra}</div> : null}
       </div>
       <FileList items={items} context={context} view={prefs.libraryView} label={title} selected={selected} onSelect={onSelect} />
     </section>
   );
 }
 
+/** Each wears the icon its file will have in the library. */
 const STARTERS = [
-  { kind: "spreadsheet", label: "Spreadsheet", hint: "Formulas, formatting, charts", icon: Sheet, tint: "text-[#1f9d55] bg-[#1f9d55]/10" },
-  { kind: "document", label: "Document", hint: "Write with headings and lists", icon: FileText, tint: "text-[#2747D9] bg-[#2747D9]/10" },
-  { kind: "presentation", label: "Presentation", hint: "PowerPoint slides", icon: Presentation, tint: "text-[#D2602A] bg-[#D2602A]/10" },
-  { kind: "markdown", label: "Markdown note", hint: "Write with a live preview", icon: NotebookPen, tint: "text-[#8e4ec6] bg-[#8e4ec6]/10" },
-  { kind: "organizer", label: "Organizer", hint: "Plan the day: lists, calendar", icon: CalendarCheck, tint: "text-[#0e9384] bg-[#0e9384]/10" },
-  { kind: "text", label: "Text note", hint: "Checkboxes, banner, tools", icon: StickyNote, tint: "text-[#64748b] bg-[#64748b]/10" },
+  { kind: "document", label: "Document", hint: "Write with headings and lists", ext: "docx", family: "doc" },
+  { kind: "spreadsheet", label: "Spreadsheet", hint: "Formulas, formatting, charts", ext: "xlsx", family: "sheet" },
+  { kind: "presentation", label: "Presentation", hint: "PowerPoint slides", ext: "pptx", family: "slide" },
+  { kind: "organizer", label: "Organizer", hint: "Plan the day: lists, calendar", ext: "plan", family: "other" },
+  { kind: "markdown", label: "Markdown", hint: "Write with a live preview", ext: "md", family: "code" },
+  { kind: "text", label: "Text note", hint: "Checkboxes, banner, tools", ext: "txt", family: "other" },
 ] as const;
+
+const tile = "flex h-full w-full flex-col items-start gap-3 rounded-lg bg-surface p-3.5 text-left text-sm font-medium text-ink shadow-0 outline-none transition-shadow duration-200 hover:shadow-2 focus-visible:shadow-focus";
 
 /** A new, empty file of a common kind in two clicks: pick the kind, then name it. */
 function StartNew() {
   const ui = useLibraryUI();
   return (
-    <section aria-labelledby="start-heading" className="mt-2">
-      <div className="mb-2 flex items-baseline justify-between">
-        <h3 id="start-heading" className="text-sm font-semibold text-ink">
-          Start something new
-        </h3>
-        <Link href="/app/templates/" className="text-xs font-medium text-accent hover:underline">
-          Browse templates
-        </Link>
-      </div>
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-7">
-        {STARTERS.map(({ kind, label, hint, icon: Icon, tint }) => (
-          <button
-            key={kind}
-            type="button"
-            onClick={() => ui.createNew(kind, null)}
-            className="group flex items-center gap-3 rounded-lg border border-line-subtle bg-surface p-3 text-left outline-none transition-[box-shadow,transform] duration-200 hover:shadow-2 focus-visible:shadow-focus"
-          >
-            <span className={`grid size-9 shrink-0 place-items-center rounded-md ${tint}`}>
-              <Icon size={18} aria-hidden />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-sm font-medium text-ink">{label}</span>
-              <span className="block text-xs text-ink-3">{hint}</span>
-            </span>
-          </button>
+    <section aria-label="Start something new">
+      <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-8">
+        {STARTERS.map(({ kind, label, hint, ext, family }) => (
+          <li key={kind}>
+            <button type="button" title={hint} onClick={() => ui.createNew(kind, null)} className={tile}>
+              {kind === "organizer" ? <CalendarCheck size={26} aria-hidden className="text-[#0e9384]" /> : <FileTypeIcon ext={ext} family={family} size={26} />}
+              {label}
+            </button>
+          </li>
         ))}
-        <Link href={SCAN_HREF} className="group flex items-center gap-3 rounded-lg border border-line-subtle bg-surface p-3 text-left outline-none transition-[box-shadow,transform] duration-200 hover:shadow-2 focus-visible:shadow-focus">
-          <span className="grid size-9 shrink-0 place-items-center rounded-md bg-[#be3455]/10 text-[#be3455]">
-            <ScanLine size={18} aria-hidden />
-          </span>
-          <span className="min-w-0">
-            <span className="block text-sm font-medium text-ink">Scan to PDF</span>
-            <span className="block text-xs text-ink-3">From photos of paper pages</span>
-          </span>
-        </Link>
-      </div>
+        <li>
+          <Link href={SCAN_HREF} title="From photos of paper pages" className={tile}>
+            <ScanLine size={26} aria-hidden className="text-[#d32f2f]" />
+            Scan to PDF
+          </Link>
+        </li>
+        <li>
+          <Link href="/app/templates/" title="Start from a ready-made file" className={tile}>
+            <LayoutTemplate size={26} aria-hidden className="text-ink-3" />
+            Templates
+          </Link>
+        </li>
+      </ul>
     </section>
   );
 }
-
 
 const greetingFor = (h: number) => (h < 5 ? "Working late" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening");
 const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" });
@@ -109,47 +101,24 @@ function ago(t: number, now: number): string {
   return since.format(Math.round(h / 24), "day");
 }
 
-/** The top of Home: a greeting, today's date and what's in the library, in the accent colour's light. */
-function HomeHero({ files, bytes, starred }: { files: number; bytes: number; starred: number }) {
-  const { setOverlay, navigate } = useShell();
+/** The top of Home: today's date, a greeting and what's in the library. */
+function Greeting({ files, bytes }: { files: number; bytes: number }) {
   const { profile } = useAccount();
   // The clock is read after hydration, so the static page and first paint agree.
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => setNow(Date.now()), []); // eslint-disable-line react-hooks/set-state-in-effect
   const first = profile?.display_name?.trim().split(/\s+/)[0];
   return (
-    <section aria-labelledby="home-hello" className="relative isolate overflow-hidden rounded-xl border border-line-subtle bg-surface p-6 shadow-1 md:p-8">
-      <span aria-hidden className="absolute right-16 top-1/2 -translate-y-1/2 max-md:hidden">
-        <CrateScene size={112} />
-      </span>
-      <p className="text-xs font-medium text-ink-3">{now === null ? "\u00a0" : dayFmt.format(now)}</p>
-      <h2 id="home-hello" className="mt-1 text-[clamp(24px,3vw,32px)] font-semibold tracking-[-0.03em] text-ink">
+    <>
+      <p className="text-sm text-ink-3">
+        {now === null ? "\u00a0" : dayFmt.format(now)}
+        {files ? ` · ${files} ${files === 1 ? "file" : "files"}, ${formatBytes(bytes)}` : ""}
+      </p>
+      <h2 className="mt-1 text-[clamp(26px,3vw,34px)] font-semibold leading-[1.2] tracking-[-0.03em] text-ink">
         {now === null ? "Welcome back" : greetingFor(new Date(now).getHours())}
-        {first ? <span className="text-accent">, {first}</span> : null}
+        {first ? `, ${first}` : ""}
       </h2>
-      <p className="mt-1.5 max-w-[52ch] text-sm text-ink-2">Every file you own, in one calm place. Pick up where you left off, or start something new.</p>
-      <dl className="mt-5 flex flex-wrap gap-2 text-xs">
-        {[
-          [String(files), files === 1 ? "file" : "files"],
-          [formatBytes(bytes), "on this device"],
-          [String(starred), "starred"],
-        ].map(([n, l]) => (
-          <div key={l} className="flex items-baseline gap-1.5 rounded-full border border-line-subtle bg-raised/70 px-3 py-1">
-            <dt className="sr-only">{l}</dt>
-            <dd className="font-semibold tabular-nums text-ink">{n}</dd>
-            <span className="text-ink-2">{l}</span>
-          </div>
-        ))}
-      </dl>
-      <div className="mt-5 flex flex-wrap gap-2">
-        <Button variant="primary" icon={<Library size={14} aria-hidden />} onClick={() => navigate("/app/library/")}>
-          Open Library
-        </Button>
-        <Button icon={<Search size={14} aria-hidden />} onClick={() => setOverlay("palette")}>
-          Search <Kbd keys={["⌘", "K"]} className="ml-1" />
-        </Button>
-      </div>
-    </section>
+    </>
   );
 }
 
@@ -167,11 +136,11 @@ function ContinueRow({ files, className }: { files: FileRecord[]; className?: st
   if (!files.length) return null;
   return (
     <section aria-labelledby="continue-heading" className={className}>
-      <div className="mb-2 flex items-baseline justify-between">
-        <h3 id="continue-heading" className="text-sm font-semibold text-ink">
+      <div className="mb-3 flex items-baseline justify-between">
+        <h3 id="continue-heading" className={sectionTitle}>
           Continue where you left off
         </h3>
-        <Link href="/app/recent/" className="text-xs font-medium text-accent hover:underline">
+        <Link href="/app/recent/" className={seeAll}>
           See all
         </Link>
       </div>
@@ -186,9 +155,9 @@ function ContinueRow({ files, className }: { files: FileRecord[]; className?: st
               <button
                 type="button"
                 onClick={() => navigate(fileHref(f.id))}
-                className="group flex w-full flex-col overflow-hidden rounded-lg border border-line-subtle bg-surface text-left outline-none transition-[box-shadow,transform] duration-200 hover:shadow-2 focus-visible:shadow-focus"
+                className="group flex w-full flex-col overflow-hidden rounded-lg bg-surface text-left shadow-0 outline-none transition-shadow duration-200 hover:shadow-2 focus-visible:shadow-focus"
               >
-                <span className="relative block h-28 bg-sunken">
+                <span className="relative block h-32 bg-sunken">
                   <FilePreview file={f} fallback={<span className="transition-transform duration-300">{glyph}</span>} />
                   {place ? (
                     <span aria-hidden className="absolute inset-x-0 bottom-0 h-1 bg-ink/10">
@@ -218,6 +187,7 @@ function ContinueRow({ files, className }: { files: FileRecord[]; className?: st
 export default function HomePage() {
   const { setOverlay, navigate } = useShell();
   const { snapshot, status } = useLibrary();
+  const ui = useLibraryUI();
   const recent = useMemo(() => asItems(recentFiles(snapshot, 6)), [snapshot]);
   const added = useMemo(() => asItems(recentlyAdded(snapshot, 6)), [snapshot]);
   const edited = useMemo(() => asItems(recentlyEdited(snapshot, 6)), [snapshot]);
@@ -226,7 +196,7 @@ export default function HomePage() {
   const totals = useMemo(() => {
     const fm = folderMap(snapshot.folders);
     const live = snapshot.files.filter((f) => fileActive(fm, f));
-    return { files: live.length, bytes: live.reduce((n, f) => n + f.size, 0), starred: live.filter((f) => f.starred).length };
+    return { files: live.length, bytes: live.reduce((n, f) => n + f.size, 0) };
   }, [snapshot]);
   // One selection across both lists (a file can be in both), so several can be deleted or starred at once.
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -239,33 +209,35 @@ export default function HomePage() {
   return (
     <AppPage
       title="Home"
+      heading={<Greeting {...totals} />}
       actions={
         empty ? undefined : (
-          <div className="flex items-center gap-2">
-            <ViewSwitch />
-            <AddButtons folderId={null} showFolder={false} />
-          </div>
+          <Button variant="primary" icon={<Upload size={14} aria-hidden />} onClick={() => ui.openAdd()}>
+            Add files
+          </Button>
         )
       }
     >
-      <BackupBanner className="mb-6" />
+      {empty ? null : <StartNew />}
+      <BackupBanner className="mt-6" />
       <FirstSteps />
-      {empty ? null : <HomeHero {...totals} />}
       {empty ? <DropZone folderId={null} title="Add your first files" /> : null}
       {/* What you were doing, beside what's on for today. */}
       {empty ? null : (
-        <div className={cx("mt-8 grid items-start gap-x-6 gap-y-8", continueFiles.length > 0 && "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]")}>
+        <div className={cx("mt-10 grid items-start gap-x-8 gap-y-10", continueFiles.length > 0 && "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]")}>
           <ContinueRow files={continueFiles} />
           <YourDay />
         </div>
       )}
-      <div className="mt-8">
-        <StartNew />
-      </div>
+      {empty ? (
+        <div className="mt-8">
+          <StartNew />
+        </div>
+      ) : null}
       <div className="mt-6">
         <SelectionBar items={chosen} context="home" onClear={() => setSelected(new Set())} />
       </div>
-      <Section id="edited" title="Recently edited" href="/app/library/" items={edited} context="library" selected={selected} onSelect={setSelected} />
+      <Section id="edited" title="Recently edited" extra={<ViewSwitch />} href="/app/library/" items={edited} context="library" selected={selected} onSelect={setSelected} />
       <Section id="added" title="Recently added" href="/app/library/" items={added} context="home" selected={selected} onSelect={setSelected} />
 
       {empty ? (

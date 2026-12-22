@@ -39,7 +39,7 @@ function CreatorBar() {
   );
 }
 
-/** Dark bar that stays at the top. */
+/** Frosted bar that stays at the top. */
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const router = useRouter();
@@ -64,21 +64,21 @@ export function SiteHeader() {
     <CreatorBar />
     <header className="sticky top-3 z-[var(--z-sticky)] mt-2 px-3">
       <div
-        className="mx-auto flex h-12 max-w-[1180px] items-center gap-4 rounded-[14px] border border-white/10 bg-[#111113] pl-4 pr-1.5 text-white"
+        className="mx-auto flex h-12 max-w-[1180px] items-center gap-4 site-bar rounded-[16px] border pl-4 pr-1.5 text-[#0A0A0A]"
       >
         <Link href="/" aria-label="Crate home" className="rounded-xs outline-none focus-visible:shadow-focus">
-          <Wordmark className="!text-white" />
+          <Wordmark />
         </Link>
         <nav aria-label="Site" className="mx-auto flex gap-0.5 max-md:hidden">
           {nav.map((n) => (
-            <Link key={n.href} href={n.href} className="whitespace-nowrap rounded-[9px] px-3 py-1.5 text-[13px] text-white/75 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:shadow-focus">
+            <Link key={n.href} href={n.href} className="whitespace-nowrap rounded-[9px] px-3 py-1.5 text-[13px] font-medium text-[#33363F] outline-none transition-colors hover:bg-black/[0.05] hover:text-[#0A0A0A] focus-visible:shadow-focus">
               {n.label}
             </Link>
           ))}
         </nav>
-        <StarRepo dark compact label="Star" className="ml-auto h-9 rounded-[10px] max-lg:hidden md:ml-0" />
+        <StarRepo compact label="Star" className="ml-auto h-9 rounded-[10px] max-lg:hidden md:ml-0" />
         <span className="max-sm:hidden max-md:ml-auto">
-          <Link href="/download/" className="crate-install crate-install-compact">
+          <Link href="/download/" className="inline-flex h-9 items-center gap-1.5 rounded-[10px] px-3 text-[13px] font-medium text-[#33363F] outline-none transition-colors hover:bg-black/[0.05] hover:text-[#0A0A0A] focus-visible:shadow-focus">
             <ArrowDownToLine size={14} strokeWidth={2.4} aria-hidden />
             Download
           </Link>
@@ -91,7 +91,7 @@ export function SiteHeader() {
           aria-expanded={open}
           aria-controls="site-menu"
           onClick={() => setOpen((o) => !o)}
-          className="grid size-9 place-items-center rounded-[10px] text-white/80 outline-none hover:bg-white/10 focus-visible:shadow-focus md:hidden"
+          className="grid size-9 place-items-center rounded-[10px] text-[#33363F] outline-none hover:bg-black/[0.05] focus-visible:shadow-focus md:hidden"
         >
           <span className="sr-only">Menu</span>
           <span aria-hidden className="flex flex-col gap-1">
@@ -101,14 +101,14 @@ export function SiteHeader() {
         </button>
       </div>
       {open ? (
-        <nav id="site-menu" aria-label="Site" className="mx-auto mt-2 max-w-[1180px] rounded-[14px] border border-white/10 bg-[#111113] p-2 md:hidden">
+        <nav id="site-menu" aria-label="Site" className="mx-auto mt-2 max-w-[1180px] site-bar rounded-[16px] border p-2 md:hidden">
           {menu.map((n) => (
-            <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-[9px] px-3 py-2 text-sm text-white/80 hover:bg-white/10">
+            <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-[9px] px-3 py-2 text-sm text-[#33363F] hover:bg-black/[0.05]">
               {n.label}
             </Link>
           ))}
-          <StarRepo dark compact label="Star Crate on GitHub" className="mx-1 my-1" />
-          <SocialIcons tone="dark" size="sm" className="px-2 pb-1 pt-2" />
+          <StarRepo compact label="Star Crate on GitHub" className="mx-1 my-1" />
+          <SocialIcons tone="light" size="sm" className="px-2 pb-1 pt-2" />
         </nav>
       ) : null}
     </header>
@@ -119,7 +119,7 @@ export function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="px-2 pb-2 pt-8 md:px-3 md:pb-3">
-      <div className="relative overflow-hidden rounded-[28px] bg-[#0B0B0C] text-white/60 shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] md:rounded-[44px]">
+      <div className="relative overflow-hidden rounded-[28px] crate-night text-white/65 shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] md:rounded-[44px]">
       <div className="mx-auto flex max-w-[1180px] flex-wrap items-start justify-between gap-10 px-5 pt-16 text-sm md:px-8">
         <div>
           <Wordmark className="!text-white" />

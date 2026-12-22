@@ -76,7 +76,7 @@ export function ViewerFrame({ toolbar, children, className, findable = false, on
         data-file-notes
         data-find-skip
         hidden={!open || !notes}
-        className="absolute right-2 top-12 z-40 w-[min(360px,calc(100%-16px))] space-y-2 rounded-lg border border-line-subtle bg-raised p-3.5 text-[13px] leading-relaxed text-ink-2 shadow-2"
+        className="absolute right-2 top-12 z-40 w-[min(360px,calc(100%-16px))] space-y-2 rounded-lg bg-raised p-3.5 text-[13px] leading-relaxed text-ink-2 shadow-2"
       />
       {finder}
       {finding && findable && !onFind ? <DomFind body={body} onClose={() => setFinding(false)} /> : null}

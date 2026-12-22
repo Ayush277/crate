@@ -2,6 +2,9 @@
 
 ## Unreleased (upgrades)
 
+- A new look for the app and the website: see-through panels on one flat colour, frosted menus and dialogs, and no gradients. Each theme tints it with its own colour, and small text stays readable in all of them. Open files stay on solid paper. Systems set to reduce transparency get solid panels.
+- One bar at the top instead of two: tabs, back and forward together, with search in the sidebar. Home starts with a greeting and new files, and lists drop their boxes and lines.
+- The Paper theme brings back the earlier warm colours.
 - Scan to PDF is easy to find: in the New menu, on Home, and in the menu of photos in the library. Drop many photos at once. Each page opens large, with colour, grey, black and white or original, a lighter–darker slider, corners and turning, for one page or all of them. A scan in progress survives switching tabs.
 - Page edges are found far more often, including white paper on a light table and under a hard shadow.
 - Crate opens without internet. After it has been opened once with a connection, it keeps a copy of itself on the device and uses it when the network doesn't answer; with a connection the newest version always wins. The title bar says Offline while there's no connection, and signed-in people stay signed in.
@@ -16,7 +19,7 @@
 - Organizer boxes resize: drag the corner, or use the arrow keys on it. Lists scroll inside a shorter box, and double-click puts back the normal size. The Planner's schedule and lists resize too.
 - A new sidebar: New at the top, then Files, Create and Plan as groups that fold away, with Trash and Settings at the bottom.
 - A bell for what's new. “New features” slides out beside it once after an upgrade, and it says when a newer Crate is ready to refresh into.
-- Plainer look everywhere: no gradients, glows, blur, floating or tilting parts. Banners start with plain colours, and list confetti is off unless you turn it on.
+- Plainer look everywhere: no gradients, glows, floating or tilting parts. Banners start with plain colours, and list confetti is off unless you turn it on.
 - Website: a shorter menu, and nothing moves as you scroll.
 - Files are easier to look at. One slim bar above each file instead of several, more room for the file itself, and notes about a file sit behind the (i) button; warnings still show.
 - PDF opens at a readable size, with a page count while you scroll and a thin progress line.

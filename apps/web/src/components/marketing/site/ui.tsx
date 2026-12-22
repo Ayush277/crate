@@ -16,7 +16,7 @@ export const INK2 = "text-[#525252]";
 
 export function Tag({ children, dark = false, className }: { children: ReactNode; dark?: boolean; className?: string }) {
   return (
-    <span className={cx("inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-[12px] font-medium", dark ? "border-white/10 bg-white/[0.06] text-white/70" : "border-black/[0.08] bg-white text-[#525252]", className)}>
+    <span className={cx("inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-[12px] font-medium", dark ? "border-white/10 bg-white/[0.06] text-white/70" : "crate-pane text-[#525252]", className)}>
       <i aria-hidden className="size-1.5 rounded-full bg-[#2747D9]" />
       {children}
     </span>
@@ -30,7 +30,7 @@ export function Frame({ id, children, className, label, dark = false }: { id?: s
       <div
         className={cx(
           "relative mx-auto max-w-[1180px] overflow-hidden rounded-[24px] md:rounded-[32px]",
-          dark ? "bg-[#0B0B0C] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]" : "border border-black/[0.06] bg-white shadow-[0_1px_0_rgb(0_0_0/0.03),0_20px_60px_rgb(0_0_0/0.04)]",
+          dark ? "crate-night text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]" : "border crate-pane",
           className,
         )}
       >

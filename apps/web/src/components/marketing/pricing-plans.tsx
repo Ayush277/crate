@@ -45,7 +45,7 @@ export function PricingPlans() {
   const [period, setPeriod] = useState<Period>("month");
   return (
     <section aria-label="Plans" className="mx-auto max-w-[1180px] px-5 md:px-8">
-      <div className="mb-8 inline-flex rounded-[12px] border border-black/[0.06] bg-white p-1 shadow-[0_1px_0_rgb(0_0_0/0.03)]" role="tablist" aria-label="Billing period">
+      <div className="mb-8 inline-flex rounded-[12px] border crate-pane p-1 shadow-[0_1px_0_rgb(0_0_0/0.03)]" role="tablist" aria-label="Billing period">
         {(["month", "year"] as const).map((p) => (
           <button
             key={p}
@@ -63,7 +63,7 @@ export function PricingPlans() {
         {PLANS.map((plan) => (
           <article
             key={plan.name}
-            className={`relative flex flex-col rounded-[24px] border p-7 ${plan.featured ? "border-[#2747D9]/40 bg-white shadow-[0_24px_60px_rgb(39_71_217/0.12)]" : "border-black/[0.06] bg-white shadow-[0_1px_0_rgb(0_0_0/0.03)]"}`}
+            className={`relative flex flex-col rounded-[24px] border p-7 ${plan.featured ? "border-[#2747D9]/40 bg-white shadow-[0_24px_60px_rgb(39_71_217/0.12)]" : "crate-pane"}`}
           >
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#0A0A0A]">{plan.name}</h2>

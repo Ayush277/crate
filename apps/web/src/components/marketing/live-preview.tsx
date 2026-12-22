@@ -146,33 +146,23 @@ export function LivePreview() {
       aria-label="A working preview of Crate. It plays by itself; hover to try it."
       onPointerEnter={(e) => e.pointerType === "mouse" && setHovering(true)}
       onPointerLeave={() => setHovering(false)}
-      className="relative select-none overflow-hidden rounded-[18px] border border-white/10 bg-[#0F0F11] text-[12px] text-white/80 shadow-[0_0_0_4px_#F7F6F2,0_30px_80px_rgb(0_0_0/0.22)]"
+      className="relative select-none overflow-hidden crate-night rounded-[20px] border border-white/15 text-[12px] text-white/80 shadow-[0_0_0_6px_rgb(255_255_255/0.45),0_16px_32px_-20px_rgb(20_24_60/0.45)]"
     >
-      <div className="grid h-11 grid-cols-[200px_minmax(0,1fr)] items-center border-b border-white/[0.07] bg-[#0B0B0C] max-md:grid-cols-1">
-        <div className="flex items-center gap-2 px-4 max-md:hidden">
-          <i className="size-2.5 rounded-full bg-[#FF5F57]" />
-          <i className="size-2.5 rounded-full bg-[#FEBC2E]" />
-          <i className="size-2.5 rounded-full bg-[#28C840]" />
-        </div>
-        <div className="flex items-center gap-3 px-3 text-white/55">
-          <PanelLeft size={14} aria-hidden />
-          <ChevronLeft size={14} aria-hidden />
-          <ChevronRight size={14} aria-hidden />
-          <span className="text-white/80">Library</span>
-          <span className="mx-auto flex h-7 w-[min(360px,50%)] items-center gap-2 rounded-[8px] border border-white/10 bg-white/[0.04] px-2.5 text-white/55 max-sm:hidden">
-            <Search size={13} aria-hidden /> Search files and commands
+      <div className="grid grid-cols-[200px_minmax(0,1fr)] max-md:grid-cols-1">
+        <aside className="flex flex-col p-3 pr-2 max-md:hidden">
+          <div className="flex items-center gap-2 px-1.5 pb-4 pt-1.5">
+            <i className="size-2.5 rounded-full bg-[#FF5F57]" />
+            <i className="size-2.5 rounded-full bg-[#FEBC2E]" />
+            <i className="size-2.5 rounded-full bg-[#28C840]" />
+            <Wordmark size={18} className="!text-white ml-3 text-[13px] font-semibold" />
+          </div>
+          <span className="mb-2 flex h-8 items-center gap-2.5 rounded-[8px] bg-white/[0.07] px-2 text-white/60 shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]">
+            <Search size={14} aria-hidden /> Search
             <span className="ml-auto flex gap-0.5 text-[10px]">
-              <kbd className="rounded-[4px] border border-white/10 px-1">⌘</kbd>
-              <kbd className="rounded-[4px] border border-white/10 px-1">K</kbd>
+              <kbd className="rounded-[4px] bg-white/10 px-1">⌘</kbd>
+              <kbd className="rounded-[4px] bg-white/10 px-1">K</kbd>
             </span>
           </span>
-        </div>
-      </div>
-      <div className="grid grid-cols-[200px_minmax(0,1fr)] max-md:grid-cols-1">
-        <aside className="flex flex-col border-r border-white/[0.07] bg-[#0B0B0C] p-3 max-md:hidden">
-          <div className="px-1.5 pb-3">
-            <Wordmark size={18} className="!text-white text-[13px] font-semibold" />
-          </div>
           {PLACES.map(({ label, Icon }) => (
             <div key={label} className={`flex items-center gap-2.5 rounded-[7px] px-2 py-1.5 transition-colors ${label === "Library" ? "bg-white/[0.08] text-white" : "text-white/55 hover:bg-white/[0.05] hover:text-white"}`}>
               <Icon size={14} aria-hidden /> {label}
@@ -197,8 +187,10 @@ export function LivePreview() {
         </aside>
 
         <div className="flex min-w-0 flex-col">
-          <div role="tablist" aria-label="Open files" className="flex h-10 items-end gap-1 overflow-hidden border-b border-white/[0.07] px-2">
-            <span className="mb-1.5 grid size-6 place-items-center rounded-[6px] text-white/50">+</span>
+          <div role="tablist" aria-label="Open files" className="flex h-12 items-center gap-1 overflow-hidden px-2">
+            <span aria-hidden className="mr-1 flex items-center gap-2.5 px-1 text-white/50 max-sm:hidden">
+              <PanelLeft size={14} /> <ChevronLeft size={14} /> <ChevronRight size={14} />
+            </span>
             {TABS.map((t, i) => (
               <button
                 key={t}
@@ -207,7 +199,7 @@ export function LivePreview() {
                 aria-selected={s.tab === i}
                 data-demo={`tab-${i}`}
                 onClick={() => setS((x) => ({ ...x, tab: i }))}
-                className={`relative flex h-8 min-w-0 max-w-[170px] shrink items-center gap-2 rounded-t-[8px] px-3 transition-colors duration-300 ${s.tab === i ? "bg-[#17171A] text-white" : "text-white/55 hover:text-white/80"}`}
+                className={`relative flex h-8 min-w-0 max-w-[170px] shrink items-center gap-2 rounded-[8px] px-3 transition-colors duration-300 ${s.tab === i ? "bg-white/[0.12] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.1)]" : "text-white/60 hover:text-white/80"}`}
               >
                 <FileTypeIcon ext={TAB_KIND[i]!.ext} family={TAB_KIND[i]!.family} size={14} />
                 <span className="truncate">{t}</span>
@@ -218,7 +210,7 @@ export function LivePreview() {
           </div>
 
           {/* Fills the window at a fixed size, so switching files never makes the page jump. */}
-          <div className="relative min-h-[330px] flex-1 overflow-hidden bg-[#131315]">
+          <div className="relative mb-2.5 mr-2.5 min-h-[330px] flex-1 overflow-hidden rounded-[12px] border border-white/[0.08] bg-[#121319]/80 max-md:ml-2.5">
             <div key={s.tab} className="absolute inset-0">
               {s.tab === 0 ? <Sheet cell={s.cell} value={cellValue(s.cell)} onCell={(id) => setS((x) => ({ ...x, cell: id }))} /> : null}
               {s.tab === 1 ? <Pdf marked={s.marked} note={s.note} onMark={() => setS((x) => ({ ...x, marked: true }))} onNote={() => setS((x) => ({ ...x, note: !x.note }))} /> : null}
@@ -251,7 +243,7 @@ function Sheet({ cell, value, onCell }: { cell: string; value: string; onCell: (
   const total = ROWS.length;
   return (
     <div className="flex h-full flex-col">
-      <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.07] bg-[#17171A] px-4 py-2.5">
+      <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.07] bg-white/[0.03] px-4 py-2.5">
         <span className="text-[15px] font-semibold text-white">Q3 vendor invoices.xlsx</span>
         <span className="rounded-[5px] bg-[#1E8449]/25 px-1.5 py-0.5 text-[10px] font-medium text-[#6FDC9A]">Saved</span>
         <span className="ml-auto flex gap-1.5 text-white/50 max-sm:hidden">
@@ -402,7 +394,7 @@ function Slides({ slide, onSlide }: { slide: number; onSlide: (n: number) => voi
 
 function Toolbar({ name, children }: { name: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.07] bg-[#17171A] px-4 py-2.5">
+    <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.07] bg-white/[0.03] px-4 py-2.5">
       <span className="text-[15px] font-semibold text-white">{name}</span>
       <span className="rounded-[5px] bg-[#1E8449]/25 px-1.5 py-0.5 text-[10px] font-medium text-[#6FDC9A]">Saved</span>
       <span className="ml-auto flex gap-1.5 text-white/50 max-sm:hidden">{children}</span>

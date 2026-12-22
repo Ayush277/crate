@@ -124,7 +124,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
           <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {others.map((o) => (
               <li key={o.slug}>
-                <Link href={`/tools/${o.slug}/`} className={`block rounded-xl border border-black/[0.08] bg-white px-4 py-3 text-[15px] font-medium hover:border-black/20 ${INK}`}>
+                <Link href={`/tools/${o.slug}/`} className={`block rounded-xl border crate-pane px-4 py-3 text-[15px] font-medium hover:border-black/20 ${INK}`}>
                   {o.name}
                 </Link>
               </li>

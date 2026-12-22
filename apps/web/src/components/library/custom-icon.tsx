@@ -60,8 +60,10 @@ const subscribe = (fn: () => void) => {
   };
 };
 
+const NONE: Record<string, CustomIcon> = {};
+
 export function useCustomIcon(id: string | null | undefined): CustomIcon | null {
-  const map = useSyncExternalStore(subscribe, read, () => ({}) as Record<string, CustomIcon>);
+  const map = useSyncExternalStore(subscribe, read, () => NONE);
   return id ? (map[id] ?? null) : null;
 }
 

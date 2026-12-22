@@ -41,7 +41,7 @@ export function QuickActions() {
   };
 
   return (
-    <section aria-label={t("Quick actions")} className="relative mb-6 overflow-hidden rounded-[20px] border border-line-subtle bg-raised p-4 shadow-1 md:p-5">
+    <section aria-label={t("Quick actions")} className="relative mb-6 overflow-hidden rounded-[20px] bg-raised p-4 shadow-1 md:p-5">
       <div className="relative flex items-center gap-6">
         <span className="px-5 max-md:hidden">
           <CrateScene size={68} />
