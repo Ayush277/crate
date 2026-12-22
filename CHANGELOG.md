@@ -2,6 +2,12 @@
 
 ## Unreleased (upgrades)
 
+- Crate opens without internet. After it has been opened once with a connection, it keeps a copy of itself on the device and uses it when the network doesn't answer; with a connection the newest version always wins. The title bar says Offline while there's no connection, and signed-in people stay signed in.
+- Your day on Home: today's and late tasks from the Planner, with reminders and times. Tick them off or add one in place.
+- On phones, documents and sheets have a bar of big buttons at the bottom that stays above the keyboard. Sheets also get a large typing box, with the signs formulas need.
+- Drag tabs to reorder them. Control+Shift+arrow on a tab, or Move left and Move right in its menu, do the same.
+- Someone who opens a shared file sees a clear way to open their own files in Crate.
+- The app's first opening loads under half the code it did: comparing, documents and the account service load when they're needed.
 - “Saved” and “Unsaved changes” sit beside the file's name instead of in the toolbar, so the page no longer jumps up and down as you type.
 - Crate opens where you left off: the last file you had open, on the PDF page, word, spreadsheet cell or slide you were at, and still in Edit if you were editing. The last page of a PDF counts too. Settings → Appearance can start on Home instead.
 - Fonts in Settings → Appearance: ten typefaces for the app, serifs for documents and notes, a code font, and four text sizes. They ship with Crate, so nothing loads from another site.

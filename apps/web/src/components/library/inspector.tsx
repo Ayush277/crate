@@ -9,14 +9,17 @@ import { AlertTriangle, Download, FolderInput, FolderOpen, GitCompare, History, 
 import type { FileRecord } from "@crate/file-core";
 import { getVersion, listVersions, MAX_VERSIONS_PER_FILE, type VersionInfo } from "@/lib/library/versions";
 import { downloadBlob } from "@/lib/download";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { revealLibrary, useOnDesktop } from "@/lib/desktop/native";
 import { readFacts, type Fact } from "@/lib/library/facts";
 import { folderMap, folderPath, itemName, type Item } from "@/lib/library/ops";
 import { useLibrary } from "./library-context";
-import { CompareDialog, canCompare } from "./compare-dialog";
+import { canCompare } from "@/lib/library/can-compare";
 import { useLibraryUI } from "./library-ui";
 import { formatDate, ItemGlyph, kindOf } from "./file-list";
+
+// Comparing reads spreadsheets and documents, so its code waits until someone asks.
+const CompareDialog = lazy(() => import("./compare-dialog").then((m) => ({ default: m.CompareDialog })));
 
 const fullDate = new Intl.DateTimeFormat(undefined, { dateStyle: "long", timeStyle: "short" });
 
@@ -319,7 +322,11 @@ function VersionHistory({ file }: { file: FileRecord }) {
           ))}
         </ol>
       )}
-      {comparing ? <CompareDialog file={file} version={comparing} onClose={() => setComparing(null)} /> : null}
+      {comparing ? (
+        <Suspense fallback={null}>
+          <CompareDialog file={file} version={comparing} onClose={() => setComparing(null)} />
+        </Suspense>
+      ) : null}
     </section>
   );
 }

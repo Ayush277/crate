@@ -117,6 +117,7 @@ async function call(path: string, init: RequestInit = {}, base = API): Promise<R
   if (res.status === 403) {
     const body = await res.text().catch(() => "");
     if (/storageQuotaExceeded/i.test(body)) throw new DriveError("Your Google Drive is full.");
+    if (/accessNotConfigured|SERVICE_DISABLED/.test(body)) throw new DriveError("Google Drive isn't switched on for Crate yet. Your files are safe on this device.");
     if (/rateLimit/i.test(body)) throw new DriveError("Google Drive is busy. Sync will try again shortly.");
     throw new DriveError("Google Drive refused the request.");
   }

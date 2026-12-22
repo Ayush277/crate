@@ -38,6 +38,7 @@ export type TabsAction =
   | { type: "closeRight"; id: string }
   | { type: "reopen" }
   | { type: "cycle"; dir: 1 | -1 }
+  | { type: "move"; id: string; before: string | null } // to just before that tab, or to the end
   | { type: "pin"; id: string; pinned: boolean }
   | { type: "group"; id: string; groupId?: string; name?: string } // into an existing group, or a new one
   | { type: "ungroup"; id: string }
@@ -163,6 +164,23 @@ export function tabsReducer(s: TabsState, a: TabsAction): TabsState {
       const i = s.tabs.findIndex((t) => t.id === s.activeId);
       const n = s.tabs.length;
       return tidy({ ...s, activeId: s.tabs[(i + a.dir + n) % n]!.id });
+    }
+    case "move": {
+      const t = s.tabs.find((x) => x.id === a.id);
+      if (!t || a.before === a.id) return s;
+      const rest = s.tabs.filter((x) => x.id !== a.id);
+      const pins = rest.filter((x) => x.pinned).length;
+      const wanted = a.before === null ? rest.length : rest.findIndex((x) => x.id === a.before);
+      if (wanted < 0) return s;
+      // Pinned tabs stay together at the front; the others stay after them.
+      const at = t.pinned ? Math.min(wanted, pins) : Math.max(wanted, pins);
+      // Between two tabs of a group it joins them; at the edge of its own group it stays; anywhere else it leaves.
+      const before = rest[at - 1]?.groupId;
+      const after = rest[at]?.groupId;
+      const groupId = t.pinned ? undefined : before && before === after ? before : t.groupId && (t.groupId === before || t.groupId === after) ? t.groupId : undefined;
+      const moved: Tab = { ...strip(t), ...(t.pinned ? { pinned: true } : {}), ...(groupId ? { groupId } : {}) };
+      const tabs = [...rest.slice(0, at), moved, ...rest.slice(at)];
+      return tabs.every((x, i) => x.id === s.tabs[i]!.id && x.groupId === s.tabs[i]!.groupId) ? s : tidy({ ...s, tabs });
     }
     case "pin": {
       const t = s.tabs.find((x) => x.id === a.id);

@@ -3,7 +3,7 @@
 import { Button, cx, useToast } from "@crate/ui";
 import { Star } from "lucide-react";
 import { useState } from "react";
-import { supabase } from "@/lib/account/client";
+import { loadSupabase } from "@/lib/account/load";
 import * as api from "@/lib/account/api";
 import { featureLabel, type FeedbackRow } from "@/lib/account/feedback";
 import { Avatar } from "./avatar";
@@ -25,7 +25,7 @@ export function FeedbackList({ moderate = false }: { moderate?: boolean }) {
   const toast = useToast();
   const [busy, setBusy] = useState<number | null>(null);
   const act = async (row: FeedbackRow, what: "hide" | "show" | "delete") => {
-    const sb = supabase();
+    const sb = await loadSupabase();
     if (!sb) return;
     setBusy(row.id);
     try {

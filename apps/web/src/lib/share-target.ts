@@ -3,10 +3,19 @@ import { toUrl } from "@/lib/tools/links";
 
 const BOX = "crate-shared";
 
-/** Readies Android's Share menu (the installed web app only; see public/share-target.js). */
-export function readyShareTarget(): void {
+/**
+ * Starts the service worker: Android's Share menu, and opening Crate without internet (see
+ * public/share-target.js). The offline copy is made once Crate has settled, so it never slows the first
+ * opening, and not for people saving data.
+ */
+export function readyServiceWorker(): void {
   if (process.env.NODE_ENV !== "production" || onDesktop() || !("serviceWorker" in navigator)) return;
   navigator.serviceWorker.register("/share-target.js", { scope: "/app/" }).catch(() => undefined);
+  const net = (navigator as unknown as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  if (net?.saveData || net?.effectiveType?.includes("2g")) return;
+  setTimeout(() => {
+    if (navigator.onLine) void navigator.serviceWorker.ready.then((r) => r.active?.postMessage("keep"));
+  }, 6000);
 }
 
 export interface Shared {

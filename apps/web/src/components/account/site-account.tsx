@@ -3,7 +3,8 @@
 import { cx } from "@crate/ui";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { supabase } from "@/lib/account/client";
+import { loadSupabase } from "@/lib/account/load";
+import { isSignedInHere } from "@/lib/account/session-hint";
 import { accountsEnabled } from "@/lib/account/config";
 import { Profile } from "@/lib/account/profile";
 import { Avatar } from "./avatar";
@@ -12,16 +13,17 @@ import { Avatar } from "./avatar";
 export function useSiteMe(): Profile | null | undefined {
   const [me, setMe] = useState<Profile | null | undefined>(undefined);
   useEffect(() => {
-    const sb = supabase();
-    if (!sb) return;
+    if (!accountsEnabled) return;
+    // Most visitors have never signed in here: nothing to fetch for them.
+    if (!isSignedInHere()) return setMe(null); // eslint-disable-line react-hooks/set-state-in-effect
     let live = true;
-    void sb.auth.getSession().then(async ({ data }) => {
-      const id = data.session?.user.id;
-      if (!id) return live && setMe(null);
+    void loadSupabase().then(async (sb) => {
+      const id = (await sb?.auth.getSession())?.data.session?.user.id;
+      if (!sb || !id) return live && setMe(null);
       const { data: row } = await sb.from("profiles").select("*").eq("id", id).maybeSingle();
       const p = Profile.safeParse(row);
       if (live) setMe(p.success ? p.data : null);
-    });
+    }).catch(() => live && setMe(null));
     return () => {
       live = false;
     };

@@ -1,12 +1,13 @@
 "use client";
 
 import { formatBytes, getFormat, type FileRecord } from "@crate/file-core";
-import { Button, FileTypeIcon, FormatGlyph, Kbd } from "@crate/ui";
+import { Button, cx, FileTypeIcon, FormatGlyph, Kbd } from "@crate/ui";
 import { CalendarCheck, FileText, Keyboard, Library, NotebookPen, Palette, Presentation, Search, Sheet, StickyNote } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useAccount } from "@/components/account/account-context";
 import { BackupBanner } from "@/components/backup/backup-context";
+import { YourDay } from "@/components/planner/your-day";
 import { FirstSteps } from "@/components/onboarding/checklist";
 import { FilePreview } from "@/components/library/file-preview";
 import { glyphExt } from "@/components/library/file-list";
@@ -143,7 +144,7 @@ function HomeHero({ files, bytes, starred }: { files: number; bytes: number; sta
 }
 
 /** The few files opened last, as large cards with a preview, so going back is one click. */
-function ContinueRow({ files }: { files: FileRecord[] }) {
+function ContinueRow({ files, className }: { files: FileRecord[]; className?: string }) {
   const { navigate } = useShell();
   const [now, setNow] = useState<number | null>(null);
   const [read, setRead] = useState<Record<string, Place>>({});
@@ -155,7 +156,7 @@ function ContinueRow({ files }: { files: FileRecord[] }) {
   }, []);
   if (!files.length) return null;
   return (
-    <section aria-labelledby="continue-heading" className="mt-8">
+    <section aria-labelledby="continue-heading" className={className}>
       <div className="mb-2 flex items-baseline justify-between">
         <h3 id="continue-heading" className="text-sm font-semibold text-ink">
           Continue where you left off
@@ -164,7 +165,7 @@ function ContinueRow({ files }: { files: FileRecord[] }) {
           See all
         </Link>
       </div>
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="grid gap-3 sm:grid-cols-2">
         {files.map((f, i) => {
           const fmt = getFormat(f.formatId);
           const glyph = <FormatGlyph family={fmt.family} ext={glyphExt(f.name, f.formatId)} size="lg" />;
@@ -241,7 +242,13 @@ export default function HomePage() {
       <FirstSteps />
       {empty ? null : <HomeHero {...totals} />}
       {empty ? <DropZone folderId={null} title="Add your first files" /> : null}
-      <ContinueRow files={continueFiles} />
+      {/* What you were doing, beside what's on for today. */}
+      {empty ? null : (
+        <div className={cx("mt-8 grid items-start gap-x-6 gap-y-8", continueFiles.length > 0 && "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]")}>
+          <ContinueRow files={continueFiles} />
+          <YourDay />
+        </div>
+      )}
       <div className="mt-8">
         <StartNew />
       </div>

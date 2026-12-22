@@ -7,6 +7,7 @@ import { themeBootScript } from "@/lib/prefs";
 import { directBootScript } from "@/lib/boot";
 import "./globals.css";
 import { readAccountConfig } from "@/lib/account/config";
+import { driveSyncSetUp } from "@/lib/sync/drive";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/seo";
 
 const GOOGLE_VERIFICATION = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
@@ -44,7 +45,7 @@ export const viewport: Viewport = {
 /** The optional account service (decision 0072), when this build has one. */
 const ACCOUNTS = readAccountConfig()?.url ?? "";
 
-const GOOGLE_DRIVE = !!process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+const GOOGLE_DRIVE = driveSyncSetUp;
 const CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",

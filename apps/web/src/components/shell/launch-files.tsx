@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { linkOrigin, listenDesktop, onDesktop, takeOpened, type OpenedFile } from "@/lib/desktop/native";
 import { fileHref } from "@/lib/places";
-import { readyShareTarget, takeShared } from "@/lib/share-target";
+import { readyServiceWorker, takeShared } from "@/lib/share-target";
 import { MAX_TABS } from "@/lib/tabs";
 import { useShell } from "./shell-context";
 
@@ -100,7 +100,7 @@ export function LaunchFiles() {
 
   // Android's Share menu: files open like any other; a link goes to Read later, filled in to save.
   useEffect(() => {
-    readyShareTarget();
+    readyServiceWorker();
     const shared = new URLSearchParams(window.location.search).get("shared");
     if (!shared) return;
     window.history.replaceState(window.history.state, "", window.location.pathname);

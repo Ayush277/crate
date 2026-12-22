@@ -10,6 +10,17 @@ export interface Release {
 
 export const WHATS_NEW: readonly Release[] = [
   {
+    id: "2026-12-23-b",
+    title: "Works without internet, and much easier on a phone",
+    items: [
+      { title: "Works without internet", note: "Open Crate once with a connection. After that it opens without one, and you can keep working on your files.", href: "/app/" },
+      { title: "Your day on Home", note: "Today's tasks and reminders. Tick them off or add one right there.", href: "/app/" },
+      { title: "Big buttons on phones", note: "Word and Excel tools sit at the bottom, by your thumb, and stay above the keyboard." },
+      { title: "Move your tabs", note: "Drag a tab to a new place, or right-click it and choose Move left or Move right." },
+      { title: "Opens faster", note: "Crate loads less than half as much code before it shows." },
+    ],
+  },
+  {
     id: "2026-12-23",
     title: "New fonts, boxes you can resize, and files that reopen where you left off",
     items: [

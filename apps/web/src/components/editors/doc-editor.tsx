@@ -1,6 +1,8 @@
 "use client";
 
 import { DocCover } from "./doc-cover";
+import { DocPhoneBar } from "./doc-phone-bar";
+import { usePhone } from "./phone-bar";
 import { dictateInto, MicButton } from "@/components/voice/mic-button";
 import { leftSaver, mayFocus, readLeft } from "@/lib/left-at";
 import { readPlaces, worthReturning } from "@/lib/reading";
@@ -12,6 +14,7 @@ import { Button, cx, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSepara
 import type { JSONContent } from "@tiptap/core";
 import type { Transaction } from "@tiptap/pm/state";
 import { Placeholder } from "@tiptap/extensions";
+import { createPortal } from "react-dom";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import {
   AlignCenter,
@@ -278,6 +281,7 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null,
   const [pageSetup, setPageSetup] = useState(false);
   const [headerOpen, setHeaderOpen] = useState(false);
   const [merging, setMerging] = useState(false);
+  const [phoneBar, setPhoneBar] = useState<HTMLElement | null>(null);
   const [presenting, setPresenting] = useState<JSONContent | null>(null);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const togglePageView = () =>
@@ -334,7 +338,7 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null,
   };
 
   return (
-    <ViewerFrame toolbar={<DocToolbar editor={editor} file={file} session={session} readOnly={readOnly} onFind={() => setFinding((f) => !f)} onNote={() => setNoteOpen(true)} comments={commentsOpen} onComments={() => setCommentsOpen((c) => !c)} outline={outline} onOutline={() => setOutline((o) => !o)} zoom={zoom} onZoom={setZoom} pageView={pageView} onPageView={togglePageView} onPageSetup={() => setPageSetup(true)} onHeader={() => (headers ? setHeaderOpen(true) : setPageSetup(true))} onFootnote={headers ? () => setFootnote({ at: null }) : undefined} onMerge={() => setMerging(true)} onSummary={() => setSummaryOpen(true)} onPresent={() => setPresenting(editor.getJSON())} onSkill={(s) => openSkill(s, null)} onManageSkills={() => setSkillsOpen(true)} onAcceptAi={() => {
+    <ViewerFrame toolbar={<DocToolbar phoneBar={phoneBar} editor={editor} file={file} session={session} readOnly={readOnly} onFind={() => setFinding((f) => !f)} onNote={() => setNoteOpen(true)} comments={commentsOpen} onComments={() => setCommentsOpen((c) => !c)} outline={outline} onOutline={() => setOutline((o) => !o)} zoom={zoom} onZoom={setZoom} pageView={pageView} onPageView={togglePageView} onPageSetup={() => setPageSetup(true)} onHeader={() => (headers ? setHeaderOpen(true) : setPageSetup(true))} onFootnote={headers ? () => setFootnote({ at: null }) : undefined} onMerge={() => setMerging(true)} onSummary={() => setSummaryOpen(true)} onPresent={() => setPresenting(editor.getJSON())} onSkill={(s) => openSkill(s, null)} onManageSkills={() => setSkillsOpen(true)} onAcceptAi={() => {
             const n = acceptAiText(editor);
             toast.show({ message: n ? "AI text accepted: it's now ordinary text." : "There's no AI-written text here." });
           }} />}>
@@ -377,6 +381,7 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null,
           </div>
           {commentsOpen ? <CommentsPanel editor={editor} me={me} room={room} readOnly={readOnly} onNew={() => setNoteOpen(true)} onClose={() => setCommentsOpen(false)} /> : null}
         </div>
+        <div ref={setPhoneBar} className="shrink-0 md:hidden" />
       </div>
     </ViewerFrame>
   );
@@ -519,6 +524,7 @@ function insertContents(editor: Editor) {
 const printDoc = (editor: Editor, title: string) => printHtml(editor.getHTML(), title, "doc", pageCss(readPage(editor.state.doc.attrs.page)));
 
 function DocToolbar({
+  phoneBar,
   editor,
   file,
   session,
@@ -543,6 +549,8 @@ function DocToolbar({
   onManageSkills,
   onAcceptAi,
 }: {
+  /** Where the bottom bar goes on a phone. */
+  phoneBar: HTMLElement | null;
   editor: Editor;
   file: FileRecord;
   session: Session<JSONContent>;
@@ -569,6 +577,7 @@ function DocToolbar({
   onAcceptAi: () => void;
 }) {
   const toast = useToast();
+  const phone = usePhone();
   const [linkOpen, setLinkOpen] = useState(false);
   const [drawing, setDrawing] = useState(false);
   const [dictating, setDictating] = useState(false);
@@ -941,6 +950,7 @@ function DocToolbar({
         </MenuContent>
       </Menu>
       <LinkDialog open={linkOpen} onOpenChange={setLinkOpen} editor={editor} />
+      {phone && phoneBar && !readOnly ? createPortal(<DocPhoneBar editor={editor} s={s} onBlock={setBlock} onImage={() => imageInput.current?.click()} onLink={() => setLinkOpen(true)} />, phoneBar) : null}
     </>
   );
 }

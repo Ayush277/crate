@@ -1,18 +1,12 @@
 "use client";
 
-import { getFormat, type FileRecord } from "@crate/file-core";
+import { type FileRecord } from "@crate/file-core";
 import { Button, cx, Dialog } from "@crate/ui";
 import { useEffect, useState } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { diffBooks, diffRows, summarize, type CellChange, type Row } from "@/lib/library/diff";
+import { BOOKS } from "@/lib/library/can-compare";
 import { getVersion, type VersionInfo } from "@/lib/library/versions";
-
-const BOOKS = new Set(["xlsx", "xls", "ods", "csv", "tsv"]);
-
-/** Whether Crate can show what changed between two versions of this kind of file. */
-export function canCompare(file: FileRecord): boolean {
-  return file.formatId === "cratedoc" || file.formatId === "docx" || BOOKS.has(file.formatId) || getFormat(file.formatId).signatures.includes("text");
-}
 
 type Result = { kind: "text"; rows: Row[] } | { kind: "book"; changes: CellChange[]; total: number; sheetsAdded: string[]; sheetsRemoved: string[] } | { kind: "error"; message: string };
 

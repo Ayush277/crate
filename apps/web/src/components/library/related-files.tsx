@@ -5,7 +5,7 @@ import { FileTypeIcon } from "@crate/ui";
 import { useEffect, useMemo, useState } from "react";
 import { useShell } from "@/components/shell/shell-context";
 import { parseCanvas } from "@/lib/canvas/model";
-import { readPinned } from "@/lib/docs/cover";
+import { readPinned } from "@/lib/docs/cover-data";
 import { fileActive, folderMap } from "@/lib/library/ops";
 import { fileHref } from "@/lib/places";
 import { useLibrary } from "./library-context";

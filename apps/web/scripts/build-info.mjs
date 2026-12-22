@@ -6,7 +6,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,6 +20,12 @@ const git = (...args) => {
     return "";
   }
 };
+
+// Crate opens without internet from a copy of its pages, listed in public/share-target.js: none may be missing.
+const routes = JSON.parse(/const ROUTES = (\[.*\]);/.exec(readFileSync(join(web, "public/share-target.js"), "utf8"))[1]);
+const made = readdirSync(join(out, "app"), { recursive: true }).map(String).filter((f) => f.endsWith("index.html")).map((f) => f.slice(0, -"index.html".length));
+const missing = made.filter((r) => !routes.includes(r));
+if (missing.length) throw new Error(`Add to ROUTES in public/share-target.js, so they open without internet: ${missing.join(", ")}`);
 
 const now = Math.floor(Date.now() / 1000);
 const vercel = !!process.env.VERCEL;

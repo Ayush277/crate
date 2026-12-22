@@ -46,6 +46,8 @@ import type { Scalar } from "@/lib/sheets/formula";
 import { printHtml, sheetTableHtml } from "@/lib/print";
 import { buildPivot, type PivotSpec } from "@/lib/sheets/pivot";
 import { blockRects, cellCss, conditional, describeValidation, isValid, listOptions, newId, rowHeight, shiftRects, styleBlock, validationAt, withBorders, type BorderKind, type CellStyle, type CfRule, type Validation } from "@/lib/sheets/styles";
+import { usePhone } from "./phone-bar";
+import { SheetPhoneBar } from "./sheet-phone-bar";
 import { FormatBar, PivotDialog, RulesDialog, ValidationDialog } from "./sheet-format";
 import { ConflictNotice, RecoveryPrompt, SaveStatus, useEditorSession, type Session } from "./session";
 import { blockStats, blockText, bumpDecimals, clearBlock, fillDown, fillRight, fillSeries, formatBlock, NUMBER_FORMATS, removeDuplicates, splitToColumns, trimBlock, type Block } from "@/lib/sheets/range";
@@ -210,6 +212,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
     setEditing(v);
   };
   const bar = useRef<HTMLInputElement>(null);
+  const phone = usePhone();
   const [cellMenu, setCellMenu] = useState<{ x: number; y: number } | null>(null);
   const [sheetMenu, setSheetMenu] = useState<{ x: number; y: number; index: number } | null>(null);
   const [noteFor, setNoteFor] = useState<{ r: number; c: number; text: string } | null>(null);
@@ -514,7 +517,8 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
     }
     setEditing(null);
     if (then) move(active.vr + then[0], active.c + then[1]);
-    scroller.current?.focus();
+    // On a phone, leaving the typing box would drop the keyboard between one cell and the next.
+    if (!(phone && then && document.activeElement === bar.current)) scroller.current?.focus();
   };
 
   /** Every cell whose shown text matches, in reading order (rows, then columns). */
@@ -1273,12 +1277,13 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
             onPivot={() => setDialog("pivot")}
           />
         ) : null}
-        <div className="flex h-9 shrink-0 items-center gap-2 border-b border-line-subtle bg-surface px-2 font-mono text-xs">
+        {/* On a phone the typing box is at the bottom (SheetPhoneBar); this row stays for links, notes and filters. */}
+        <div className={cx("flex h-9 shrink-0 items-center gap-2 border-b border-line-subtle bg-surface px-2 font-mono text-xs", phone && editable && !activeLink && !activeNote && !filtering && "hidden")}>
           <span className="grid h-6 min-w-14 shrink-0 place-items-center rounded-[6px] border border-line-subtle bg-sunken px-1.5 font-semibold text-ink" aria-label="Selected cell">
             {address}
           </span>
           <span aria-hidden className="shrink-0 font-sans text-[13px] italic text-ink-3">fx</span>
-          {editable ? (
+          {editable && phone ? <span className="flex-1" /> : editable ? (
             <input
               ref={bar}
               aria-label={`Contents of ${address}`}
@@ -1651,7 +1656,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
             <span>Count <b className="font-medium text-ink">{stats.count}</b></span>
           </div>
         ) : null}
-        {book.sheets.length > 1 || (editable && isBook) ? (
+        {!(phone && editing !== null) && (book.sheets.length > 1 || (editable && isBook)) ? (
           <div role="group" aria-label="Sheets" className="crate-sheet-tabs flex shrink-0 items-center gap-1 overflow-x-auto border-t border-line-subtle bg-raised px-2 py-1.5">
             {book.sheets.map((s, i) => (
               <span
@@ -1681,6 +1686,48 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
               </IconButton>
             ) : null}
           </div>
+        ) : null}
+
+        {phone && editable ? (
+          <SheetPhoneBar
+            input={bar}
+            address={address}
+            value={editing !== null ? editing : editText(activeCell)}
+            editing={editing !== null}
+            workbook={isBook}
+            lines={lined}
+            st={activeCell?.st}
+            onKeyboard={() => {
+              // After the grid has shrunk to the room that's left.
+              requestAnimationFrame(() => rv.scrollToIndex(active.vr, { align: "center" }));
+            }}
+            act={{
+              startTyping: () => (editingRef.current === null ? startEdit(editText(activeCell), "bar") : setEditIn("bar")),
+              change: (v) => startEdit(v, "bar"),
+              next: (dir) => {
+                const by: [number, number] = dir === "down" ? [1, 0] : [0, 1];
+                if (editingRef.current !== null) commitEdit(editingRef.current, by);
+                else move(active.vr + by[0], active.c + by[1]);
+              },
+              cancel: () => {
+                setEditing(null);
+                scroller.current?.focus();
+              },
+              blur: () => editIn === "bar" && editingRef.current !== null && commitEdit(editingRef.current),
+              undo: past.length ? () => travel("undo") : null,
+              redo: future.length ? () => travel("redo") : null,
+              style: applyStyle,
+              sum: () => {
+                autoSum();
+                setEditIn("bar");
+              },
+              clear: () => commitRows(clearBlock(rows, block())),
+              addRow: () => insRow(activeRow + 1),
+              addColumn: () => insCol(active.c + 1),
+              deleteRow: () => activeRow < rows.length && delRow(activeRow),
+              deleteColumn: () => delCol(active.c),
+            }}
+          />
         ) : null}
 
         <Menu open={cellMenu !== null} onOpenChange={(o) => !o && setCellMenu(null)}>

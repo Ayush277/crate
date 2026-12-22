@@ -3,7 +3,6 @@
 import { formatBytes, getFormat, type FileRecord } from "@crate/file-core";
 import { cx, FormatGlyph } from "@crate/ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { docText, parseDoc } from "@/lib/docs/schema";
 import { useShell } from "@/components/shell/shell-context";
 import { useLibrary } from "./library-context";
 import type JSZip from "jszip";
@@ -241,6 +240,7 @@ async function build(file: FileRecord, read: (f: FileRecord) => Promise<Blob | n
   if (id === "cratedoc") {
     // A document is one JSON value, so it has to be read whole; skip very large ones.
     if (blob.size > 2 * 1024 * 1024) return null;
+    const { docText, parseDoc } = await import("@/lib/docs/schema");
     const parsed = parseDoc(await blob.text());
     if (!parsed.ok) return null;
     const lines: Line[] = [];

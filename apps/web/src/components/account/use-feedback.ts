@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { supabase } from "@/lib/account/client";
+import { loadSupabase } from "@/lib/account/load";
 import * as api from "@/lib/account/api";
 import type { FeedbackRow, FeedbackSummary } from "@/lib/account/feedback";
 
@@ -12,9 +12,9 @@ export function useFeedback(opts: { includeHidden?: boolean; limit?: number } = 
   const [summary, setSummary] = useState<FeedbackSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
-    const sb = supabase();
-    if (!sb) return;
     try {
+      const sb = await loadSupabase();
+      if (!sb) return;
       const [r, s] = await Promise.all([api.listFeedback(sb, { includeHidden, limit }), api.feedbackSummary(sb)]);
       setRows(r);
       setSummary(s);

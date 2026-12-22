@@ -6,7 +6,7 @@ import { useToast } from "@crate/ui";
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useEffectEvent, useMemo, useState, type ReactNode } from "react";
 import { listenDesktop, onDesktop, takeSignIn } from "@/lib/desktop/native";
 import { MAC_RETURN } from "@/lib/account/mac-sign-in";
-import { supabase } from "@/lib/account/client";
+import { loadSupabase } from "@/lib/account/load";
 import { accountsEnabled } from "@/lib/account/config";
 import * as api from "@/lib/account/api";
 import type { Profile, ProfileEdit } from "@/lib/account/profile";
@@ -63,9 +63,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!accountsEnabled) return;
-    const sb = supabase();
-    if (!sb) return;
     let cancelled = false;
+    let unsubscribe = () => {};
     // Signed in on this device before: show the saved profile at once; the checks below confirm it.
     const known = savedUser();
     const cached = known ? savedProfile(known.id) : null;
@@ -75,41 +74,53 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       setAdmin(cached.admin);
       setStatus("signed-in");
     }
-    const apply = async (u: User | null) => {
+    void (async () => {
+      // Without internet the service's code, or its answer, may not come: someone known here stays signed in.
+      const sb = await loadSupabase().catch(() => null);
       if (cancelled) return;
-      setUser(u);
-      rememberSignedIn(!!u);
-      if (!u) {
-        forgetProfile();
-        setProfile(null);
-        setAdmin(false);
-        setStatus("signed-out");
-        return;
-      }
-      try {
-        const [p, a] = await Promise.all([api.loadProfile(sb, u), api.isAdmin(sb)]);
+      if (!sb) return void (known && cached ? null : setStatus("signed-out"));
+      const apply = async (u: User | null) => {
         if (cancelled) return;
-        setProfile(p);
-        setAdmin(a);
-        setStatus("signed-in");
-      } catch {
-        if (!cancelled) setStatus("signed-out");
-      }
-    };
-    void sb.auth.getSession().then(({ data }) => apply(data.session?.user ?? null));
-    const { data: sub } = sb.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") void apply(session?.user ?? null);
-    });
+        setUser(u);
+        rememberSignedIn(!!u);
+        if (!u) {
+          forgetProfile();
+          setProfile(null);
+          setAdmin(false);
+          setStatus("signed-out");
+          return;
+        }
+        try {
+          const [p, a] = await Promise.all([api.loadProfile(sb, u), api.isAdmin(sb)]);
+          if (cancelled) return;
+          setProfile(p);
+          setAdmin(a);
+          setStatus("signed-in");
+        } catch {
+          if (!cancelled && !(known && cached)) setStatus("signed-out");
+        }
+      };
+      void sb.auth.getSession().then(({ data }) => {
+        const u = data.session?.user ?? null;
+        // An old session that couldn't be renewed for want of internet is still saved; it renews once back online.
+        if (!u && savedUser()) return cached ? undefined : setStatus("signed-out");
+        return apply(u);
+      });
+      const { data: sub } = sb.auth.onAuthStateChange((event, session) => {
+        if (event === "SIGNED_IN" || (event === "TOKEN_REFRESHED" && !cached) || event === "SIGNED_OUT" || event === "USER_UPDATED") void apply(session?.user ?? null);
+      });
+      unsubscribe = () => sub.subscription.unsubscribe();
+    })();
     return () => {
       cancelled = true;
-      sub.subscription.unsubscribe();
+      unsubscribe();
     };
   }, []);
 
   // The Mac app: the browser hands back a one-time code, which only this window can turn into a sign-in.
   const finishSignIn = useEffectEvent(async () => {
     const back = await takeSignIn().catch(() => null);
-    const sb = supabase();
+    const sb = back ? await loadSupabase() : null;
     if (!back || !sb) return;
     if (!back.code) {
       toast.show({ message: "You're not signed in. The sign-in was cancelled or didn't finish." });
@@ -134,16 +145,19 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   // Remember the profile on this device, so the next visit can show it before the network answers.
   // Links made here that have passed their end date: their stored copies go.
   useEffect(() => {
-    const sb = status === "signed-in" ? supabase() : null;
-    if (sb) void import("@/lib/account/short-links").then((m) => m.clearExpiredLinks(sb));
+    if (status !== "signed-in" || !navigator.onLine) return;
+    void (async () => {
+      const sb = await loadSupabase();
+      if (sb) await (await import("@/lib/account/short-links")).clearExpiredLinks(sb);
+    })().catch(() => undefined);
   }, [status]);
 
   useEffect(() => {
     if (status === "signed-in" && user && profile) saveProfile(user.id, profile, admin);
   }, [status, user, profile, admin]);
 
-  const need = useCallback(() => {
-    const sb = supabase();
+  const need = useCallback(async () => {
+    const sb = await loadSupabase();
     if (!sb || !user) throw new api.AccountError("Sign in first.");
     return { sb, id: user.id };
   }, [user]);
@@ -158,7 +172,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       canGiveFeedback: status === "signed-in" && !!profile?.avatar_url && !!profile.display_name.trim(),
       googlePicture: googlePic,
       signIn: async () => {
-        const sb = supabase();
+        const sb = await loadSupabase();
         if (!sb) return;
         const desktop = onDesktop();
         const { data, error } = await sb.auth.signInWithOAuth({
@@ -171,29 +185,29 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       },
       signOut: async () => {
         // Signing out of the Mac app leaves the website signed in.
-        await supabase()?.auth.signOut(onDesktop() ? { scope: "local" } : undefined);
+        await (await loadSupabase())?.auth.signOut(onDesktop() ? { scope: "local" } : undefined);
       },
       saveProfile: async (edit) => {
-        const { sb, id } = need();
+        const { sb, id } = await need();
         setProfile(await api.saveProfile(sb, id, edit));
       },
       uploadAvatar: async (file) => {
-        const { sb, id } = need();
+        const { sb, id } = await need();
         setProfile(await api.uploadAvatar(sb, id, file));
       },
       useGooglePicture: async () => {
-        const { sb, id } = need();
+        const { sb, id } = await need();
         if (!googlePic) throw new api.AccountError("Your Google account has no picture to use.");
         setProfile(await api.setAvatarUrl(sb, id, googlePic));
         await api.removeAvatars(sb, id);
       },
       removePicture: async () => {
-        const { sb, id } = need();
+        const { sb, id } = await need();
         setProfile(await api.setAvatarUrl(sb, id, null));
         await api.removeAvatars(sb, id);
       },
       deleteAccount: async () => {
-        const { sb, id } = need();
+        const { sb, id } = await need();
         await api.deleteAccount(sb, id);
       },
       openFeedback: () => setFeedbackOpen(true),

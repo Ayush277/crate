@@ -194,7 +194,7 @@ export function BackupProvider({ children }: { children: ReactNode }) {
         }}
       />
       {busy ? (
-        <div role="status" className="fixed bottom-4 left-1/2 z-[var(--z-toast)] flex w-[min(360px,calc(100vw-2rem))] -translate-x-1/2 items-center gap-3 rounded-lg border border-line-subtle bg-raised px-4 py-3 text-sm shadow-3">
+        <div role="status" className="fixed bottom-[calc(1rem+var(--phone-bar,0px))] left-1/2 z-[var(--z-toast)] flex w-[min(360px,calc(100vw-2rem))] -translate-x-1/2 items-center gap-3 rounded-lg border border-line-subtle bg-raised px-4 py-3 text-sm shadow-3">
           <Loader2 size={16} aria-hidden className="shrink-0 animate-spin text-accent motion-reduce:animate-none" />
           <span className="min-w-0 flex-1">
             <span className="block text-ink">{busy.what === "backup" ? "Backing up" : "Restoring"}{busy.total ? ` ${busy.done} of ${busy.total}` : "…"}</span>

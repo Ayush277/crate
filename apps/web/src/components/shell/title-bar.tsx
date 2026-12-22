@@ -2,16 +2,32 @@
 
 import { UpdateButton } from "@/components/desktop/update-prompt";
 import { Button, IconButton, Kbd, Menu, MenuContent, MenuLabel, MenuRadioGroup, MenuTrigger, Tooltip } from "@crate/ui";
-import { ArrowLeft, ArrowRight, Menu as MenuIcon, Monitor, Moon, PanelLeft, Search, Sun } from "lucide-react";
+import { ArrowLeft, ArrowRight, Menu as MenuIcon, Monitor, Moon, PanelLeft, Search, Sun, WifiOff } from "lucide-react";
 import { useHrefTitle } from "@/components/library/use-href-title";
 import type { ThemePref } from "@/lib/prefs";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import { useShell } from "./shell-context";
 import { useT } from "@/lib/i18n";
+import { useOnline } from "@/lib/use-online";
 import { WhatsNewBell } from "./whats-new";
 import { AccountButton } from "@/components/account/account-button";
 
 const themeIcon = { light: Sun, dark: Moon, system: Monitor } as const;
+
+/** Shown only while there's no connection, so people know their work is still safe. */
+function Offline() {
+  const t = useT();
+  if (useOnline()) return null;
+  const words = t("No internet. Your files are on this device, so you can keep working.");
+  return (
+    <Tooltip content={words}>
+      <span role="status" tabIndex={0} aria-label={words} className="flex h-7 shrink-0 items-center gap-1.5 rounded-sm bg-sunken px-2 text-xs font-medium text-ink-2 outline-none focus-visible:shadow-focus">
+        <WifiOff size={13} aria-hidden />
+        <span className="max-sm:hidden">{t("Offline")}</span>
+      </span>
+    </Tooltip>
+  );
+}
 
 export function TitleBar() {
   const t = useT();
@@ -62,6 +78,7 @@ export function TitleBar() {
         </button>
       </div>
 
+      <Offline />
       <WhatsNewBell />
       <Menu>
         <Tooltip content={t("Theme")}>

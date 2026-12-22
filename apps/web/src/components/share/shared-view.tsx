@@ -1,9 +1,9 @@
 "use client";
 
 import { detectFormat, getFormat, type FileRecord } from "@crate/file-core";
-import { Button, EmptyState, FormatGlyph, TextField } from "@crate/ui";
-import { Download, FolderInput, Link2Off, LockKeyhole } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Button, EmptyState, FormatGlyph, TextField, useToast } from "@crate/ui";
+import { Download, FolderInput, FolderOpen, Link2Off, LockKeyhole } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { useShell } from "@/components/shell/shell-context";
 import { canView, ReadOnlyViewer } from "@/components/viewers/viewer";
@@ -53,6 +53,46 @@ async function open(fragment: string, password?: string): Promise<Shared> {
   return shared;
 }
 
+/** Picks a file from this device and opens it: what someone who came for a shared file would try first. */
+function OpenYourOwn({ className }: { className?: string }) {
+  const lib = useLibrary();
+  const { navigate } = useShell();
+  const toast = useToast();
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const add = async (files: File[]) => {
+    if (!files.length) return;
+    setBusy(true);
+    try {
+      const done = await lib.importFiles(files, null);
+      const added = done.flatMap((r) => (r.status === "added" ? [r.record] : []));
+      if (added.length) navigate(files.length === 1 ? fileHref(added[0]!.id) : "/app/library/");
+      else toast.show({ message: "That file couldn't be opened. Try another one.", tone: "danger" });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <Button variant="primary" disabled={busy || lib.status.state !== "ready"} icon={<FolderOpen size={14} aria-hidden />} className={className} onClick={() => input.current?.click()}>
+        {busy ? "Opening…" : "Open your own files free in Crate"}
+      </Button>
+      <input
+        ref={input}
+        type="file"
+        multiple
+        hidden
+        data-testid="own-files"
+        onChange={(e) => {
+          const files = [...(e.currentTarget.files ?? [])];
+          e.currentTarget.value = "";
+          void add(files);
+        }}
+      />
+    </>
+  );
+}
+
 export function SharedView() {
   const { navigate } = useShell();
   const lib = useLibrary();
@@ -87,7 +127,7 @@ export function SharedView() {
     );
   if (!shared)
     return (
-      <EmptyState icon={<Link2Off size={18} aria-hidden />} title="No shared file here">
+      <EmptyState icon={<Link2Off size={18} aria-hidden />} title="No shared file here" actions={<OpenYourOwn />}>
         Open a Crate share link to see the file it carries.
       </EmptyState>
     );
@@ -120,7 +160,7 @@ export function SharedView() {
     );
   if ("error" in shared)
     return (
-      <EmptyState icon={<Link2Off size={18} aria-hidden />} title="This link didn't open">
+      <EmptyState icon={<Link2Off size={18} aria-hidden />} title="This link didn't open" actions={<OpenYourOwn />}>
         {shared.error}
       </EmptyState>
     );
@@ -134,6 +174,8 @@ export function SharedView() {
     );
 
   const { file, blob } = shared;
+  // Someone new to Crate: nothing of their own here yet.
+  const visitor = !lib.snapshot.files.some((f) => f.id !== saved?.id);
   const short = isStoredLink(window.location.hash.slice(1) || atLoad);
   const save = async () => {
     const made = await lib.createFile(file.name, null, blob);
@@ -163,7 +205,7 @@ export function SharedView() {
             Open my copy
           </Button>
         ) : (
-          <Button variant="primary" icon={<FolderInput size={14} aria-hidden />} onClick={() => void save()}>
+          <Button variant={visitor ? "secondary" : "primary"} icon={<FolderInput size={14} aria-hidden />} onClick={() => void save()}>
             Save to my library
           </Button>
         )}
@@ -178,6 +220,15 @@ export function SharedView() {
           <EmptyState title="Crate can't show this kind of file yet">Download it to open it in another app.</EmptyState>
         )}
       </div>
+      {visitor ? (
+        <aside aria-label="Use Crate for your own files" className="mb-3 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2.5 rounded-lg border border-line-subtle bg-raised px-4 py-3">
+          <div className="min-w-[min(100%,240px)] flex-1">
+            <p className="text-sm font-semibold text-ink">Crate opens your files too</p>
+            <p className="text-xs text-ink-2">Word, Excel, PDF, PowerPoint and more, in this browser. Nothing to install, and your files stay on your device.</p>
+          </div>
+          <OpenYourOwn className="max-sm:w-full" />
+        </aside>
+      ) : null}
     </div>
   );
 }

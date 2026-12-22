@@ -5,7 +5,7 @@ import { getFormat } from "@crate/file-core";
 import { useLibrary } from "@/components/library/library-context";
 import { cx, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Tooltip, FileTypeIcon } from "@crate/ui";
 import { FileText, Folder, Plus, SquareX, X } from "lucide-react";
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { hrefParam, normalizePath, placeForPath } from "@/lib/places";
 import { colourHex, FOLDER_COLOURS } from "@/lib/pins";
 import { MAX_GROUPS, type Tab, type TabGroup } from "@/lib/tabs";
@@ -18,7 +18,8 @@ import { useT } from "@/lib/i18n";
 /**
  * Open workspaces. Arrow keys move between tabs (roving focus); Delete closes the focused tab.
  * Pinned tabs sit first and show only their icon. Grouped tabs follow a coloured label that
- * collapses and expands the group; right-click a tab or a label for its options.
+ * collapses and expands the group; right-click a tab or a label for its options. Drag a tab to move
+ * it, or use Control+Shift+arrow on it, or Move left and Move right in its menu.
  */
 export function TabStrip() {
   const t = useT();
@@ -40,7 +41,22 @@ export function TabStrip() {
     el?.click();
   };
 
+  /** One place left or right among the tabs that show. */
+  const nudge = (id: string, dir: 1 | -1) => {
+    const i = visible.findIndex((x) => x.id === id);
+    const to = i + dir;
+    if (i < 0 || to < 0 || to >= visible.length || !!visible[to]!.pinned !== !!visible[i]!.pinned) return;
+    dispatchTabs({ type: "move", id, before: dir < 0 ? visible[to]!.id : (visible[to + 1]?.id ?? null) });
+  };
+
+  const { drag, startDrag, dragged } = useTabDrag(listRef, visible, (id, before) => dispatchTabs({ type: "move", id, before }));
+
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>, i: number, id: string) => {
+    if (e.ctrlKey && e.shiftKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+      e.preventDefault();
+      nudge(id, e.key === "ArrowLeft" ? -1 : 1);
+      return;
+    }
     const moves: Record<string, number> = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: visible.length - 1 };
     const to = moves[e.key];
     if (to !== undefined) {
@@ -80,7 +96,11 @@ export function TabStrip() {
       <div
         key={tab.id}
         role="presentation"
+        data-tab={tab.id}
+        onPointerDown={(e) => startDrag(e, tab.id)}
+        style={drag ? (drag.id === tab.id ? { transform: `translateX(${drag.dx}px)`, zIndex: 5, background: "var(--bg-surface)" } : { transform: `translateX(${drag.shift[tab.id] ?? 0}px)`, transition: "transform 160ms var(--ease-out)" }) : undefined}
         className={cx(
+          drag?.id === tab.id && "shadow-2",
           "group relative flex h-[30px] shrink-0 items-center rounded-t-sm border border-b-0 text-sm",
           pinned ? "w-9 justify-center" : "min-w-[120px] max-w-[220px]",
           active ? "border-line-subtle bg-surface text-ink" : "border-transparent text-ink-2 hover:bg-hover hover:text-ink",
@@ -97,7 +117,7 @@ export function TabStrip() {
           aria-label={pinned ? `${title} (pinned)` : group ? `${title}, in ${group.name}` : undefined}
           title={pinned ? title : undefined}
           tabIndex={active ? 0 : -1}
-          onClick={() => dispatchTabs({ type: "activate", id: tab.id })}
+          onClick={() => !dragged.current && dispatchTabs({ type: "activate", id: tab.id })}
           onAuxClick={(e) => e.button === 1 && dispatchTabs({ type: "close", id: tab.id })}
           onContextMenu={(e) => {
             e.preventDefault();
@@ -117,6 +137,7 @@ export function TabStrip() {
           <button
             type="button"
             aria-hidden="true"
+            data-close
             title={`Close ${title}`}
             tabIndex={-1}
             onClick={() => dispatchTabs({ type: "close", id: tab.id })}
@@ -196,6 +217,12 @@ export function TabStrip() {
                   {menuTab.groupId ? <MenuItem onSelect={() => dispatchTabs({ type: "ungroup", id: menuTab.id })}>{t("Remove from group")}</MenuItem> : null}
                 </>
               )}
+              {many ? (
+                <>
+                  <MenuItem disabled={!canNudge(visible, menuTab.id, -1)} onSelect={() => nudge(menuTab.id, -1)}>{t("Move left")}</MenuItem>
+                  <MenuItem disabled={!canNudge(visible, menuTab.id, 1)} onSelect={() => nudge(menuTab.id, 1)}>{t("Move right")}</MenuItem>
+                </>
+              ) : null}
               <MenuSeparator />
             </>
           ) : null}
@@ -246,6 +273,93 @@ export function TabStrip() {
       </Menu>
     </div>
   );
+}
+
+function canNudge(tabs: Tab[], id: string, dir: 1 | -1): boolean {
+  const i = tabs.findIndex((x) => x.id === id);
+  const other = tabs[i + dir];
+  return i >= 0 && !!other && !!other.pinned === !!tabs[i]!.pinned;
+}
+
+interface Drag {
+  id: string;
+  dx: number;
+  /** How far each other tab has moved aside. */
+  shift: Record<string, number>;
+  /** The tab it would land in front of; null for the end. */
+  before: string | null;
+}
+
+/** Dragging a tab with a mouse or pen: it follows the pointer and the others make room. A finger still scrolls the strip. */
+function useTabDrag(list: React.RefObject<HTMLDivElement | null>, tabs: Tab[], onMove: (id: string, before: string | null) => void) {
+  const [drag, setDrag] = useState<Drag | null>(null);
+  /** True from the first movement until just after letting go, so the release isn't also a click. */
+  const dragged = useRef(false);
+  const stop = useRef<(() => void) | null>(null);
+  useEffect(() => () => stop.current?.(), []);
+
+  const startDrag = (e: ReactPointerEvent<HTMLDivElement>, id: string) => {
+    if (e.button !== 0 || e.pointerType === "touch" || tabs.length < 2 || (e.target as Element).closest("[data-close]")) return;
+    const x0 = e.clientX;
+    const scroll0 = list.current?.scrollLeft ?? 0;
+    const pinned = !!tabs.find((x) => x.id === id)?.pinned;
+    const boxes = tabs
+      .filter((x) => !!x.pinned === pinned)
+      .flatMap((x) => {
+        const el = list.current?.querySelector(`[data-tab="${x.id}"]`);
+        if (!el) return [];
+        const r = el.getBoundingClientRect();
+        return [{ id: x.id, left: r.left, width: r.width, mid: r.left + r.width / 2 }];
+      });
+    const from = boxes.findIndex((b) => b.id === id);
+    const me = boxes[from];
+    if (!me || boxes.length < 2) return;
+    const step = me.width + 2;
+    let now: Drag | null = null;
+    const move = (ev: PointerEvent) => {
+      const raw = ev.clientX - x0;
+      if (!now && Math.abs(raw) < 6) return;
+      dragged.current = true;
+      const edge = list.current?.getBoundingClientRect();
+      if (edge && list.current) list.current.scrollLeft += ev.clientX > edge.right - 24 ? 8 : ev.clientX < edge.left + 24 ? -8 : 0;
+      const last = boxes[boxes.length - 1]!;
+      const dx = Math.max(boxes[0]!.left - me.left, Math.min(last.left + last.width - me.left - me.width, raw + (list.current?.scrollLeft ?? 0) - scroll0));
+      let to = from;
+      const shift: Record<string, number> = {};
+      boxes.forEach((b, i) => {
+        // A tab moves aside once the dragged one's leading edge passes its middle.
+        if (i > from && me.left + me.width + dx > b.mid) {
+          shift[b.id] = -step;
+          to = i;
+        } else if (i < from && me.left + dx < b.mid) {
+          shift[b.id] = step;
+          to = Math.min(to, i);
+        }
+      });
+      const all = tabs.findIndex((x) => x.id === boxes[to]!.id);
+      now = { id, dx, shift, before: to > from ? (tabs[all + 1]?.id ?? null) : boxes[to]!.id };
+      setDrag(now);
+    };
+    const end = (cancel: boolean) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", off);
+      window.removeEventListener("keydown", esc, true);
+      stop.current = null;
+      setDrag(null);
+      if (now && !cancel && now.before !== id) onMove(id, now.before);
+      setTimeout(() => (dragged.current = false), 0);
+    };
+    const up = () => end(false);
+    const off = () => end(true);
+    const esc = (ev: globalThis.KeyboardEvent) => ev.key === "Escape" && now && (ev.stopPropagation(), end(true));
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", off);
+    window.addEventListener("keydown", esc, true);
+    stop.current = off;
+  };
+  return { drag, startDrag, dragged };
 }
 
 /** The coloured label in front of a tab group: click to collapse or expand, right-click for its menu. */
