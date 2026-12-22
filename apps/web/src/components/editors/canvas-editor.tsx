@@ -364,8 +364,7 @@ function Workspace({ file, initial, dropped, session, onReload }: { file: FileRe
     <ViewerFrame
       toolbar={
         <>
-          <SaveStatus session={session} />
-          <Sep />
+          <SaveStatus session={session} sep />
           <IconButton label="Add a note card (or double-click the board)" size="sm" onClick={() => addText()}>
             <StickyNote size={14} aria-hidden />
           </IconButton>

@@ -102,8 +102,14 @@ function Organizer({ file, initial, session, onReload, editable }: { file: FileR
     <ViewerFrame
       toolbar={
         <>
-          {editable ? <SaveStatus session={session} /> : <Meta>View only</Meta>}
-          <Sep />
+          {editable ? (
+            <SaveStatus session={session} sep />
+          ) : (
+            <>
+              <Meta>View only</Meta>
+              <Sep />
+            </>
+          )}
           <Meta>
             {p.done}/{p.total} done · {doc.marks.length} marked {doc.marks.length === 1 ? "day" : "days"}
             {reminders ? ` · ${reminders} ${reminders === 1 ? "reminder" : "reminders"} set` : ""}

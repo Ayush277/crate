@@ -149,8 +149,7 @@ export default function MarkdownEditor({ file, blob, onReload, room = null }: Vi
     <ViewerFrame
       toolbar={
         <>
-          <SaveStatus session={session} />
-          <Sep />
+          <SaveStatus session={session} sep />
           <ViewSwitch
             label="Layout"
             value={layout}

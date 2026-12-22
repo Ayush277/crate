@@ -2,6 +2,7 @@
 
 ## Unreleased (upgrades)
 
+- “Saved” and “Unsaved changes” sit beside the file's name instead of in the toolbar, so the page no longer jumps up and down as you type.
 - Crate opens where you left off: the last file you had open, on the PDF page, word, spreadsheet cell or slide you were at, and still in Edit if you were editing. The last page of a PDF counts too. Settings → Appearance can start on Home instead.
 - Fonts in Settings → Appearance: ten typefaces for the app, serifs for documents and notes, a code font, and four text sizes. They ship with Crate, so nothing loads from another site.
 - Organizer boxes resize: drag the corner, or use the arrow keys on it. Lists scroll inside a shorter box, and double-click puts back the normal size. The Planner's schedule and lists resize too.

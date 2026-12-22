@@ -9,6 +9,7 @@ import { useLibrary } from "@/components/library/library-context";
 import { takenNames } from "@/lib/library/ops";
 import { fileHref } from "@/lib/places";
 import { Autosave, saveStateLabel, type SaveState } from "@/lib/editing/autosave";
+import { SaveSpot } from "./save-spot";
 import type { Draft } from "@/lib/library/store";
 import { tabId, tabOpen } from "@/lib/library/tab-presence";
 
@@ -132,23 +133,23 @@ export function useEditorSession<T>({ file, kind, serialize }: { file: FileRecor
   return { state, change, retry, recovery, resolveRecovery, saveAsCopy, discard };
 }
 
-/** Always-visible save state; failed saves offer Retry. */
-export function SaveStatus({ session }: { session: Pick<Session<unknown>, "state" | "retry"> }) {
+/** Always-visible save state, beside the file's name; failed saves offer Retry. */
+export function SaveStatus({ session, sep = false }: { session: Pick<Session<unknown>, "state" | "retry">; sep?: boolean }) {
   const s = session.state;
   const icon =
     s.state === "saved" ? <Check size={13} aria-hidden /> : s.state === "saving" ? <Loader2 size={13} aria-hidden className="animate-spin motion-reduce:animate-none" /> : s.state === "dirty" ? <CircleDashed size={13} aria-hidden /> : <AlertTriangle size={13} aria-hidden />;
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <SaveSpot widest="Unsaved changes" sep={sep}>
       <span role="status" data-testid="save-status" className={cx("inline-flex items-center gap-1 whitespace-nowrap text-xs", s.state === "failed" ? "font-medium text-danger" : s.state === "saved" ? "text-ink-2" : "text-ink")}>
         {icon}
         {saveStateLabel(s)}
       </span>
       {s.state === "failed" && !s.conflict ? (
-        <Button size="xs" variant="ghost" onClick={session.retry}>
+        <button type="button" onClick={session.retry} className="ml-1.5 rounded-xs text-xs font-medium text-accent underline underline-offset-2 outline-none focus-visible:shadow-focus">
           Retry
-        </Button>
+        </button>
       ) : null}
-    </span>
+    </SaveSpot>
   );
 }
 

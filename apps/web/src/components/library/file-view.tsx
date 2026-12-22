@@ -12,7 +12,8 @@ import { canFullscreen, isFullscreen, leaveFullscreen, toggleFullscreen } from "
 import { extractable } from "@/lib/search/extract";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { SaveSlot } from "@/components/editors/save-spot";
 import { fileActive, fileLive, folderMap, folderPath } from "@/lib/library/ops";
 import { fileHref, folderHref, hrefParam, takeFresh } from "@/lib/places";
 import { readLeft, saveLeft } from "@/lib/left-at";
@@ -37,11 +38,21 @@ import { LayoutToggle, parseWith, SplitPane, SplitPicker, splitHref } from "./sp
 /** Formats that open straight into their editor, like a writing app. */
 const TYPE_FIRST = new Set(["txt", "md", "log", "canvas"]);
 
+const wideQuery = "(min-width: 768px)";
+const onWide = (fn: () => void) => {
+  const mq = window.matchMedia(wideQuery);
+  mq.addEventListener("change", fn);
+  return () => mq.removeEventListener("change", fn);
+};
+
 export function FileView() {
   const { href, prefs, setPrefs, mac, focus, setFocus, reading, setReading, navigate } = useShell();
   const [picking, setPicking] = useState(false);
   const [layout, setLayout] = useState<"columns" | "rows">("columns");
   const [full, setFull] = useState(false);
+  // Where the editor puts “Saved”: beside the name, which a phone doesn't show here.
+  const [saveSlot, setSaveSlot] = useState<HTMLElement | null>(null);
+  const wide = useSyncExternalStore(onWide, () => window.matchMedia(wideQuery).matches, () => true);
   useEffect(() => {
     const sync = () => setFull(isFullscreen());
     document.addEventListener("fullscreenchange", sync);
@@ -197,6 +208,7 @@ export function FileView() {
                 <span className="truncate font-medium">{file.name}</span>
               </button>
             </Tooltip>
+            <span ref={setSaveSlot} className="flex shrink-0 items-center empty:hidden max-md:hidden" />
             <div className="ml-auto flex items-center gap-1">
               {live && canToggleEdit(file) ? modeToggle : null}
               {readButton}
@@ -230,9 +242,12 @@ export function FileView() {
                   <FileTypeIcon ext={glyphExt(file.name, file.formatId)} family={getFormat(file.formatId).family} size={viewable ? 30 : 46} />
                 </span>
                 <div className="min-w-0">
-                  <h2 className={cx("min-w-0 truncate font-semibold text-ink", viewable ? "text-sm leading-[1.25] tracking-[-0.01em]" : "text-lg tracking-[-0.02em]")} title={file.name}>
-                    {file.name}
-                  </h2>
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <h2 className={cx("min-w-0 truncate font-semibold text-ink", viewable ? "text-sm leading-[1.25] tracking-[-0.01em]" : "text-lg tracking-[-0.02em]")} title={file.name}>
+                      {file.name}
+                    </h2>
+                    <span ref={setSaveSlot} className="flex h-4 shrink-0 items-center empty:hidden" />
+                  </div>
                   <p className={cx("flex min-w-0 items-center gap-x-1.5 text-xs text-ink-3", viewable ? "overflow-hidden whitespace-nowrap leading-[1.35]" : "mt-0.5 flex-wrap")}>
                     <span className={cx("flex items-center gap-1", focus && "hidden")}>
                       {[{ label: "Library", href: "/app/library/" }, ...path.map((f) => ({ label: f.name, href: folderHref(f.id) }))].map((c, i) => (
@@ -400,9 +415,11 @@ export function FileView() {
           <div className={cx("flex min-h-0 flex-1", header ? "gap-2 md:mx-3 md:mb-3" : "gap-px bg-line-subtle", layout === "rows" || beside.length === 0 || inReader ? "flex-col" : "max-md:flex-col")}>
             <section aria-label="Preview" className={cx("flex min-h-[420px] min-w-0 flex-1 flex-col overflow-hidden bg-surface", header && "border-line-subtle max-md:border-t md:rounded-xl md:border shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-12px_rgb(0_0_0/0.12)]")}>
               {liveRec && room && !inReader ? <LiveBar rec={liveRec} room={room} onInvite={() => ui.openLive(file)} /> : null}
-              <Reader file={file} kind={readerKind(file)} neighbours={neighbours}>
-                <FileViewer key={`${file.id}:${file.storage}`} file={file} editing={editingId === file.id && !inReader} live={live && !inReader} room={room} />
-              </Reader>
+              <SaveSlot.Provider value={wide ? saveSlot : null}>
+                <Reader file={file} kind={readerKind(file)} neighbours={neighbours}>
+                  <FileViewer key={`${file.id}:${file.storage}`} file={file} editing={editingId === file.id && !inReader} live={live && !inReader} room={room} />
+                </Reader>
+              </SaveSlot.Provider>
             </section>
             {(inReader ? [] : beside).map((f, i) => (
               <SplitPane

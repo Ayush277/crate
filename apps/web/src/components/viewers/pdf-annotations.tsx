@@ -17,6 +17,7 @@ import {
   type Point,
   type ShapeKind,
 } from "@crate/file-core";
+import { SaveSpot } from "@/components/editors/save-spot";
 import type { LiveProvider } from "@/lib/live/provider";
 import { LOCAL, marksFromDoc, pushMarks } from "@/lib/live/content";
 import { Button, cx, IconButton, Menu, MenuContent, MenuItem, MenuTrigger, Tooltip } from "@crate/ui";
@@ -487,12 +488,14 @@ export function AnnotationToolbar({
       </Menu>
 
       <span className="ml-auto flex items-center gap-2">
-        <span role="status" data-testid="annotation-status" className={cx("inline-flex items-center gap-1", notes.state === "failed" && "font-medium text-danger")}>
+        <SaveSpot widest="No annotations yet">
+          <span role="status" data-testid="annotation-status" className={cx("inline-flex items-center gap-1", notes.state === "failed" && "font-medium text-danger")}>
           {notes.state === "saving" ? <Loader2 size={12} aria-hidden className="animate-spin motion-reduce:animate-none" /> : null}
           {notes.state === "saved" ? <Check size={12} aria-hidden /> : null}
           {notes.state === "failed" ? <AlertTriangle size={12} aria-hidden /> : null}
           {STATUS[notes.state]}
-        </span>
+          </span>
+        </SaveSpot>
         {notes.state === "failed" ? (
           <Button size="sm" onClick={notes.retry}>
             Try again

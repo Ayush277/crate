@@ -998,12 +998,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
         toolbar={
           <>
             {viewSwitch}
-            {editable ? (
-              <>
-                <Sep />
-                <SaveStatus session={session} />
-              </>
-            ) : null}
+            {editable ? <SaveStatus session={session} /> : null}
           </>
         }
       >

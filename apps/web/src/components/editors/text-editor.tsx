@@ -115,8 +115,7 @@ export default function TextEditor({ file, blob, onReload, room = null }: Viewer
     <ViewerFrame
       toolbar={
         <>
-          <SaveStatus session={session} />
-          <Sep />
+          <SaveStatus session={session} sep />
           {view ? <MicButton onText={(t) => { const sel = view.state.selection.main; const before = view.state.sliceDoc(Math.max(0, sel.from - 1), sel.from); const text = (before && !/\s/.test(before) ? " " : "") + t; view.dispatch(view.state.replaceSelection(text)); view.focus(); }} /> : null}
           <Meta>{lines.toLocaleString()} lines</Meta>
           {isJson ? (

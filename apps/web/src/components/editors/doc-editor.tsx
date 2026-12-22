@@ -654,8 +654,7 @@ function DocToolbar({
         <span className="text-ink-2">Read-only while in the Trash</span>
       ) : (
         <>
-      <SaveStatus session={session} />
-      <Sep />
+      <SaveStatus session={session} sep />
       <Tool label="Undo" disabled={!s.undo} onClick={() => chain().undo().run()}>
         <Undo2 size={14} aria-hidden />
       </Tool>
