@@ -32,10 +32,10 @@
 
 | Studio | What you can do |
 |---|---|
-| 📊 **Spreadsheets** | Edit .xlsx and .csv (and open .xls and .ods) with a formatting bar like Excel's: fonts, colours, borders, alignment, conditional formatting, drop-downs, checkboxes, emoji, frozen panes, pivot summaries and 141 formula functions, including references across sheets. |
-| 📄 **PDFs** | Read and annotate: pen, marker, highlighter, shapes, text, sticky notes and **signatures** (draw, type or upload). Save them into the PDF itself, fill in forms, compress, rearrange, split and merge pages, or turn a PDF into **Word**, a Crate document or text (scanned pages are read with OCR). |
-| 📝 **Documents** | Write in Crate's own editor or edit Word files in place, with spell check, and **print or save as PDF**. Convert or export Word, Markdown and Excel files. Markdown notes have a live preview. |
-| 🖼️ **Slides and media** | Edit PowerPoint decks on the slide (move, resize, format, add slides, pictures, shapes, tables, themes and notes) and present them; the preview is approximate; play audio and video; view images and SVG safely. |
+| 📊 **Spreadsheets** | Edit .xlsx and .csv (and open .xls and .ods) with a formatting bar like Excel's: fonts, colours, borders, alignment, conditional formatting, drop-downs, checkboxes, emoji, frozen panes, pivot summaries, eleven chart types and over 200 formula functions, including references across sheets. Excel files are saved in place: pivot tables, tables, charts and anything Crate doesn't show stay in the file. |
+| 📄 **PDFs** | Read and annotate: pen, marker, highlighter, shapes, text, sticky notes and **signatures** (draw, type or upload). Save them into the PDF itself, fill in forms, edit a line of text, add a watermark or page numbers, set or remove a password, compress, rearrange, split and merge pages, or turn a PDF into **Word**, a Crate document or text (scanned pages are read with OCR). |
+| 📝 **Documents** | Write in Crate's own editor or edit Word files in place (headers and footers, footnotes, pictures, tracked changes, mail merge), with spell check, and **print or save as PDF**. Convert or export Word, Markdown, Excel and PDF files, and open OpenDocument text (.odt). Markdown notes have a live preview. |
+| 🖼️ **Slides and media** | Edit PowerPoint decks on the slide (move, resize, format, add slides, pictures, shapes, tables, charts, animations, themes and notes) and present them; the preview is approximate; open OpenDocument slides (.odp) and edit them as a PowerPoint copy; play audio and video; view images and SVG safely. |
 | 🧾 **Data and code** | JSON, YAML and XML with a tree view, source code as plain text, ZIP archives listed and extracted safely. |
 
 ## Work with your files

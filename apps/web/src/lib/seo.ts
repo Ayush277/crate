@@ -36,7 +36,7 @@ export const TOOLS: Tool[] = [
     description: "Open, view and edit Excel spreadsheets (.xlsx, .xls, .ods) online for free. Formulas, formatting, charts, filters and pivots, right in your browser. No upload, no install.",
     lead: "Drop in an .xlsx, .xls or .ods file and it opens as a real spreadsheet: formulas, formatting, filters, charts and more. Save it back as Excel.",
     formats: ["xlsx", "xls", "ods"],
-    can: ["Edit cells with formulas, number formats, fonts, colours and borders", "Sort, filter, freeze panes and find and replace", "Drop-down lists, checkboxes and conditional formatting", "Charts, pivot tables and a dashboard view", "Save back to .xlsx, or export to CSV"],
+    can: ["Edit cells with formulas, number formats, fonts, colours and borders", "Sort, filter, freeze panes and find and replace", "Drop-down lists, checkboxes and conditional formatting", "Eleven chart types, pivot summaries and a dashboard view", "Over 200 functions, from XLOOKUP to IRR", "Save back to the same .xlsx with its pivot tables and charts kept, or export to CSV or PDF"],
     steps: ["Open Crate in your browser", "Drag your Excel file in, or click Add files", "Edit, then download it as .xlsx"],
     faq: [
       { q: "Do I need Microsoft Excel?", a: "No. Crate reads and writes .xlsx itself, in your browser." },
@@ -52,7 +52,7 @@ export const TOOLS: Tool[] = [
     description: "Open, read and edit Word documents (.docx) online for free. Headings, lists, tables, images and comments, in your browser with nothing to install.",
     lead: "Open a .docx straight in the browser, read it as it looks, and edit it in place or as a Crate document. Save it back as Word.",
     formats: ["docx"],
-    can: ["Read Word files with headings, lists, tables and pictures", "Edit text, fonts, colours, alignment and lists", "Find and replace, word count", "Export to Word, Markdown or plain text"],
+    can: ["Read Word files with headings, lists, tables and pictures", "Edit text, fonts, colours, alignment and lists", "Headers, footers, page numbers and footnotes", "Accept or reject tracked changes one by one", "Mail merge from a spreadsheet, to Word or PDF", "Export to Word, PDF, Markdown or plain text"],
     steps: ["Open Crate in your browser", "Drag your .docx in", "Read or edit it, then download"],
     faq: [
       { q: "Do I need Microsoft Word?", a: "No. Crate opens .docx files itself, in your browser." },
@@ -68,7 +68,7 @@ export const TOOLS: Tool[] = [
     description: "View, annotate, sign, merge and split PDF files online for free. Highlight, draw, add notes and signatures in your browser; your PDF never leaves your device.",
     lead: "Open any PDF, mark it up with a pen, highlighter, shapes, text and notes, sign it, and rearrange, split or merge pages.",
     formats: ["pdf"],
-    can: ["Highlight, underline, draw and add text or notes", "Add a signature", "Rearrange, rotate, remove, extract and split pages", "Merge several PDFs into one", "Select and copy text, password-protected PDFs included"],
+    can: ["Highlight, underline, draw and add text or notes", "Add a signature", "Rearrange, rotate, remove, extract and split pages", "Merge several PDFs into one", "Edit a line of text, add a watermark or page numbers, set or remove a password", "Select and copy text, password-protected PDFs included"],
     steps: ["Open Crate in your browser", "Drag your PDF in", "Mark it up or use PDF tools, then save"],
     faq: [
       { q: "Is my PDF uploaded?", a: PRIVATE },
@@ -84,7 +84,7 @@ export const TOOLS: Tool[] = [
     description: "Open and present PowerPoint presentations (.pptx) online for free. See every slide, edit right on the slide, add pictures and new slides, and present full screen in your browser.",
     lead: "Open a .pptx deck in the browser, flip through the slides, present full screen, and edit right on the slide: move things, change text, add pictures and new slides.",
     formats: ["pptx"],
-    can: ["See every slide, with an outline and speaker notes", "Present full screen", "Move, resize and format text, pictures, shapes and tables", "Add, reorder, duplicate and delete slides", "Change the theme and speaker notes", "Save the outline as Markdown"],
+    can: ["See every slide, with an outline and speaker notes", "Present full screen", "Move, resize and format text, pictures, shapes and tables", "Add, reorder, duplicate and delete slides", "Charts, animations and transitions", "Change the theme and speaker notes", "Turn the deck into a PDF", "Save the outline as Markdown"],
     steps: ["Open Crate in your browser", "Drag your .pptx in", "Present it, or edit and download"],
     faq: [
       { q: "Do I need PowerPoint?", a: "No. Crate opens .pptx files itself, in your browser." },

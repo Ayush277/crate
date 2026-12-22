@@ -9,8 +9,8 @@ import { CrateFill } from "@/components/crate-fill";
 import { OPEN_HREF } from "./site/ui";
 
 const KINDS: { ext: string; family: FileFamily; name: string; line: string; can: string[]; more: string }[] = [
-  { ext: "xlsx", family: "sheet", name: "Spreadsheets", line: "Excel, ODS, CSV and TSV, recalculated as you type.", can: ["140+ formula functions", "Charts, filters and sorting", "Saves back to .xlsx"], more: "/tools/" },
-  { ext: "docx", family: "doc", name: "Documents", line: "Word files and Crate documents, with live editing.", can: ["Fonts, tables and page breaks", "Spell check as you write", "Print or save as PDF"], more: "/tools/" },
+  { ext: "xlsx", family: "sheet", name: "Spreadsheets", line: "Excel, ODS, CSV and TSV, recalculated as you type.", can: ["200+ formula functions", "Eleven chart types, filters and sorting", "Saves into the same .xlsx, pivots kept"], more: "/tools/" },
+  { ext: "docx", family: "doc", name: "Documents", line: "Word files and Crate documents, with live editing.", can: ["Headers, footnotes and tracked changes", "Mail merge from a spreadsheet", "Print or save as PDF"], more: "/tools/" },
   { ext: "pdf", family: "pdf", name: "PDFs", line: "Read, mark up, sign, and save it into the same file.", can: ["Pen, highlighter and notes", "Fill in forms and sign", "Split, merge, turn into Word"], more: "/tools/" },
   { ext: "pptx", family: "slide", name: "Presentations", line: "Edit right on the slide, then present.", can: ["Move, resize and format anything", "Add slides, pictures, shapes, tables", "Themes, speaker notes, present mode"], more: "/tools/" },
   { ext: "json", family: "code", name: "Data and code", line: "JSON, YAML, XML, Markdown and code. Never executed.", can: ["Tree view and queries", "Save as CSV, YAML or TypeScript", "Markdown with a live preview"], more: "/formats/" },
