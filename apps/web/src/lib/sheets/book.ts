@@ -1,4 +1,4 @@
-import { unzipSync } from "fflate";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { hasDrawings, keepDrawings, type NewChart } from "./keep-drawings";
 import Papa from "papaparse";
 import * as XLSX from "xlsx";
@@ -310,8 +310,32 @@ export function writeBook(model: BookModel, base: XLSX.WorkBook | null, bookType
   const patched = patchXlsx(out, model.sheets);
   const original = base ? ORIGINALS.get(base) : undefined;
   const files = original ? unzipSync(original) : {};
-  if (!hasDrawings(files) && !model.sheets.some((s) => s.charts?.length)) return patched as Uint8Array<ArrayBuffer>;
-  return (keepDrawings(files, patched, model.sheets) ?? patched) as Uint8Array<ArrayBuffer>;
+  const drawn = hasDrawings(files) || model.sheets.some((s) => s.charts?.length) ? (keepDrawings(files, patched, model.sheets) ?? patched) : patched;
+  // Rebuilt from an .xlsm: marked as one again, or Excel would refuse the file for not matching its name.
+  return (original && isMacroBook(original) ? macroBook(drawn, true) : drawn) as Uint8Array<ArrayBuffer>;
+}
+
+const PLAIN_BOOK = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml";
+const MACRO_BOOK = "application/vnd.ms-excel.sheet.macroEnabled.main+xml";
+const TYPES = "[Content_Types].xml";
+
+export function isMacroBook(bytes: Uint8Array): boolean {
+  const types = unzipSync(bytes, { filter: (f) => f.name === TYPES })[TYPES];
+  return types ? strFromU8(types).includes(MACRO_BOOK) : false;
+}
+
+/** Marks a workbook as one that may hold macros (.xlsm), or takes the macros out so it's a plain .xlsx. */
+export function macroBook(bytes: Uint8Array, on: boolean): Uint8Array<ArrayBuffer> {
+  const files = unzipSync(bytes);
+  let types = strFromU8(files[TYPES]!);
+  if (on) types = types.replace(PLAIN_BOOK, MACRO_BOOK);
+  else {
+    types = types.replace(MACRO_BOOK, PLAIN_BOOK).replace(/<Override\b[^>]*(?:vbaProject|vbaData)[^>]*\/>/gi, "");
+    for (const name of Object.keys(files)) if (/vba(Project|Data)/i.test(name)) delete files[name];
+    for (const name of Object.keys(files).filter((n) => /^xl\/_rels\/.*\.rels$/.test(n))) files[name] = strToU8(strFromU8(files[name]!).replace(/<Relationship\b[^>]*vbaProject[^>]*\/>/gi, ""));
+  }
+  files[TYPES] = strToU8(types);
+  return zipSync(files) as Uint8Array<ArrayBuffer>;
 }
 
 export const mimeFor: Record<BookSource, string> = {

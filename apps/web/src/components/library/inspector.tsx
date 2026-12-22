@@ -143,6 +143,22 @@ export function Inspector({ items, context }: { items: Item[]; context: "library
             {x.value}
           </Row>
         ))}
+        {context !== "trash" || f.tags?.length ? (
+          <Row label="Tags">
+            <span className="flex flex-wrap items-center gap-1">
+              {f.tags?.map((x) => (
+                <span key={x} className="rounded-full bg-selected px-2 py-px font-medium">
+                  {x}
+                </span>
+              ))}
+              {context !== "trash" ? (
+                <button type="button" className="rounded-xs text-accent outline-none hover:underline focus-visible:shadow-focus" onClick={() => ui.openTags([f])}>
+                  {f.tags?.length ? "Change" : "Add tags"}
+                </button>
+              ) : null}
+            </span>
+          </Row>
+        ) : null}
         <Row label="Size">
           {formatBytes(f.size)} <span className="text-ink-3">({f.size.toLocaleString()} bytes)</span>
         </Row>

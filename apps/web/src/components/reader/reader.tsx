@@ -14,7 +14,7 @@ import { itemsOf, useGoTo, usePlace, useScroller } from "./use-place";
 /** How read mode shows a format: its pages, its text, or a picture filling the screen. */
 export type ReaderKind = "pdf" | "text" | "image";
 
-const TEXT = new Set(["md", "txt", "docx", "odt", "cratedoc"]);
+const TEXT = new Set(["md", "txt", "docx", "odt", "doc", "epub", "cratedoc"]);
 const IMAGES = new Set(["png", "jpeg", "gif", "webp", "svg"]);
 
 /** Whether read mode suits a file; the rest use Focus and full screen with their own tools. */

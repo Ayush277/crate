@@ -22,6 +22,8 @@ export const fileRecordSchema = z.object({
   originalModifiedAt: z.number().nullable(),
   openedAt: z.number().nullable(),
   starred: z.boolean(),
+  /** Labels the person gave it, without "#". */
+  tags: z.array(z.string().min(1).max(40)).max(20).optional(),
   /** Shown under Your templates in the Template Studio; using it makes a copy. */
   template: z.boolean().optional(),
   /** A spreadsheet's dashboard (widgets and filter). Checked by the web app's dashboard module, not here. */

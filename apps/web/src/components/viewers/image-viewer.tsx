@@ -1,6 +1,8 @@
 "use client";
 
 import { cx, IconButton } from "@crate/ui";
+import { CopyText } from "./copy-text";
+import { openPicture, toBlob, drawAt } from "@/lib/tools/picture";
 import { FlipHorizontal2, FlipVertical2, Maximize2, RotateCcw, RotateCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { CodeView } from "./code-view";
@@ -32,11 +34,27 @@ export default function ImageViewer({ file, blob }: ViewerProps) {
 
   useEffect(() => {
     // An object URL is an external resource: create it here and revoke it on cleanup.
+    let cancelled = false;
+    if (file.formatId === "heic") {
+      let made = "";
+      openPicture(blob)
+        .then(async (p) => {
+          const jpeg = await toBlob(drawAt(p, p.width, p.height), "image/jpeg", 0.92);
+          if (cancelled) return;
+          made = URL.createObjectURL(jpeg);
+          setSize({ w: p.width, h: p.height });
+          setUrl(made);
+        })
+        .catch(() => !cancelled && setFailed(true));
+      return () => {
+        cancelled = true;
+        URL.revokeObjectURL(made);
+      };
+    }
     const u = URL.createObjectURL(new Blob([blob], { type: mimeFor[file.formatId] ?? "application/octet-stream" }));
     setUrl(u); // eslint-disable-line react-hooks/set-state-in-effect
     // <img> reports success for a truncated raster once its header is read and draws nothing.
     // createImageBitmap decodes every pixel, so it rejects those. (SVG isn't accepted by it, so SVG relies on <img>.)
-    let cancelled = false;
     if (file.formatId !== "svg") {
       createImageBitmap(blob).then(
         (bm) => {
@@ -78,10 +96,12 @@ export default function ImageViewer({ file, blob }: ViewerProps) {
               <Sep />
             </>
           ) : null}
+          {!size && file.formatId === "heic" ? <Meta>Opening the iPhone photo…</Meta> : null}
           {size ? <Meta>{`${size.w.toLocaleString()} × ${size.h.toLocaleString()} px`}</Meta> : null}
           <span className="flex-1" />
           {mode === "image" ? (
             <>
+              {svg ? null : <CopyText file={file} blob={blob} />}
               <IconButton label="Rotate left" size="sm" onClick={() => setTurn((t) => ({ ...t, deg: t.deg - 90 }))}>
                 <RotateCcw size={14} aria-hidden />
               </IconButton>
@@ -114,7 +134,7 @@ export default function ImageViewer({ file, blob }: ViewerProps) {
           tabIndex={0}
           role="region"
           aria-label={`Image ${file.name}`}
-          className={cx("crate-checker h-full overflow-auto outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]", fit && "grid place-items-center p-4")}
+          className={cx("crate-checker h-full overflow-auto outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]", fit && "grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] place-items-center p-4")}
         >
           {url ? (
             <img

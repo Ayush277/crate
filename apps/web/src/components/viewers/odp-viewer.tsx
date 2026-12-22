@@ -11,16 +11,18 @@ import { fileHref } from "@/lib/places";
 import { ViewerError, type ViewerProps } from "./frame";
 import SlidesViewer from "./slides-viewer";
 
-/** OpenDocument presentations are turned into a PowerPoint deck in memory, then shown like any other deck. */
+/** OpenDocument presentations and old PowerPoint files (.ppt) are turned into a PowerPoint deck in memory, then shown like any other deck. */
 export default function OdpViewer({ file, blob }: ViewerProps) {
   const [deck, setDeck] = useState<DeckFromOdp | { error: string } | null>(null);
   const { createFile, snapshot } = useLibrary();
   const router = useRouter();
   const toast = useToast();
+  const ppt = file.formatId === "ppt";
   useEffect(() => {
     let cancelled = false;
-    Promise.all([blob.arrayBuffer(), import("@/lib/odf/slides")])
-      .then(([b, m]) => m.odpToPptx(new Uint8Array(b), splitName(file.name).base))
+    blob
+      .arrayBuffer()
+      .then(async (b) => (ppt ? (await import("@/lib/legacy/ppt")).pptToPptx : (await import("@/lib/odf/slides")).odpToPptx)(new Uint8Array(b), splitName(file.name).base))
       .then(
         (d) => !cancelled && setDeck(d),
         (e) => !cancelled && setDeck({ error: e instanceof Error ? e.message : "Unknown error" }),
@@ -28,10 +30,10 @@ export default function OdpViewer({ file, blob }: ViewerProps) {
     return () => {
       cancelled = true;
     };
-  }, [blob, file.name]);
+  }, [blob, file.name, ppt]);
 
   if (deck === null) return <p className="p-6 text-sm text-ink-3" role="status">Reading the slides…</p>;
-  if ("error" in deck) return <ViewerError file={file} title="This OpenDocument presentation couldn't be read">{deck.error}</ViewerError>;
+  if ("error" in deck) return <ViewerError file={file} title={ppt ? "This old PowerPoint file couldn't be read" : "This OpenDocument presentation couldn't be read"}>{deck.error}</ViewerError>;
 
   const editCopy = async () => {
     try {

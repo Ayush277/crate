@@ -1,6 +1,6 @@
 "use client";
 
-import { copyName, detectFormat, HASH_LIMIT_BYTES, sha256Hex, SNIFF_BYTES, uniqueName, validateName, sanitizeName, type AnnotationSet, type FileRecord, type Folder } from "@crate/file-core";
+import { copyName, detectFormat, formatBytes, splitName, HASH_LIMIT_BYTES, sha256Hex, SNIFF_BYTES, uniqueName, validateName, sanitizeName, type AnnotationSet, type FileRecord, type Folder } from "@crate/file-core";
 import { useToast } from "@crate/ui";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { describeError, importFiles, type ImportOutcome, type ImportProgress } from "@/lib/library/import";
@@ -52,6 +52,10 @@ interface LibraryValue {
   move: (items: Item[], target: string | null) => Promise<string | null>;
   duplicate: (file: FileRecord) => Promise<void>;
   setStarred: (files: FileRecord[], starred: boolean) => Promise<void>;
+  /** Replaces the tags on each file given. Doesn't change the files' contents. */
+  setTags: (list: { file: FileRecord; tags: string[] }[]) => Promise<void>;
+  /** Packs files and folders into one new ZIP beside them. */
+  zipItems: (items: Item[]) => Promise<void>;
   /** Adds the file to, or removes it from, Your templates in the Template Studio. */
   setTemplate: (file: FileRecord, on: boolean) => Promise<void>;
   /** Stores a spreadsheet's dashboard on its file record (null removes it). Doesn't change the file's contents. */
@@ -359,6 +363,14 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     [apply],
   );
 
+  const setTags = useCallback(
+    async (list: { file: FileRecord; tags: string[] }[]) => {
+      const now = new Map(snapRef.current.files.map((f) => [f.id, f]));
+      await apply({ files: list.map(({ file, tags }) => ({ ...(now.get(file.id) ?? file), tags })), folders: [] });
+    },
+    [apply],
+  );
+
   const setTemplate = useCallback(
     async (file: FileRecord, on: boolean) => {
       await apply({ files: [{ ...file, template: on }], folders: [] });
@@ -550,6 +562,27 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     [need, commit, announce],
   );
 
+  const zipItems = useCallback(
+    async (items: Item[]) => {
+      if (!items.length) return;
+      toast.show({ message: "Making the ZIP…" });
+      try {
+        const { makeZip, zipPaths } = await import("@/lib/library/zip");
+        const entries = zipPaths(snapRef.current, items);
+        const data = await makeZip(entries, getBytes);
+        const first = items[0]!;
+        const folderId = first.type === "file" ? first.file.folderId : first.folder.parentId;
+        const base = items.length > 1 ? "Files" : first.type === "folder" ? first.folder.name : splitName(first.file.name).base;
+        const made = await createFile(`${base}.zip`, folderId, data);
+        const n = entries.filter((e) => e.file).length;
+        toast.show({ message: `Made “${made.name}” with ${n} ${n === 1 ? "file" : "files"}, ${formatBytes(made.size)}.`, action: { label: "Download", onClick: () => void download(made) } });
+      } catch (e) {
+        toast.show({ message: `The ZIP couldn't be made. ${describeError(e)}`, tone: "danger", duration: 8000 });
+      }
+    },
+    [createFile, download, getBytes, toast],
+  );
+
   const saveContent = useCallback(
     async (file: FileRecord, data: Blob, baseModifiedAt: number): Promise<FileRecord> => {
       const store = need();
@@ -629,6 +662,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       move,
       duplicate,
       setStarred,
+      setTags,
+      zipItems,
       setTemplate,
       setDashboard,
       trash,
@@ -648,7 +683,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       drafts,
       annotations,
     }),
-    [status, snapshot, storageKind, job, doImport, withBackend, createFolder, rename, move, duplicate, setStarred, setTemplate, setDashboard, trash, restore, archive, unarchive, deleteForever, emptyTrash, markOpened, getBytes, download, eraseAll, createFile, saveContent, restoreVersion, checkpoint, drafts, annotations],
+    [status, snapshot, storageKind, job, doImport, withBackend, createFolder, rename, move, duplicate, setStarred, setTags, zipItems, setTemplate, setDashboard, trash, restore, archive, unarchive, deleteForever, emptyTrash, markOpened, getBytes, download, eraseAll, createFile, saveContent, restoreVersion, checkpoint, drafts, annotations],
   );
 
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;

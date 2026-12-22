@@ -31,3 +31,11 @@ for (const f of ["tesseract-core-lstm.wasm.js", "tesseract-core-simd-lstm.wasm.j
 cpSync(join(eng, "4.0.0_best_int", "eng.traineddata.gz"), join(ocr, "lang", "eng.traineddata.gz"));
 cpSync(join(tess, "LICENSE.md"), join(ocr, "LICENSE"));
 console.log(`Tesseract.js assets copied to ${ocr}`);
+
+// libheif (iPhone .heic photos). Kept as its own file, unchanged, as its LGPL licence asks.
+const heif = dirname(require.resolve("libheif-js/package.json"));
+const photos = join(here, "..", "public", "vendor", "libheif");
+rmSync(photos, { recursive: true, force: true });
+mkdirSync(photos, { recursive: true });
+for (const f of ["libheif-bundle.mjs", "LICENSE"]) cpSync(join(heif, "libheif-wasm", f), join(photos, f));
+console.log(`libheif copied to ${photos}`);

@@ -21,6 +21,8 @@ const MergeDialog = lazy(() => import("@/components/pdf-tools/merge-dialog"));
 const ConvertDialog = lazy(() => import("@/components/convert/convert-dialog"));
 const ExtractDialog = lazy(() => import("@/components/ask/extract-dialog"));
 const ShareDialog = lazy(() => import("@/components/share/share-dialog"));
+const LockDialog = lazy(() => import("./lock-dialog"));
+const TagsDialog = lazy(() => import("./tags-dialog"));
 const LiveDialog = lazy(() => import("@/components/live/live-dialog"));
 
 type DialogState =
@@ -35,6 +37,8 @@ type DialogState =
   | { kind: "extract"; files: FileRecord[] }
   | { kind: "share"; file: FileRecord }
   | { kind: "live"; file: FileRecord }
+  | { kind: "tags"; files: FileRecord[] }
+  | { kind: "lock"; files: FileRecord[]; folderId: string | null }
   | { kind: "deleteForever"; items: Item[] }
   | { kind: "emptyTrash" }
   | null;
@@ -63,6 +67,9 @@ interface LibraryUIValue {
   /** Pack a file into a read-only link. */
   openShare: (file: FileRecord) => void;
   openLive: (file: FileRecord) => void;
+  openTags: (files: FileRecord[]) => void;
+  /** Makes a locked folder, with copies of these files in it if there are any. */
+  openLock: (files?: FileRecord[], folderId?: string | null) => void;
   confirmDeleteForever: (items: Item[]) => void;
   confirmEmptyTrash: () => void;
 }
@@ -242,6 +249,8 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       openExtract: (files: FileRecord[]) => requireAccount("extract") && setDialog({ kind: "extract", files }),
       openShare: (file: FileRecord) => requireAccount("share") && setDialog({ kind: "share", file }),
       openLive: (file: FileRecord) => requireAccount("live") && setDialog({ kind: "live", file }),
+      openTags: (files) => setDialog({ kind: "tags", files }),
+      openLock: (files = [], folderId) => setDialog({ kind: "lock", files, folderId: folderId !== undefined ? folderId : files.length ? files[0]!.folderId : currentFolder }),
       openRename: (item) => setDialog({ kind: "rename", item }),
       openMove: (items) => setDialog({ kind: "move", items }),
       openNewFolder: (parentId, files) => setDialog({ kind: "newFolder", parentId: parentId === undefined ? currentFolder : parentId, ...(files ? { files } : {}) }),
@@ -305,6 +314,9 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
         <Suspense fallback={null}>
           {dialog.kind === "pdfTools" ? <PdfToolsDialog file={dialog.file} mode={dialog.mode} onClose={close} /> : dialog.kind === "mergePdfs" ? <MergeDialog files={dialog.files} onClose={close} /> : dialog.kind === "extract" ? <ExtractDialog files={dialog.files} onClose={close} /> : dialog.kind === "share" ? <ShareDialog file={dialog.file} onClose={close} /> : dialog.kind === "live" ? <LiveDialog file={dialog.file} onClose={close} /> : <ConvertDialog files={dialog.files} onClose={close} />}
         </Suspense>
+      ) : null}
+      {dialog?.kind === "tags" || dialog?.kind === "lock" ? (
+        <Suspense fallback={null}>{dialog.kind === "tags" ? <TagsDialog files={dialog.files} onClose={close} /> : <LockDialog files={dialog.files} folderId={dialog.folderId} onClose={close} />}</Suspense>
       ) : null}
       {dialog?.kind === "deleteForever" ? (
         <ConfirmDialog

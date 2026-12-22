@@ -39,12 +39,14 @@ export default function DocxViewer({ file, blob, onReload, editable = false }: V
       toast.show({ message: `Couldn't make a copy. ${e instanceof Error ? e.message : ""}`, tone: "danger" });
     }
   };
-  const odt = file.formatId === "odt";
+  /** Shown here but not saved back here: OpenDocument text and Word files from before 2007. */
+  const old = file.formatId === "doc";
+  const odt = file.formatId === "odt" || old;
   useEffect(() => {
     let cancelled = false;
     blob
       .arrayBuffer()
-      .then(async (b) => (odt ? (await import("@/lib/odf/text")).readOdt(new Uint8Array(b)) : importDocx(new Uint8Array(b))))
+      .then(async (b) => (old ? (await import("@/lib/legacy/doc")).readDoc(new Uint8Array(b)) : odt ? (await import("@/lib/odf/text")).readOdt(new Uint8Array(b)) : importDocx(new Uint8Array(b))))
       .then(
         (r) => !cancelled && setResult(r),
         (e) => !cancelled && setResult({ error: e instanceof Error ? e.message : "Unknown error" }),
@@ -52,12 +54,12 @@ export default function DocxViewer({ file, blob, onReload, editable = false }: V
     return () => {
       cancelled = true;
     };
-  }, [blob, odt]);
+  }, [blob, odt, old]);
 
   if (result === null) return <ViewerSkeleton label="Converting for preview…" />;
   if ("error" in result) {
     return (
-      <ViewerError file={file} title={odt ? "This OpenDocument text couldn't be read" : "This Word document couldn't be read"}>
+      <ViewerError file={file} title={old ? "This old Word document couldn't be read" : odt ? "This OpenDocument text couldn't be read" : "This Word document couldn't be read"}>
         {odt ? result.error : <>It may be damaged, password-protected, or an older .doc file renamed to .docx. ({result.error})</>}
       </ViewerError>
     );
@@ -107,8 +109,9 @@ function Preview({ file, result, onEdit }: { file: ViewerProps["file"]; result: 
     editorProps: { attributes: { class: "crate-md crate-doc mx-auto max-w-[72ch] px-6 py-8", "aria-label": `Preview of ${file.name}` } },
   });
 
-  const odt = file.formatId === "odt";
-  /** An .odt can't be saved back here, so it's edited as a Word file made next to it. */
+  const old = file.formatId === "doc";
+  const odt = file.formatId === "odt" || old;
+  /** An .odt or .doc can't be saved back here, so it's edited as a Word file made next to it. */
   const wordCopy = async () => {
     if (!editor) return;
     setBusy(true);
@@ -144,7 +147,7 @@ function Preview({ file, result, onEdit }: { file: ViewerProps["file"]; result: 
       findable
       toolbar={
         <>
-          <Meta>Preview · converted from {odt ? "OpenDocument" : "Word"}</Meta>
+          <Meta>Preview · converted from {old ? "Word 97–2003" : odt ? "OpenDocument" : "Word"}</Meta>
           <span className="flex-1" />
           {onEdit ? (
             <Button size="sm" variant="primary" icon={<Pencil size={14} aria-hidden />} onClick={onEdit}>

@@ -4,7 +4,7 @@ import { getFormat } from "@crate/file-core";
 import { useEffect, useRef, useState } from "react";
 import { Meta, Sep, ViewerError, ViewerFrame, ViewerNotice, type ViewerProps } from "./frame";
 
-const AUDIO = new Set(["mp3", "wav", "ogg"]);
+const AUDIO = new Set(["mp3", "wav", "ogg", "m4a", "weba"]);
 
 function duration(s: number): string {
   if (!Number.isFinite(s)) return "Live or unknown length";
@@ -56,6 +56,15 @@ export default function MediaViewer({ file, blob }: ViewerProps) {
   const onMeta = () => {
     const m = el.current;
     if (!m) return;
+    // A recording straight from a browser has no length in it; going to the far end makes the player work it out.
+    if (m.duration === Infinity) {
+      m.ontimeupdate = () => {
+        m.ontimeupdate = null;
+        m.currentTime = 0;
+        if (m.duration !== Infinity) onMeta();
+      };
+      m.currentTime = 1e101;
+    }
     setMeta({ duration: m.duration, width: (m as HTMLVideoElement).videoWidth ?? 0, height: (m as HTMLVideoElement).videoHeight ?? 0 });
   };
 

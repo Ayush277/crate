@@ -25,7 +25,7 @@ import {
   Pin,
   PinOff,
   TableProperties,
-  Link2, Radio, Archive, ArchiveRestore, LayoutTemplate, NotebookPen } from "lucide-react";
+  FileArchive, Lock, Tag, Link2, Radio, Archive, ArchiveRestore, LayoutTemplate, NotebookPen } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { fileHref, folderHref } from "@/lib/places";
 import type { Item } from "@/lib/library/ops";
@@ -163,6 +163,9 @@ export function useItemActions(context: ListContext) {
         run: () => void lib.setStarred(files, !allStarred),
       });
     }
+    if (files.length && files.length === items.length) a.push({ id: "tags", label: t("Tags…"), icon: <Tag size={14} aria-hidden />, run: () => ui.openTags(files) });
+    if (!single || single.type === "folder" || single.file.formatId !== "zip") a.push({ id: "zip", label: t("Make a ZIP"), icon: <FileArchive size={14} aria-hidden />, run: () => void lib.zipItems(items) });
+    if (files.length && files.length === items.length && files.every((f) => f.formatId !== "cratelock")) a.push({ id: "lock", label: t("Lock with a password…"), icon: <Lock size={14} aria-hidden />, run: () => ui.openLock(files) });
     if (single?.type === "file") {
       a.push({ id: "download", label: t("Download"), icon: <Download size={14} aria-hidden />, run: () => void lib.download(single.file) });
     }

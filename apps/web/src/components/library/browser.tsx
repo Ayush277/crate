@@ -1,6 +1,7 @@
 "use client";
 
-import { Waypoints } from "lucide-react";
+import { Lock, Tag, Waypoints } from "lucide-react";
+import { allTags, hasTag } from "@/lib/library/tags";
 import { CalendarCheck, NotebookPen } from "lucide-react";
 import { openMeetingNotes } from "@/components/meetings/meeting-notes";
 import { familyLabels } from "@crate/file-core";
@@ -28,7 +29,7 @@ import { BackupBanner } from "@/components/backup/backup-context";
 import { useTextIndex } from "@/components/search/text-index";
 import { updateChecklist } from "@/lib/onboarding";
 import type { TextHit } from "@/lib/search/text";
-import { filterByFamily, itemId, sortItems, type Item, type SortKey } from "@/lib/library/ops";
+import { fileActive, filterByFamily, folderMap, itemId, sortItems, type Item, type SortKey } from "@/lib/library/ops";
 import { folderHref, LIBRARY_VIEWS, places } from "@/lib/places";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import { useShell } from "@/components/shell/shell-context";
@@ -90,11 +91,13 @@ export function SelectionBar({ items, context, onClear, min = 2 }: { items: Item
 /** Shared page frame for Library, Recent, Starred and Trash: toolbar, list or grid, details panel. */
 export function Browser({ title, crumbs, description, items, context, sortable, searchable, searchFn, empty, headerActions }: BrowserProps) {
   const t = useT();
-  const { status } = useLibrary();
+  const { status, snapshot } = useLibrary();
   const { prefs, setPrefs, mac } = useShell();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState("");
   const [families, setFamilies] = useState<Set<FileFamily>>(new Set());
+  const [tag, setTag] = useState<string | null>(null);
+  const tags = useMemo(() => allTags(snapshot), [snapshot]);
 
   const searching = searchable && query.trim() !== "";
   const listContext: ListContext = searching ? "search" : context;
@@ -102,9 +105,13 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
   const found = useMemo(() => (searching && searchFn ? searchFn(query) : null), [searching, searchFn, query]);
   const shown = useMemo(() => {
     // Results keep their own order: names first, then the best matches inside files.
-    if (found) return filterByFamily(found.items, families);
-    return sortable ? sortItems(filterByFamily(items, families), sort) : items;
-  }, [items, found, sortable, families, sort.key, sort.dir]); // eslint-disable-line react-hooks/exhaustive-deps
+    const tagged = (list: Item[]) => (tag === null ? list : list.filter((i) => i.type === "file" && hasTag(i.file, tag)));
+    if (found) return tagged(filterByFamily(found.items, families));
+    // A tag looks through every folder: the files that share it are rarely in the same place.
+    const fm = folderMap(snapshot.folders);
+    const from = tag !== null && context === "library" ? snapshot.files.filter((f) => fileActive(fm, f)).map((file) => ({ type: "file" as const, file })) : items;
+    return sortable ? sortItems(filterByFamily(tagged(from), families), sort) : tagged(items);
+  }, [items, found, sortable, families, tag, snapshot, context, sort.key, sort.dir]); // eslint-disable-line react-hooks/exhaustive-deps
   const hits = found?.hits;
   const inside = hits ? shown.filter((i) => hits.has(itemId(i))).length : 0;
   useEffect(() => {
@@ -206,6 +213,25 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
                     ) : null}
                   </MenuContent>
                 </Menu>
+                {tags.length || tag !== null ? (
+                  <Menu>
+                    <MenuTrigger asChild>
+                      <Button size="sm" variant="ghost" icon={<Tag size={14} aria-hidden />} aria-label={tag === null ? "Show files with a tag" : `Showing files tagged ${tag}`}>
+                        {tag ?? "Tag"}
+                      </Button>
+                    </MenuTrigger>
+                    <MenuContent label={t("Tags")}>
+                      <MenuLabel>{t("Files with this tag, in every folder")}</MenuLabel>
+                      <div className="max-h-72 overflow-auto">
+                        {tags.map((x) => (
+                          <MenuCheckboxItem key={x.tag} checked={tag?.toLowerCase() === x.tag.toLowerCase()} onCheckedChange={(on) => setTag(on ? x.tag : null)}>
+                            {`${x.tag} (${x.count})`}
+                          </MenuCheckboxItem>
+                        ))}
+                      </div>
+                    </MenuContent>
+                  </Menu>
+                ) : null}
                 <Menu>
                   <MenuTrigger asChild>
                     <Button size="sm" variant="ghost" icon={<ArrowDownUp size={14} aria-hidden />}>
@@ -274,6 +300,10 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
                 {prefs.readText
                   ? `Crate looked at every file and folder name, and at the words inside your PDFs, Word, Excel and PowerPoint files, notes and scans.${unread ? ` It is still reading ${unread} ${unread === 1 ? "file" : "files"}; results appear as it finishes.` : ""}`
                   : "Crate looked at file and folder names only. Turn on reading inside files in Settings, under Search & AI, to find words in PDFs, Word and Excel files too."}
+              </EmptyState>
+            ) : tag !== null ? (
+              <EmptyState title={`Nothing tagged “${tag}” here`} icon={<Tag size={18} aria-hidden />} actions={<Button size="sm" onClick={() => setTag(null)}>{t("Show all files")}</Button>}>
+                Add tags from a file&apos;s menu.
               </EmptyState>
             ) : families.size && items.length ? (
               <EmptyState title={t("Nothing of that type here")} icon={<Filter size={18} aria-hidden />} actions={<Button size="sm" onClick={() => setFamilies(new Set())}>{t("Clear filter")}</Button>}>
@@ -409,6 +439,9 @@ export function AddButtons({ folderId, showFolder = true }: { folderId: string |
           </MenuItem>
           <MenuItem icon={<CalendarCheck size={14} aria-hidden />} onSelect={() => ui.createNew("organizer", folderId)}>
             Organizer
+          </MenuItem>
+          <MenuItem icon={<Lock size={14} aria-hidden />} onSelect={() => ui.openLock([], folderId)}>
+            Locked folder…
           </MenuItem>
           <MenuSeparator />
           <MenuItem icon={<NotebookPen size={14} aria-hidden />} onSelect={openMeetingNotes}>

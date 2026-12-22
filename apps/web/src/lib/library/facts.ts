@@ -7,7 +7,7 @@ export interface Fact {
 }
 
 const IMAGES = new Set(["png", "jpeg", "gif", "webp"]);
-const AUDIO = new Set(["mp3", "wav", "ogg", "m4a"]);
+const AUDIO = new Set(["mp3", "wav", "ogg", "m4a", "weba"]);
 const VIDEO = new Set(["mp4", "webm", "mov"]);
 
 const cache = new Map<string, Promise<Fact[]>>();

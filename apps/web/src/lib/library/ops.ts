@@ -126,7 +126,7 @@ export function search(s: Snapshot, query: string): Item[] {
   const fm = folderMap(s.folders);
   return [
     ...s.folders.filter((f) => f.trashedAt === null && !folderHidden(fm, f.id) && !folderArchived(fm, f.id) && f.name.toLowerCase().includes(q)).map((folder) => ({ type: "folder" as const, folder })),
-    ...s.files.filter((f) => fileActive(fm, f) && f.name.toLowerCase().includes(q)).map((file) => ({ type: "file" as const, file })),
+    ...s.files.filter((f) => fileActive(fm, f) && (f.name.toLowerCase().includes(q) || f.tags?.some((t) => t.toLowerCase().includes(q.replace(/^#/, ""))))).map((file) => ({ type: "file" as const, file })),
   ];
 }
 

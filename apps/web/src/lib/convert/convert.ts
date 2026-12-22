@@ -1,4 +1,5 @@
 import { decodeText, splitName, type FileRecord } from "@crate/file-core";
+import { openPicture, type Picture } from "@/lib/tools/picture";
 import type { JSONContent } from "@tiptap/core";
 import type { Cell } from "@/lib/sheets/book";
 
@@ -35,8 +36,9 @@ export class ConvertError extends Error {}
 export type Progress = (done: number, total: number) => void;
 
 const SHEETS = new Set(["csv", "tsv", "xlsx", "xls", "ods"]);
-const IMAGES = new Set(["png", "jpeg", "gif", "webp"]);
-const DOCS = new Set(["cratedoc", "docx", "odt", "md", "txt"]);
+const IMAGES = new Set(["png", "jpeg", "gif", "webp", "heic"]);
+const DOCS = new Set(["cratedoc", "docx", "odt", "doc", "md", "txt"]);
+const DECKS = new Set(["pptx", "odp", "ppt"]);
 export const MAX_PDF_PAGES = 300;
 
 const T: Record<TargetId, Target> = {
@@ -80,15 +82,16 @@ export function targetsFor(formatId: string): Target[] {
   else if (formatId === "yaml") ids.push("json");
   else if (formatId === "cratedoc") ids.push("docx", "pdf", "md", "html", "txt");
   else if (formatId === "docx") ids.push("pdf", "cratedoc", "md", "html", "txt");
-  else if (formatId === "odt") ids.push("docx", "pdf", "cratedoc", "md", "html", "txt");
+  else if (formatId === "odt" || formatId === "doc") ids.push("docx", "pdf", "cratedoc", "md", "html", "txt");
   else if (formatId === "md") ids.push("cratedoc", "pdf", "html");
   else if (formatId === "txt") ids.push("cratedoc", "pdf");
   else if (formatId === "pptx") ids.push("pdf");
-  else if (formatId === "odp") ids.push("pptx", "pdf");
+  else if (formatId === "odp" || formatId === "ppt") ids.push("pptx", "pdf");
+  else if (formatId === "heic") ids.push("jpeg", "png", "pdf", ...(canWriteWebp() ? (["webp"] as const) : []));
   else if (IMAGES.has(formatId)) ids.push("pdf", "png", "jpeg", ...(canWriteWebp() ? (["webp"] as const) : []));
   else if (formatId === "pdf") ids.push("docx", "cratedoc", "txt", "png-pages", "jpeg-pages");
   const own: Record<string, TargetId> = { xlsx: "xlsx", ods: "ods", csv: "csv", tsv: "tsv", png: "png", jpeg: "jpeg", webp: "webp", cratedoc: "cratedoc" };
-  return ids.filter((id) => id !== own[formatId]).map((id) => (id === "pdf" && !IMAGES.has(formatId) ? { ...T.pdf, note: SHEETS.has(formatId) ? TO_PDF.sheet : formatId === "pptx" || formatId === "odp" ? TO_PDF.slides : TO_PDF.doc } : formatId === "pdf" && PDF_TEXT_NOTES[id] ? { ...T[id], note: PDF_TEXT_NOTES[id] } : formatId === "csv" || formatId === "tsv" ? sheetNoteForText(T[id]) : T[id]));
+  return ids.filter((id) => id !== own[formatId]).map((id) => (id === "pdf" && !IMAGES.has(formatId) ? { ...T.pdf, note: SHEETS.has(formatId) ? TO_PDF.sheet : DECKS.has(formatId) ? TO_PDF.slides : TO_PDF.doc } : formatId === "pdf" && PDF_TEXT_NOTES[id] ? { ...T[id], note: PDF_TEXT_NOTES[id] } : formatId === "csv" || formatId === "tsv" ? sheetNoteForText(T[id]) : T[id]));
 }
 
 const TO_PDF = {
@@ -264,9 +267,9 @@ function pdfResult(name: string, r: { pdf: Uint8Array<ArrayBuffer>; drawnLetters
 async function slides(file: FileRecord, blob: Blob, t: Target): Promise<Result> {
   const name = splitName(file.name).base;
   const notes: string[] = [];
-  if (file.formatId === "odp") {
-    const { odpToPptx } = await import("@/lib/odf/slides");
-    const made = await odpToPptx(new Uint8Array(await blob.arrayBuffer()), name);
+  if (file.formatId !== "pptx") {
+    const read = file.formatId === "odp" ? (await import("@/lib/odf/slides")).odpToPptx : (await import("@/lib/legacy/ppt")).pptToPptx;
+    const made = await read(new Uint8Array(await blob.arrayBuffer()), name);
     notes.push(...made.notKept.map((n) => `Not kept exactly: ${n}.`));
     if (t.id === "pptx") return { outputs: [{ name: `${name}.pptx`, blob: made.blob }], notes };
     blob = made.blob;
@@ -302,13 +305,14 @@ async function doc(file: FileRecord, blob: Blob, t: Target, onProgress?: Progres
     notes.push(...r.notKept.map((n) => `Not kept from the Word file: ${n}.`));
     content = generateJSON(r.html, schema.docExtensions());
     if (r.page) content.attrs = { ...content.attrs, page: r.page };
-  } else if (file.formatId === "odt") {
-    const { readOdt } = await import("@/lib/odf/text");
+  } else if (file.formatId === "odt" || file.formatId === "doc") {
+    const old = file.formatId === "doc";
+    const read = old ? (await import("@/lib/legacy/doc")).readDoc : (await import("@/lib/odf/text")).readOdt;
     let r;
     try {
-      r = readOdt(new Uint8Array(await blob.arrayBuffer()));
+      r = read(new Uint8Array(await blob.arrayBuffer()));
     } catch (e) {
-      throw new ConvertError(`This OpenDocument text couldn't be read. ${e instanceof Error ? e.message : e}`);
+      throw new ConvertError(`This ${old ? "old Word document" : "OpenDocument text"} couldn't be read. ${e instanceof Error ? e.message : e}`);
     }
     notes.push(...r.notKept.map((n) => `Not kept from the file: ${n}.`));
     content = generateJSON(r.html, schema.docExtensions());
@@ -344,15 +348,17 @@ async function doc(file: FileRecord, blob: Blob, t: Target, onProgress?: Progres
 
 /* ---------- images ---------- */
 
-async function bitmap(blob: Blob): Promise<ImageBitmap> {
+async function bitmap(blob: Blob): Promise<Picture> {
   try {
-    return await createImageBitmap(blob);
+    return await openPicture(blob);
   } catch {
     throw new ConvertError("This image couldn't be decoded. It may be damaged.");
   }
 }
 
-function encode(bmp: ImageBitmap, type: "image/png" | "image/jpeg" | "image/webp", quality = 0.9): Promise<Blob> {
+const letGo = (p: Picture) => "close" in p && p.close();
+
+function encode(bmp: Picture, type: "image/png" | "image/jpeg" | "image/webp", quality = 0.9): Promise<Blob> {
   const c = document.createElement("canvas");
   c.width = bmp.width;
   c.height = bmp.height;
@@ -381,7 +387,7 @@ export async function imagesToPdf(images: { formatId: string; blob: Blob }[], on
       else {
         const bmp = await bitmap(im.blob);
         embedded = await pdf.embedPng(new Uint8Array(await (await encode(bmp, "image/png")).arrayBuffer()));
-        bmp.close();
+        letGo(bmp);
       }
     } catch (e) {
       if (e instanceof ConvertError) throw e;
@@ -403,7 +409,7 @@ async function image(file: FileRecord, blob: Blob, t: Target): Promise<Result> {
     const type = t.id === "png" ? "image/png" : t.id === "jpeg" ? "image/jpeg" : "image/webp";
     return { outputs: [{ name: `${name}.${t.ext}`, blob: await encode(bmp, type) }], notes: [] };
   } finally {
-    bmp.close();
+    letGo(bmp);
   }
 }
 
@@ -487,7 +493,7 @@ export async function convert(file: FileRecord, blob: Blob, target: TargetId, on
     if (SHEETS.has(file.formatId)) return await sheet(file, blob, t, onProgress);
     if (file.formatId === "json" || file.formatId === "yaml") return await data(file, blob, t);
     if (DOCS.has(file.formatId)) return await doc(file, blob, t, onProgress);
-    if (file.formatId === "pptx" || file.formatId === "odp") return await slides(file, blob, t);
+    if (DECKS.has(file.formatId)) return await slides(file, blob, t);
     if (IMAGES.has(file.formatId)) return await image(file, blob, t);
     return await pdf(file, blob, t, onProgress);
   } catch (e) {

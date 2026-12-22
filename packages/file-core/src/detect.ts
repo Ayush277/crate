@@ -16,11 +16,13 @@ export function sniff(b: Uint8Array): Signature | null {
   if (ascii(b, "GIF87a") || ascii(b, "GIF89a")) return "gif";
   if (ascii(b, "RIFF") && ascii(b, "WEBP", 8)) return "webp";
   if (ascii(b, "RIFF") && ascii(b, "WAVE", 8)) return "wav";
+  if (ascii(b, "CRATELOCK")) return "cratelock";
+  if (startsWith(b, [0x50, 0x4b, 0x03, 0x04]) && ascii(b, "mimetypeapplication/epub+zip", 30)) return "epub";
   if (startsWith(b, [0x50, 0x4b, 0x03, 0x04]) || startsWith(b, [0x50, 0x4b, 0x05, 0x06])) return "zip";
   if (startsWith(b, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])) return "ole2";
   if (ascii(b, "ID3") || (b[0] === 0xff && b.length > 1 && (b[1]! & 0xe0) === 0xe0)) return "mp3";
   if (ascii(b, "OggS")) return "ogg";
-  if (ascii(b, "ftyp", 4)) return "mp4";
+  if (ascii(b, "ftyp", 4)) return ["heic", "heix", "hevc", "hevx", "heim", "heis", "mif1", "msf1"].some((x) => ascii(b, x, 8)) ? "heic" : "mp4";
   if (startsWith(b, [0x1a, 0x45, 0xdf, 0xa3])) return "webm";
   return looksLikeText(b) ? "text" : "binary";
 }

@@ -343,6 +343,20 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
   );
 }
 
+/** The first two tags beside a file's name; the rest are in its details. */
+function TagChips({ tags }: { tags: string[] }) {
+  return (
+    <span className="flex shrink-0 gap-1 max-sm:hidden" title={`Tags: ${tags.join(", ")}`}>
+      {tags.slice(0, 2).map((t) => (
+        <span key={t} className="max-w-[88px] truncate rounded-full bg-sunken px-1.5 py-px text-2xs text-ink-2">
+          {t}
+        </span>
+      ))}
+      {tags.length > 2 ? <span className="py-px text-2xs text-ink-3">+{tags.length - 2}</span> : null}
+    </span>
+  );
+}
+
 interface RowApi {
   onKeyDown: (e: KeyboardEvent<HTMLDivElement>, i: number) => void;
   onClick: (e: MouseEvent, i: number) => void;
@@ -591,6 +605,7 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
                 </span>
               )}
             </span>
+            {item.type === "file" && item.file.tags?.length ? <TagChips tags={item.file.tags} /> : null}
             {starred ? <Star size={12} aria-label="Starred" className="shrink-0 fill-current text-warn" /> : null}
             {warn ? (
               <span title={warn} className="shrink-0 text-warn">

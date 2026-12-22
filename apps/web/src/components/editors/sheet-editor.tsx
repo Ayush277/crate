@@ -40,8 +40,7 @@ import {
   type Cell,
   type LoadedBook,
   type Row,
-  type SheetModel,
-} from "@/lib/sheets/book";
+  type SheetModel, macroBook } from "@/lib/sheets/book";
 import type { Scalar } from "@/lib/sheets/formula";
 import { printHtml, sheetTableHtml } from "@/lib/print";
 import { buildPivot, type PivotSpec } from "@/lib/sheets/pivot";
@@ -601,7 +600,9 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
       const one: BookModel = { source: "csv", sheets: [sheet], delimiter: "," };
       downloadBlob(`${base}${book.sheets.length > 1 ? ` - ${sheet.name}` : ""}.csv`, new Blob([writeBook(one, null)], { type: "text/csv" }));
     } else {
-      downloadBlob(`${base}.xlsx`, new Blob([writeBook({ ...book, source: "xlsx" }, loaded.base, "xlsx")], { type: mimeFor.xlsx }));
+      const made = writeBook({ ...book, source: "xlsx" }, loaded.base, "xlsx");
+      // An .xlsx can't hold macros, so they're left out of it.
+      downloadBlob(`${base}.xlsx`, new Blob([/\.xlsm$/i.test(file.name) ? macroBook(made, false) : made], { type: mimeFor.xlsx }));
     }
   };
 
@@ -617,7 +618,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
       const { base } = splitName(file.name);
       const ext = book.source === "xls" ? "xlsx" : book.source;
       const bytes = book.source === "xls" ? writeBook({ ...book, source: "xlsx" }, loaded.base, "xlsx") : new Uint8Array(await (await fetchOriginal()).arrayBuffer());
-      const name = uniqueName(`${base} (edited).${ext}`, takenNames(snapshot, file.folderId));
+      const name = uniqueName(`${base} (edited).${/\.xlsm$/i.test(file.name) ? "xlsm" : ext}`, takenNames(snapshot, file.folderId));
       const copy = await createFile(name, file.folderId, new Blob([bytes], { type: mimeFor[ext] }));
       router.push(fileHref(copy.id));
     } catch (e) {
