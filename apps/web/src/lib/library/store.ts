@@ -27,7 +27,7 @@ interface CrateDB extends DBSchema {
  */
 export interface Draft {
   fileId: string;
-  kind: "text" | "sheet" | "doc";
+  kind: "text" | "sheet" | "doc" | "slides";
   data: unknown;
   /** The file's modifiedAt when editing started; tells whether the file changed since. */
   baseModifiedAt: number;

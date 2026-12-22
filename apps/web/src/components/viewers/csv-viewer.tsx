@@ -1,7 +1,10 @@
 "use client";
 
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { FindBar } from "@/components/find/find-bar";
+import { findPattern, matchesIn, NO_OPTIONS, type FindOptions } from "@/lib/find";
+import { cx } from "@crate/ui";
 import { delimiterLabel, parseDelimited } from "@/lib/viewers/parse";
 import { Meta, Sep, ToolbarToggle, truncationNotice, ViewerError, ViewerFrame, ViewerNotice, type ViewerProps } from "./frame";
 import { useDecoded } from "./text-viewer";
@@ -20,9 +23,37 @@ export default function CsvViewer({ file, blob }: ViewerProps) {
   const [header, setHeader] = useState(true);
   const scroller = useRef<HTMLDivElement>(null);
 
-  const body = table ? (header ? table.rows.slice(1) : table.rows) : [];
+  const body = useMemo(() => (table ? (header ? table.rows.slice(1) : table.rows) : []), [table, header]);
+  const [finding, setFinding] = useState(false);
+  const [query, setQuery] = useState("");
+  const [options, setOptions] = useState<FindOptions>(NO_OPTIONS);
+  const [hit, setHit] = useState(0);
+  const re = useMemo(() => (finding ? findPattern(query, options) : null), [finding, query, options]);
+  /** Cells holding the words, in reading order; row -1 is the header. */
+  const hits = useMemo(() => {
+    const out: { r: number; c: number }[] = [];
+    if (!re || !table) return out;
+    const look = (row: string[], r: number) => {
+      for (let c = 0; c < Math.min(row.length, MAX_COLS) && out.length < 5000; c++) if (matchesIn(row[c]!, re).length) out.push({ r, c });
+    };
+    if (header && table.rows[0]) look(table.rows[0], -1);
+    for (let r = 0; r < body.length && out.length < 5000; r++) look(body[r]!, r);
+    return out;
+  }, [re, table, body, header]);
+  const marked = useMemo(() => new Set(hits.map((h) => `${h.r}:${h.c}`)), [hits]);
+  const now = hits[Math.min(hit, hits.length - 1)] ?? null;
+  const cell = (r: number, c: number) => (now?.r === r && now.c === c ? "bg-[#ff9d2e] text-black" : marked.has(`${r}:${c}`) ? "bg-warn/25" : "");
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual manages its own memoisation
   const virtual = useVirtualizer({ count: body.length, getScrollElement: () => scroller.current, estimateSize: () => ROW_H, overscan: 20 });
+
+  useEffect(() => {
+    if (!now) return;
+    if (now.r >= 0) virtual.scrollToIndex(now.r, { align: "center" });
+    const el = scroller.current;
+    const left = NUM_W + now.c * COL_W;
+    if (el && (left < el.scrollLeft + NUM_W || left + COL_W > el.scrollLeft + el.clientWidth)) el.scrollLeft = Math.max(0, left - el.clientWidth / 2);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the current match changes
+  }, [now]);
 
   if (d === null || table === null) return <p className="p-6 text-sm text-ink-3" role="status">Reading…</p>;
   if ("error" in d) return <ViewerError file={file} title="Couldn't read this file">{d.error}</ViewerError>;
@@ -35,6 +66,23 @@ export default function CsvViewer({ file, blob }: ViewerProps) {
 
   return (
     <ViewerFrame
+      onFind={() => setFinding(true)}
+      finder={
+        finding ? (
+          <FindBar
+            label="Find in table"
+            query={query}
+            onQuery={(q) => (setQuery(q), setHit(0))}
+            options={options}
+            onOptions={(o) => (setOptions(o), setHit(0))}
+            count={hits.length}
+            index={Math.min(hit, Math.max(0, hits.length - 1))}
+            onNext={() => hits.length && setHit((hit + 1) % hits.length)}
+            onPrev={() => hits.length && setHit((hit - 1 + hits.length) % hits.length)}
+            onClose={() => setFinding(false)}
+          />
+        ) : null
+      }
       toolbar={
         <>
           <Meta>{body.length.toLocaleString()} rows</Meta>
@@ -77,7 +125,7 @@ export default function CsvViewer({ file, blob }: ViewerProps) {
                   #
                 </div>
                 {heads.slice(0, cols).map((h, i) => (
-                  <div key={i} role="columnheader" className="truncate border-r border-line-subtle px-2 leading-[30px]" title={h}>
+                  <div key={i} role="columnheader" className={cx("truncate border-r border-line-subtle px-2 leading-[30px]", header && cell(-1, i))} title={h}>
                     {h || <span className="text-ink-3">{columnName(i)}</span>}
                   </div>
                 ))}
@@ -98,7 +146,7 @@ export default function CsvViewer({ file, blob }: ViewerProps) {
                       {(v.index + 1).toLocaleString()}
                     </div>
                     {Array.from({ length: cols }, (_, c) => (
-                      <div key={c} role="gridcell" className="truncate border-r border-line-subtle px-2 leading-[30px]" title={r[c] ?? ""}>
+                      <div key={c} role="gridcell" className={cx("truncate border-r border-line-subtle px-2 leading-[30px]", cell(v.index, c))} title={r[c] ?? ""}>
                         {r[c] ?? ""}
                       </div>
                     ))}

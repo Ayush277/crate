@@ -111,3 +111,55 @@ export function revealRange(r: Range) {
   if (rect.top < b.top + 40 || rect.bottom > b.bottom - 40) box.scrollBy({ top: rect.top - b.top - b.height / 2 });
   if (rect.left < b.left || rect.right > b.right) box.scrollBy({ left: rect.left - b.left - b.width / 2 });
 }
+
+/** The parts of a slide's (or any generated) HTML that match, block by block, so a word split by formatting is still found. */
+function htmlMatches(root: HTMLElement, re: RegExp): { node: Text; from: number; to: number }[][] {
+  const blocks = new Map<Element, Text[]>();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
+    let b: Element = n.parentElement ?? root;
+    while (b !== root && b.parentElement && !BLOCK.test(b.tagName)) b = b.parentElement;
+    blocks.set(b, [...(blocks.get(b) ?? []), n]);
+  }
+  const out: { node: Text; from: number; to: number }[][] = [];
+  for (const nodes of blocks.values()) {
+    for (const [a, z] of matchesIn(nodes.map((n) => n.data).join(""), re)) {
+      let at = 0;
+      const pieces: { node: Text; from: number; to: number }[] = [];
+      for (const node of nodes) {
+        const from = Math.max(a - at, 0);
+        const to = Math.min(z - at, node.data.length);
+        if (from < to) pieces.push({ node, from, to });
+        at += node.data.length;
+      }
+      out.push(pieces);
+    }
+  }
+  return out;
+}
+
+const readHtml = (html: string) => new DOMParser().parseFromString(html, "text/html").body;
+
+export function countInHtml(html: string, re: RegExp | null): number {
+  // Pictures are inline data; leaving them out keeps this quick.
+  return re ? htmlMatches(readHtml(html.replace(/data:[^"')]+/g, "")), re).length : 0;
+}
+
+/** The same HTML with its matches marked, and number `current` marked more strongly. */
+export function markHtml(html: string, re: RegExp | null, current: number): string {
+  if (!re) return html;
+  const body = readHtml(html);
+  const found = htmlMatches(body, re);
+  if (!found.length) return html;
+  // Back to front, so earlier offsets in the same text stay right.
+  for (let i = found.length - 1; i >= 0; i--)
+    for (const { node, from, to } of found[i]!.reverse()) {
+      const hit = node.splitText(from);
+      hit.splitText(to - from);
+      const m = document.createElement("mark");
+      m.style.cssText = `background:${i === current ? "#ff9d2e" : "#ffe58a"};color:#000`;
+      hit.replaceWith(m);
+      m.appendChild(hit);
+    }
+  return body.innerHTML;
+}

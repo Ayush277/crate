@@ -8,6 +8,15 @@ import type { Deck } from "./outline";
 export const PREVIEW_LIMIT_BYTES = 80 * 1024 * 1024;
 
 export async function renderSlides(bytes: ArrayBuffer, deck: Pick<Deck, "width" | "height">): Promise<string[]> {
+  try {
+    // Draws with the sizes, fonts and bullets each box takes from its layout and master.
+    const { DeckStudio } = await import("./studio");
+    const studio = await DeckStudio.open(bytes);
+    const html = await studio.preview((await studio.slides()).map((s) => s.part));
+    if (html.length) return html;
+  } catch {
+    /* An unusual deck: let the library read the file as it is. */
+  }
   const { pptxToHtml } = await import("@jvmr/pptx-to-html");
   return pptxToHtml(bytes, { width: deck.width, height: deck.height });
 }

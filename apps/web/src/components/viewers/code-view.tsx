@@ -10,7 +10,7 @@ import { sql } from "@codemirror/lang-sql";
 import { xml } from "@codemirror/lang-xml";
 import { yaml } from "@codemirror/lang-yaml";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
-import { highlightSelectionMatches, search, searchKeymap } from "@codemirror/search";
+import { highlightSelectionMatches, searchKeymap } from "@codemirror/search";
 import { Compartment, EditorState, StateEffect, type Extension } from "@codemirror/state";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { Decoration, drawSelection, EditorView, highlightActiveLine, keymap, lineNumbers } from "@codemirror/view";
@@ -19,6 +19,7 @@ import { useEffect, useRef } from "react";
 import { yCollab, yUndoManagerKeymap } from "y-codemirror.next";
 import type { Awareness } from "y-protocols/awareness";
 import * as Y from "yjs";
+import { openCodeFind, useCodeFind } from "@/components/find/code-find";
 
 export type CodeLanguage = "plain" | "json" | "xml" | "yaml" | "markdown" | "javascript" | "typescript" | "jsx" | "tsx" | "python" | "css" | "html" | "sql";
 
@@ -102,11 +103,16 @@ export interface CodeViewProps {
   wrap?: boolean;
   /** 1-based line to mark as an error and scroll to. */
   errorLine?: number | undefined;
+  /** Opens the find bar each time this goes up. */
+  find?: number;
 }
 
 /** Read-only CodeMirror: selectable, searchable (⌘/Ctrl+F inside), never editable. */
-export function CodeView({ text, language, label, wrap = false, errorLine }: CodeViewProps) {
+export function CodeView({ text, language, label, wrap = false, errorLine, find = 0 }: CodeViewProps) {
   const host = useRef<HTMLDivElement>(null);
+  const made = useRef<EditorView | null>(null);
+  const finder = useCodeFind();
+  const { extension } = finder;
 
   useEffect(() => {
     if (!host.current) return;
@@ -114,7 +120,7 @@ export function CodeView({ text, language, label, wrap = false, errorLine }: Cod
       lineNumbers(),
       highlightActiveLine(),
       drawSelection(),
-      search({ top: true }),
+      extension,
       highlightSelectionMatches(),
       keymap.of(searchKeymap),
       EditorState.readOnly.of(true),
@@ -135,10 +141,20 @@ export function CodeView({ text, language, label, wrap = false, errorLine }: Cod
         ],
       });
     }
+    made.current = view;
     return () => view.destroy();
-  }, [text, language, label, wrap, errorLine]);
+  }, [text, language, label, wrap, errorLine, extension]);
 
-  return <div ref={host} className="h-full min-h-0" data-testid="code-view" />;
+  useEffect(() => {
+    if (find && made.current) openCodeFind(made.current);
+  }, [find]);
+
+  return (
+    <>
+      <div ref={host} className="h-full min-h-0" data-testid="code-view" />
+      {finder.panel}
+    </>
+  );
 }
 
 export interface CodeEditorProps {
@@ -167,6 +183,7 @@ export interface CodeEditorProps {
  * the parent receives every change and never pushes text back in.
  */
 export function CodeEditor({ initial, language, label, wrap, onChange, lineSeparator = "\n", onReady, spellcheck = false, collab, extra = [], numbers = true }: CodeEditorProps) {
+  const finder = useCodeFind();
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const wrapping = useRef(new Compartment());
@@ -192,7 +209,7 @@ export function CodeEditor({ initial, language, label, wrap, onChange, lineSepar
             ? [yCollab(collab.text, collab.awareness, { undoManager: new Y.UndoManager(collab.text) }), keymap.of(yUndoManagerKeymap), ...(collab.readOnly ? [EditorState.readOnly.of(true), EditorView.editable.of(false)] : [])]
             : history(),
           EditorState.lineSeparator.of(lineSeparator),
-          search({ top: true }),
+          finder.extension,
           highlightSelectionMatches(),
           // In Markdown, Tab and Shift+Tab indent and outdent list items (Escape, then Tab, leaves the editor).
           keymap.of([...searchKeymap, ...(collab ? [] : historyKeymap), ...(language === "markdown" ? [indentWithTab] : []), ...defaultKeymap]),
@@ -226,5 +243,10 @@ export function CodeEditor({ initial, language, label, wrap, onChange, lineSepar
     view.current?.dispatch({ effects: gutter.current.reconfigure(numbers ? lineNumbers() : []) });
   }, [numbers]);
 
-  return <div ref={host} className="h-full min-h-0" data-testid="code-editor" />;
+  return (
+    <>
+      <div ref={host} className="h-full min-h-0" data-testid="code-editor" />
+      {finder.panel}
+    </>
+  );
 }

@@ -35,6 +35,7 @@ export default function DataViewer({ file, blob }: ViewerProps) {
   const text = d && !("error" in d) ? d.text : null;
   const parsed = useMemo(() => (text === null ? null : d && !("error" in d) && d.truncated ? { error: { message: "The file is too large to check in full." } as ParseError } : parse(format, text)), [text, format, d]);
   const [mode, setMode] = useState<"tree" | "raw" | null>(null);
+  const [find, setFind] = useState(0);
   const [tools, setTools] = useState(false);
   const value = parsed && "value" in parsed ? parsed.value : undefined;
   const shape = useMemo(() => (value === undefined ? null : summary(value)), [value]);
@@ -49,6 +50,8 @@ export default function DataViewer({ file, blob }: ViewerProps) {
 
   return (
     <ViewerFrame
+      // A closed branch of the tree would hide its matches, so searching happens in the full text.
+      onFind={() => (setMode("raw"), setFind(find + 1))}
       toolbar={
         <>
           <ViewSwitch label={`${name} view`} value={view} onChange={setMode} options={err ? [["raw", "Raw"]] : [["tree", "Tree"], ["raw", "Raw"]]} />
@@ -102,7 +105,7 @@ export default function DataViewer({ file, blob }: ViewerProps) {
             </div>
           ) : (
             <div className="min-h-0 min-w-0 flex-1">
-              <CodeView text={d.text} language={language} label={`Contents of ${file.name}`} errorLine={err?.line} />
+              <CodeView text={d.text} language={language} label={`Contents of ${file.name}`} errorLine={err?.line} find={find} />
             </div>
           )}
           {tools && value !== undefined ? <JsonOutput file={file} value={value} onClose={() => setTools(false)} /> : null}

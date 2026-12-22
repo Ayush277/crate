@@ -48,7 +48,7 @@ const GROUPS: { id: string; tag: string; title: string; dim: string; side: strin
       { icon: FileText, title: "Documents", body: "Banners, a page icon, to-dos, tables, page breaks, a table of contents and sums worked out as you type. Export to Word or PDF." },
       { icon: FileSpreadsheet, title: "Spreadsheets", body: "A formula bar with 140+ functions, including VLOOKUP, XLOOKUP and SUMIFS, references across sheets, charts, fill down and cell notes. Opens and saves .xlsx." },
       { icon: Highlighter, title: "PDFs", body: "Pen, highlighter, shapes, text and sticky notes. Sign on the page, bookmark pages, then save the marks into the same PDF or keep a copy." },
-      { icon: Presentation, title: "Slides", body: "Edit the words on PowerPoint slides and in speaker notes. Everything else in the deck stays exactly as it was." },
+      { icon: Presentation, title: "Slides", body: "Edit right on PowerPoint slides: move, resize and format text and pictures, add slides, shapes and tables, change the theme. Charts and animations you don't touch are kept." },
       { icon: Braces, title: "Markdown, data and code", body: "Markdown with a live preview. CSV and JSON you can query, format and convert. Code with highlighting." },
       { icon: AudioLines, title: "Images, audio and video", body: "View photos, play audio and video, and look inside ZIP archives without unpacking them first." },
     ],

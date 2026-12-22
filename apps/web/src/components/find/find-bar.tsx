@@ -73,6 +73,8 @@ export function FindBar({
           <span className="sr-only">Find</span>
           <input
             ref={input}
+            // Where CodeMirror returns to when find is opened again.
+            {...{ "main-field": "true" }}
             value={query}
             onChange={(e) => onQuery(e.target.value)}
             onKeyDown={keys}

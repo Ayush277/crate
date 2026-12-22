@@ -81,10 +81,10 @@ export const TOOLS: Tool[] = [
     title: "Open PowerPoint files online, free",
     name: "PowerPoint viewer",
     tag: "PowerPoint · PPTX",
-    description: "Open and present PowerPoint presentations (.pptx) online for free. See every slide, read the speaker notes, edit slide text and present full screen in your browser.",
-    lead: "Open a .pptx deck in the browser, flip through the slides, present full screen, and edit the words on slides and in the notes.",
+    description: "Open and present PowerPoint presentations (.pptx) online for free. See every slide, edit right on the slide, add pictures and new slides, and present full screen in your browser.",
+    lead: "Open a .pptx deck in the browser, flip through the slides, present full screen, and edit right on the slide: move things, change text, add pictures and new slides.",
     formats: ["pptx"],
-    can: ["See every slide, with an outline and speaker notes", "Present full screen", "Edit slide text and speaker notes", "Reorder, duplicate and delete slides", "Save the outline as Markdown"],
+    can: ["See every slide, with an outline and speaker notes", "Present full screen", "Move, resize and format text, pictures, shapes and tables", "Add, reorder, duplicate and delete slides", "Change the theme and speaker notes", "Save the outline as Markdown"],
     steps: ["Open Crate in your browser", "Drag your .pptx in", "Present it, or edit and download"],
     faq: [
       { q: "Do I need PowerPoint?", a: "No. Crate opens .pptx files itself, in your browser." },

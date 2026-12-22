@@ -2,69 +2,34 @@
 
 import { formatBytes } from "@crate/file-core";
 import { Button, cx, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, useToast } from "@crate/ui";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, EyeOff, FileText, GalleryVertical, Pencil, Play, Save, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, EyeOff, FileText, GalleryVertical, Pencil, Play, Trash2 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useLibrary } from "@/components/library/library-context";
-import { applyTextEdits, changeSlides, readEditable, type EditSlide, type SlideOp } from "@/lib/slides/edit";
+import { changeSlides, type SlideOp } from "@/lib/slides/edit";
+import { SlideFrame, useNear, useSize } from "./slide-frame";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { FindBar } from "@/components/find/find-bar";
+import { countInHtml, findPattern, markHtml, NO_OPTIONS, type FindOptions } from "@/lib/find";
 import { downloadBlob } from "@/lib/download";
 import { DeckError, outlineMarkdown, readDeck, type Deck, type SlideOutline } from "@/lib/slides/outline";
-import { PREVIEW_LIMIT_BYTES, renderSlides, slideDocument } from "@/lib/slides/preview";
+import { PREVIEW_LIMIT_BYTES, renderSlides } from "@/lib/slides/preview";
 import { OpenChoiceDialog, PdfCopyDialog, shouldAskHowToOpen, usePdfCopy } from "./slides-pdf";
 import { Meta, Sep, ViewerError, ViewerFrame, ViewerNotice, ViewSwitch, type ViewerProps } from "./frame";
+
+const SlideStudio = dynamic(() => import("@/components/editors/slide-studio").then((m) => m.SlideStudio), { ssr: false, loading: () => <p role="status" className="p-6 text-sm text-ink-3">Opening the editor…</p> });
 
 type Previews = { state: "ready"; html: string[] } | { state: "off"; reason: "large" } | { state: "failed"; message: string } | { state: "loading" };
 type Load = { state: "loading" } | { state: "error"; title: string; detail: string } | { state: "ready"; deck: Deck };
 
-/** One slide, drawn in a sandboxed iframe (no scripts, no network) and scaled to the given width. */
-function SlideFrame({ html, deck, width, className }: { html: string; deck: Deck; width: number; className?: string }) {
-  const scale = width / deck.width;
-  return (
-    <div className={cx("relative overflow-hidden bg-white", className)} style={{ width, height: deck.height * scale }}>
-      <iframe
-        // The outline beside it is the accessible version of this slide.
-        aria-hidden
-        tabIndex={-1}
-        title="Slide preview"
-        sandbox=""
-        referrerPolicy="no-referrer"
-        srcDoc={slideDocument(html)}
-        className="pointer-events-none absolute left-0 top-0 origin-top-left border-0"
-        style={{ width: deck.width, height: deck.height, transform: `scale(${scale})` }}
-      />
-    </div>
-  );
-}
-
-/** Mounts its slide only while near the viewport, so long decks don't build hundreds of iframes. */
+/** Mounts its slide only while near the viewport. */
 function LazyThumb({ html, deck, root }: { html: string | undefined; deck: Deck; root: HTMLElement | null }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [near, setNear] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || !root) return;
-    const io = new IntersectionObserver(([e]) => setNear(Boolean(e?.isIntersecting)), { root, rootMargin: "400px 0px" });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [root]);
+  const [ref, near] = useNear<HTMLDivElement>(root);
   const w = 128;
   return (
     <div ref={ref} style={{ width: w, height: (deck.height / deck.width) * w }} className="overflow-hidden rounded-xs border border-line bg-white">
       {near && html !== undefined ? <SlideFrame html={html} deck={deck} width={w - 2} /> : null}
     </div>
   );
-}
-
-/** Tracks an element's size. A callback ref, so it works for elements that mount after the first render. */
-function useSize<T extends HTMLElement>() {
-  const [el, setEl] = useState<T | null>(null);
-  const [size, setSize] = useState({ w: 0, h: 0 });
-  useEffect(() => {
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => e && setSize({ w: e.contentRect.width, h: e.contentRect.height }));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [el]);
-  return [setEl, size] as const;
 }
 
 function SlideText({ slide }: { slide: SlideOutline }) {
@@ -112,52 +77,15 @@ function SlideText({ slide }: { slide: SlideOutline }) {
   );
 }
 
+/** Every match in the deck: which slide, and which one on it. */
+const hitsIn = (html: string[], re: RegExp) => html.flatMap((h, slide) => Array.from({ length: countInHtml(h, re) }, (_, n) => ({ slide, n })));
+
 const slideName = (s: SlideOutline) => s.title || "Untitled slide";
 
 const PPTX_MIME = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
 
-/** Text boxes and speaker notes of one slide as fields; only changed paragraphs are written back. */
-function SlideEditor({ slide, edits, onEdit }: { slide: EditSlide; edits: Record<string, string>; onEdit: (key: string, text: string) => void }) {
-  const field = "w-full resize-y rounded-sm border border-line bg-surface px-2 py-1 text-sm text-ink outline-none focus:shadow-focus disabled:opacity-60";
-  return (
-    <div className="space-y-3">
-      {slide.boxes.length === 0 ? <p className="text-xs text-ink-3">This slide has no text boxes.</p> : null}
-      {slide.boxes.map((b, i) => (
-        <fieldset key={i} className="space-y-1">
-          <legend className="mb-1 text-xs font-medium text-ink-2">{b.name}</legend>
-          {b.paras.map((p) => (
-            <textarea
-              key={p.key}
-              aria-label={`${b.name}, paragraph`}
-              rows={Math.max(1, (edits[p.key] ?? p.text).split("\n").length)}
-              disabled={p.locked}
-              title={p.locked ? "Has a slide number or date field; edit it in PowerPoint" : undefined}
-              value={edits[p.key] ?? p.text}
-              onChange={(e) => onEdit(p.key, e.target.value)}
-              className={field}
-              style={{ marginLeft: p.level * 16, width: `calc(100% - ${p.level * 16}px)` }}
-            />
-          ))}
-        </fieldset>
-      ))}
-      <fieldset className="space-y-1">
-        <legend className="mb-1 text-xs font-medium text-ink-2">Speaker notes</legend>
-        {slide.notes.length ? (
-          slide.notes.map((p) => (
-            <textarea key={p.key} aria-label="Speaker notes paragraph" rows={Math.max(1, (edits[p.key] ?? p.text).split("\n").length)} value={edits[p.key] ?? p.text} onChange={(e) => onEdit(p.key, e.target.value)} className={field} />
-          ))
-        ) : (
-          <p className="text-xs text-ink-3">{slide.hasNotesPage ? "The notes page has no text box." : "This slide has no notes page. Add one in PowerPoint, Keynote or LibreOffice to write notes here."}</p>
-        )}
-      </fieldset>
-    </div>
-  );
-}
-
 export default function SlidesViewer({ file, blob, editable = false }: ViewerProps & { editable?: boolean }) {
   const [editMode, setEditMode] = useState(false);
-  const [editables, setEditables] = useState<EditSlide[] | null>(null);
-  const [edits, setEdits] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const { saveContent } = useLibrary();
   const toast = useToast();
@@ -166,6 +94,10 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
   const [view, setView] = useState<"slides" | "outline">("slides");
   const [current, setCurrent] = useState(0);
   const [presenting, setPresenting] = useState(false);
+  const [finding, setFinding] = useState(false);
+  const [query, setQuery] = useState("");
+  const [options, setOptions] = useState<FindOptions>(NO_OPTIONS);
+  const [hit, setHit] = useState(0);
   const [rail, setRail] = useState<HTMLElement | null>(null);
   const [stageRef, stage] = useSize<HTMLDivElement>();
   const presentRef = useRef<HTMLDivElement>(null);
@@ -186,7 +118,9 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
     }
   }, []);
 
+  // While the editor is open it owns the deck; this view reads the saved file again afterwards.
   useEffect(() => {
+    if (editMode) return;
     let cancelled = false;
     (async () => {
       try {
@@ -208,26 +142,7 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
     return () => {
       cancelled = true;
     };
-  }, [blob, draw]);
-
-  useEffect(() => {
-    if (!editMode) return;
-    let cancelled = false;
-    blob
-      .arrayBuffer()
-      .then(readEditable)
-      .then(
-        (s) => !cancelled && setEditables(s),
-        (e) => {
-          if (cancelled) return;
-          setEditMode(false);
-          toast.show({ message: `This deck's text can't be edited here. ${e instanceof Error ? e.message : ""}`, tone: "danger" });
-        },
-      );
-    return () => {
-      cancelled = true;
-    };
-  }, [blob, editMode, toast]);
+  }, [blob, draw, editMode]);
 
   useEffect(() => {
     const onChange = () => setPresenting(document.fullscreenElement === presentRef.current && presentRef.current !== null);
@@ -244,12 +159,26 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
     rail?.querySelector(`[data-slide="${current}"]`)?.scrollIntoView({ block: "nearest" });
   }, [current, rail]);
 
+  if (editMode)
+    return (
+      <SlideStudio
+        file={file}
+        blob={blob}
+        start={current}
+        onDone={(i) => {
+          setCurrent(i);
+          setView("slides");
+          setEditMode(false);
+        }}
+      />
+    );
   if (load.state === "loading") return <p className="p-6 text-sm text-ink-3" role="status">Opening presentation…</p>;
   if (load.state === "error") return <ViewerError file={file} title={load.title}>{load.detail}</ViewerError>;
 
   const { deck } = load;
   const count = deck.slides.length;
-  const slide = deck.slides[current]!;
+  // The editor may have added slides this view hasn't read yet.
+  const slide = deck.slides[Math.min(current, count - 1)]!;
   const go = (i: number) => setCurrent(Math.max(0, Math.min(count - 1, i)));
   const html = previews.state === "ready" ? previews.html : null;
   const smartArt = deck.slides.filter((s) => s.smartArt).length;
@@ -274,32 +203,23 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
     }
   };
 
-  const changed = Object.keys(edits).length;
-  const saveEdits = async () => {
-    setSaving(true);
-    try {
-      const out = await applyTextEdits(await blob.arrayBuffer(), edits);
-      await saveContent(file, new Blob([out], { type: PPTX_MIME }), file.modifiedAt);
-      setEdits({});
-      toast.show({ message: `Saved ${changed} ${changed === 1 ? "change" : "changes"} to “${file.name}”.` });
-    } catch (e) {
-      toast.show({ message: `Couldn't save. ${e instanceof Error ? e.message : ""}`, tone: "danger" });
-    } finally {
-      setSaving(false);
-    }
+  const re = finding && view === "slides" && html ? findPattern(query, options) : null;
+  const hits = re ? hitsIn(html!, re) : [];
+  const at = Math.min(hit, Math.max(0, hits.length - 1));
+  const find = (i: number, list = hits) => {
+    setHit(i);
+    if (list[i]) setCurrent(list[i].slide);
   };
-  const onEdit = (key: string, text: string) =>
-    setEdits((all) => {
-      const original = editables?.flatMap((s) => [...s.boxes.flatMap((b) => b.paras), ...s.notes]).find((p) => p.key === key)?.text;
-      const next = { ...all };
-      if (text === original) delete next[key];
-      else next[key] = text;
-      return next;
-    });
-  const editSlide = editables?.[current] ?? null;
+  const search = (q: string, o: FindOptions) => {
+    setQuery(q);
+    setOptions(o);
+    const p = findPattern(q, o);
+    find(0, p && html ? hitsIn(html, p) : []);
+  };
+  const shown = html?.[current];
+  const marked = shown !== undefined && re ? markHtml(shown, re, hits[at]?.slide === current ? hits[at].n : -1) : shown;
 
   const reorder = async (op: SlideOp, then: number, confirmed = false) => {
-    if (changed) return toast.show({ message: "Save or discard your text changes first." });
     if (op.kind === "delete" && !confirmed) return setPendingDelete({ op, then });
     setSaving(true);
     try {
@@ -318,9 +238,23 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
 
   return (
     <ViewerFrame
-      findable
+      findable={view === "outline" || !html}
+      onFind={view === "slides" && html ? () => setFinding(true) : undefined}
+      finder={
+        finding && view === "slides" && html ? (
+          <FindBar label="Find in slides" query={query} onQuery={(q) => search(q, options)} options={options} onOptions={(o) => search(query, o)} count={hits.length} index={at} onNext={() => hits.length && find((at + 1) % hits.length)} onPrev={() => hits.length && find((at - 1 + hits.length) % hits.length)} onClose={() => setFinding(false)} />
+        ) : null
+      }
       toolbar={
         <>
+          {editable ? (
+            <>
+              <Button size="sm" variant="primary" icon={<Pencil size={14} aria-hidden />} disabled={saving} onClick={() => setEditMode(true)}>
+                Edit slides
+              </Button>
+              <Sep />
+            </>
+          ) : null}
           <ViewSwitch value={view} onChange={setView} label="View" options={[["slides", "Slides"], ["outline", "Outline"]]} />
           <Sep />
           <IconButton label="Previous slide" size="sm" disabled={current === 0} onClick={() => go(current - 1)}>
@@ -364,21 +298,6 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
                 </MenuTrigger>
                 <SlideMenuItems index={current} count={count} onOp={reorder} />
               </Menu>
-              <Button size="sm" variant="ghost" icon={<Pencil size={14} aria-hidden />} aria-pressed={editMode} onClick={() => (setEditMode((m) => !m), setView("slides"))} disabled={changed > 0 && editMode}>
-                {editMode ? "Done editing" : "Edit text"}
-              </Button>
-              {editMode ? (
-                <>
-                  <Button size="sm" variant="primary" icon={<Save size={14} aria-hidden />} disabled={!changed || saving} onClick={() => void saveEdits()}>
-                    {saving ? "Saving…" : changed ? `Save ${changed} ${changed === 1 ? "change" : "changes"}` : "Saved"}
-                  </Button>
-                  {changed ? (
-                    <Button size="sm" variant="ghost" onClick={() => setEdits({})}>
-                      Discard
-                    </Button>
-                  ) : null}
-                </>
-              ) : null}
             </>
           ) : null}
         </>
@@ -402,9 +321,6 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
           </ViewerNotice>
         ) : null}
 
-        {editMode ? (
-          <ViewerNotice>Edit the words on each slide and in its speaker notes. Saving changes only that text inside this file; layout, pictures and animations stay as they are. An edited paragraph takes the formatting of its first word.</ViewerNotice>
-        ) : null}
         {view === "outline" ? (
           <div tabIndex={0} role="region" aria-label={`Outline of ${file.name}`} className="min-h-0 flex-1 overflow-auto bg-surface px-6 py-4 text-sm text-ink outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]">
             <ol className="mx-auto max-w-[72ch] space-y-6">
@@ -468,9 +384,9 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
                 onKeyDown={onNavKey}
                 className="grid min-h-[240px] flex-1 place-items-center p-4 outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]"
               >
-                {html?.[current] !== undefined ? (
+                {marked !== undefined ? (
                   <div key={current} className="crate-enter">
-                    <SlideFrame html={html[current]!} deck={deck} width={fit(stage.w - 32, stage.h - 32)} className="shadow-2" />
+                    <SlideFrame html={marked} deck={deck} width={fit(stage.w - 32, stage.h - 32)} className="shadow-2" />
                   </div>
                 ) : previews.state === "loading" ? (
                   <p role="status" className="text-sm text-ink-3">Drawing slides…</p>
@@ -510,12 +426,7 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
                 </MenuTrigger>
                 {slideMenu ? <SlideMenuItems index={slideMenu.index} count={count} onOp={reorder} /> : <MenuContent>{null}</MenuContent>}
               </Menu>
-              {editMode ? (
-                <section aria-label={`Edit text of slide ${slide.n}`} className="max-h-[50%] shrink-0 overflow-auto border-t border-line-subtle bg-surface px-4 py-3 text-sm text-ink">
-                  {editSlide ? <SlideEditor slide={editSlide} edits={edits} onEdit={onEdit} /> : <p role="status" className="text-xs text-ink-3">Reading the slide text…</p>}
-                </section>
-              ) : null}
-              <section aria-label="Slide text" className={cx("shrink-0 border-t border-line-subtle bg-surface px-4 py-3 text-sm text-ink", editMode && "hidden")}>
+              <section aria-label="Slide text" className="shrink-0 border-t border-line-subtle bg-surface px-4 py-3 text-sm text-ink">
                 <p className="mb-1 flex items-center gap-2 text-xs text-ink-2">
                   <span aria-live="polite">
                     Slide {slide.n} of {count}

@@ -51,6 +51,7 @@ export default function TextViewer({ file, blob }: ViewerProps) {
   const [wrap, setWrap] = useState(file.formatId === "txt" || file.formatId === "log");
   const isNote = file.formatId === "txt";
   const [mode, setMode] = useState<"page" | "plain">("page");
+  const [find, setFind] = useState(0);
   const lang = languageFor(splitName(file.name).ext);
   if (d === null) return <p className="p-6 text-sm text-ink-3" role="status">Reading…</p>;
   if ("error" in d) return <ViewerError file={file} title="Couldn't read this file">{d.error}</ViewerError>;
@@ -74,6 +75,7 @@ export default function TextViewer({ file, blob }: ViewerProps) {
     );
   return (
     <ViewerFrame
+      onFind={() => setFind(find + 1)}
       toolbar={
         <>
           {isNote && !d.truncated ? (
@@ -93,7 +95,7 @@ export default function TextViewer({ file, blob }: ViewerProps) {
       <div className="flex h-full min-h-0 flex-col">
         <TextNotices d={d} size={file.size} />
         <div className="min-h-0 flex-1">
-          <CodeView text={d.text} language={lang} label={`Contents of ${file.name}`} wrap={wrap} />
+          <CodeView text={d.text} language={lang} label={`Contents of ${file.name}`} wrap={wrap} find={find} />
         </div>
       </div>
     </ViewerFrame>
@@ -169,6 +171,7 @@ export const mdComponents: Components = {
 export function MarkdownViewer({ file, blob }: ViewerProps) {
   const d = useDecoded(blob);
   const [mode, setMode] = useState<"preview" | "source">("preview");
+  const [find, setFind] = useState(0);
   const [showOutline, setShowOutline] = useState(false);
   const text = d && !("error" in d) ? d.text : "";
   const heads = useMemo(() => outline(text), [text]);
@@ -178,6 +181,8 @@ export function MarkdownViewer({ file, blob }: ViewerProps) {
   if ("error" in d) return <ViewerError file={file} title="Couldn't read this file">{d.error}</ViewerError>;
   return (
     <ViewerFrame
+      findable={mode === "preview"}
+      onFind={mode === "source" ? () => setFind(find + 1) : undefined}
       toolbar={
         <>
           <ViewSwitch label="Markdown view" value={mode} onChange={setMode} options={[["preview", "Preview"], ["source", "Source"]]} />
@@ -212,7 +217,7 @@ export function MarkdownViewer({ file, blob }: ViewerProps) {
           </div>
         ) : (
           <div className="min-h-0 flex-1">
-            <CodeView text={d.text} language="markdown" label={`Source of ${file.name}`} wrap />
+            <CodeView text={d.text} language="markdown" label={`Source of ${file.name}`} wrap find={find} />
           </div>
         )}
       </div>

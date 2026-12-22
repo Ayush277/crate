@@ -23,24 +23,25 @@ export interface ViewerProps {
  * Fills the preview area: toolbar on top, scrolling body below. `findable` adds find (a toolbar
  * button and ⌘F) over the text shown in the body.
  */
-export function ViewerFrame({ toolbar, children, className, findable = false }: { toolbar?: ReactNode; children: ReactNode; className?: string; findable?: boolean }) {
+export function ViewerFrame({ toolbar, children, className, findable = false, onFind, finder }: { toolbar?: ReactNode; children: ReactNode; className?: string; findable?: boolean; /** Opens this viewer's own find instead of the one over the page. */ onFind?: (() => void) | undefined; /** That find bar, under the toolbar. */ finder?: ReactNode }) {
   const [finding, setFinding] = useState(false);
   const host = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
-  useFindShortcut(host, () => findable && setFinding(true));
+  useFindShortcut(host, () => (onFind ? onFind() : findable && setFinding(true)));
   return (
     <div ref={host} className="flex h-full min-h-0 flex-col">
-      {toolbar || findable ? (
+      {toolbar || findable || onFind ? (
         <div role="toolbar" aria-label="Viewer" className="crate-toolbar crate-tools flex min-h-11 shrink-0 flex-wrap items-center max-md:flex-nowrap max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&>*]:shrink-0 gap-1 border-b border-line-subtle bg-raised px-2.5 py-1.5 text-xs text-ink-2">
           {toolbar}
-          {findable ? (
-            <IconButton label="Find (⌘F)" size="sm" aria-pressed={finding} className={cx(!toolbar ? "" : "ml-auto")} onClick={() => setFinding(!finding)}>
+          {findable || onFind ? (
+            <IconButton label="Find (⌘F)" size="sm" aria-pressed={finding} className={cx(!toolbar ? "" : "ml-auto")} onClick={() => (onFind ? onFind() : setFinding(!finding))}>
               <Search size={14} aria-hidden />
             </IconButton>
           ) : null}
         </div>
       ) : null}
-      {finding ? <DomFind body={body} onClose={() => setFinding(false)} /> : null}
+      {finder}
+      {finding && findable && !onFind ? <DomFind body={body} onClose={() => setFinding(false)} /> : null}
       <div ref={body} className={cx("min-h-0 flex-1", className)}>
         {children}
       </div>
