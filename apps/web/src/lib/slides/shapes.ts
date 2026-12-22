@@ -49,6 +49,55 @@ export const STAND_IN = "star5";
 const STAND_IN_POINTS = "50,0 61,35 98,35 68,57 79,91 50,70 21,91 32,57 2,35 39,35";
 export const outlineOf = (preset: string) => (preset === STAND_IN ? STAND_IN_POINTS : (text.get(preset) ?? null));
 
+/**
+ * A freehand shape's own path as the same kind of outline, its curves as short lines. Null when the
+ * path isn't written in plain numbers.
+ */
+export function outlineOfPath(geom: Element, ext: { w: number; h: number }): string | null {
+  const paths = Array.from(geom.getElementsByTagNameNS("*", "path"));
+  const out: number[][] = [];
+  for (const path of paths) {
+    const w = Number(path.getAttribute("w")) || ext.w;
+    const h = Number(path.getAttribute("h")) || ext.h;
+    if (!w && !h) return null;
+    let line: number[][] = [];
+    let closed = false;
+    const done = () => {
+      // An open line goes back the way it came, so closing it draws nothing new.
+      if (line.length) out.push(...line, ...(closed ? [line[0]!] : line.slice(0, -1).reverse()), ...(out.length ? [out[0]!] : []));
+      line = [];
+      closed = false;
+    };
+    for (const step of Array.from(path.children)) {
+      const pts = Array.from(step.children).filter((c) => c.localName === "pt").map((c) => [(Number(c.getAttribute("x")) / (w || 1)) * 100, (Number(c.getAttribute("y")) / (h || 1)) * 100]);
+      const at = line.at(-1);
+      if (step.localName === "moveTo") {
+        done();
+        line.push(...pts);
+      } else if (step.localName === "lnTo") line.push(...pts);
+      else if (step.localName === "close") closed = true;
+      else if (step.localName === "arcTo" && at) {
+        const [wR, hR, from, turn] = ["wR", "hR", "stAng", "swAng"].map((k) => Number(step.getAttribute(k))) as [number, number, number, number];
+        const rx = (wR / (w || 1)) * 100;
+        const ry = (hR / (h || 1)) * 100;
+        const a = from / 60000;
+        const start = (a * Math.PI) / 180;
+        line.push(...arc(at[0]! - rx * Math.cos(start), at[1]! - ry * Math.sin(start), rx, ry, a, a + turn / 60000).slice(1));
+      } else if (at && pts.length > 1) {
+        const all = [at, ...pts];
+        for (let i = 1; i <= 10; i++) {
+          let row = all;
+          while (row.length > 1) row = row.slice(1).map((p, j) => [row[j]![0]! + ((p[0]! - row[j]![0]!) * i) / 10, row[j]![1]! + ((p[1]! - row[j]![1]!) * i) / 10]);
+          line.push(row[0]!);
+        }
+      }
+    }
+    done();
+  }
+  if (out.length < 2 || out.some((p) => !p.every(Number.isFinite))) return null;
+  return out.map(([x, y]) => `${Math.round(x! * 10) / 10},${Math.round(y! * 10) / 10}`).join(" ");
+}
+
 /** Puts the real outlines where stand-in stars were drawn; both lists run in the slide's order. */
 export function drawOutlines(html: string, outlines: string[]): string {
   let i = 0;

@@ -9,7 +9,7 @@ import { DeckError, resolvePart } from "./outline";
 import { matchesIn } from "@/lib/find";
 import { chartBook, makeChart, readChart, updateChart, type ChartSpec } from "./charts";
 import { pictureCrop, readMotion, writeAnimations, writeCrop, writeTransition, type Animation, type Motion, type Transition } from "./motion";
-import { drawOutlines, outlineOf, STAND_IN } from "./shapes";
+import { drawOutlines, outlineOf, outlineOfPath, STAND_IN } from "./shapes";
 import { A, P, R, CT, PR, DECL, EMU, parse, print, kids, kid, all, relsOf, ridOf, hex, emu, fragment, esc, xfrm } from "./xml";
 
 const PRES = "ppt/presentation.xml";
@@ -682,9 +682,26 @@ function bake(doc: Document, around: Around): Baked {
   const outlines: string[] = [];
   const rows = all(doc, "tr").map((r) => Math.round((Number(r.getAttribute("h")) || 0) / EMU));
   for (const el of all(doc, "sp")) {
-    const g = kid(kid(el, "spPr"), "prstGeom");
-    const points = g ? outlineOf(g.getAttribute("prst") ?? "") : null;
-    if (!g || !points) continue;
+    const pr = kid(el, "spPr");
+    let g = kid(pr, "prstGeom");
+    if (g?.getAttribute("prst") === "line") {
+      // Some apps write a line as a shape; the library only draws connectors as lines.
+      const line = doc.createElementNS(P, "p:cxnSp");
+      line.append(...Array.from(el.childNodes));
+      el.replaceWith(line);
+      g.setAttribute("prst", "straightConnector1");
+      continue;
+    }
+    plainFill(doc, el, pr);
+    const own = kid(pr, "custGeom");
+    const ext = kid(kid(pr, "xfrm"), "ext");
+    const points = g ? outlineOf(g.getAttribute("prst") ?? "") : own ? outlineOfPath(own, { w: Number(ext?.getAttribute("cx")) || 0, h: Number(ext?.getAttribute("cy")) || 0 }) : null;
+    if (!points) continue;
+    if (own) {
+      g = fragment(doc, '<a:prstGeom prst="star5"><a:avLst/></a:prstGeom>');
+      own.replaceWith(g);
+    }
+    if (!g) continue;
     g.setAttribute("prst", STAND_IN);
     outlines.push(points);
   }
@@ -698,6 +715,14 @@ function bake(doc: Document, around: Around): Baked {
     kid(body, "bodyPr")?.remove();
     body.insertBefore(levels, body.firstChild);
     body.insertBefore(bp, body.firstChild);
+    const ph = placeholder(sp);
+    if (ph && ["body", null].includes(ph.getAttribute("type"))) {
+      // The library puts a bullet on every line of a "body" box, even where the slide has none.
+      const pr = kid(sp, "spPr");
+      const from = xfrmOf(sp) ? null : (xfrmOf(inheritFrom(around.layout, ph, false) ?? sp) ?? xfrmOf(inheritFrom(around.master, ph, true) ?? sp));
+      if (pr && from) pr.insertBefore(doc.importNode(from, true), pr.firstChild);
+      if (pr && xfrmOf(sp)) ph.setAttribute("type", "obj");
+    }
     const shrink = (Number(kid(bp, "normAutofit")?.getAttribute("fontScale")) || 100000) / 100000;
     for (const p of kids(body, "p")) {
       let pPr = kid(p, "pPr");
@@ -707,6 +732,15 @@ function bake(doc: Document, around: Around): Baked {
       }
       const level = kid(levels, LEVELS[Number(pPr.getAttribute("lvl")) || 0]!);
       if (!pPr.hasAttribute("algn")) pPr.setAttribute("algn", level?.getAttribute("algn") ?? "l");
+      if (!kids(p, "r", "fld", "br").length) {
+        // An empty line has no bullet, but it does take up its height.
+        const end = kid(p, "endParaRPr");
+        const gap = fragment(doc, "<a:r><a:rPr/><a:t>\u200b</a:t></a:r>");
+        if (end?.hasAttribute("sz")) gap.firstElementChild!.setAttribute("sz", end.getAttribute("sz")!);
+        p.insertBefore(gap, end);
+        kids(pPr, "buNone", "buChar", "buAutoNum", "buBlip").forEach((e) => e.remove());
+        pPr.insertBefore(doc.createElementNS(A, "a:buNone"), kids(pPr, "tabLst", "defRPr", "extLst")[0] ?? null);
+      }
       const def = kid(level, "defRPr");
       for (const r of kids(p, "r", "fld", "br")) {
         let pr = kid(r, "rPr");
@@ -727,6 +761,32 @@ function bake(doc: Document, around: Around): Baked {
     }
   }
   return { outlines, rows };
+}
+
+/** The library takes an outline's colour for the fill of a box that has none; this says the fill outright. */
+function plainFill(doc: Document, el: Element, pr: Element | null) {
+  if (!pr) return;
+  // Office keeps the colour a box had before its fill was turned off in here.
+  kid(pr, "extLst")?.remove();
+  const fill = kids(pr, ...FILLS)[0];
+  const stops = fill?.localName === "gradFill" ? all(fill, "gs") : [];
+  const middle = stops[Math.floor(stops.length / 2)]?.firstElementChild;
+  if (middle) {
+    // Gradients aren't drawn; the middle colour is closer than none.
+    const flat = doc.createElementNS(A, "a:solidFill");
+    flat.append(middle.cloneNode(true));
+    fill!.replaceWith(flat);
+    return;
+  }
+  const ln = kid(pr, "ln");
+  if (!ln || !kid(ln, "solidFill")) return;
+  if (fill && fill.localName !== "noFill") return;
+  const ref = kid(kid(el, "style"), "fillRef");
+  const themed = !fill && (ref?.getAttribute("idx") ?? "0") !== "0" ? ref!.firstElementChild : null;
+  const solid = fragment(doc, '<a:solidFill><a:srgbClr val="FFFFFF"><a:alpha val="0"/></a:srgbClr></a:solidFill>');
+  if (themed) solid.replaceChildren(themed.cloneNode(true));
+  if (fill) fill.replaceWith(solid);
+  else pr.insertBefore(solid, ln);
 }
 
 interface Baked {
