@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { linkOrigin, listenDesktop, onDesktop, takeOpened, type OpenedFile } from "@/lib/desktop/native";
 import { fileHref } from "@/lib/places";
+import { readyShareTarget, takeShared } from "@/lib/share-target";
 import { MAX_TABS } from "@/lib/tabs";
 import { useShell } from "./shell-context";
 
@@ -95,6 +96,21 @@ export function LaunchFiles() {
         void drain();
       });
     });
+  }, [drain]);
+
+  // Android's Share menu: files open like any other; a link goes to Read later, filled in to save.
+  useEffect(() => {
+    readyShareTarget();
+    const shared = new URLSearchParams(window.location.search).get("shared");
+    if (!shared) return;
+    window.history.replaceState(window.history.state, "", window.location.pathname);
+    const failed = () => live.current.toast.show({ message: "What you shared couldn't be received. Try adding it from inside Crate.", tone: "danger", duration: 8000 });
+    if (shared === "failed") return failed();
+    void takeShared().then(({ files, link }) => {
+      waiting.current.push(...files.map((file) => ({ file })));
+      void drain();
+      if (link) live.current.navigate(`/app/tools/?t=links&add=${encodeURIComponent(link.url)}&title=${encodeURIComponent(link.title)}`);
+    }, failed);
   }, [drain]);
 
   // Mac app: collect what Finder opened before this page was ready, then each time it opens more.
