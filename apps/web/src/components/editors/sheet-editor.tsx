@@ -91,7 +91,11 @@ type Props = ViewerProps & { editable: boolean; onReload: () => void; live?: boo
 /** A selected row number or column letter: the selection tint over a solid header, so cells scrolling underneath don't show through. */
 const SELECTED_HEAD = "bg-[linear-gradient(var(--bg-selected),var(--bg-selected))] text-ink";
 
-export default function SheetEditor({ file, blob, editable: asked, live = false, onReload, room = null }: Props) {
+export default function SheetEditor({ file, blob: latest, editable: asked, live = false, onReload, room = null }: Props) {
+  // Read once and kept: after a save the viewer hands over the new bytes, but the open workbook and the file it was
+  // read from must stay a pair, or added rows and new charts would be counted twice when saving again.
+  const [first] = useState(latest);
+  const blob = room ? latest : first;
   const source = SHEET_FORMATS[file.formatId] ?? "csv";
   const [loaded, setLoaded] = useState<LoadedBook | { error: string } | null>(null);
   const baseRef = useRef<LoadedBook["base"]>(null);
@@ -269,6 +273,8 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
 
   const structural = editable && sheet.merges === 0;
   const lockReason = sheet.merges ? "Off because this sheet has merged cells" : undefined;
+  // A sheet that's saved back into its own Excel file moves its merged cells along with the rows and columns.
+  const lined = structural || (editable && !!sheet.src);
 
   const isBook = book.source !== "csv" && book.source !== "tsv";
 
@@ -282,8 +288,15 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
   };
 
   /** Applies a change to the current sheet as one undo step; workbook formulas are recalculated. */
+  /** Rows and columns can't move under a pivot table: Excel would call the file damaged. */
+  const held = () => {
+    const what = sheet.src ? loaded.fidelity.fixed?.[sheet.origin ?? sheet.name] : undefined;
+    if (what) toast.show({ message: `“${sheet.name}” has ${what}, so rows and columns can't be added or removed on it here. Its cells can be edited.`, tone: "danger" });
+    return !!what;
+  };
   const commitRows = (next: Row[], extra?: Partial<SheetModel>, moves?: { axis: "row" | "col"; at: number; count: number }[]) => {
-    let nextBook: BookModel = { ...book, sheets: book.sheets.map((s, i) => (i === sheetIndex ? { ...s, rows: next, ...extra } : s)) };
+    if (moves?.length && held()) return;
+    let nextBook: BookModel = { ...book, sheets: book.sheets.map((s, i) => (i === sheetIndex ? { ...s, rows: next, ...extra, ...(moves?.length && s.src ? { moved: [...(s.moved ?? []), ...moves] } : {}) } : s)) };
     // References written with this sheet's name, here or on other sheets, follow inserted and deleted lines.
     if (isBook && moves?.length) nextBook = shiftSheetRefs(nextBook, sheetIndex, moves);
     commitBook(isBook ? recalcBook(nextBook, sheetIndex) : nextBook);
@@ -377,8 +390,8 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
     let n = 2;
     const stem = src.name.slice(0, 25);
     while (names.some((x) => x.toLowerCase() === `${stem} (${n})`.toLowerCase())) n++;
-    const { origin: _origin, ...rest } = src;
-    void _origin;
+    const { origin: _origin, src: _src, moved: _moved, ...rest } = src;
+    void [_origin, _src, _moved];
     const copy = { ...rest, name: `${stem} (${n})` };
     commitBook({ ...book, sheets: [...book.sheets.slice(0, index + 1), copy, ...book.sheets.slice(index + 1)] });
     setSheetIndex(index + 1);
@@ -793,13 +806,13 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
         {editable ? (
           <>
             <MenuSeparator />
-            <MenuItem disabled={!structural} onSelect={() => insertLines(axis, lo, n)}>
+            <MenuItem disabled={!lined} onSelect={() => insertLines(axis, lo, n)}>
               Insert {unit} {isCol ? "left" : "above"}
             </MenuItem>
-            <MenuItem disabled={!structural} onSelect={() => insertLines(axis, hi + 1, n)}>
+            <MenuItem disabled={!lined} onSelect={() => insertLines(axis, hi + 1, n)}>
               Insert {unit} {isCol ? "right" : "below"}
             </MenuItem>
-            <MenuItem danger disabled={!structural} onSelect={() => deleteLines(axis, list)}>
+            <MenuItem danger disabled={!lined} onSelect={() => deleteLines(axis, list)}>
               Delete {name}
             </MenuItem>
             <MenuSeparator />
@@ -807,7 +820,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
           </>
         ) : null}
         {isCol ? <MenuItem onSelect={() => fitWidth(list)}>Fit width to contents</MenuItem> : null}
-        {editable && lockReason ? <p className="px-2 py-1 text-2xs text-ink-3">Insert and delete are {lockReason.toLowerCase()}.</p> : null}
+        {editable && lockReason && !lined ? <p className="px-2 py-1 text-2xs text-ink-3">Insert and delete are {lockReason.toLowerCase()}.</p> : null}
       </MenuContent>
     );
   })();
@@ -977,7 +990,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
               </IconButton>
               <Menu>
                 <MenuTrigger asChild>
-                  <Button size="sm" variant="ghost" icon={<Rows3 size={14} aria-hidden />} disabled={!structural} title={lockReason}>
+                  <Button size="sm" variant="ghost" icon={<Rows3 size={14} aria-hidden />} disabled={!lined} title={lined ? undefined : lockReason}>
                     Rows &amp; columns <ChevronDown size={12} aria-hidden />
                   </Button>
                 </MenuTrigger>
@@ -1176,11 +1189,21 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
             Saving keeps {book.source === "xlsx" ? KEPT : KEPT_PLAIN}. Not kept: {lost.join("; ")}.
           </ViewerNotice>
         ) : null}
+        {editable && Object.keys(loaded.fidelity.fixed ?? {}).length ? (
+          <ViewerNotice>
+            This file has a pivot table. It stays in the file and Excel redraws it from your edited numbers when it opens; what&apos;s typed inside the pivot itself won&apos;t stay.
+          </ViewerNotice>
+        ) : null}
+        {loaded.fidelity.unseen?.length ? (
+          <ViewerNotice>
+            Not shown here: {loaded.fidelity.unseen.map((n) => `“${n}”`).join(", ")} ({loaded.fidelity.unseen.length === 1 ? "a sheet that holds" : "sheets that hold"} only a chart or macro). It stays in the file.
+          </ViewerNotice>
+        ) : null}
         {loaded.fidelity.formulas ? (
           <ViewerNotice>
             {loaded.fidelity.formulas.toLocaleString()} {loaded.fidelity.formulas === 1 ? "cell has a formula" : "cells have formulas"}.{" "}
             {editable
-              ? "Crate recalculates over 140 functions (SUM, XLOOKUP, SUMIFS, TEXT, PMT and more), including references to other sheets, as you edit; formulas that use functions it doesn't calculate keep their last result."
+              ? "Crate recalculates over 200 functions (SUM, XLOOKUP, SUMIFS, TEXT, PMT and more), including references to other sheets, as you edit; formulas that use functions it doesn't calculate keep their last result."
               : "Crate shows their last calculated results."}
           </ViewerNotice>
         ) : null}
@@ -1630,22 +1653,22 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
                   <MenuItem onSelect={() => saveNote(activeRow, active.c, "")}>Delete note</MenuItem>
                 ) : null}
                 <MenuSeparator />
-                <MenuItem disabled={!structural} onSelect={() => insRow(activeRow)}>
+                <MenuItem disabled={!lined} onSelect={() => insRow(activeRow)}>
                   Insert row above
                 </MenuItem>
-                <MenuItem disabled={!structural} onSelect={() => insRow(activeRow + 1)}>
+                <MenuItem disabled={!lined} onSelect={() => insRow(activeRow + 1)}>
                   Insert row below
                 </MenuItem>
-                <MenuItem disabled={!structural} onSelect={() => insCol(active.c)}>
+                <MenuItem disabled={!lined} onSelect={() => insCol(active.c)}>
                   Insert column left
                 </MenuItem>
-                <MenuItem disabled={!structural} onSelect={() => insCol(active.c + 1)}>
+                <MenuItem disabled={!lined} onSelect={() => insCol(active.c + 1)}>
                   Insert column right
                 </MenuItem>
-                <MenuItem danger disabled={!structural || activeRow >= rows.length} onSelect={() => delRow(activeRow)}>
+                <MenuItem danger disabled={!lined || activeRow >= rows.length} onSelect={() => delRow(activeRow)}>
                   Delete row {activeRow + 1}
                 </MenuItem>
-                <MenuItem danger disabled={!structural} onSelect={() => delCol(active.c)}>
+                <MenuItem danger disabled={!lined} onSelect={() => delCol(active.c)}>
                   Delete column {columnName(active.c)}
                 </MenuItem>
                 <MenuSeparator />

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { display, isDateCell, type BookModel, type CellValue, type Row, type SheetModel } from "./book";
 import type { ChartData } from "./chart";
+import { CHART_KINDS } from "./chart";
 
 /**
  * Dashboards for spreadsheets. A dashboard is a set of widgets (KPI tiles, live charts and table
@@ -19,7 +20,7 @@ export const AGG_LABELS: Record<Agg, string> = { sum: "Sum", average: "Average",
 
 const base = { id: z.string(), title: z.string().max(120).catch(""), sheet: z.string(), span: z.number().int().min(1).max(MAX_PER_ROW).catch(1) };
 const kpi = z.object({ ...base, type: z.literal("kpi"), column: z.string().nullable().catch(null), agg: z.enum(AGGS).catch("count"), target: z.number().nullable().catch(null), format: z.enum(["number", "currency", "percent"]).catch("number") });
-const chart = z.object({ ...base, type: z.literal("chart"), kind: z.enum(["column", "bar", "line", "area", "pie", "doughnut"]).catch("column"), label: z.string(), values: z.array(z.string()).max(8).catch([]), agg: z.enum(AGGS).catch("sum") });
+const chart = z.object({ ...base, type: z.literal("chart"), kind: z.enum(CHART_KINDS).catch("column"), label: z.string(), values: z.array(z.string()).max(8).catch([]), agg: z.enum(AGGS).catch("sum") });
 const table = z.object({ ...base, type: z.literal("table"), columns: z.array(z.string()).max(30).catch([]), sortBy: z.string().nullable().catch(null), dir: z.union([z.literal(1), z.literal(-1)]).catch(1), limit: z.number().int().min(1).max(500).catch(25), chips: z.string().nullable().optional().catch(null) });
 const widget = z.discriminatedUnion("type", [kpi, chart, table]);
 const filter = z.object({ column: z.string(), values: z.array(z.string()).max(200) });

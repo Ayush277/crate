@@ -1044,6 +1044,457 @@ FUNCTIONS["MODE.SNGL"] = FUNCTIONS.MODE!;
 FUNCTIONS["PERCENTILE.INC"] = FUNCTIONS.PERCENTILE!;
 FUNCTIONS["QUARTILE.INC"] = FUNCTIONS.QUARTILE!;
 
+// ---------------------------------------------------------------------------------------------
+// Loans, statistics, dates, number bases and the rest of the everyday Excel list
+
+/** Reads the arguments as numbers, with fallbacks for the ones left out. */
+const withArgs = (a: Result[], defaults: (number | null)[], f: (...n: number[]) => Value): Value => {
+  const out: number[] = [];
+  for (let i = 0; i < defaults.length; i++) {
+    const d = defaults[i];
+    const v = a[i] === undefined && d === null ? err("#VALUE!") : num1(a, i, d ?? undefined);
+    if (isErr(v)) return v;
+    out.push(v);
+  }
+  const r = f(...out);
+  return typeof r === "number" && !Number.isFinite(r) ? err("#NUM!") : r;
+};
+/** Where `f` crosses zero, looking outwards from `guess`; null when it never does. */
+const solve = (f: (x: number) => number, guess: number, low: number): number | null => {
+  let x = guess;
+  for (let i = 0; i < 60; i++) {
+    const y = f(x);
+    const slope = (f(x + 1e-6) - y) / 1e-6;
+    const next = x - y / slope;
+    if (!Number.isFinite(next) || next <= low) break;
+    if (Math.abs(next - x) < 1e-12) return next;
+    x = next;
+  }
+  const steps = [low + 1e-6, -0.9, -0.5, -0.2, -0.05, -0.001, 0.001, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 100].filter((s) => s > low);
+  for (let i = 1; i < steps.length; i++) {
+    let [a, b] = [steps[i - 1]!, steps[i]!];
+    const fa = f(a);
+    if (!Number.isFinite(fa) || fa * f(b) > 0) continue;
+    for (let k = 0; k < 200; k++) {
+      const m = (a + b) / 2;
+      if (fa * f(m) <= 0) b = m;
+      else a = m;
+    }
+    return (a + b) / 2;
+  }
+  return null;
+};
+const pmtOf = (r: number, n: number, pv: number, fv: number, type: number) => (r === 0 ? -(pv + fv) / n : (-r * (pv * (1 + r) ** n + fv)) / ((1 + r * type) * ((1 + r) ** n - 1)));
+const interest = (r: number, per: number, n: number, pv: number, fv: number, type: number) => {
+  const pmt = pmtOf(r, n, pv, fv, type);
+  if (type && per === 1) return 0;
+  const owed = -fin(r, per - 1, pmt, pv, 0, type);
+  return (type ? (owed - pmt) / (1 + r) : owed) * r;
+};
+/** Pairs of numbers from two ranges; a pair counts only when both are numbers. */
+const pairs = (a: Result[], f: (x: number[], y: number[]) => Value): Value => {
+  const p = (gridOf(a[0]) ?? []).flat();
+  const q = (gridOf(a[1]) ?? []).flat();
+  if (p.length !== q.length) return err("#N/A");
+  const x: number[] = [];
+  const y: number[] = [];
+  for (let i = 0; i < p.length; i++) {
+    const [u, v] = [p[i]!, q[i]!];
+    if (isErr(u)) return u;
+    if (isErr(v)) return v;
+    if (typeof u === "number" && typeof v === "number") {
+      x.push(u);
+      y.push(v);
+    }
+  }
+  const r = x.length ? f(x, y) : err("#DIV/0!");
+  return typeof r === "number" && !Number.isFinite(r) ? err("#DIV/0!") : r;
+};
+const mean = (n: number[]) => n.reduce((t, x) => t + x, 0) / n.length;
+const cross = (x: number[], y: number[]) => {
+  const [mx, my] = [mean(x), mean(y)];
+  return x.reduce((t, v, i) => t + (v - mx) * (y[i]! - my), 0);
+};
+/** The normal curve's area up to z (series near the middle, continued fraction in the tails). */
+const normal = (z: number): number => {
+  const a = Math.abs(z);
+  const density = Math.exp((-a * a) / 2) / Math.sqrt(2 * Math.PI);
+  if (a > 38) return z > 0 ? 1 : 0;
+  let upper: number;
+  if (a < 5) {
+    let term = a;
+    let total = a;
+    for (let i = 3; Math.abs(term) > 1e-17 * total && i < 400; i += 2) total += term *= (a * a) / i;
+    upper = 0.5 - density * total;
+  } else {
+    let f = 0;
+    for (let i = 60; i > 0; i--) f = i / (a + f);
+    upper = density / (a + f);
+  }
+  return z > 0 ? 1 - upper : upper;
+};
+const normalInverse = (p: number): number => {
+  let [a, b] = [-40, 40];
+  for (let i = 0; i < 120; i++) {
+    const m = (a + b) / 2;
+    if (normal(m) < p) a = m;
+    else b = m;
+  }
+  return (a + b) / 2;
+};
+/** A date or time typed as words, as Excel's DATEVALUE and TIMEVALUE read them. */
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const dateIn = (t: string): number | null => {
+  const s = t.trim().toLowerCase();
+  const iso = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(s);
+  const words = /^(\d{1,2})[-\s]([a-z]{3})[a-z]*[-\s,]+(\d{4})/.exec(s);
+  const american = /^([a-z]{3})[a-z]*\s+(\d{1,2}),?\s+(\d{4})/.exec(s);
+  const [y, m, d] = iso ? [+iso[1]!, +iso[2]!, +iso[3]!] : words ? [+words[3]!, MONTHS.indexOf(words[2]!) + 1, +words[1]!] : american ? [+american[3]!, MONTHS.indexOf(american[1]!) + 1, +american[2]!] : [0, 0, 0];
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return y && m && date.getUTCMonth() === m - 1 && date.getUTCDate() === d ? toSerial(date) : null;
+};
+const timeIn = (t: string): number | null => {
+  const m = /(?:^|\s|t)(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?$/i.exec(t.trim());
+  if (!m || +m[2]! > 59 || +(m[3] ?? 0) > 59) return null;
+  const h = m[4] ? (+m[1]! % 12) + (/pm/i.test(m[4]) ? 12 : 0) : +m[1]!;
+  return h > 23 ? null : (h * 3600 + +m[2]! * 60 + +(m[3] ?? 0)) / 86400;
+};
+const isoWeek = (n: number) => {
+  const day = (Math.floor(n) + 5) % 7; // Monday is 0
+  const thursday = Math.floor(n) - day + 3;
+  const first = toSerial(new Date(Date.UTC(fromSerial(thursday).getUTCFullYear(), 0, 1)));
+  return Math.floor((thursday - first) / 7) + 1;
+};
+const ROMAN: [string, number][] = [["M", 1000], ["CM", 900], ["D", 500], ["CD", 400], ["C", 100], ["XC", 90], ["L", 50], ["XL", 40], ["X", 10], ["IX", 9], ["V", 5], ["IV", 4], ["I", 1]];
+const toRoman = (n: number) => ROMAN.reduce((o, [s, v]) => ({ t: o.t + s.repeat(Math.floor(o.n / v)), n: o.n % v }), { t: "", n }).t;
+/** From one number base to another; ten digits of the source hold negatives, as in Excel. */
+const rebase = (from: number, to: number): Fn => (a) => {
+  const t = text1(a, 0);
+  const places = num1(a, 1, 0);
+  if (isErr(t)) return t;
+  if (isErr(places)) return places;
+  let n: number;
+  if (from === 10) n = Math.trunc(Number(t));
+  else {
+    const s = t.trim().toUpperCase() || "0";
+    if (s.length > 10 || [...s].some((ch) => !(parseInt(ch, from) >= 0))) return err("#NUM!");
+    n = parseInt(s, from);
+    if (n >= from ** 10 / 2) n -= from ** 10;
+  }
+  if (!Number.isFinite(n)) return err("#VALUE!");
+  if (to === 10) return n;
+  const half = to ** 10 / 2;
+  if (n < -half || n >= half) return err("#NUM!");
+  const out = (n < 0 ? n + to ** 10 : n).toString(to).toUpperCase();
+  return n >= 0 && places && out.length > places ? err("#NUM!") : n < 0 ? out : out.padStart(places, "0");
+};
+const rankAt = (a: Result[], f: (n: number[], k: number) => Value): Value => {
+  const n = nums([a[0] ?? null]);
+  const k = num1(a, 1);
+  return isErr(n) ? n : isErr(k) ? k : f(n, k);
+};
+
+Object.assign(FUNCTIONS, {
+  // Loans and investments
+  NPER: ((a) => withArgs(a, [null, null, null, 0, 0], (r, pmt, pv, fv, type) => (r === 0 ? -(pv + fv) / pmt : Math.log((pmt * (1 + r * type) - fv * r) / (pmt * (1 + r * type) + pv * r)) / Math.log(1 + r)))) as Fn,
+  RATE: ((a) => withArgs(a, [null, null, null, 0, 0, 0.1], (n, pmt, pv, fv, type, guess) => solve((r) => fin(r, n, pmt, pv, fv, type), guess, -1) ?? err("#NUM!"))) as Fn,
+  IPMT: ((a) => withArgs(a, [null, null, null, null, 0, 0], (r, per, n, pv, fv, type) => (per < 1 || per > n ? err("#NUM!") : -interest(r, per, n, -pv, -fv, type) || 0))) as Fn,
+  PPMT: ((a) => withArgs(a, [null, null, null, null, 0, 0], (r, per, n, pv, fv, type) => (per < 1 || per > n ? err("#NUM!") : pmtOf(r, n, pv, fv, type) + interest(r, per, n, -pv, -fv, type)))) as Fn,
+  CUMIPMT: ((a) => withArgs(a, [null, null, null, null, null, 0], (r, n, pv, from, to, type) => (r <= 0 || from < 1 || to < from || to > n ? err("#NUM!") : Array.from({ length: to - from + 1 }, (_, i) => -interest(r, from + i, n, -pv, 0, type)).reduce((t, x) => t + x, 0)))) as Fn,
+  CUMPRINC: ((a) => withArgs(a, [null, null, null, null, null, 0], (r, n, pv, from, to, type) => (r <= 0 || from < 1 || to < from || to > n ? err("#NUM!") : Array.from({ length: to - from + 1 }, (_, i) => pmtOf(r, n, pv, 0, type) + interest(r, from + i, n, -pv, 0, type)).reduce((t, x) => t + x, 0)))) as Fn,
+  IRR: ((a) => {
+    const flows = nums([a[0] ?? null]);
+    const guess = num1(a, 1, 0.1);
+    if (isErr(flows)) return flows;
+    if (isErr(guess)) return guess;
+    if (!flows.some((x) => x > 0) || !flows.some((x) => x < 0)) return err("#NUM!");
+    return solve((r) => flows.reduce((t, x, i) => t + x / (1 + r) ** i, 0), guess, -1) ?? err("#NUM!");
+  }) as Fn,
+  XNPV: ((a) => {
+    const rate = num1(a, 0);
+    if (isErr(rate)) return rate;
+    return pairs(a.slice(1), (v, d) => v.reduce((t, x, i) => t + x / (1 + rate) ** ((d[i]! - d[0]!) / 365), 0));
+  }) as Fn,
+  XIRR: ((a) => {
+    const guess = num1(a, 2, 0.1);
+    if (isErr(guess)) return guess;
+    return pairs(a, (v, d) => (!v.some((x) => x > 0) || !v.some((x) => x < 0) ? err("#NUM!") : (solve((r) => v.reduce((t, x, i) => t + x / (1 + r) ** ((d[i]! - d[0]!) / 365), 0), guess, -1) ?? err("#NUM!"))));
+  }) as Fn,
+  MIRR: ((a) => {
+    const v = nums([a[0] ?? null]);
+    if (isErr(v)) return v;
+    return withArgs(a.slice(1), [null, null], (f, r) => {
+      const n = v.length - 1;
+      const up = v.reduce((t, x, i) => t + (x > 0 ? x * (1 + r) ** (n - i) : 0), 0);
+      const down = v.reduce((t, x, i) => t + (x < 0 ? x / (1 + f) ** i : 0), 0);
+      return up && down ? (up / -down) ** (1 / n) - 1 : err("#DIV/0!");
+    });
+  }) as Fn,
+  EFFECT: ((a) => withArgs(a, [null, null], (r, n) => (r <= 0 || n < 1 ? err("#NUM!") : (1 + r / Math.trunc(n)) ** Math.trunc(n) - 1))) as Fn,
+  NOMINAL: ((a) => withArgs(a, [null, null], (r, n) => (r <= 0 || n < 1 ? err("#NUM!") : Math.trunc(n) * ((1 + r) ** (1 / Math.trunc(n)) - 1)))) as Fn,
+  RRI: ((a) => withArgs(a, [null, null, null], (n, pv, fv) => (fv / pv) ** (1 / n) - 1)) as Fn,
+  PDURATION: ((a) => withArgs(a, [null, null, null], (r, pv, fv) => (Math.log(fv) - Math.log(pv)) / Math.log(1 + r))) as Fn,
+  SLN: ((a) => withArgs(a, [null, null, null], (cost, end, life) => (life ? (cost - end) / life : err("#DIV/0!")))) as Fn,
+  SYD: ((a) => withArgs(a, [null, null, null, null], (cost, end, life, per) => (per < 1 || per > life ? err("#NUM!") : ((cost - end) * (life - per + 1) * 2) / (life * (life + 1))))) as Fn,
+  DDB: ((a) =>
+    withArgs(a, [null, null, null, null, 2], (cost, end, life, per, k) => {
+      if (per < 1 || per > life) return err("#NUM!");
+      let left = cost;
+      let d = 0;
+      for (let i = 1; i <= per; i++) left -= d = Math.max(0, Math.min((left * k) / life, left - end));
+      return d;
+    })) as Fn,
+
+  // Statistics
+  AVERAGEA: ((a) => {
+    const v = [...values(a)].map((x) => x.v).filter((x) => x !== null);
+    const bad = v.find(isErr);
+    return bad ?? (v.length ? v.reduce<number>((t, x) => t + (typeof x === "number" ? x : x === true ? 1 : 0), 0) / v.length : err("#DIV/0!"));
+  }) as Fn,
+  GEOMEAN: ((a) => withNums(a, (n) => (!n.length || n.some((x) => x <= 0) ? err("#NUM!") : Math.exp(mean(n.map(Math.log)))))) as Fn,
+  HARMEAN: ((a) => withNums(a, (n) => (!n.length || n.some((x) => x <= 0) ? err("#NUM!") : n.length / n.reduce((t, x) => t + 1 / x, 0)))) as Fn,
+  AVEDEV: ((a) => withNums(a, (n) => (n.length ? mean(n.map((x) => Math.abs(x - mean(n)))) : err("#NUM!")))) as Fn,
+  DEVSQ: ((a) => withNums(a, (n) => (n.length ? n.reduce((t, x) => t + (x - mean(n)) ** 2, 0) : err("#NUM!")))) as Fn,
+  SKEW: ((a) =>
+    withNums(a, (n) => {
+      const v = variance(n, true);
+      if (isErr(v) || n.length < 3 || !v) return err("#DIV/0!");
+      const m = mean(n);
+      return (n.length / ((n.length - 1) * (n.length - 2))) * n.reduce((t, x) => t + ((x - m) / Math.sqrt(v)) ** 3, 0);
+    })) as Fn,
+  KURT: ((a) =>
+    withNums(a, (n) => {
+      const v = variance(n, true);
+      const k = n.length;
+      if (isErr(v) || k < 4 || !v) return err("#DIV/0!");
+      const m = mean(n);
+      return ((k * (k + 1)) / ((k - 1) * (k - 2) * (k - 3))) * n.reduce((t, x) => t + ((x - m) / Math.sqrt(v)) ** 4, 0) - (3 * (k - 1) ** 2) / ((k - 2) * (k - 3));
+    })) as Fn,
+  TRIMMEAN: ((a) =>
+    rankAt(a, (n, k) => {
+      if (k < 0 || k >= 1 || !n.length) return err("#NUM!");
+      const cut = Math.floor((n.length * k) / 2);
+      return mean(sorted(n).slice(cut, n.length - cut));
+    })) as Fn,
+  "PERCENTILE.EXC": ((a) =>
+    rankAt(a, (n, k) => {
+      const pos = k * (n.length + 1) - 1;
+      const s = sorted(n);
+      const lo = Math.floor(pos);
+      return k <= 0 || k >= 1 || pos < 0 || pos > n.length - 1 ? err("#NUM!") : s[lo]! + ((s[lo + 1] ?? s[lo]!) - s[lo]!) * (pos - lo);
+    })) as Fn,
+  "QUARTILE.EXC": ((a) => rankAt(a, (_n, q) => FUNCTIONS["PERCENTILE.EXC"]!([a[0]!, Math.trunc(q) / 4], [], () => null))) as Fn,
+  PERCENTRANK: ((a) => {
+    const digits = num1(a, 2, 3);
+    if (isErr(digits)) return digits;
+    return rankAt(a, (n, x) => {
+      const s = sorted(n);
+      if (s.length < 2 || x < s[0]! || x > s.at(-1)!) return err("#N/A");
+      const at = s.indexOf(x);
+      const hi = s.findIndex((y) => y > x);
+      const pos = at >= 0 ? at : hi - 1 + (x - s[hi - 1]!) / (s[hi]! - s[hi - 1]!);
+      return Math.floor((pos / (s.length - 1)) * 10 ** digits + 1e-9) / 10 ** digits;
+    });
+  }) as Fn,
+  "RANK.AVG": ((a) => {
+    const first = FUNCTIONS.RANK!(a, [], () => null);
+    const x = num1(a, 0);
+    const n = nums([a[1] ?? null]);
+    return typeof first !== "number" || isErr(n) ? first : first + (n.filter((y) => y === x).length - 1) / 2;
+  }) as Fn,
+  CORREL: ((a) => pairs(a, (x, y) => cross(x, y) / Math.sqrt(cross(x, x) * cross(y, y)))) as Fn,
+  RSQ: ((a) => pairs(a, (x, y) => cross(x, y) ** 2 / (cross(x, x) * cross(y, y)))) as Fn,
+  SLOPE: ((a) => pairs(a, (y, x) => cross(x, y) / cross(x, x))) as Fn,
+  INTERCEPT: ((a) => pairs(a, (y, x) => mean(y) - (cross(x, y) / cross(x, x)) * mean(x))) as Fn,
+  FORECAST: ((a) => {
+    const at = num1(a, 0);
+    return isErr(at) ? at : pairs(a.slice(1), (y, x) => mean(y) + (cross(x, y) / cross(x, x)) * (at - mean(x)));
+  }) as Fn,
+  "COVARIANCE.P": ((a) => pairs(a, (x, y) => cross(x, y) / x.length)) as Fn,
+  "COVARIANCE.S": ((a) => pairs(a, (x, y) => cross(x, y) / (x.length - 1))) as Fn,
+  STANDARDIZE: ((a) => withArgs(a, [null, null, null], (x, m, s) => (s <= 0 ? err("#NUM!") : (x - m) / s))) as Fn,
+  "NORM.DIST": ((a) => withArgs(a, [null, null, null, null], (x, m, s, sum) => (s <= 0 ? err("#NUM!") : sum ? normal((x - m) / s) : Math.exp(-(((x - m) / s) ** 2) / 2) / (s * Math.sqrt(2 * Math.PI))))) as Fn,
+  "NORM.S.DIST": ((a) => withArgs(a, [null, 1], (z, sum) => (sum ? normal(z) : Math.exp((-z * z) / 2) / Math.sqrt(2 * Math.PI)))) as Fn,
+  "NORM.INV": ((a) => withArgs(a, [null, null, null], (p, m, s) => (p <= 0 || p >= 1 || s <= 0 ? err("#NUM!") : m + s * normalInverse(p)))) as Fn,
+  "NORM.S.INV": ((a) => withArgs(a, [null], (p) => (p <= 0 || p >= 1 ? err("#NUM!") : normalInverse(p)))) as Fn,
+  "CONFIDENCE.NORM": ((a) => withArgs(a, [null, null, null], (alpha, s, n) => (alpha <= 0 || alpha >= 1 || s <= 0 || n < 1 ? err("#NUM!") : (normalInverse(1 - alpha / 2) * s) / Math.sqrt(Math.trunc(n))))) as Fn,
+
+  // Maths
+  QUOTIENT: ((a) => withArgs(a, [null, null], (x, y) => (y ? Math.trunc(x / y) : err("#DIV/0!")))) as Fn,
+  PERMUT: ((a) => withArgs(a, [null, null], (n, k) => (k < 0 || n < k ? err("#NUM!") : Math.round(factorial(Math.trunc(n)) / factorial(Math.trunc(n) - Math.trunc(k)))))) as Fn,
+  COMBINA: ((a) => withArgs(a, [null, null], (n, k) => (n < 0 || k < 0 ? err("#NUM!") : Math.round(factorial(n + k - 1) / (factorial(k) * factorial(n - 1)))))) as Fn,
+  FACTDOUBLE: num1Fn((x) => {
+    let f = 1;
+    for (let i = Math.trunc(x); i > 1; i -= 2) f *= i;
+    return x < 0 ? err("#NUM!") : f;
+  }),
+  MULTINOMIAL: ((a) => withNums(a, (n) => Math.round(factorial(n.reduce((t, x) => t + Math.trunc(x), 0)) / n.reduce((t, x) => t * factorial(Math.trunc(x)), 1)))) as Fn,
+  SQRTPI: num1Fn((x) => (x < 0 ? err("#NUM!") : Math.sqrt(x * Math.PI))),
+  ASIN: num1Fn(Math.asin),
+  ACOS: num1Fn(Math.acos),
+  ATAN: num1Fn(Math.atan),
+  ATAN2: ((a) => withArgs(a, [null, null], (x, y) => (x || y ? Math.atan2(y, x) : err("#DIV/0!")))) as Fn,
+  SINH: num1Fn(Math.sinh),
+  COSH: num1Fn(Math.cosh),
+  TANH: num1Fn(Math.tanh),
+  ASINH: num1Fn(Math.asinh),
+  ACOSH: num1Fn(Math.acosh),
+  ATANH: num1Fn(Math.atanh),
+  SEC: num1Fn((x) => 1 / Math.cos(x)),
+  CSC: num1Fn((x) => (x ? 1 / Math.sin(x) : err("#DIV/0!"))),
+  COT: num1Fn((x) => (x ? 1 / Math.tan(x) : err("#DIV/0!"))),
+  "CEILING.MATH": ((a) => withArgs(a, [null, 1, 0], (x, s, away) => (s ? (x < 0 && away ? -Math.ceil(tidy(-x / Math.abs(s))) : Math.ceil(tidy(x / Math.abs(s)))) * Math.abs(s) || 0 : 0))) as Fn,
+  "FLOOR.MATH": ((a) => withArgs(a, [null, 1, 0], (x, s, to) => (s ? (x < 0 && to ? -Math.floor(tidy(-x / Math.abs(s))) : Math.floor(tidy(x / Math.abs(s)))) * Math.abs(s) || 0 : 0))) as Fn,
+  BIN2DEC: rebase(2, 10),
+  BIN2HEX: rebase(2, 16),
+  BIN2OCT: rebase(2, 8),
+  DEC2BIN: rebase(10, 2),
+  DEC2HEX: rebase(10, 16),
+  DEC2OCT: rebase(10, 8),
+  HEX2DEC: rebase(16, 10),
+  HEX2BIN: rebase(16, 2),
+  HEX2OCT: rebase(16, 8),
+  OCT2DEC: rebase(8, 10),
+  OCT2BIN: rebase(8, 2),
+  OCT2HEX: rebase(8, 16),
+  BITAND: ((a) => withArgs(a, [null, null], (x, y) => (x < 0 || y < 0 ? err("#NUM!") : Number(BigInt(Math.trunc(x)) & BigInt(Math.trunc(y)))))) as Fn,
+  BITOR: ((a) => withArgs(a, [null, null], (x, y) => (x < 0 || y < 0 ? err("#NUM!") : Number(BigInt(Math.trunc(x)) | BigInt(Math.trunc(y)))))) as Fn,
+  BITXOR: ((a) => withArgs(a, [null, null], (x, y) => (x < 0 || y < 0 ? err("#NUM!") : Number(BigInt(Math.trunc(x)) ^ BigInt(Math.trunc(y)))))) as Fn,
+  DELTA: ((a) => withArgs(a, [null, 0], (x, y) => (x === y ? 1 : 0))) as Fn,
+  GESTEP: ((a) => withArgs(a, [null, 0], (x, y) => (x >= y ? 1 : 0))) as Fn,
+  ROMAN: ((a) => withArgs(a, [null], (x) => (x < 0 || x > 3999 ? err("#VALUE!") : toRoman(Math.trunc(x))))) as Fn,
+  ARABIC: text1Fn((t) => {
+    const s = t.trim().toUpperCase();
+    let n = 0;
+    let rest = s;
+    for (const [r, v] of ROMAN)
+      while (rest.startsWith(r)) {
+        n += v;
+        rest = rest.slice(r.length);
+      }
+    return rest ? err("#VALUE!") : n;
+  }),
+  SUMX2MY2: ((a) => pairs(a, (x, y) => x.reduce((t, v, i) => t + v * v - y[i]! ** 2, 0))) as Fn,
+  SUMX2PY2: ((a) => pairs(a, (x, y) => x.reduce((t, v, i) => t + v * v + y[i]! ** 2, 0))) as Fn,
+  SUMXMY2: ((a) => pairs(a, (x, y) => x.reduce((t, v, i) => t + (v - y[i]!) ** 2, 0))) as Fn,
+
+  // Dates
+  DATEVALUE: text1Fn((t) => dateIn(t) ?? err("#VALUE!")),
+  TIMEVALUE: text1Fn((t) => timeIn(t) ?? err("#VALUE!")),
+  ISOWEEKNUM: num1Fn((x) => (x < 0 ? err("#NUM!") : isoWeek(x))),
+  WEEKNUM: ((a) =>
+    withArgs(a, [null, 1], (x, kind) => {
+      if (kind === 21) return isoWeek(x);
+      const start = kind === 1 || kind === 17 ? 0 : kind === 2 || kind === 11 ? 1 : kind >= 12 && kind <= 16 ? kind - 10 : -1;
+      if (start < 0) return err("#NUM!");
+      const first = toSerial(new Date(Date.UTC(fromSerial(x).getUTCFullYear(), 0, 1)));
+      const lead = (fromSerial(first).getUTCDay() - start + 7) % 7;
+      return Math.floor((Math.floor(x) - first + lead) / 7) + 1;
+    })) as Fn,
+  DAYS360: ((a) =>
+    withArgs(a, [null, null, 0], (from, to, european) => {
+      const [s, e] = [fromSerial(from), fromSerial(to)];
+      let [d1, d2, m2] = [s.getUTCDate(), e.getUTCDate(), e.getUTCMonth()];
+      const endOfMonth = (d: Date) => new Date(d.getTime() + DAY_MS).getUTCDate() === 1;
+      if (european) [d1, d2] = [Math.min(d1, 30), Math.min(d2, 30)];
+      else {
+        if (endOfMonth(s)) d1 = 30;
+        if (endOfMonth(e) && d2 === 31) {
+          if (d1 < 30) [d2, m2] = [1, m2 + 1];
+          else d2 = 30;
+        }
+      }
+      return (e.getUTCFullYear() - s.getUTCFullYear()) * 360 + (m2 - s.getUTCMonth()) * 30 + d2 - d1;
+    })) as Fn,
+
+  // Text
+  REPLACE: ((a) => {
+    const [t, n] = [text1(a, 0), text1(a, 3)];
+    if (isErr(t)) return t;
+    if (isErr(n)) return n;
+    return withArgs(a.slice(1), [null, null], (at, len) => (at < 1 || len < 0 ? err("#VALUE!") : t.slice(0, Math.trunc(at) - 1) + n + t.slice(Math.trunc(at) - 1 + Math.trunc(len))));
+  }) as Fn,
+  FIXED: ((a) => {
+    const x = FUNCTIONS.ROUND!([a[0] ?? null, a[1] ?? 2], [], () => null);
+    const d = num1(a, 1, 2);
+    const bare = a[2] === undefined ? false : toBool(scalar(a[2]));
+    if (typeof x !== "number") return x;
+    if (isErr(d)) return d;
+    if (isErr(bare)) return bare;
+    return x.toLocaleString("en-US", { minimumFractionDigits: Math.max(0, d), maximumFractionDigits: Math.max(0, d), useGrouping: !bare });
+  }) as Fn,
+  NUMBERVALUE: ((a) => {
+    const [t, dec, group] = [text1(a, 0), a[1] === undefined ? "." : text1(a, 1), a[2] === undefined ? "," : text1(a, 2)];
+    if (isErr(t)) return t;
+    if (isErr(dec)) return dec;
+    if (isErr(group)) return group;
+    const s = t.replace(/\s/g, "").split(group || ",").join("").replace(dec, ".");
+    const percent = /%*$/.exec(s)![0].length;
+    const n = Number(s.slice(0, s.length - percent));
+    return Number.isFinite(n) ? n / 100 ** percent : err("#VALUE!");
+  }) as Fn,
+  T: ((a) => {
+    const v = scalar(a[0] ?? null);
+    return isErr(v) || typeof v === "string" ? v : "";
+  }) as Fn,
+  N: ((a) => {
+    const v = scalar(a[0] ?? null);
+    return isErr(v) || typeof v === "number" ? v : v === true ? 1 : 0;
+  }) as Fn,
+  TYPE: ((a) => {
+    const v = a[0] ?? null;
+    return isGrid(v) ? 64 : isErr(v) ? 16 : typeof v === "string" ? 2 : typeof v === "boolean" ? 4 : 1;
+  }) as Fn,
+  "ERROR.TYPE": ((a) => {
+    const v = scalar(a[0] ?? null);
+    const at = isErr(v) ? ["#NULL!", "#DIV/0!", "#VALUE!", "#REF!", "#NAME?", "#NUM!", "#N/A"].indexOf(v.err) : -1;
+    return at < 0 ? err("#N/A") : at + 1;
+  }) as Fn,
+  ISNONTEXT: ((a) => typeof scalar(a[0] ?? null) !== "string") as Fn,
+
+  // Looking things up
+  LOOKUP: ((a) => {
+    const g = gridOf(a[1]);
+    if (!g) return err("#N/A");
+    const wide = (g[0]?.length ?? 0) > g.length;
+    const line = (x: Value[][], last: boolean): Value[] => (x.length === 1 ? x[0]! : (x[0]?.length ?? 0) === 1 ? x.map((r) => r[0]!) : wide ? x[last ? x.length - 1 : 0]! : x.map((r) => r[last ? r.length - 1 : 0]!));
+    const at = matchIn(line(g, false), scalar(a[0] ?? null), 1);
+    const from = a[2] === undefined ? g : gridOf(a[2])!;
+    return at < 0 ? err("#N/A") : (line(from, true)[at] ?? null);
+  }) as Fn,
+  XMATCH: ((a) => {
+    const mode = num1(a, 2, 0);
+    const search = num1(a, 3, 1);
+    if (isErr(mode)) return mode;
+    if (isErr(search)) return search;
+    const list = (gridOf(a[1]) ?? []).flat();
+    if (search < 0) list.reverse();
+    const key = scalar(a[0] ?? null);
+    const exact = list.findIndex(mode === 2 ? criterion(key) : (v) => !isErr(v) && !isErr(key) && v !== null && compare(v, key) === 0);
+    const at = exact >= 0 || mode === 0 || mode === 2 ? exact : matchIn(list, key, -mode);
+    return at < 0 ? err("#N/A") : search < 0 ? list.length - at : at + 1;
+  }) as Fn,
+  ADDRESS: ((a) => {
+    const sheet = a[4] === undefined ? "" : text1(a, 4);
+    if (isErr(sheet)) return sheet;
+    return withArgs(a, [null, null, 1, 1], (r, c, kind, a1) => {
+      if (r < 1 || c < 1) return err("#VALUE!");
+      const [fixR, fixC] = [kind === 1 || kind === 2, kind === 1 || kind === 3];
+      const at = a1 ? `${fixC ? "$" : ""}${colLetters(c - 1)}${fixR ? "$" : ""}${r}` : `R${fixR ? r : `[${r}]`}C${fixC ? c : `[${c}]`}`;
+      return sheet ? `${/^[A-Za-z_][\w.]*$/.test(sheet) ? sheet : `'${sheet.replace(/'/g, "''")}'`}!${at}` : at;
+    });
+  }) as Fn,
+} satisfies Record<string, Fn>);
+FUNCTIONS.PEARSON = FUNCTIONS.CORREL!;
+FUNCTIONS["FORECAST.LINEAR"] = FUNCTIONS.FORECAST!;
+FUNCTIONS.COVAR = FUNCTIONS["COVARIANCE.P"]!;
+FUNCTIONS.NORMDIST = FUNCTIONS["NORM.DIST"]!;
+FUNCTIONS.NORMSDIST = ((a) => FUNCTIONS["NORM.S.DIST"]!([a[0] ?? null], [], () => null)) as Fn;
+FUNCTIONS.NORMINV = FUNCTIONS["NORM.INV"]!;
+FUNCTIONS.NORMSINV = FUNCTIONS["NORM.S.INV"]!;
+FUNCTIONS.CONFIDENCE = FUNCTIONS["CONFIDENCE.NORM"]!;
+FUNCTIONS["PERCENTRANK.INC"] = FUNCTIONS.PERCENTRANK!;
+
 /** Function names the engine calculates, for help text. */
 export const SUPPORTED_FUNCTIONS = Object.keys(FUNCTIONS).sort();
 

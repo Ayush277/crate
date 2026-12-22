@@ -34,7 +34,7 @@ import {
   type TableWidget,
   type Widget,
 } from "@/lib/sheets/dashboard";
-import type { ChartKind } from "@/lib/sheets/chart";
+import { CHART_KINDS, CHART_NAMES, type ChartKind } from "@/lib/sheets/chart";
 import { ChartSvg } from "./sheet-chart";
 import { CopyButton } from "@/components/shell/copy-button";
 
@@ -436,14 +436,7 @@ function TableBody({ w, tables, dash, onEdit }: { w: TableWidget; tables: Table[
   );
 }
 
-const KINDS: { value: ChartKind; label: string }[] = [
-  { value: "column", label: "Column" },
-  { value: "bar", label: "Bar" },
-  { value: "line", label: "Line" },
-  { value: "area", label: "Area" },
-  { value: "pie", label: "Pie" },
-  { value: "doughnut", label: "Doughnut" },
-];
+const KINDS = CHART_KINDS.map((value) => ({ value, label: CHART_NAMES[value] }));
 
 function WidgetDialog({ initial, tables, onClose, onSave }: { initial: Widget | null; tables: Table[]; onClose: () => void; onSave: (w: Widget) => void }) {
   const usable = tables.filter((t) => t.columns.length);

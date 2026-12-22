@@ -1,9 +1,9 @@
 "use client";
 
-import { Button, Dialog, Segmented, useToast } from "@crate/ui";
-import { BarChart3, ChartArea, ChartColumn, ChartLine, ChartPie, Donut, Download, FilePlus2 } from "lucide-react";
+import { Button, Dialog, useToast } from "@crate/ui";
+import { ChartColumn, Download, FilePlus2 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import { CHART_COLOURS, niceScale, type ChartData, type ChartKind } from "@/lib/sheets/chart";
+import { CHART_COLOURS, CHART_KINDS, CHART_NAMES, niceScale, type ChartData, type ChartKind } from "@/lib/sheets/chart";
 import { downloadBlob } from "@/lib/download";
 
 const W = 640;
@@ -18,7 +18,10 @@ const clip = (s: string, n = 14) => (s.length > n ? `${s.slice(0, n - 1)}…` : 
 export function ChartSvg({ data, kind, title, svgRef, bare = false }: { data: ChartData; kind: ChartKind; title: string; svgRef?: React.Ref<SVGSVGElement>; bare?: boolean }) {
   const isRound = round(kind);
   const all = data.series.flatMap((s) => s.values.filter((v): v is number => v !== null));
-  const { lo, hi, step } = niceScale(Math.min(...all), Math.max(...all));
+  const stacked = kind === "stacked" || kind === "stackedBar";
+  // Stacked bars reach as far as their parts added up, above and below zero.
+  const ends = stacked ? data.labels.flatMap((_, i) => [1, -1].map((sign) => data.series.reduce((t, s) => t + Math.max(0, sign * (s.values[i] ?? 0)), 0) * sign)) : all;
+  const { lo, hi, step } = niceScale(Math.min(...ends), Math.max(...ends));
   const iw = W - PAD.l - PAD.r;
   const ih = H - PAD.t - PAD.b;
   const n = data.labels.length;
@@ -72,8 +75,69 @@ export function ChartSvg({ data, kind, title, svgRef, bare = false }: { data: Ch
         </g>
       </g>
     );
+  } else if (kind === "scatter") {
+    const xs = data.series.length > 1 ? data.series[0]!.values : data.labels.map((_, i) => i + 1);
+    const ys = data.series.length > 1 ? data.series.slice(1) : data.series;
+    const real = (v: (number | null)[]) => v.filter((x): x is number => x !== null);
+    const sx = niceScale(Math.min(...real(xs)), Math.max(...real(xs)));
+    const sy = niceScale(Math.min(...ys.flatMap((s) => real(s.values))), Math.max(...ys.flatMap((s) => real(s.values))));
+    const px = (v: number) => ((v - sx.lo) / (sx.hi - sx.lo || 1)) * iw;
+    const py = (v: number) => ih - ((v - sy.lo) / (sy.hi - sy.lo || 1)) * ih;
+    const steps = (s: { lo: number; hi: number; step: number }) => Array.from({ length: Math.round((s.hi - s.lo) / s.step) + 1 }, (_, i) => +(s.lo + i * s.step).toFixed(10));
+    body = (
+      <g transform={`translate(${PAD.l}, ${PAD.t})`} fontSize={10}>
+        {steps(sy).map((t) => (
+          <g key={`y${t}`} transform={`translate(0, ${py(t)})`}>
+            <line x2={iw} stroke="currentColor" strokeOpacity={0.12} />
+            <text x={-8} dy="0.32em" textAnchor="end" fill="currentColor" fillOpacity={0.7}>{fmt(t)}</text>
+          </g>
+        ))}
+        {steps(sx).map((t) => (
+          <text key={`x${t}`} x={px(t)} y={ih + 14} textAnchor="middle" fill="currentColor" fillOpacity={0.7}>{fmt(t)}</text>
+        ))}
+        {ys.map((s, si) =>
+          s.values.map((v, i) => {
+            const x = xs[i] ?? null;
+            return v === null || x === null ? null : (
+              <circle key={`${si}:${i}`} cx={px(x)} cy={py(v)} r={4} fill={CHART_COLOURS[(data.series.indexOf(s)) % 8]} fillOpacity={0.8}>
+                <title>{`${s.name}: ${x}, ${v}`}</title>
+              </circle>
+            );
+          }),
+        )}
+      </g>
+    );
+  } else if (kind === "radar") {
+    const cx = W / 2;
+    const cy = PAD.t + ih / 2 + 8;
+    const r = Math.min(iw, ih) / 2 - 6;
+    const at = (i: number, k: number) => [cx + r * k * Math.sin((i / n) * Math.PI * 2), cy - r * k * Math.cos((i / n) * Math.PI * 2)] as const;
+    const ring = (k: number) => data.labels.map((_, i) => at(i, k).map((x) => x.toFixed(1)).join(",")).join(" ");
+    const part = (v: number | null) => ((v ?? 0) - lo) / (hi - lo || 1);
+    body = (
+      <g fontSize={10}>
+        {[0.25, 0.5, 0.75, 1].map((k) => (
+          <polygon key={k} points={ring(k)} fill="none" stroke="currentColor" strokeOpacity={0.15} />
+        ))}
+        {data.labels.map((l, i) => {
+          const [x, y] = at(i, 1);
+          const [tx, ty] = at(i, 1.09);
+          return (
+            <g key={i}>
+              <line x1={cx} y1={cy} x2={x} y2={y} stroke="currentColor" strokeOpacity={0.12} />
+              <text x={tx} y={ty} dy="0.32em" textAnchor={Math.abs(tx - cx) < 8 ? "middle" : tx > cx ? "start" : "end"} fill="currentColor" fillOpacity={0.8}>{clip(l, 12)}</text>
+            </g>
+          );
+        })}
+        {data.series.map((s, si) => (
+          <polygon key={si} points={s.values.map((v, i) => at(i, part(v)).map((x) => x.toFixed(1)).join(",")).join(" ")} fill={CHART_COLOURS[si % 8]} fillOpacity={0.12} stroke={CHART_COLOURS[si % 8]} strokeWidth={2} strokeLinejoin="round">
+            <title>{s.name}</title>
+          </polygon>
+        ))}
+      </g>
+    );
   } else {
-    const horizontal = kind === "bar";
+    const horizontal = kind === "bar" || kind === "stackedBar";
     const scale = (v: number) => ((v - lo) / (hi - lo || 1)) * (horizontal ? iw : ih);
     const zero = scale(0);
     const ticks = [] as number[];
@@ -81,7 +145,9 @@ export function ChartSvg({ data, kind, title, svgRef, bare = false }: { data: Ch
     const band = (horizontal ? ih : iw) / Math.max(1, n);
     const groupW = band * 0.75;
     const lined = kind === "line" || kind === "area";
-    const barW = groupW / (lined ? 1 : data.series.length);
+    // The last series of a combined chart is its line.
+    const lineAt = kind === "combo" && data.series.length > 1 ? data.series.length - 1 : -1;
+    const barW = groupW / (lined || stacked ? 1 : data.series.length - (lineAt >= 0 ? 1 : 0));
     body = (
       <g transform={`translate(${PAD.l}, ${PAD.t})`} fontSize={10}>
         {ticks.map((t) =>
@@ -106,8 +172,26 @@ export function ChartSvg({ data, kind, title, svgRef, bare = false }: { data: Ch
             )
           ) : null,
         )}
-        {lined
-          ? data.series.map((s, si) => {
+        {data.series.map((s, si) =>
+              lined || si === lineAt ? null : s.values.map((v, i) => {
+                if (v === null) return null;
+                const at = i * band + (band - groupW) / 2 + (stacked ? 0 : si * barW);
+                const under = stacked ? data.series.slice(0, si).reduce((t, x) => t + (Math.sign(x.values[i] ?? 0) === Math.sign(v) ? x.values[i]! : 0), 0) : 0;
+                const from = scale(under);
+                const len = scale(under + v) - from;
+                return horizontal ? (
+                  <rect key={`${si}:${i}`} x={from + Math.min(0, len)} y={at} width={Math.abs(len)} height={Math.max(1, barW - 2)} rx={2} fill={CHART_COLOURS[si % 8]}>
+                    <title>{`${data.labels[i]} · ${s.name}: ${v}`}</title>
+                  </rect>
+                ) : (
+                  <rect key={`${si}:${i}`} x={at} y={ih - from - Math.max(0, len)} width={Math.max(1, barW - 2)} height={Math.abs(len)} rx={2} fill={CHART_COLOURS[si % 8]}>
+                    <title>{`${data.labels[i]} · ${s.name}: ${v}`}</title>
+                  </rect>
+                );
+              }),
+            )}
+        {data.series.map((s, si) => {
+              if (!lined && si !== lineAt) return null;
               const pts = s.values.map((v, i) => (v === null ? null : ([i * band + band / 2, ih - scale(v)] as const)));
               const d = pts.reduce((acc, p, i) => (p ? `${acc}${acc && pts[i - 1] ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}` : acc), "");
               return (
@@ -117,23 +201,7 @@ export function ChartSvg({ data, kind, title, svgRef, bare = false }: { data: Ch
                   {n <= 60 ? pts.map((p, i) => (p ? <circle key={i} cx={p[0]} cy={p[1]} r={3} fill={CHART_COLOURS[si % 8]}><title>{`${data.labels[i]}: ${s.values[i]}`}</title></circle> : null)) : null}
                 </g>
               );
-            })
-          : data.series.map((s, si) =>
-              s.values.map((v, i) => {
-                if (v === null) return null;
-                const at = i * band + (band - groupW) / 2 + si * barW;
-                const len = scale(v) - zero;
-                return horizontal ? (
-                  <rect key={`${si}:${i}`} x={zero + Math.min(0, len)} y={at} width={Math.abs(len)} height={Math.max(1, barW - 2)} rx={2} fill={CHART_COLOURS[si % 8]}>
-                    <title>{`${data.labels[i]} · ${s.name}: ${v}`}</title>
-                  </rect>
-                ) : (
-                  <rect key={`${si}:${i}`} x={at} y={ih - zero - Math.max(0, len)} width={Math.max(1, barW - 2)} height={Math.abs(len)} rx={2} fill={CHART_COLOURS[si % 8]}>
-                    <title>{`${data.labels[i]} · ${s.name}: ${v}`}</title>
-                  </rect>
-                );
-              }),
-            )}
+            })}
         {horizontal ? <line x1={zero} x2={zero} y2={ih} stroke="currentColor" strokeOpacity={0.4} /> : <line y1={ih - zero} y2={ih - zero} x2={iw} stroke="currentColor" strokeOpacity={0.4} />}
       </g>
     );
@@ -214,19 +282,16 @@ export function ChartDialog({ data, open, onOpenChange, sheetName, onSaveImage, 
       }
     >
       <div className="mb-3 flex flex-wrap items-center gap-3">
-        <Segmented
-          label="Chart type"
-          value={kind}
-          onValueChange={(v) => setKind(v as ChartKind)}
-          options={[
-            { value: "column", label: "Column", icon: <ChartColumn size={14} aria-hidden /> },
-            { value: "bar", label: "Bar", icon: <BarChart3 size={14} aria-hidden className="rotate-90" /> },
-            { value: "line", label: "Line", icon: <ChartLine size={14} aria-hidden /> },
-            { value: "area", label: "Area", icon: <ChartArea size={14} aria-hidden /> },
-            { value: "pie", label: "Pie", icon: <ChartPie size={14} aria-hidden /> },
-            { value: "doughnut", label: "Doughnut", icon: <Donut size={14} aria-hidden /> },
-          ]}
-        />
+        <label className="flex items-center gap-2 text-sm">
+          <span className="text-ink-2">Type</span>
+          <select value={kind} onChange={(e) => setKind(e.target.value as ChartKind)} className="h-8 rounded-sm border border-line bg-surface px-2 outline-none focus:shadow-focus">
+            {CHART_KINDS.map((k) => (
+              <option key={k} value={k}>
+                {CHART_NAMES[k]}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="flex min-w-[200px] flex-1 items-center gap-2 text-sm">
           <span className="text-ink-2">Title</span>
           <input value={title} onChange={(e) => setTitle(e.target.value)} className="h-8 min-w-0 flex-1 rounded-sm border border-line bg-surface px-2 outline-none focus:shadow-focus" />
@@ -234,6 +299,7 @@ export function ChartDialog({ data, open, onOpenChange, sheetName, onSaveImage, 
       </div>
       {round(kind) && many ? <p className="mb-2 text-xs text-ink-3">A {kind} chart shows one series: “{data.series[0]!.name}”.</p> : null}
       <div className="crate-enter rounded-md border border-line-subtle bg-surface p-2" key={kind}>
+        {kind === "scatter" && !many ? <p className="px-2 text-xs text-ink-3">Select two or more columns of numbers to plot one against another.</p> : null}
         <ChartSvg data={data} kind={kind} title={title} svgRef={svg} />
       </div>
     </Dialog>

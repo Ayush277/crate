@@ -7,6 +7,7 @@ import { parseDelimited } from "@/lib/viewers/parse";
 import { evaluate, shiftFormula, Unsupported } from "./formula";
 import { applyExtras, patchXlsx, readExtras } from "./ooxml";
 import type { CellStyle, CfRule, Validation } from "./styles";
+import { canKeep, fixedSheets, saveInPlace, storedFormula, unseenSheets } from "./xlsx-keep";
 
 /**
  * Crate's editable spreadsheet model, read and written with SheetJS Community Edition (and
@@ -47,6 +48,10 @@ export interface SheetModel {
   charts?: NewChart[];
   /** Frozen rows and columns, as saved in the file. */
   freeze?: { rows: number; cols: number };
+  /** The file this sheet was opened from (a mark of its bytes), so it can be saved back into it. */
+  src?: string;
+  /** Rows and columns added or removed since it was opened, in order. */
+  moved?: { axis: "row" | "col"; at: number; count: number }[];
 }
 
 export type BookSource = "csv" | "tsv" | "xlsx" | "xls" | "ods";
@@ -63,6 +68,12 @@ export interface BookModel {
 export interface Fidelity {
   /** Things found in this file that saving won't keep. */
   lost: string[];
+  /** What would be lost if the file were written afresh instead, in another format. */
+  rewrite?: string[];
+  /** Sheets whose rows and columns can't be added or removed, and what stands in the way. */
+  fixed?: Record<string, string>;
+  /** Sheets that hold only a chart or a macro: not listed, and kept in the file. */
+  unseen?: string[];
   formulas: number;
 }
 
@@ -114,7 +125,17 @@ export function readBook(bytes: Uint8Array, source: BookSource): LoadedBook {
   if (source !== "xlsx") return { model: { source, sheets }, base: wb, fidelity: { lost: scan(wb, source), formulas } };
   ORIGINALS.set(wb, bytes);
   const extras = readExtras(bytes);
-  return { model: { source, sheets: applyExtras(sheets, extras) }, base: wb, fidelity: { lost: [...scan(wb, source), ...extras.dropped.map((d) => d[0]!.toUpperCase() + d.slice(1))], formulas } };
+  const rewrite = [...scan(wb, source), ...extras.dropped.map((d) => d[0]!.toUpperCase() + d.slice(1))];
+  const files = unzipSync(bytes);
+  const styled = applyExtras(sheets, extras);
+  if (!canKeep(files)) return { model: { source, sheets: styled }, base: wb, fidelity: { lost: rewrite, formulas } };
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < bytes.length; i++) hash = Math.imul(hash ^ bytes[i]!, 0x01000193);
+  const src = `${(hash >>> 0).toString(36)}-${bytes.length}`;
+  const unseen = unseenSheets(files);
+  const own = styled.filter((s) => !unseen.includes(s.name)).map((s) => ({ ...s, src }));
+  OPENED.set(wb, { src, sheets: own });
+  return { model: { source, sheets: own }, base: wb, fidelity: { lost: [], rewrite, fixed: fixedSheets(files), unseen, formulas } };
 }
 
 function toCell(c: XLSX.CellObject): Cell | null {
@@ -240,6 +261,8 @@ export function parseInput(text: string, prev: Cell | null, source: BookSource):
 /** Serialises the model in its own format. Settings from the original workbook are carried over. */
 /** Each workbook's original bytes, so saving can carry over what SheetJS doesn't write. */
 const ORIGINALS = new WeakMap<XLSX.WorkBook, Uint8Array>();
+/** The sheets as they were opened, to tell which cells changed. */
+const OPENED = new WeakMap<XLSX.WorkBook, { src: string; sheets: SheetModel[] }>();
 
 export function writeBook(model: BookModel, base: XLSX.WorkBook | null, bookType: BookSource = model.source): Uint8Array<ArrayBuffer> {
   if (bookType === "csv" || bookType === "tsv") {
@@ -250,6 +273,14 @@ export function writeBook(model: BookModel, base: XLSX.WorkBook | null, bookType
     );
     return new TextEncoder().encode(text + "\n");
   }
+  const opened = base ? OPENED.get(base) : undefined;
+  if (bookType === "xlsx" && opened && model.sheets.some((s) => s.src)) {
+    const saved = saveInPlace(ORIGINALS.get(base!)!, opened.sheets, model, opened.src);
+    if (!model.sheets.some((s) => s.charts?.length)) return saved as Uint8Array<ArrayBuffer>;
+    const withCharts = keepDrawings({}, saved, model.sheets);
+    if (!withCharts) throw new Error("The new chart couldn't be added to this file.");
+    return withCharts as Uint8Array<ArrayBuffer>;
+  }
   const wb = XLSX.utils.book_new();
   for (const sheet of model.sheets) {
     const ws: XLSX.WorkSheet = {};
@@ -258,7 +289,7 @@ export function writeBook(model: BookModel, base: XLSX.WorkBook | null, bookType
       row.forEach((cell, c) => {
         if (!cell) return;
         const out: XLSX.CellObject = cell.v === null ? { t: "z" } : typeof cell.v === "number" ? { t: "n", v: cell.v } : typeof cell.v === "boolean" ? { t: "b", v: cell.v } : { t: "s", v: cell.v };
-        if (cell.f) out.f = cell.f;
+        if (cell.f) out.f = bookType === "xlsx" ? storedFormula(cell.f) : cell.f;
         if (cell.z) out.z = cell.z;
         if (cell.c) out.c = cell.c as XLSX.Comments;
         if (cell.l) out.l = cell.l as XLSX.Hyperlink;

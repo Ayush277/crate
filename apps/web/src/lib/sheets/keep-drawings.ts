@@ -1,3 +1,4 @@
+import type { ChartKind } from "./chart";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 
 /**
@@ -20,7 +21,7 @@ const EMPTY_RELS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Re
 
 /** A chart made in Crate, to be written into the workbook as an Excel chart. */
 export interface NewChart {
-  kind: "column" | "bar" | "line" | "area" | "pie" | "doughnut";
+  kind: ChartKind;
   title: string;
   /** Rows (first to last) the values are in, 0-based. */
   r1: number;
@@ -45,23 +46,40 @@ export function chartXml(ch: NewChart, sheet: string): string {
   const n = ch.r2 - ch.r1 + 1;
   const pie = ch.kind === "pie" || ch.kind === "doughnut";
   const strCache = (vals: string[]) => `<c:strCache><c:ptCount val="${vals.length}"/>${vals.map((v, i) => `<c:pt idx="${i}"><c:v>${xesc(v)}</c:v></c:pt>`).join("")}</c:strCache>`;
-  const sers = ch.series
+  const across = ch.kind === "bar" || ch.kind === "stackedBar";
+  const stacked = ch.kind === "stacked" || ch.kind === "stackedBar";
+  const barred = across || ch.kind === "column" || ch.kind === "stacked";
+  const points = ch.kind === "scatter";
+  // In a scatter chart the first column of numbers runs along the bottom, when there are two or more.
+  const xs = points && ch.series.length > 1 ? ch.series[0]! : null;
+  const lineAt = ch.kind === "combo" && ch.series.length > 1 ? ch.series.length - 1 : -1;
+  const nums = (s: { col: number; values: (number | null)[] }) => `<c:numRef><c:f>${ref(s.col, ch.r1, ch.r2)}</c:f><c:numCache><c:formatCode>General</c:formatCode><c:ptCount val="${n}"/>${s.values.map((v, k) => (v === null ? "" : `<c:pt idx="${k}"><c:v>${v}</c:v></c:pt>`)).join("")}</c:numCache></c:numRef>`;
+  const each = ch.series
     .map((s, i) => {
+      if (s === xs) return "";
       const colour = (ch.colours[i % ch.colours.length] ?? "#2f6fed").replace("#", "").toUpperCase();
       const tx = ch.headerRow !== null ? `<c:tx><c:strRef><c:f>${ref(s.col, ch.headerRow)}</c:f>${strCache([s.name])}</c:strRef></c:tx>` : `<c:tx><c:v>${xesc(s.name)}</c:v></c:tx>`;
-      const fill = ch.kind === "line" ? `<c:spPr><a:ln w="28575" cap="rnd"><a:solidFill><a:srgbClr val="${colour}"/></a:solidFill><a:round/></a:ln></c:spPr><c:marker><c:symbol val="none"/></c:marker>` : pie ? "" : `<c:spPr><a:solidFill><a:srgbClr val="${colour}"/></a:solidFill></c:spPr>`;
-      const points = pie ? ch.labels.map((_, k) => `<c:dPt><c:idx val="${k}"/><c:bubble3D val="0"/><c:spPr><a:solidFill><a:srgbClr val="${(ch.colours[k % ch.colours.length] ?? "#2f6fed").replace("#", "").toUpperCase()}"/></a:solidFill></c:spPr></c:dPt>`).join("") : "";
-      const invert = ch.kind === "column" || ch.kind === "bar" ? '<c:invertIfNegative val="0"/>' : "";
+      const lined = ch.kind === "line" || ch.kind === "radar" || i === lineAt;
+      const fill = points ? `<c:spPr><a:ln w="19050"><a:noFill/></a:ln></c:spPr><c:marker><c:symbol val="circle"/><c:size val="7"/><c:spPr><a:solidFill><a:srgbClr val="${colour}"/></a:solidFill></c:spPr></c:marker>` : lined ? `<c:spPr><a:ln w="28575" cap="rnd"><a:solidFill><a:srgbClr val="${colour}"/></a:solidFill><a:round/></a:ln></c:spPr><c:marker><c:symbol val="none"/></c:marker>` : pie ? "" : `<c:spPr><a:solidFill><a:srgbClr val="${colour}"/></a:solidFill></c:spPr>`;
+      const slices = pie ? ch.labels.map((_, k) => `<c:dPt><c:idx val="${k}"/><c:bubble3D val="0"/><c:spPr><a:solidFill><a:srgbClr val="${(ch.colours[k % ch.colours.length] ?? "#2f6fed").replace("#", "").toUpperCase()}"/></a:solidFill></c:spPr></c:dPt>`).join("") : "";
+      const invert = barred || (ch.kind === "combo" && i !== lineAt) ? '<c:invertIfNegative val="0"/>' : "";
+      if (points) return `<c:ser><c:idx val="${i}"/><c:order val="${i}"/>${tx}${fill}${xs ? `<c:xVal>${nums(xs)}</c:xVal>` : ""}<c:yVal>${nums(s)}</c:yVal><c:smooth val="0"/></c:ser>`;
       const cat = ch.labelCol !== null ? `<c:cat><c:strRef><c:f>${ref(ch.labelCol, ch.r1, ch.r2)}</c:f>${strCache(ch.labels.slice(0, n))}</c:strRef></c:cat>` : "";
       const val = `<c:val><c:numRef><c:f>${ref(s.col, ch.r1, ch.r2)}</c:f><c:numCache><c:formatCode>General</c:formatCode><c:ptCount val="${n}"/>${s.values.map((v, k) => (v === null ? "" : `<c:pt idx="${k}"><c:v>${v}</c:v></c:pt>`)).join("")}</c:numCache></c:numRef></c:val>`;
-      return `<c:ser><c:idx val="${i}"/><c:order val="${i}"/>${tx}${fill}${invert}${points}${cat}${val}${ch.kind === "line" ? '<c:smooth val="0"/>' : ""}</c:ser>`;
-    })
-    .join("");
+      return `<c:ser><c:idx val="${i}"/><c:order val="${i}"/>${tx}${fill}${invert}${slices}${cat}${val}${ch.kind === "line" || i === lineAt ? '<c:smooth val="0"/>' : ""}</c:ser>`;
+    });
+  const sers = each.join("");
   const axes = '<c:axId val="500001"/><c:axId val="500002"/>';
-  const horizontal = ch.kind === "bar";
+  const horizontal = across;
   const plot =
-    ch.kind === "column" || ch.kind === "bar"
-      ? `<c:barChart><c:barDir val="${horizontal ? "bar" : "col"}"/><c:grouping val="clustered"/><c:varyColors val="0"/>${sers}<c:gapWidth val="80"/>${axes}</c:barChart>`
+    points
+      ? `<c:scatterChart><c:scatterStyle val="lineMarker"/><c:varyColors val="0"/>${sers}${axes}</c:scatterChart>`
+      : ch.kind === "radar"
+        ? `<c:radarChart><c:radarStyle val="marker"/><c:varyColors val="0"/>${sers}${axes}</c:radarChart>`
+        : ch.kind === "combo"
+          ? `<c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:varyColors val="0"/>${each.filter((_, i) => i !== lineAt).join("")}<c:gapWidth val="80"/>${axes}</c:barChart>${lineAt >= 0 ? `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${each[lineAt]}<c:marker val="1"/>${axes}</c:lineChart>` : ""}`
+          : barred
+      ? `<c:barChart><c:barDir val="${horizontal ? "bar" : "col"}"/><c:grouping val="${stacked ? "stacked" : "clustered"}"/><c:varyColors val="0"/>${sers}<c:gapWidth val="80"/>${stacked ? '<c:overlap val="100"/>' : ""}${axes}</c:barChart>`
       : ch.kind === "line"
         ? `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${sers}<c:marker val="1"/>${axes}</c:lineChart>`
         : ch.kind === "area"
@@ -69,8 +87,11 @@ export function chartXml(ch: NewChart, sheet: string): string {
           : ch.kind === "pie"
             ? `<c:pieChart><c:varyColors val="1"/>${sers}<c:firstSliceAng val="0"/></c:pieChart>`
             : `<c:doughnutChart><c:varyColors val="1"/>${sers}<c:firstSliceAng val="0"/><c:holeSize val="55"/></c:doughnutChart>`;
+  const valueAxis = (id: number, cross: number, pos: string) => `<c:valAx><c:axId val="${id}"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="${pos}"/>${pos === "l" ? '<c:majorGridlines><c:spPr><a:ln w="9525"><a:solidFill><a:srgbClr val="D9D9D9"/></a:solidFill></a:ln></c:spPr></c:majorGridlines>' : ""}<c:numFmt formatCode="General" sourceLinked="1"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="${cross}"/><c:crosses val="autoZero"/><c:crossBetween val="midCat"/></c:valAx>`;
   const axisXml = pie
     ? ""
+    : points
+      ? valueAxis(500001, 500002, "b") + valueAxis(500002, 500001, "l")
     : `<c:catAx><c:axId val="500001"/><c:scaling><c:orientation val="${horizontal ? "maxMin" : "minMax"}"/></c:scaling><c:delete val="0"/><c:axPos val="${horizontal ? "l" : "b"}"/><c:numFmt formatCode="General" sourceLinked="1"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="500002"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx><c:valAx><c:axId val="500002"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="${horizontal ? "b" : "l"}"/><c:majorGridlines><c:spPr><a:ln w="9525"><a:solidFill><a:srgbClr val="D9D9D9"/></a:solidFill></a:ln></c:spPr></c:majorGridlines><c:numFmt formatCode="General" sourceLinked="1"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="500001"/><c:crosses val="${horizontal ? "max" : "autoZero"}"/><c:crossBetween val="between"/></c:valAx>`;
   const title = ch.title.trim() ? `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1400" b="0"/></a:pPr><a:r><a:rPr lang="en-US" sz="1400" b="0"/><a:t>${xesc(ch.title.trim())}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/>` : '<c:autoTitleDeleted val="1"/>';
   const legend = ch.series.length > 1 || pie ? '<c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend>' : "";
@@ -173,7 +194,8 @@ export function keepDrawings(original: Files, saved: Uint8Array, sheets: { name:
   for (const sheet of sheets) {
     const to = after.get(sheet.name);
     if (!to || !out[to] || !sheet.charts?.length) continue;
-    let part = drawingOf.get(to);
+    const there = relations(out, to).find((r) => r.type === DRAWING_REL);
+    let part = drawingOf.get(to) ?? (there ? resolve(to, there.target) : undefined);
     if (!part) {
       part = `xl/drawings/crate-drawing${++seq}.xml`;
       out[part] = strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<xdr:wsDr xmlns:xdr="${XDR}" xmlns:a="${A}"></xdr:wsDr>`);

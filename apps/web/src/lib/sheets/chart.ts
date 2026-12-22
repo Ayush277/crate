@@ -1,7 +1,9 @@
 import { display, type Row } from "./book";
 import type { Block } from "./range";
 
-export type ChartKind = "column" | "bar" | "line" | "area" | "pie" | "doughnut";
+export const CHART_KINDS = ["column", "stacked", "bar", "stackedBar", "line", "area", "combo", "scatter", "radar", "pie", "doughnut"] as const;
+export type ChartKind = (typeof CHART_KINDS)[number];
+export const CHART_NAMES: Record<ChartKind, string> = { column: "Column", stacked: "Stacked column", bar: "Bar", stackedBar: "Stacked bar", line: "Line", area: "Area", combo: "Columns and line", scatter: "Scatter", radar: "Radar", pie: "Pie", doughnut: "Doughnut" };
 
 export interface ChartData {
   labels: string[];

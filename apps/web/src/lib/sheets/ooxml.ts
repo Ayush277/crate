@@ -44,11 +44,11 @@ interface El {
   raw: string;
 }
 
-function els(xml: string, name: string): El[] {
+export function els(xml: string, name: string): El[] {
   const re = new RegExp(`<${name}\\b([^>]*?)(?:/>|>([\\s\\S]*?)</${name}>)`, "g");
   return [...xml.matchAll(re)].map((m) => ({ a: attrs(m[1] ?? ""), body: m[2] ?? "", raw: m[0] }));
 }
-const el = (xml: string, name: string): El | undefined => els(xml, name)[0];
+export const el = (xml: string, name: string): El | undefined => els(xml, name)[0];
 /** Drops namespace prefixes from element names (some writers use <x:row> and the like). */
 const plain = (xml: string) => xml.replace(/<(\/?)[A-Za-z][\w.-]*:(?=[A-Za-z])/g, "<$1");
 
@@ -97,7 +97,7 @@ function colour(a: Record<string, string> | undefined, theme: string[]): string 
   return `#${hex.toUpperCase()}`;
 }
 
-const argb = (hex: string) => `FF${hex.replace("#", "").toUpperCase()}`;
+export const argb = (hex: string) => `FF${hex.replace("#", "").toUpperCase()}`;
 
 // ---------------------------------------------------------------------------------------------
 // Reading
@@ -191,7 +191,7 @@ function readStyles(xml: string | undefined, theme: string[]) {
 const OPS: Record<string, CellOp> = { greaterThan: "gt", greaterThanOrEqual: "ge", lessThan: "lt", lessThanOrEqual: "le", equal: "eq", notEqual: "ne", between: "between", notBetween: "notBetween" };
 const OPS_BACK = Object.fromEntries(Object.entries(OPS).map(([k, v]) => [v, k])) as Record<CellOp, string>;
 
-function readCf(xml: string, dxf: CfStyle[], dropped: (what: string) => void): CfRule[] {
+export function readCf(xml: string, dxf: CfStyle[], dropped: (what: string) => void): CfRule[] {
   const out: { p: number; rule: CfRule }[] = [];
   for (const block of els(xml, "conditionalFormatting")) {
     const ranges = parseSqref(block.a.sqref ?? "");
@@ -221,7 +221,7 @@ function readCf(xml: string, dxf: CfStyle[], dropped: (what: string) => void): C
   return out.sort((x, y) => x.p - y.p).map((x) => x.rule);
 }
 
-function readDv(xml: string, dropped: (what: string) => void): Validation[] {
+export function readDv(xml: string, dropped: (what: string) => void): Validation[] {
   const out: Validation[] = [];
   for (const { a, body } of els(el(xml, "dataValidations")?.body ?? "", "dataValidation")) {
     const ranges = parseSqref(a.sqref ?? "");
@@ -302,9 +302,9 @@ export function readExtras(bytes: Uint8Array): Extras {
 // ---------------------------------------------------------------------------------------------
 // Writing
 
-const fontXml = (st: CfStyle & { sz?: number; font?: string }, dxf = false) =>
+export const fontXml = (st: CfStyle & { sz?: number; font?: string }, dxf = false) =>
   `<font>${st.b ? "<b/>" : ""}${st.i ? "<i/>" : ""}${st.s ? "<strike/>" : ""}${st.u ? '<u/>' : ""}${dxf ? "" : `<sz val="${st.sz ?? 11}"/>`}${st.color ? `<color rgb="${argb(st.color)}"/>` : dxf ? "" : '<color theme="1"/>'}${dxf ? "" : `<name val="${esc(st.font ?? "Calibri")}"/><family val="2"/>`}${!dxf && !st.font ? '<scheme val="minor"/>' : ""}</font>`;
-const edgeXml = (side: string, e: Edge | undefined) => (e ? `<${side} style="${e.w}">${e.c ? `<color rgb="${argb(e.c)}"/>` : '<color auto="1"/>'}</${side}>` : `<${side}/>`);
+export const edgeXml = (side: string, e: Edge | undefined) => (e ? `<${side} style="${e.w}">${e.c ? `<color rgb="${argb(e.c)}"/>` : '<color auto="1"/>'}</${side}>` : `<${side}/>`);
 
 /** Puts `body` in place of the element `name`, or before the first of `before` when it's missing. */
 function setSection(xml: string, name: string, body: string, before: string[]): string {
@@ -323,7 +323,7 @@ const AFTER_SHEETDATA = ["hyperlinks", "printOptions", "pageMargins", "pageSetup
 const topLeft = (rects: Rect[]) => `${colLetters(rects[0]?.c1 ?? 0)}${(rects[0]?.r1 ?? 0) + 1}`;
 const quote = (t: string) => `"${t.replace(/"/g, '""')}"`;
 
-function cfXml(rules: CfRule[], dxfId: (s: CfStyle) => number): string {
+export function cfXml(rules: CfRule[], dxfId: (s: CfStyle) => number): string {
   return rules
     .map((rule, i) => {
       const p = `priority="${i + 1}"`;
@@ -358,7 +358,7 @@ function cfXml(rules: CfRule[], dxfId: (s: CfStyle) => number): string {
     .join("");
 }
 
-function dvXml(dvs: Validation[]): string {
+export function dvXml(dvs: Validation[]): string {
   const items = dvs.map((v) => {
     const err = v.strict ? ' showErrorMessage="1"' : ' showErrorMessage="1" errorStyle="warning"';
     const head = (type: string, extra = "") => `<dataValidation type="${type}"${extra} allowBlank="1" showInputMessage="1"${err} sqref="${sqref(v.ranges)}">`;
@@ -378,7 +378,7 @@ function dvXml(dvs: Validation[]): string {
   return items.length ? `<dataValidations count="${items.length}">${items.join("")}</dataValidations>` : "";
 }
 
-const stable = (x: unknown): string => (x && typeof x === "object" ? `{${Object.keys(x).sort().map((k) => `${k}:${stable((x as Record<string, unknown>)[k])}`).join(",")}}` : JSON.stringify(x));
+export const stable = (x: unknown): string => (x && typeof x === "object" ? `{${Object.keys(x).sort().map((k) => `${k}:${stable((x as Record<string, unknown>)[k])}`).join(",")}}` : JSON.stringify(x));
 
 /**
  * Adds formatting, conditional formatting, validation and frozen panes to an .xlsx SheetJS wrote
