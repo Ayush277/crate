@@ -11,7 +11,7 @@ export function AccountSection() {
       <div className="relative overflow-hidden rounded-[28px] crate-night text-white md:rounded-[44px]">
         <div className="relative mx-auto grid max-w-[1180px] gap-12 px-5 py-24 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:px-8">
           <div>
-            <p className="text-[13px] font-medium uppercase tracking-[0.08em] text-[#8FA3FF]">Free account</p>
+            <p className="text-[13px] font-medium uppercase tracking-[0.08em] text-white/60">Free account</p>
             <h2 id="account-title" className="mt-3 text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance">
               One free account. Everything unlocked.
             </h2>
@@ -19,7 +19,7 @@ export function AccountSection() {
               One Google button makes your account. Your files still stay on your device: the account adds your profile, every tool and your feedback, and never uploads a file.
             </p>
             <div className="mt-8 grid max-w-[420px] gap-3">
-              <div className="rounded-[16px] border border-[#2747D9] bg-[#2747D9]/15 p-5 shadow-[0_0_0_4px_rgb(39_71_217/0.15)]">
+              <div className="rounded-[16px] border border-white/30 bg-white/15 p-5">
                 <p className="flex items-center gap-2 text-[14px] font-semibold">
                   <Check size={14} aria-hidden /> Your free account
                 </p>
@@ -42,10 +42,10 @@ export function AccountSection() {
           {/* A profile card, the way it appears beside feedback and live cursors. */}
           <div aria-hidden className="relative mx-auto w-full max-w-[420px] self-center">
             <div className="rounded-[22px] crate-smoke border p-6 shadow-[0_30px_80px_rgb(0_0_0/0.5)]">
-              <div className="h-20 rounded-[14px] bg-[#2747D9]" />
+              <div className="h-20 rounded-[14px] bg-white/15" />
               <div className="-mt-10 flex items-end gap-4 px-2">
                 <span className="relative grid size-20 place-items-center">
-                  <span className="absolute inset-0 rounded-full bg-[#2747D9]" />
+                  <span className="absolute inset-0 rounded-full bg-white" />
                   <span className="relative grid size-[72px] place-items-center rounded-full bg-[#141416] text-[24px] font-semibold">
                     <UserRound size={30} />
                   </span>

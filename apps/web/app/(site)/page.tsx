@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { everydayTools, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
-import { FormatGlyph } from "@crate/ui";
+import { FileTypeIcon, FormatGlyph } from "@crate/ui";
 import type { FileFamily } from "@crate/design-system";
 import {
-  ArrowDownToLine,
   ArrowRight,
   BookOpen,
   BookText,
@@ -35,6 +34,8 @@ import {
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CrateOverview } from "@/components/marketing/crate-overview";
+import { DownloadButton } from "@/components/marketing/download-button";
+import { Floats, Grid, type Float } from "@/components/marketing/floats";
 import { FormatRow, NewsPill } from "@/components/marketing/hero-fx";
 import { FirstVisit } from "@/components/marketing/first-visit";
 import { InstallSection } from "@/components/marketing/install-app";
@@ -47,10 +48,9 @@ import { FeatureTour } from "@/components/marketing/site/feature-tour";
 import { Compare, Faq, FinalCta } from "@/components/marketing/site/sections";
 import { OPEN_HREF } from "@/components/marketing/site/ui";
 
-/* Fixed colours: the page is designed as light and dark bands regardless of the app's theme. */
-const INK = "text-[#0A0A0A]";
-const INK2 = "text-[#525252]";
-const BLUE = "#2747D9";
+/* The website is white on black, whatever the app's theme. */
+const INK = "text-white";
+const INK2 = "text-white/70";
 
 const formats: { family: FileFamily; ext: string }[] = [
   { family: "sheet", ext: "xlsx" },
@@ -68,6 +68,23 @@ const formats: { family: FileFamily; ext: string }[] = [
 ];
 
 
+
+const HERO_FLOATS: Float[] = [
+  { ext: "xlsx", family: "sheet", size: 104, at: "left-[3%] top-[9%] max-lg:hidden", turn: -14 },
+  { ext: "pdf", family: "pdf", size: 84, at: "left-[11%] top-[33%] max-lg:hidden", turn: 11 },
+  { ext: "docx", family: "doc", size: 98, at: "right-[4%] top-[11%] max-lg:hidden", turn: 13 },
+  { ext: "pptx", family: "slide", size: 82, at: "right-[11%] top-[34%] max-lg:hidden", turn: -10 },
+  // Half behind the preview's glass edge.
+  { ext: "csv", family: "sheet", size: 110, at: "-left-6 bottom-[30%] md:left-[1%]", turn: -18 },
+  { ext: "epub", family: "doc", size: 110, at: "-right-6 bottom-[8%] md:right-[1%]", turn: 16 },
+];
+
+/** Peeking out from behind the three glass cards. */
+const GLANCE_FLOATS: Float[] = [
+  { ext: "xlsx", family: "sheet", size: 120, at: "left-[22%] -top-12", turn: -12 },
+  { ext: "docx", family: "doc", size: 120, at: "left-[56%] -bottom-10 max-md:top-[38%]", turn: 14 },
+  { ext: "pdf", family: "pdf", size: 120, at: "right-[4%] -top-12", turn: 10 },
+];
 
 const GLANCE: { icon: ReactNode; title: string; body: string; href: string; cta: string }[] = [
   { icon: <FolderOpen size={18} />, title: "Open anything", body: "PDFs, Word, Excel, PowerPoint, books, Markdown, data, photos, audio, video and archives, in one library with tabs.", href: "/formats/", cta: "Every format" },
@@ -89,7 +106,7 @@ function PdfFragment() {
       </p>
       <p className="mt-2 text-[11px] leading-5 text-[#555]">Either party may end the agreement with two months&apos; written notice after the first six months.</p>
       <svg className="absolute bottom-6 left-8 h-8 w-40" viewBox="0 0 160 32" fill="none">
-        <path d="M4 24c18-14 30-14 40-4s22 8 36-6 30-8 40 2 22 6 36-4" stroke={BLUE} strokeWidth="2.2" strokeLinecap="round" />
+        <path d="M4 24c18-14 30-14 40-4s22 8 36-6 30-8 40 2 22 6 36-4" stroke="#1f1f1f" strokeWidth="2.2" strokeLinecap="round" />
       </svg>
       <span className="absolute right-[11.5rem] top-[4.6rem] grid size-6 place-items-center rounded-[5px] bg-[#f5a524] text-[11px] text-white shadow max-sm:hidden">✎</span>
       <span className="absolute right-4 top-[4.4rem] w-40 rounded-[8px] border border-black/10 bg-white p-2.5 text-[11px] leading-4 text-[#333] shadow-lg max-sm:hidden">Check with the agent whether the deposit scheme is DPS or TDS.</span>
@@ -99,7 +116,7 @@ function PdfFragment() {
             {t}
           </span>
         ))}
-        <span className="rounded-[6px] bg-[#2747D9] px-2 py-1 font-medium text-white">Save to this PDF</span>
+        <span className="rounded-[6px] bg-white px-2 py-1 font-medium text-[#0A0A0A]">Save to this PDF</span>
       </div>
     </div>
   );
@@ -110,7 +127,7 @@ function FormulaFragment() {
     <div aria-hidden className="mt-5 overflow-hidden rounded-[10px] border border-white/10 bg-black/30 font-mono text-[11px]">
       <div className="flex gap-3 border-b border-white/[0.07] px-3 py-2">
         <span className="text-white">C4</span>
-        <span className="text-[#9DB0FF]">=IF(B4&gt;A4,&quot;Over&quot;,&quot;OK&quot;)</span>
+        <span className="text-white">=IF(B4&gt;A4,&quot;Over&quot;,&quot;OK&quot;)</span>
       </div>
       {[
         ["Budget", "Spent", "Status"],
@@ -119,7 +136,7 @@ function FormulaFragment() {
       ].map((r, i) => (
         <div key={i} className="grid grid-cols-3 border-b border-white/[0.05] last:border-0">
           {r.map((c, j) => (
-            <span key={j} className={`px-3 py-1.5 ${i === 0 ? "text-white/55" : c === "Over" ? "text-[#FF8A80]" : "text-white/75"} ${i === 2 && j === 2 ? "shadow-[inset_0_0_0_2px_#7088FF]" : ""}`}>
+            <span key={j} className={`px-3 py-1.5 ${i === 0 ? "text-white/55" : c === "Over" ? "text-[#FF8A80]" : "text-white/75"} ${i === 2 && j === 2 ? "shadow-[inset_0_0_0_2px_#ffffff]" : ""}`}>
               {c}
             </span>
           ))}
@@ -140,6 +157,21 @@ function TabsFragment() {
       </div>
       <div className="mt-2 flex items-center gap-2 rounded-[8px] border border-dashed border-white/15 px-3 py-2 text-white/55">
         <FolderPlus size={13} /> New folder with these 3 files…
+      </div>
+      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {(
+          [
+            ["docx", "doc", "Thesis draft"],
+            ["xlsx", "sheet", "Q3 invoices"],
+            ["pdf", "pdf", "Lease, Flat 4B"],
+            ["pptx", "slide", "Board update"],
+          ] as const
+        ).map(([ext, family, name]) => (
+          <span key={ext} className="flex flex-col items-center gap-2.5 rounded-[8px] bg-white/[0.05] px-2 pb-3 pt-5 text-white/75">
+            <FileTypeIcon ext={ext} family={family} size={44} />
+            {name}
+          </span>
+        ))}
       </div>
     </div>
   );
@@ -195,8 +227,7 @@ function LiveFragment() {
 function Bento({ className, title, body, children, tone = "dark" }: { className?: string; title: string; body: string; children?: ReactNode; tone?: "dark" | "accent" }) {
   return (
     <div
-      style={{ ["--spot" as string]: tone === "accent" ? "rgb(255 255 255 / 0.18)" : "rgb(77 107 255 / 0.16)" }}
-      className={`relative overflow-hidden rounded-[18px] p-6 ${tone === "accent" ? "bg-[#2747D9] text-white" : "crate-smoke border text-white"} ${className ?? ""}`}
+      className={`relative overflow-hidden rounded-[18px] p-6 ${tone === "accent" ? "border border-white/30 bg-white/[0.14] text-white" : "crate-smoke border text-white"} ${className ?? ""}`}
     >
       <h3 className="text-[17px] font-semibold tracking-[-0.01em]">{title}</h3>
       <p className={`mt-1.5 max-w-[42ch] text-[14px] leading-[1.45] ${tone === "accent" ? "text-white/80" : "text-white/55"}`}>{body}</p>
@@ -233,14 +264,14 @@ const story: { icon: ReactNode; title: string; body: string; shot: ReactNode }[]
     body: "Each kind of file opens in a studio built for it: formulas in spreadsheets, fonts and alignment in documents, words on slides, marks on PDFs.",
     shot: (
       <div className="rounded-[12px] border crate-pane p-4 text-[12px]">
-        <div className="mb-3 flex flex-wrap gap-1.5 text-[11px] text-[#525252]">
+        <div className="mb-3 flex flex-wrap gap-1.5 text-[11px] text-white/70">
           {["Georgia", "14", "B", "I", "U", "A", "≡", "Note", "Find"].map((b) => (
-            <span key={b} className="rounded-[6px] border border-black/10 px-2 py-0.5">
+            <span key={b} className="rounded-[6px] border border-white/15 px-2 py-0.5">
               {b}
             </span>
           ))}
         </div>
-        <p className="text-center font-serif text-[18px] text-[#1f5fbf]">Chapter 3: Methods</p>
+        <p className="text-center font-serif text-[18px] text-white">Chapter 3: Methods</p>
         <p className={`mt-2 leading-6 ${INK2}`}>
           Interviews were held with <span className="border-b-2 border-[#f5a524] bg-[#f5a524]/15">twelve participants</span> over four weeks, and each was
           <mark className="mx-1 rounded-[2px] bg-[#c8f7c5] px-0.5">recorded with consent</mark>.
@@ -257,9 +288,9 @@ const story: { icon: ReactNode; title: string; body: string; shot: ReactNode }[]
         <p className={`leading-6 ${INK2}`}>
           Revenue grew <mark className="rounded-[2px] bg-[#fff59d] px-0.5">twelve percent</mark> while costs stayed flat.
         </p>
-        <div className="absolute left-36 top-11 w-48 rounded-[10px] border border-black/10 bg-white p-1 text-[12px] shadow-xl">
+        <div className="absolute left-36 top-11 w-48 rounded-[10px] border border-white/15 bg-[#1C1C1F] p-1 text-[12px] shadow-xl">
           {["Add note here", "Highlight selected text", "Underline selected text", "Copy text"].map((m, i) => (
-            <div key={m} className={`rounded-[7px] px-2.5 py-1.5 ${i === 1 ? "bg-[#2747D9]/10 text-[#2747D9]" : INK}`}>
+            <div key={m} className={`rounded-[7px] px-2.5 py-1.5 ${i === 1 ? "bg-white/10 text-white" : INK}`}>
               {m}
             </div>
           ))}
@@ -281,9 +312,9 @@ const story: { icon: ReactNode; title: string; body: string; shot: ReactNode }[]
           ["md", "docx", "Headings, lists, tables, links"],
         ].map(([a, b, note]) => (
           <div key={`${a}-${b}`} className="flex items-center gap-3 rounded-[10px] border crate-pane px-3 py-2.5">
-            <span className="rounded-[6px] bg-[#F1F0EC] px-2 py-0.5 font-mono text-[11px] uppercase text-[#404040]">{a}</span>
-            <ArrowRight size={13} className="text-[#A1A1A1]" />
-            <span className="rounded-[6px] bg-[#2747D9]/10 px-2 py-0.5 font-mono text-[11px] uppercase text-[#2747D9]">{b}</span>
+            <span className="rounded-[6px] bg-white/[0.07] px-2 py-0.5 font-mono text-[11px] uppercase text-white/75">{a}</span>
+            <ArrowRight size={13} className="text-white/55" />
+            <span className="rounded-[6px] bg-white/10 px-2 py-0.5 font-mono text-[11px] uppercase text-white">{b}</span>
             <span className={`ml-auto ${INK2}`}>{note}</span>
           </div>
         ))}
@@ -321,38 +352,45 @@ export default function HomePage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_LD).replace(/</g, "\\u003c") }} />
-      <div className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-[980px] overflow-hidden" aria-hidden>
-        {/* Crate's own backdrop: a faint grid of file "cells" fading out, with a soft blue light below. */}
-      </div>
       <FirstVisit />
       <main className="relative">
-        <section id="home" className="relative mx-auto max-w-[1180px] px-5 pb-14 pt-16 text-center md:px-8 md:pt-24">
-          <NewsPill />
-          <h1 className={`mx-auto mt-6 max-w-[17ch] text-[clamp(36px,5.2vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] ${INK}`}>
-            <span className="block text-balance">Open Excel, Word, PDF and PowerPoint files,</span>
-            <span className="block text-balance text-[#2747D9]">free in your browser.</span>
-          </h1>
-          <p className={`mx-auto mt-5 max-w-[52ch] text-[clamp(17px,1.6vw,20px)] leading-[1.45] ${INK2}`}>
-            Spreadsheets, documents, slides, PDFs and data files in one calm workspace. Local-first: your files stay on your device unless you choose to send them.
-          </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href={OPEN_HREF} className="inline-flex h-11 items-center gap-2 rounded-[12px] bg-[#0A0A0A] px-5 text-[15px] font-medium text-white shadow-[0_6px_16px_rgb(0_0_0/0.18)] outline-none hover:bg-[#262626] focus-visible:shadow-focus">
-              Open Crate <ArrowRight size={15} aria-hidden />
-            </Link>
-            <Link href="#tour" className="inline-flex h-11 items-center gap-2 rounded-[12px] border border-black/10 bg-white px-5 text-[15px] font-medium text-[#0A0A0A] outline-none hover:bg-[#FAFAFA] focus-visible:shadow-focus">
-              <Play size={14} aria-hidden /> Watch the 1-minute tour
-            </Link>
-            <Link href="/download/" className="inline-flex h-11 items-center gap-2 rounded-[12px] border border-[#2747D9]/25 bg-[#2747D9]/[0.07] px-5 text-[15px] font-medium text-[#2747D9] outline-none hover:bg-[#2747D9]/[0.12] focus-visible:shadow-focus">
-              <ArrowDownToLine size={15} aria-hidden /> Download for Mac
-            </Link>
+        {/* The headline and the preview share one backdrop: ruled squares, and file icons the glass shows through. */}
+        <div className="relative">
+          <div aria-hidden className="absolute inset-x-0 -top-[110px] bottom-[34%] overflow-hidden border-b border-white/[0.055]">
+            <Grid id="hero-grid" />
           </div>
-          <p className={`mt-4 text-[13px] ${INK2}`}>Free during the beta · Continue with Google · Your files stay on your device</p>
-        </section>
+          <div aria-hidden className="absolute inset-0 overflow-x-clip">
+            <Floats className="mx-auto max-w-[1320px]" items={HERO_FLOATS} />
+          </div>
+          <section id="home" className="relative mx-auto max-w-[1180px] px-5 pb-16 pt-14 text-center md:px-8 md:pt-24">
+            <NewsPill />
+            <h1 className="mx-auto mt-7 max-w-[17ch] text-[clamp(38px,5.8vw,74px)] font-semibold leading-[1] tracking-[-0.05em] text-white">
+              <span className="block text-balance">Open Excel, Word, PDF and PowerPoint files,</span>
+              <span className="block text-balance text-white/55">free in your browser.</span>
+            </h1>
+            <p className="mx-auto mt-6 max-w-[52ch] text-[clamp(17px,1.6vw,20px)] leading-[1.45] text-white/75">
+              Spreadsheets, documents, slides, PDFs and data files in one calm workspace. Local-first: your files stay on your device unless you choose to send them.
+            </p>
+            <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
+              <Link href={OPEN_HREF} className="inline-flex h-12 items-center gap-2 rounded-[14px] bg-white px-6 text-[15px] font-semibold text-[#0A0A0A] outline-none transition-[background-color,scale] hover:bg-white/85 focus-visible:shadow-focus active:scale-[0.97]">
+                Open Crate <ArrowRight size={15} aria-hidden />
+              </Link>
+              <DownloadButton />
+              <Link href="#tour" className="inline-flex h-12 items-center gap-2 rounded-[14px] px-4 text-[15px] font-medium text-white/80 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:shadow-focus">
+                <Play size={14} aria-hidden /> Watch the 1-minute tour
+              </Link>
+            </div>
+            <p className="mt-5 text-[13px] text-white/65">Free during the beta · Continue with Google · Your files stay on your device</p>
+          </section>
 
-        <section aria-label="A working preview of Crate" className="mx-auto max-w-[1180px] px-3 md:px-8">
-          <LivePreview />
-        </section>
+          <section aria-label="A working preview of Crate" className="relative mx-auto max-w-[1220px] px-3 md:px-6">
+            <div className="site-lens rounded-[30px] border p-2 md:p-3">
+              <LivePreview />
+            </div>
+          </section>
+        </div>
 
+        <div className="site-rise">
         <section aria-labelledby="formats-strip" className="mx-auto max-w-[1180px] px-5 pb-16 pt-20 text-center md:px-8">
           <h2 id="formats-strip" className={`text-[14px] font-medium ${INK2}`}>
             Opens the files you already have
@@ -371,13 +409,14 @@ export default function HomePage() {
               Most tools handle one kind of file and keep it on their servers. Crate opens every file you own in one workspace, with the right tools for each, and keeps them on your device.
             </p>
           </div>
-          <div className="mt-10 grid gap-4 md:grid-cols-3">
+          <div className="relative mt-14 grid gap-4 md:grid-cols-3">
+            <Floats items={GLANCE_FLOATS} />
             {GLANCE.map(({ icon, title, body, href, cta }) => (
-              <Link key={title} href={href} className="group rounded-[18px] border crate-pane p-6 shadow-[0_1px_2px_rgb(0_0_0/0.04)] outline-none transition-shadow hover:shadow-[0_8px_30px_rgb(0_0_0/0.06)] focus-visible:shadow-focus">
-                <span className="grid size-10 place-items-center rounded-[11px] bg-[#2747D9]/10 text-[#2747D9]">{icon}</span>
+              <Link key={title} href={href} className="group relative rounded-[22px] border site-lens p-7 outline-none crate-lift focus-visible:shadow-focus">
+                <span className="grid size-10 place-items-center rounded-[11px] bg-white/10 text-white">{icon}</span>
                 <h3 className={`mt-5 text-[18px] font-semibold tracking-[-0.015em] ${INK}`}>{title}</h3>
                 <p className={`mt-1.5 text-[15px] leading-[1.5] ${INK2}`}>{body}</p>
-                <span className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-medium text-[#2747D9]">
+                <span className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-medium text-white">
                   {cta} <ArrowRight size={14} aria-hidden className="transition-transform" />
                 </span>
               </Link>
@@ -397,23 +436,22 @@ export default function HomePage() {
           <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {everydayTools.slice(0, 11).map((t) => (
               <li key={t.slug}>
-                <Link href={`/tools/${t.slug}/`} className="flex h-full flex-col rounded-[16px] border crate-pane p-5 outline-none transition-shadow hover:shadow-[0_8px_30px_rgb(0_0_0/0.07)] focus-visible:shadow-focus">
+                <Link href={`/tools/${t.slug}/`} className="flex h-full flex-col rounded-[16px] border crate-pane p-5 outline-none crate-lift focus-visible:shadow-focus">
                   <span className={`text-[16px] font-semibold tracking-[-0.015em] ${INK}`}>{t.name}</span>
                   <span className={`mt-1 text-[13px] ${INK2}`}>{t.tag}</span>
                 </Link>
               </li>
             ))}
             <li>
-              <Link href="/tools/" className="flex h-full items-center gap-1.5 rounded-[16px] border border-[#2747D9]/20 bg-[#2747D9]/[0.06] p-5 text-[15px] font-medium text-[#2747D9] outline-none hover:bg-[#2747D9]/[0.1] focus-visible:shadow-focus">
+              <Link href="/tools/" className="flex h-full items-center gap-1.5 rounded-[16px] border border-white/30 bg-white/[0.05] p-5 text-[15px] font-medium text-white outline-none hover:bg-white/[0.1] focus-visible:shadow-focus">
                 Every free tool <ArrowRight size={14} aria-hidden />
               </Link>
             </li>
           </ul>
         </section>
 
-        {/* The dark half of the page is a rounded panel that rises out of the light page as it scrolls in. */}
         <section id="features" className="px-2 md:px-3">
-          <div className="relative overflow-hidden rounded-[28px] crate-night pb-24 pt-20 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] md:rounded-[44px] md:pt-24">
+          <div className="relative overflow-hidden rounded-[28px] crate-night pb-24 pt-20 text-white md:rounded-[44px] md:pt-24">
           <div className="relative mx-auto max-w-[1180px] px-5 md:px-8">
             <div className="mx-auto max-w-[860px] text-center">
               <h2 className="text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance">Everything a file needs, nothing it doesn&apos;t</h2>
@@ -423,7 +461,7 @@ export default function HomePage() {
             <div id="tour" className="mt-14 scroll-mt-28 overflow-hidden rounded-[20px] border border-white/[0.08] bg-white/[0.02]">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] px-6 py-4">
                 <p className="flex items-center gap-2 text-[14px] font-medium text-white">
-                  <Play size={14} aria-hidden className="text-[#9DB0FF]" /> Product tour <span className="font-normal text-white/55">· seven demos, about a minute</span>
+                  <Play size={14} aria-hidden className="text-white" /> Product tour <span className="font-normal text-white/55">· seven demos, about a minute</span>
                 </p>
                 <Link href="/features/" className="text-[13px] text-white/55 hover:text-white">
                   Every feature →
@@ -501,20 +539,20 @@ export default function HomePage() {
               <p className={`mt-4 max-w-[44ch] text-[17px] leading-[1.5] ${INK2}`}>Four steps, one window. No converting back and forth between apps.</p>
               <ol className="mt-8 space-y-1">
                 {story.map((s, i) => (
-                  <li key={s.title} className="flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-[15px] font-medium text-[#262626]">
-                    <span className="grid size-8 place-items-center rounded-[9px] border crate-pane text-[#2747D9]">{s.icon}</span>
-                    <span className="text-[#A1A1A1]">0{i + 1}</span> {s.title}
+                  <li key={s.title} className="flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-[15px] font-medium text-white/85">
+                    <span className="grid size-8 place-items-center rounded-[9px] border crate-pane text-white">{s.icon}</span>
+                    <span className="text-white/55">0{i + 1}</span> {s.title}
                   </li>
                 ))}
               </ol>
-              <Link href={OPEN_HREF} className="mt-8 inline-flex h-11 items-center gap-2 rounded-[12px] bg-[#0A0A0A] px-5 text-[15px] font-medium text-white hover:bg-[#262626]">
+              <Link href={OPEN_HREF} className="mt-8 inline-flex h-11 items-center gap-2 rounded-[12px] bg-white px-5 text-[15px] font-medium text-[#0A0A0A] hover:bg-white/85">
                 Try it now <ArrowRight size={15} aria-hidden />
               </Link>
             </div>
             <div className="space-y-6">
               {story.map((s, i) => (
-                <article key={s.title} className="rounded-[18px] border crate-pane p-6 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
-                  <p className="text-[12px] font-medium text-[#2747D9]">Step 0{i + 1}</p>
+                <article key={s.title} className="rounded-[18px] border crate-pane p-6">
+                  <p className="text-[12px] font-medium text-white">Step 0{i + 1}</p>
                   <h3 className={`mt-1 text-[20px] font-semibold tracking-[-0.015em] ${INK}`}>{s.title}</h3>
                   <p className={`mt-1.5 max-w-[56ch] text-[15px] leading-[1.5] ${INK2}`}>{s.body}</p>
                   <div className="mt-5">{s.shot}</div>
@@ -525,12 +563,12 @@ export default function HomePage() {
         </section>
 
         <section id="studios" className="px-2 md:px-3">
-          <div className="mx-auto max-w-[1180px] rounded-[28px] bg-white px-5 py-20 shadow-[0_1px_0_rgb(0_0_0/0.04),0_20px_60px_rgb(0_0_0/0.04)] md:rounded-[44px] md:px-12 md:py-24">
+          <div className="mx-auto max-w-[1180px] rounded-[28px] border crate-pane px-5 py-20 md:rounded-[44px] md:px-12 md:py-24">
             <h2 className={`max-w-[18ch] text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance ${INK}`}>A studio for each kind of file</h2>
             <p className={`mt-4 max-w-[52ch] text-[17px] leading-[1.5] ${INK2}`}>Pick a file. See what Crate does with it.</p>
             <CrateOverview />
             <p className={`mt-6 text-[13px] ${INK2}`}>
-              Every studio says what it can&apos;t keep before you save or export. <Link href="/formats/" className="font-medium text-[#2747D9] underline underline-offset-2">Read the format plan</Link>.
+              Every studio says what it can&apos;t keep before you save or export. <Link href="/formats/" className="font-medium text-white underline underline-offset-2">Read the format plan</Link>.
             </p>
           </div>
         </section>
@@ -538,10 +576,10 @@ export default function HomePage() {
         <Compare />
 
         <section id="open" aria-labelledby="open-title" className="px-2 md:px-3">
-          <div className="mx-auto grid max-w-[1180px] gap-8 rounded-[28px] border crate-pane px-6 py-14 shadow-[0_1px_0_rgb(0_0_0/0.03),0_20px_60px_rgb(0_0_0/0.04)] md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:items-center md:rounded-[36px] md:px-12">
+          <div className="mx-auto grid max-w-[1180px] gap-8 rounded-[28px] border crate-pane px-6 py-14 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:items-center md:rounded-[36px] md:px-12">
             <div>
               <h2 id="open-title" className={`text-[clamp(30px,3.6vw,44px)] font-semibold leading-[1.04] tracking-[-0.035em] text-balance ${INK}`}>
-                Built in the open. <span className="text-[#8A8A8A]">Read every line.</span>
+                Built in the open. <span className="text-white/55">Read every line.</span>
               </h2>
               <p className={`mt-4 max-w-[52ch] text-[16px] leading-[1.55] ${INK2}`}>
                 Crate&apos;s code is public on GitHub, so anyone can check what it does with files: nothing leaves your device. Follow the build, report a problem or ask for a feature.
@@ -549,7 +587,7 @@ export default function HomePage() {
             </div>
             <div className="flex flex-wrap gap-3 md:justify-end">
               <StarRepo className="h-11 rounded-[12px]" />
-              <Link href="/open-source/" className="inline-flex h-11 items-center gap-2 rounded-[12px] border border-black/10 bg-white px-5 text-[15px] font-medium text-[#0A0A0A] hover:bg-[#FAFAFA]">
+              <Link href="/open-source/" className="inline-flex h-11 items-center gap-2 rounded-[12px] border border-white/15 bg-white/[0.06] px-5 text-[15px] font-medium text-white hover:bg-white/[0.12]">
                 Open source <ArrowRight size={15} aria-hidden />
               </Link>
             </div>
@@ -561,6 +599,7 @@ export default function HomePage() {
         <Faq limit={6} more />
 
         <FinalCta />
+        </div>
       </main>
     </>
   );

@@ -2,6 +2,8 @@
 
 ## Unreleased (upgrades)
 
+- Home greets you again beside the animated crate, with New, Add files and Open Library under it. New is no longer in the sidebar.
+- A new website: white on black with clear glass panels and file icons drifting behind them, a top bar that shrinks into a pill as you scroll, sections that rise in, and a download button with a light running round it.
 - A new look for the app and the website: see-through panels on one flat colour, frosted menus and dialogs, and no gradients. Each theme tints it with its own colour, and small text stays readable in all of them. Open files stay on solid paper. Systems set to reduce transparency get solid panels.
 - One bar at the top instead of two: tabs, back and forward together, with search in the sidebar. Home starts with a greeting and new files, and lists drop their boxes and lines.
 - The Paper theme brings back the earlier warm colours.

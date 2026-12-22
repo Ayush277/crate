@@ -2,12 +2,13 @@
 
 import { formatBytes, getFormat, type FileRecord } from "@crate/file-core";
 import { Button, cx, FileTypeIcon, FormatGlyph } from "@crate/ui";
-import { CalendarCheck, Keyboard, LayoutTemplate, Palette, ScanLine, Upload } from "lucide-react";
+import { CalendarCheck, Keyboard, LayoutTemplate, Library, Palette, ScanLine, Upload } from "lucide-react";
 import Link from "next/link";
 import { SCAN_HREF } from "@/lib/tools/scan-inbox";
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { useAccount } from "@/components/account/account-context";
 import { BackupBanner } from "@/components/backup/backup-context";
+import { CrateAlive } from "@/components/crate-alive";
 import { YourDay } from "@/components/planner/your-day";
 import { FirstSteps } from "@/components/onboarding/checklist";
 import { FilePreview } from "@/components/library/file-preview";
@@ -18,6 +19,7 @@ import { DropZone, SelectionBar, ViewSwitch } from "@/components/library/browser
 import { FileList } from "@/components/library/file-list";
 import { useLibrary } from "@/components/library/library-context";
 import { useLibraryUI } from "@/components/library/library-ui";
+import { NewMenu } from "@/components/shell/new-menu";
 import { AppPage } from "@/components/shell/page";
 import { useShell } from "@/components/shell/shell-context";
 import { fileActive, folderMap, itemId, recentFiles, recentlyAdded, recentlyEdited, type Item } from "@/lib/library/ops";
@@ -101,24 +103,53 @@ function ago(t: number, now: number): string {
   return since.format(Math.round(h / 24), "day");
 }
 
-/** The top of Home: today's date, a greeting and what's in the library. */
-function Greeting({ files, bytes }: { files: number; bytes: number }) {
+/** The top of Home: a greeting beside the crate filling up, what's in the library, and where to start. */
+function HomeHero({ files, bytes, starred }: { files: number; bytes: number; starred: number }) {
+  const { navigate } = useShell();
   const { profile } = useAccount();
+  const ui = useLibraryUI();
   // The clock is read after hydration, so the static page and first paint agree.
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => setNow(Date.now()), []); // eslint-disable-line react-hooks/set-state-in-effect
   const first = profile?.display_name?.trim().split(/\s+/)[0];
   return (
-    <>
-      <p className="text-sm text-ink-3">
-        {now === null ? "\u00a0" : dayFmt.format(now)}
-        {files ? ` · ${files} ${files === 1 ? "file" : "files"}, ${formatBytes(bytes)}` : ""}
-      </p>
-      <h2 className="mt-1 text-[clamp(26px,3vw,34px)] font-semibold leading-[1.2] tracking-[-0.03em] text-ink">
-        {now === null ? "Welcome back" : greetingFor(new Date(now).getHours())}
-        {first ? `, ${first}` : ""}
-      </h2>
-    </>
+    <section aria-labelledby="home-hello" className="relative isolate overflow-hidden rounded-xl bg-surface p-6 shadow-1 md:p-8">
+      <span aria-hidden className="absolute right-20 top-1/2 -translate-y-1/2 max-md:hidden">
+        <CrateAlive size={112} />
+      </span>
+      <div className="md:pr-64">
+        <p className="text-sm text-ink-3">{now === null ? "\u00a0" : dayFmt.format(now)}</p>
+        <h2 id="home-hello" className="mt-1 text-[clamp(26px,3vw,34px)] font-semibold leading-[1.2] tracking-[-0.03em] text-ink">
+          {now === null ? "Welcome back" : greetingFor(new Date(now).getHours())}
+          {first ? <span className="text-accent">, {first}</span> : null}
+        </h2>
+        <p className="mt-1.5 max-w-[52ch] text-sm text-ink-2">Every file you own, in one calm place. Pick up where you left off, or start something new.</p>
+        {files ? (
+          <dl className="mt-5 flex flex-wrap gap-2 text-xs">
+            {[
+              [String(files), files === 1 ? "file" : "files"],
+              [formatBytes(bytes), "on this device"],
+              [String(starred), "starred"],
+            ].map(([n, l]) => (
+              <div key={l} className="flex items-baseline gap-1.5 rounded-full border border-line-subtle bg-sunken px-3 py-1">
+                <dt className="sr-only">{l}</dt>
+                <dd className="font-semibold tabular-nums text-ink">{n}</dd>
+                <span className="text-ink-2">{l}</span>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+        <div className="mt-5 flex flex-wrap gap-2">
+          <NewMenu />
+          <Button icon={<Upload size={14} aria-hidden />} onClick={() => ui.openAdd()}>
+            Add files
+          </Button>
+          <Button icon={<Library size={14} aria-hidden />} onClick={() => navigate("/app/library/")}>
+            Open Library
+          </Button>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -187,7 +218,6 @@ function ContinueRow({ files, className }: { files: FileRecord[]; className?: st
 export default function HomePage() {
   const { setOverlay, navigate } = useShell();
   const { snapshot, status } = useLibrary();
-  const ui = useLibraryUI();
   const recent = useMemo(() => asItems(recentFiles(snapshot, 6)), [snapshot]);
   const added = useMemo(() => asItems(recentlyAdded(snapshot, 6)), [snapshot]);
   const edited = useMemo(() => asItems(recentlyEdited(snapshot, 6)), [snapshot]);
@@ -196,7 +226,7 @@ export default function HomePage() {
   const totals = useMemo(() => {
     const fm = folderMap(snapshot.folders);
     const live = snapshot.files.filter((f) => fileActive(fm, f));
-    return { files: live.length, bytes: live.reduce((n, f) => n + f.size, 0) };
+    return { files: live.length, bytes: live.reduce((n, f) => n + f.size, 0), starred: live.filter((f) => f.starred).length };
   }, [snapshot]);
   // One selection across both lists (a file can be in both), so several can be deleted or starred at once.
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -207,18 +237,13 @@ export default function HomePage() {
   }, [recent, edited, added, selected]);
 
   return (
-    <AppPage
-      title="Home"
-      heading={<Greeting {...totals} />}
-      actions={
-        empty ? undefined : (
-          <Button variant="primary" icon={<Upload size={14} aria-hidden />} onClick={() => ui.openAdd()}>
-            Add files
-          </Button>
-        )
-      }
-    >
-      {empty ? null : <StartNew />}
+    <AppPage title="Home" heading={null}>
+      <HomeHero {...totals} />
+      {empty ? null : (
+        <div className="mt-6">
+          <StartNew />
+        </div>
+      )}
       <BackupBanner className="mt-6" />
       <FirstSteps />
       {empty ? <DropZone folderId={null} title="Add your first files" /> : null}

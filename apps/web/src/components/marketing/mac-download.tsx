@@ -1,17 +1,11 @@
-import { ArrowDownToLine } from "lucide-react";
 import { MAC_DOWNLOAD, MAC_SIZE } from "@/lib/mac-app";
+import { DownloadButton } from "./download-button";
 
-/** The Mac app's download button: a plain link to the file, in the glowing install-button look. */
+/** The Mac app itself: a plain link to the file. */
 export function MacDownload() {
   return (
-    <a href={MAC_DOWNLOAD} className="crate-install group">
-      <span className="crate-install-tile" aria-hidden>
-        <ArrowDownToLine size={18} strokeWidth={2.4} />
-      </span>
-      <span className="flex flex-col items-start leading-tight">
-        <span className="text-[16px] font-semibold tracking-[-0.01em]">Download for Mac</span>
-        <span className="text-[12.5px] font-normal text-white/65">Free · {MAC_SIZE} · Apple silicon</span>
-      </span>
-    </a>
+    <DownloadButton href={MAC_DOWNLOAD} size="lg" note={<>Free · {MAC_SIZE} · Apple silicon</>}>
+      Download for Mac
+    </DownloadButton>
   );
 }

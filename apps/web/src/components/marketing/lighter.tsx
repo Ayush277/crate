@@ -32,22 +32,22 @@ function Chart({ title, unit, pick, label, max }: { title: string; unit: string;
   return (
     <figure className="rounded-[18px] border crate-pane p-6">
       <figcaption className="flex items-baseline justify-between gap-3">
-        <span className="text-[15px] font-semibold text-[#0A0A0A]">{title}</span>
-        <span className="text-[12px] text-[#6B6B6B]">{unit}</span>
+        <span className="text-[15px] font-semibold text-white">{title}</span>
+        <span className="text-[12px] text-white/60">{unit}</span>
       </figcaption>
       <ul className="mt-5 grid gap-3.5">
         {ENTRIES.map((e) => {
           const pct = Math.max(1.2, (pick(e) / max) * 100);
           return (
             <li key={e.name} className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-3 text-[13px]">
-              <span className={e.crate ? "font-semibold text-[#2747D9]" : "text-[#404040]"}>{e.name}</span>
+              <span className={e.crate ? "font-semibold text-white" : "text-white/75"}>{e.name}</span>
               <span className="relative flex h-7 items-center">
                 <span
                   aria-hidden
-                  className={`absolute inset-y-0 left-0 rounded-[7px] ${e.crate ? "bg-[#2747D9]" : "bg-[#E7E5DF]"}`}
+                  className={`absolute inset-y-0 left-0 rounded-[7px] ${e.crate ? "bg-white" : "bg-white/20"}`}
                   style={{ width: `${pct}%` }}
                 />
-                <span className={`relative whitespace-nowrap pl-2 font-mono text-[12px] ${e.crate ? "font-semibold text-[#2747D9]" : "text-[#525252]"}`} style={{ marginLeft: `${Math.min(pct, 70)}%` }}>
+                <span className={`relative whitespace-nowrap pl-2 font-mono text-[12px] ${e.crate ? "font-semibold text-white" : "text-white/70"}`} style={{ marginLeft: `${Math.min(pct, 70)}%` }}>
                   {label(e)}
                 </span>
               </span>
@@ -65,11 +65,11 @@ export function LighterSection() {
       <div className="mx-auto max-w-[1180px] px-5 py-24 md:px-8">
         <div className="grid gap-10 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] md:items-end">
           <div>
-            <p className="text-[13px] font-medium uppercase tracking-[0.08em] text-[#2747D9]">Light on your computer</p>
-            <h2 id="lighter-title" className="mt-3 text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance text-[#0A0A0A]">
+            <p className="text-[13px] font-medium uppercase tracking-[0.08em] text-white">Light on your computer</p>
+            <h2 id="lighter-title" className="mt-3 text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance text-white">
               A whole office in a fraction of the memory
             </h2>
-            <p className="mt-4 max-w-[46ch] text-[16px] leading-[1.5] text-[#525252]">
+            <p className="mt-4 max-w-[46ch] text-[16px] leading-[1.5] text-white/70">
               Office suites ask for gigabytes before you open a file. Crate runs in a browser tab you already have (or a 15 MB Mac app) and opens documents, sheets, slides and PDFs in one window.
             </p>
           </div>
@@ -81,10 +81,10 @@ export function LighterSection() {
             ].map((x) => (
               <div key={x.l} className="rounded-[16px] border crate-pane px-3 py-5">
                 <dt className="sr-only">{x.l}</dt>
-                <dd className="font-mono text-[clamp(24px,3vw,34px)] font-semibold tracking-[-0.03em] text-[#0A0A0A]">
+                <dd className="font-mono text-[clamp(24px,3vw,34px)] font-semibold tracking-[-0.03em] text-white">
                   {x.n}{x.s}
                 </dd>
-                <dd className="mt-1 text-[12px] leading-[1.35] text-[#6B6B6B]">{x.l}</dd>
+                <dd className="mt-1 text-[12px] leading-[1.35] text-white/60">{x.l}</dd>
               </div>
             ))}
           </dl>
@@ -93,11 +93,11 @@ export function LighterSection() {
           <Chart title="Memory" unit="GB, shorter is lighter" pick={(e) => e.ram} label={(e) => e.ramLabel} max={4} />
           <Chart title="Space to install" unit="GB, shorter is lighter" pick={(e) => e.disk} label={(e) => e.diskLabel} max={10} />
         </div>
-        <p className="mt-5 max-w-[90ch] text-[12px] leading-[1.5] text-[#6B6B6B]">
+        <p className="mt-5 max-w-[90ch] text-[12px] leading-[1.5] text-white/60">
           Other apps: the minimum memory and disk space each maker lists (
           {SOURCES.map(([n, href], i) => (
             <span key={n}>
-              <a href={href} target="_blank" rel="noopener noreferrer" className="underline decoration-black/20 underline-offset-2 hover:text-[#0A0A0A]">
+              <a href={href} target="_blank" rel="noopener noreferrer" className="underline decoration-white/30 underline-offset-2 hover:text-white">
                 {n}
               </a>
               {i < SOURCES.length - 1 ? ", " : ""}

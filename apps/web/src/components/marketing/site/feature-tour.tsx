@@ -57,7 +57,7 @@ export function FeatureTour() {
                 {on ? (
                   <span
                     key={`${active}-${still}`}
-                    className="cs-progress-tab block h-full w-full bg-[#4A66F0]"
+                    className="cs-progress-tab block h-full w-full bg-white"
                     style={{ "--d": `${SECONDS}s` } as CSSProperties}
                     onAnimationEnd={() => setActive((a) => (a + 1) % DEMOS.length)}
                   />

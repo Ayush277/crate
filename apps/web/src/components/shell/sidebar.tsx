@@ -1,10 +1,8 @@
 "use client";
 
 import { CustomOr } from "@/components/library/custom-icon";
-import { cx, FileTypeIcon, Kbd, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Tooltip } from "@crate/ui";
-import { CalendarCheck, ChevronDown, FileText, FileType, FolderPlus, FolderSync, HardDrive, LifeBuoy, Plus, Presentation, Search, Sheet, Upload, Waypoints, X } from "lucide-react";
-import { ScanLine } from "lucide-react";
-import { SCAN_HREF } from "@/lib/tools/scan-inbox";
+import { cx, FileTypeIcon, Kbd, Tooltip } from "@crate/ui";
+import { ChevronDown, FolderSync, HardDrive, LifeBuoy, Search, X } from "lucide-react";
 import Link from "next/link";
 import type { MouseEvent, ReactNode } from "react";
 import { hrefParam, NAV_GROUPS, normalizePath, places, placeForPath, type PlaceId } from "@/lib/places";
@@ -17,7 +15,6 @@ import { SidebarAccount } from "@/components/account/sidebar-account";
 import { placeIcons } from "./use-commands";
 import { Wordmark } from "../wordmark";
 import { useLibrary } from "@/components/library/library-context";
-import { useLibraryUI, type NewFileKind } from "@/components/library/library-ui";
 import { FolderGlyph } from "@/components/library/file-list";
 import { getFormat } from "@crate/file-core";
 import { fileHref, folderHref } from "@/lib/places";
@@ -60,7 +57,7 @@ function Group({ id, label, beta, rail, variant, hasCurrent, children }: { id: s
 }
 
 /**
- * Places navigation: New, Home, then groups. Three layouts from one component: full (≥1024 and not
+ * Places navigation: Search, Home, then groups. Three layouts from one component: full (≥1024 and not
  * collapsed), rail (768–1023, or collapsed), drawer content (<768).
  */
 export function Sidebar({ variant }: { variant: Variant }) {
@@ -112,8 +109,7 @@ export function Sidebar({ variant }: { variant: Variant }) {
           <Wordmark compact={rail || undefined} nameClassName={variant === "auto" ? "max-lg:hidden" : undefined} />
         </Link>
       </div>
-      <div className="flex shrink-0 flex-col gap-1.5">
-        <NewMenu rail={rail} variant={variant} />
+      <div className="shrink-0">
         <SearchButton rail={rail} variant={variant} />
       </div>
       <div className="-mx-1 mt-1.5 min-h-0 flex-1 overflow-y-auto px-1 pb-3 pt-1">
@@ -167,58 +163,6 @@ function SearchButton({ rail, variant }: { rail: boolean; variant: Variant }) {
       <span className={wordsHidden(rail, variant)}>{t("Search")}</span>
       <Kbd keys={shortcutKeys(getShortcut("palette"), mac)} className={cx("ml-auto", rail ? "hidden" : variant === "auto" && "max-lg:hidden")} />
     </button>
-  );
-}
-
-/** Everything you can make or bring in, from any page. */
-function NewMenu({ rail, variant }: { rail: boolean; variant: Variant }) {
-  const t = useT();
-  const { mac, setOverlay, navigate } = useShell();
-  const ui = useLibraryUI();
-  const make = (kind: NewFileKind) => () => {
-    setOverlay(null);
-    ui.createNew(kind);
-  };
-  const KINDS: [NewFileKind, string, typeof FileText][] = [
-    ["document", "Document", FileText],
-    ["spreadsheet", "Spreadsheet", Sheet],
-    ["presentation", "Presentation", Presentation],
-    ["organizer", "Organizer", CalendarCheck],
-    ["canvas", "Canvas", Waypoints],
-    ["text", "Text file", FileType],
-    ["markdown", "Markdown file", FileText],
-  ];
-  return (
-    <Menu>
-      <MenuTrigger asChild>
-        <button
-          type="button"
-          aria-label={t("New")}
-          className={cx("flex h-9 w-full items-center gap-2.5 rounded-sm bg-surface px-2.5 text-sm font-medium text-ink shadow-1 outline-none transition-shadow duration-[var(--motion-fast)] hover:shadow-2 focus-visible:shadow-focus", rail ? "justify-center px-0" : variant === "auto" && "max-lg:justify-center max-lg:px-0")}
-        >
-          <Plus size={16} aria-hidden className="shrink-0 text-accent" />
-          <span className={wordsHidden(rail, variant)}>{t("New")}</span>
-          <ChevronDown size={13} aria-hidden className={cx("ml-auto text-ink-3", rail ? "hidden" : variant === "auto" && "max-lg:hidden")} />
-        </button>
-      </MenuTrigger>
-      <MenuContent label={t("New")} align="start">
-        {KINDS.map(([kind, label, Icon]) => (
-          <MenuItem key={kind} icon={<Icon size={14} aria-hidden />} {...(kind === "document" ? { shortcut: shortcutKeys(getShortcut("newDocument"), mac) } : {})} onSelect={make(kind)}>
-            {t(label)}
-          </MenuItem>
-        ))}
-        <MenuItem icon={<ScanLine size={14} aria-hidden />} onSelect={() => (setOverlay(null), navigate(SCAN_HREF))}>
-          {t("Scan to PDF")}
-        </MenuItem>
-        <MenuSeparator />
-        <MenuItem icon={<FolderPlus size={14} aria-hidden />} shortcut={shortcutKeys(getShortcut("newFolder"), mac)} onSelect={() => (setOverlay(null), ui.openNewFolder())}>
-          {t("Folder")}
-        </MenuItem>
-        <MenuItem icon={<Upload size={14} aria-hidden />} shortcut={shortcutKeys(getShortcut("addFiles"), mac)} onSelect={() => (setOverlay(null), ui.openAdd())}>
-          {t("Add files from this device…")}
-        </MenuItem>
-      </MenuContent>
-    </Menu>
   );
 }
 

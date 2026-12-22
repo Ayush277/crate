@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { CrateFill } from "@/components/crate-fill";
-import { CrateScene } from "@/components/crate-scene";
+import { CrateAlive } from "@/components/crate-alive";
 import { MacDownload } from "./mac-download";
 
 interface InstallPrompt extends Event {
@@ -215,15 +215,15 @@ function InstallGuide({ outcome, onClose }: { outcome: Outcome; onClose: () => v
           aria-modal="true"
           aria-labelledby="crate-guide-title"
           onClick={(e) => e.stopPropagation()}
-          className="crate-guide-card relative my-8 w-full max-w-[600px] overflow-hidden rounded-[24px] border border-black/[0.06] bg-white text-left text-[#0A0A0A] shadow-[0_1px_0_rgb(0_0_0/0.04),0_24px_70px_rgb(16_24_64/0.14)]"
+          className="crate-guide-card relative my-8 w-full max-w-[600px] overflow-hidden rounded-[24px] border border-white/10 bg-white/[0.06] text-left text-white"
         >
-          <div className="relative border-b border-black/[0.06] bg-[#F4F6FF] px-6 pb-6 pt-7 text-center md:px-8">
-            <button type="button" onClick={onClose} aria-label="Close" className="absolute right-4 top-4 grid size-8 place-items-center rounded-full text-[#6B6B6B] outline-none hover:bg-black/[0.05] hover:text-[#0A0A0A] focus-visible:shadow-focus">
+          <div className="relative border-b border-white/10 bg-white/[0.07] px-6 pb-6 pt-7 text-center md:px-8">
+            <button type="button" onClick={onClose} aria-label="Close" className="absolute right-4 top-4 grid size-8 place-items-center rounded-full text-white/60 outline-none hover:bg-white/[0.05] hover:text-white focus-visible:shadow-focus">
               <X size={17} />
             </button>
             <CrateFill size={104} word />
             <h2 id="crate-guide-title" className="mt-4 text-[22px] font-semibold leading-tight tracking-[-0.025em]">{head.title}</h2>
-            <p className="mx-auto mt-1.5 max-w-[46ch] text-[14.5px] leading-[1.55] text-[#525252]">{head.body}</p>
+            <p className="mx-auto mt-1.5 max-w-[46ch] text-[14.5px] leading-[1.55] text-white/70">{head.body}</p>
           </div>
 
           <div className="px-6 pb-6 pt-5 md:px-8">
@@ -234,7 +234,7 @@ function InstallGuide({ outcome, onClose }: { outcome: Outcome; onClose: () => v
                 </GuideBlock>
               </div>
             ) : null}
-            <div className="inline-flex rounded-[11px] border border-black/[0.06] bg-[#F5F5F5] p-1" role="tablist" aria-label="Your computer">
+            <div className="inline-flex rounded-[11px] border border-white/10 bg-white/[0.07] p-1" role="tablist" aria-label="Your computer">
               {(["mac", "windows"] as const).map((o) => (
                 <button
                   key={o}
@@ -242,7 +242,7 @@ function InstallGuide({ outcome, onClose }: { outcome: Outcome; onClose: () => v
                   role="tab"
                   aria-selected={os === o}
                   onClick={() => setOs(o)}
-                  className={`rounded-[8px] px-4 py-1.5 text-[13px] font-medium outline-none transition-colors focus-visible:shadow-focus ${os === o ? "bg-white text-[#0A0A0A] shadow-[0_1px_2px_rgb(0_0_0/0.08)]" : "text-[#6B6B6B] hover:text-[#0A0A0A]"}`}
+                  className={`rounded-[8px] px-4 py-1.5 text-[13px] font-medium outline-none transition-colors focus-visible:shadow-focus ${os === o ? "bg-white text-[#0A0A0A] shadow-[0_1px_2px_rgb(0_0_0/0.08)]" : "text-white/60 hover:text-white"}`}
                 >
                   {o === "mac" ? "Mac" : "Windows"}
                 </button>
@@ -251,7 +251,7 @@ function InstallGuide({ outcome, onClose }: { outcome: Outcome; onClose: () => v
 
             <GuideBlock icon={<MousePointerClick size={15} />} title="Make Crate open your files" tone="blue">
               <Steps steps={DEFAULT_STEPS[os]} />
-              <p className="mt-3 text-[#6B6B6B]">Then double-click any of those files: the crate splash plays and the file opens in its own tab.</p>
+              <p className="mt-3 text-white/60">Then double-click any of those files: the crate splash plays and the file opens in its own tab.</p>
             </GuideBlock>
 
             <GuideBlock icon={<Info size={15} />} title="Good to know" tone="amber">
@@ -276,7 +276,7 @@ function InstallGuide({ outcome, onClose }: { outcome: Outcome; onClose: () => v
               </ul>
             </GuideBlock>
 
-            <button type="button" onClick={onClose} className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-[12px] bg-[#2747D9] text-[15px] font-semibold text-white shadow-[0_6px_16px_rgb(39_71_217/0.25)] outline-none hover:bg-[#3657F0] focus-visible:shadow-focus">
+            <button type="button" onClick={onClose} className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-[12px] bg-white text-[15px] font-semibold text-[#0A0A0A] outline-none hover:bg-white/85 focus-visible:shadow-focus">
               Got it
             </button>
           </div>
@@ -292,7 +292,7 @@ function Steps({ steps }: { steps: string[] }) {
     <ol className="grid gap-2.5">
       {steps.map((t, i) => (
         <li key={t} className="flex gap-3">
-          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#EEF1FD] text-[12px] font-semibold text-[#2747D9]">{i + 1}</span>
+          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-white/[0.07] text-[12px] font-semibold text-white">{i + 1}</span>
           <span>{t}</span>
         </li>
       ))}
@@ -301,9 +301,9 @@ function Steps({ steps }: { steps: string[] }) {
 }
 
 function GuideBlock({ icon, title, tone, children }: { icon: ReactNode; title: string; tone: "blue" | "amber" | "grey"; children: ReactNode }) {
-  const colour = tone === "blue" ? "text-[#2747D9]" : tone === "amber" ? "text-[#B45309]" : "text-[#6B6B6B]";
+  const colour = tone === "blue" ? "text-white" : tone === "amber" ? "text-[#FBBF24]" : "text-white/60";
   return (
-    <section className="mt-4 rounded-[16px] border border-black/[0.06] bg-[#FAFAFA] p-5 text-[14px] leading-[1.55] text-[#404040]">
+    <section className="mt-4 rounded-[16px] border border-white/10 bg-white/[0.07] p-5 text-[14px] leading-[1.55] text-white/75">
       <h3 className={`mb-3 flex items-center gap-2 text-[12.5px] font-semibold uppercase tracking-[0.08em] ${colour}`}>
         {icon}
         {title}
@@ -325,9 +325,9 @@ export function InstallSection() {
     <section id="install" aria-labelledby="install-title" className="scroll-mt-24 px-2 md:px-3">
       <div className="crate-install-card crate-night mx-auto grid max-w-[1180px] gap-10 overflow-hidden rounded-[28px] px-6 py-14 text-white md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center md:rounded-[36px] md:px-12">
         <div className="text-center md:text-left">
-          <p className="text-[13px] font-medium uppercase tracking-[0.14em] text-[#7C9BFF]">New · Crate as an app</p>
+          <p className="text-[13px] font-medium uppercase tracking-[0.14em] text-white">New · Crate as an app</p>
           <h2 id="install-title" className="mt-3 text-[clamp(30px,3.6vw,46px)] font-semibold leading-[1.04] tracking-[-0.035em] text-balance">
-            Double-click a file. <span className="text-[#7C9BFF]">Crate opens it.</span>
+            Double-click a file. <span className="text-white/55">Crate opens it.</span>
           </h2>
           <p className="mx-auto mt-4 max-w-[46ch] text-[16px] leading-[1.55] text-white/70 md:mx-0">
             Install Crate once and it becomes the app your Excel, Word, PDF, PowerPoint and Markdown files open in. No Excel, Word and Preview running side by side.
@@ -345,12 +345,12 @@ export function InstallSection() {
         </div>
         <div>
         <div className="mb-6 grid place-items-center pt-2">
-          <CrateScene size={116} onBlue />
+          <CrateAlive size={116} />
         </div>
         <ol className="grid gap-3">
           {STEPS.map((s, i) => (
             <li key={s.title} className="flex gap-4 rounded-[18px] border border-white/[0.08] bg-white/[0.04] p-5">
-              <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-white/[0.08] text-[#7C9BFF]">
+              <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-white/[0.08] text-white">
                 <s.icon size={19} aria-hidden />
               </span>
               <span>

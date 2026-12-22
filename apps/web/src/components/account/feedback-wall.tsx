@@ -30,29 +30,29 @@ function Wall() {
       <div className="mx-auto max-w-[1180px] px-5 py-20 md:px-8">
         <div className="grid gap-10 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
           <div>
-            <h2 id="feedback-title" className="text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance text-[#0A0A0A]">
+            <h2 id="feedback-title" className="text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance text-white">
               What people say
             </h2>
             {summary.count ? (
-              <p className="mt-4 text-[16px] text-[#525252]">
-                <span className="text-[40px] font-semibold tracking-[-0.03em] text-[#0A0A0A]">{summary.average.toFixed(1)}</span>
-                <Stars n={Math.round(summary.average)} size={18} className="ml-2 align-[2px] text-[#0A0A0A]" />
+              <p className="mt-4 text-[16px] text-white/70">
+                <span className="text-[40px] font-semibold tracking-[-0.03em] text-white">{summary.average.toFixed(1)}</span>
+                <Stars n={Math.round(summary.average)} size={18} className="ml-2 align-[2px] text-white" />
                 <br />
                 from {summary.count} {summary.count === 1 ? "person" : "people"} signed in with a profile
               </p>
             ) : (
-              <p className="mt-4 max-w-[36ch] text-[16px] text-[#525252]">No feedback yet. Be the first: it takes about ten seconds.</p>
+              <p className="mt-4 max-w-[36ch] text-[16px] text-white/70">No feedback yet. Be the first: it takes about ten seconds.</p>
             )}
-            <Link href={ready ? "/app/account/?feedback=1" : me ? "/app/account/" : "/login/"} className="mt-6 inline-flex h-11 items-center rounded-[12px] bg-[#0A0A0A] px-5 text-[15px] font-medium text-white hover:bg-[#262626]">
+            <Link href={ready ? "/app/account/?feedback=1" : me ? "/app/account/" : "/login/"} className="mt-6 inline-flex h-11 items-center rounded-[12px] bg-white px-5 text-[15px] font-medium text-[#0A0A0A] hover:bg-white/85">
               {ready ? "Give feedback" : me ? "Add a picture to give feedback" : "Sign in to give feedback"}
             </Link>
             {summary.count ? (
               <ul aria-label="Features people like" className="mt-8 grid gap-2">
                 {likes.map((l) => (
-                  <li key={l.id} className="grid grid-cols-[130px_1fr_32px] items-center gap-3 text-[13px] text-[#404040]">
+                  <li key={l.id} className="grid grid-cols-[130px_1fr_32px] items-center gap-3 text-[13px] text-white/75">
                     <span>{l.label}</span>
-                    <span aria-hidden className="h-2 overflow-hidden rounded-full bg-black/[0.06]">
-                      <span className="block h-full rounded-full bg-[#2747D9]" style={{ width: `${(l.n / top) * 100}%` }} />
+                    <span aria-hidden className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
+                      <span className="block h-full rounded-full bg-white" style={{ width: `${(l.n / top) * 100}%` }} />
                     </span>
                     <span className="text-right tabular-nums text-[#737373]">
                       {l.n}
@@ -66,13 +66,13 @@ function Wall() {
           {comments.length ? (
             <ul className="grid content-start gap-3 sm:grid-cols-2">
               {comments.map((r) => (
-                <li key={r.id} className="rounded-[16px] border crate-pane p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
-                  <Stars n={r.stars} className="text-[#0A0A0A]" />
-                  <p className="mt-2 whitespace-pre-line break-words text-[15px] leading-[1.5] text-[#262626]">{r.comment}</p>
+                <li key={r.id} className="rounded-[16px] border crate-pane p-5">
+                  <Stars n={r.stars} className="text-white" />
+                  <p className="mt-2 whitespace-pre-line break-words text-[15px] leading-[1.5] text-white/85">{r.comment}</p>
                   <div className="mt-4 flex items-center gap-3">
                     <Avatar name={r.author?.display_name ?? "?"} url={r.author?.avatar_url} size={36} />
                     <span className="min-w-0 text-[13px]">
-                      <span className="block truncate font-medium text-[#0A0A0A]">{r.author?.display_name}</span>
+                      <span className="block truncate font-medium text-white">{r.author?.display_name}</span>
                       {r.author?.role || r.author?.organization ? <span className="block truncate text-[#737373]">{[r.author.role, r.author.organization].filter(Boolean).join(" at ")}</span> : null}
                     </span>
                   </div>

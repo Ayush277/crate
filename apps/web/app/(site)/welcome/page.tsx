@@ -47,21 +47,21 @@ export default function WelcomePage() {
         <Btn href={OPEN_HREF} tone="ghost">
           Open Crate
         </Btn>
-        <p className="w-full text-[14px] text-[#6B6B6B]">The samples need no account. They&apos;re made-up files, and one click removes them.</p>
+        <p className="w-full text-[14px] text-white/60">The samples need no account. They&apos;re made-up files, and one click removes them.</p>
       </div>
 
       <Frame id="steps" label="Three first steps">
         <Head tag="Three first steps" title="Set up in three steps." dim="Crate ticks them off as you go." />
-        <ol className="grid border-t border-black/[0.06] md:grid-cols-3 md:divide-x md:divide-black/[0.06] max-md:divide-y max-md:divide-black/[0.06]">
+        <ol className="grid border-t border-white/10 md:grid-cols-3 md:divide-x md:divide-white/10 max-md:divide-y max-md:divide-white/10">
           {STEPS.map(({ icon: Icon, title, body }, i) => (
             <li key={title} className="p-8 md:p-10">
-              <span className="grid size-10 place-items-center rounded-[12px] bg-[#2747D9] text-white shadow-[0_8px_24px_-8px_rgb(39_71_217/0.9)]">
+              <span className="grid size-10 place-items-center rounded-[12px] bg-white text-[#0A0A0A]">
                 <Icon size={18} aria-hidden />
               </span>
-              <h3 className="mt-5 text-[18px] font-semibold tracking-[-0.015em] text-[#0A0A0A]">
+              <h3 className="mt-5 text-[18px] font-semibold tracking-[-0.015em] text-white">
                 {i + 1}. {title}
               </h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-[#525252]">{body}</p>
+              <p className="mt-2 text-[15px] leading-relaxed text-white/70">{body}</p>
             </li>
           ))}
         </ol>
@@ -69,12 +69,12 @@ export default function WelcomePage() {
 
       <Frame id="files" label="Where your files live">
         <Head tag="Your files" title="Where your files live." dim="And how to keep them safe." />
-        <div className="grid border-t border-black/[0.06] md:grid-cols-3 md:divide-x md:divide-black/[0.06] max-md:divide-y max-md:divide-black/[0.06]">
+        <div className="grid border-t border-white/10 md:grid-cols-3 md:divide-x md:divide-white/10 max-md:divide-y max-md:divide-white/10">
           {KEEP.map(({ icon: Icon, title, body }) => (
             <div key={title} className="p-8 md:p-10">
-              <Icon size={20} aria-hidden className="text-[#2747D9]" />
-              <h3 className="mt-5 text-[18px] font-semibold text-[#0A0A0A]">{title}</h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-[#525252]">{body}</p>
+              <Icon size={20} aria-hidden className="text-white" />
+              <h3 className="mt-5 text-[18px] font-semibold text-white">{title}</h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-white/70">{body}</p>
             </div>
           ))}
         </div>
@@ -82,10 +82,10 @@ export default function WelcomePage() {
 
       <Frame id="drive" label="Coming from Google Drive">
         <Head tag="Google Drive" title="Coming from Google Drive?" dim="Bring your folders along." />
-        <ol className="border-t border-black/[0.06] px-6 py-8 md:px-12 md:py-10">
+        <ol className="border-t border-white/10 px-6 py-8 md:px-12 md:py-10">
           {DRIVE.map((s, i) => (
-            <li key={s} className="flex gap-4 py-2.5 text-[16px] leading-relaxed text-[#404040]">
-              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#2747D9]/10 text-[13px] font-semibold text-[#2747D9]">{i + 1}</span>
+            <li key={s} className="flex gap-4 py-2.5 text-[16px] leading-relaxed text-white/75">
+              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white/10 text-[13px] font-semibold text-white">{i + 1}</span>
               <span className="max-w-[62ch]">{s}</span>
             </li>
           ))}
@@ -98,13 +98,13 @@ export default function WelcomePage() {
       </Frame>
 
       <Frame id="help" label="Help">
-        <div className="grid md:grid-cols-3 md:divide-x md:divide-black/[0.06] max-md:divide-y max-md:divide-black/[0.06]">
+        <div className="grid md:grid-cols-3 md:divide-x md:divide-white/10 max-md:divide-y max-md:divide-white/10">
           {HELP.map(({ icon: Icon, title, body, href, cta }) => (
             <div key={title} className="p-8 md:p-10">
-              <Icon size={20} aria-hidden className="text-[#2747D9]" />
-              <h3 className="mt-5 text-[18px] font-semibold text-[#0A0A0A]">{title}</h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-[#525252]">{body}</p>
-              <Link href={href} className="mt-4 inline-block text-[14px] font-medium text-[#2747D9] hover:underline">
+              <Icon size={20} aria-hidden className="text-white" />
+              <h3 className="mt-5 text-[18px] font-semibold text-white">{title}</h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-white/70">{body}</p>
+              <Link href={href} className="mt-4 inline-block text-[14px] font-medium text-white hover:underline">
                 {cta} →
               </Link>
             </div>

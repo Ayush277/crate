@@ -10,6 +10,15 @@ export interface Release {
 
 export const WHATS_NEW: readonly Release[] = [
   {
+    id: "2026-12-23-d",
+    title: "A new website, and a livelier Home",
+    items: [
+      { title: "Good morning, with the crate", note: "Home greets you again beside the crate filling up with files. Point at it to fill it again.", href: "/app/" },
+      { title: "New is on Home", note: "The New button moved out of the sidebar and back onto Home, next to Add files.", href: "/app/" },
+      { title: "A new website", note: "White on black, clear glass, and a bar at the top that shrinks as you scroll." },
+    ],
+  },
+  {
     id: "2026-12-23-c",
     title: "A new look for Crate",
     items: [

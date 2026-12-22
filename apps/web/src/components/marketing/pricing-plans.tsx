@@ -45,7 +45,7 @@ export function PricingPlans() {
   const [period, setPeriod] = useState<Period>("month");
   return (
     <section aria-label="Plans" className="mx-auto max-w-[1180px] px-5 md:px-8">
-      <div className="mb-8 inline-flex rounded-[12px] border crate-pane p-1 shadow-[0_1px_0_rgb(0_0_0/0.03)]" role="tablist" aria-label="Billing period">
+      <div className="mb-8 inline-flex rounded-[12px] border crate-pane p-1" role="tablist" aria-label="Billing period">
         {(["month", "year"] as const).map((p) => (
           <button
             key={p}
@@ -53,7 +53,7 @@ export function PricingPlans() {
             role="tab"
             aria-selected={period === p}
             onClick={() => setPeriod(p)}
-            className={`rounded-[9px] px-4 py-1.5 text-[13.5px] font-medium outline-none transition-colors focus-visible:shadow-focus ${period === p ? "bg-[#0A0A0A] text-white" : "text-[#525252] hover:text-[#0A0A0A]"}`}
+            className={`rounded-[9px] px-4 py-1.5 text-[13.5px] font-medium outline-none transition-colors focus-visible:shadow-focus ${period === p ? "bg-white text-[#0A0A0A]" : "text-white/70 hover:text-white"}`}
           >
             {p === "month" ? "Monthly" : "Yearly · 2 months free"}
           </button>
@@ -63,28 +63,28 @@ export function PricingPlans() {
         {PLANS.map((plan) => (
           <article
             key={plan.name}
-            className={`relative flex flex-col rounded-[24px] border p-7 ${plan.featured ? "border-[#2747D9]/40 bg-white shadow-[0_24px_60px_rgb(39_71_217/0.12)]" : "crate-pane"}`}
+            className={`relative flex flex-col rounded-[24px] border p-7 ${plan.featured ? "border-white/40 bg-white/[0.11]" : "crate-pane"}`}
           >
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#0A0A0A]">{plan.name}</h2>
+              <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-white">{plan.name}</h2>
               {plan.soon ? <span className="rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[12px] font-medium text-[#92400E]">Coming soon</span> : <span className="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[12px] font-medium text-[#166534]">Available now</span>}
             </div>
             <p className="mt-5 flex items-baseline gap-2">
-              <span className="text-[44px] font-semibold leading-none tracking-[-0.04em] text-[#0A0A0A]">{plan.price[period]}</span>
-              <span className="text-[14px] text-[#6B6B6B]">{plan.note[period]}</span>
+              <span className="text-[44px] font-semibold leading-none tracking-[-0.04em] text-white">{plan.price[period]}</span>
+              <span className="text-[14px] text-white/60">{plan.note[period]}</span>
             </p>
-            <p className="mt-4 text-[14.5px] leading-[1.5] text-[#525252]">{plan.lead}</p>
-            <ul className="mt-6 grid gap-2.5 text-[14px] text-[#404040]">
+            <p className="mt-4 text-[14.5px] leading-[1.5] text-white/70">{plan.lead}</p>
+            <ul className="mt-6 grid gap-2.5 text-[14px] text-white/75">
               {plan.points.map((pt) => (
                 <li key={pt} className="flex gap-2.5">
-                  <Check size={16} className="mt-0.5 shrink-0 text-[#2747D9]" aria-hidden />
+                  <Check size={16} className="mt-0.5 shrink-0 text-white" aria-hidden />
                   {pt}
                 </li>
               ))}
             </ul>
             <div className="mt-auto pt-8">
               {plan.cta ? (
-                <Link href={plan.cta.href} className="inline-flex h-11 w-full items-center justify-center rounded-[12px] bg-[#0A0A0A] text-[15px] font-medium text-white outline-none hover:bg-[#262626] focus-visible:shadow-focus">
+                <Link href={plan.cta.href} className="inline-flex h-11 w-full items-center justify-center rounded-[12px] bg-white text-[15px] font-medium text-[#0A0A0A] outline-none hover:bg-white/85 focus-visible:shadow-focus">
                   {plan.cta.label}
                 </Link>
               ) : (
@@ -93,18 +93,18 @@ export function PricingPlans() {
                     href="https://github.com/Ayush277/crate/releases"
                     target="_blank"
                     rel="noreferrer"
-                    className={`inline-flex h-11 w-full items-center justify-center rounded-[12px] text-[15px] font-medium outline-none focus-visible:shadow-focus ${plan.featured ? "bg-[#2747D9] text-white hover:bg-[#3657F0]" : "border border-black/10 text-[#0A0A0A] hover:bg-[#FAFAFA]"}`}
+                    className={`inline-flex h-11 w-full items-center justify-center rounded-[12px] text-[15px] font-medium outline-none focus-visible:shadow-focus ${plan.featured ? "bg-white text-[#0A0A0A] hover:bg-white/85" : "border border-white/15 text-white hover:bg-white/[0.07]"}`}
                   >
                     Get notified on GitHub
                   </a>
-                  <p className="mt-2 text-center text-[12px] text-[#6B6B6B]">Not on sale yet. Nothing is charged.</p>
+                  <p className="mt-2 text-center text-[12px] text-white/60">Not on sale yet. Nothing is charged.</p>
                 </>
               )}
             </div>
           </article>
         ))}
       </div>
-      <p className="mt-5 text-[13px] text-[#6B6B6B]">Prices in Indian rupees, before GST.</p>
+      <p className="mt-5 text-[13px] text-white/60">Prices in Indian rupees, before GST.</p>
     </section>
   );
 }

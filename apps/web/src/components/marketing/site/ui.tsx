@@ -4,33 +4,33 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 /**
- * Building blocks for Crate's website pages, in the site's light look: warm paper background,
- * white rounded panels, black buttons, Crate blue for accents, and dark panels for product shots.
+ * Building blocks for Crate's website pages, in the site's look: white on black, clear glass
+ * panels and white buttons.
  */
 
 /** Where "Open Crate" goes: the sign-in page, which sends signed-in people to their profile. */
 export const OPEN_HREF = "/login/";
 
-export const INK = "text-[#0A0A0A]";
-export const INK2 = "text-[#525252]";
+export const INK = "text-white";
+export const INK2 = "text-white/70";
 
 export function Tag({ children, dark = false, className }: { children: ReactNode; dark?: boolean; className?: string }) {
   return (
-    <span className={cx("inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-[12px] font-medium", dark ? "border-white/10 bg-white/[0.06] text-white/70" : "crate-pane text-[#525252]", className)}>
-      <i aria-hidden className="size-1.5 rounded-full bg-[#2747D9]" />
+    <span className={cx("inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-[12px] font-medium", dark ? "border-white/10 bg-white/[0.06] text-white/70" : "crate-pane text-white/70", className)}>
+      <i aria-hidden className="size-1.5 rounded-full bg-white" />
       {children}
     </span>
   );
 }
 
-/** A rounded panel on the page: white by default, or the site's dark panel for product shots. */
+/** A rounded panel on the page: clear glass, or a quieter one for product shots. */
 export function Frame({ id, children, className, label, dark = false }: { id?: string; children: ReactNode; className?: string; label?: string; dark?: boolean }) {
   return (
     <section id={id} aria-label={label} className="scroll-mt-24 px-2 pt-4 md:px-3 md:pt-5">
       <div
         className={cx(
           "relative mx-auto max-w-[1180px] overflow-hidden rounded-[24px] md:rounded-[32px]",
-          dark ? "crate-night text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]" : "border crate-pane",
+          dark ? "crate-night text-white" : "border crate-pane",
           className,
         )}
       >
@@ -48,7 +48,7 @@ export function Head({ tag, title, dim, side, as: H = "h2", dark = false, classN
         <Tag dark={dark}>{tag}</Tag>
         <H className={cx("mt-5 text-balance text-[clamp(30px,4vw,48px)] font-semibold leading-[1.04] tracking-[-0.035em]", dark ? "text-white" : INK)}>
           {title}
-          {dim ? <span className={dark ? "text-white/55" : "text-[#8A8A8A]"}> {dim}</span> : null}
+          {dim ? <span className={dark ? "text-white/55" : "text-white/55"}> {dim}</span> : null}
         </H>
       </div>
       {side ? <p className={cx("max-w-[42ch] text-[16px] leading-relaxed md:justify-self-end", dark ? "text-white/55" : INK2)}>{side}</p> : null}
@@ -58,8 +58,8 @@ export function Head({ tag, title, dim, side, as: H = "h2", dark = false, classN
 
 export function Btn({ href, children, tone = "dark", className, arrow = true }: { href: string; children: ReactNode; tone?: "dark" | "ghost" | "light"; className?: string; arrow?: boolean }) {
   const tones = {
-    dark: "bg-[#0A0A0A] text-white shadow-[0_6px_16px_rgb(0_0_0/0.18)] hover:bg-[#262626]",
-    ghost: "border border-black/10 bg-white text-[#0A0A0A] hover:bg-[#FAFAFA]",
+    dark: "bg-white text-[#0A0A0A] hover:bg-white/85",
+    ghost: "border border-white/15 bg-white/[0.06] text-white hover:bg-white/[0.12]",
     light: "bg-white text-[#0A0A0A] hover:bg-white/90",
   };
   const external = href.startsWith("http");
@@ -93,7 +93,7 @@ export function SitePageLight({ tag, title, dim, lead, children }: { tag: string
         </span>
         <h1 className={`mt-5 max-w-[20ch] text-balance text-[clamp(38px,5.4vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] ${INK}`}>
           {title}
-          {dim ? <span className="text-[#8A8A8A]"> {dim}</span> : null}
+          {dim ? <span className="text-white/55"> {dim}</span> : null}
         </h1>
         {lead ? (
           <p className={`mt-5 max-w-[58ch] text-[clamp(17px,1.5vw,19px)] leading-[1.5] ${INK2}`}>
@@ -101,7 +101,7 @@ export function SitePageLight({ tag, title, dim, lead, children }: { tag: string
           </p>
         ) : null}
       </div>
-      <div className="relative">{children}</div>
+      <div className="site-rise relative">{children}</div>
     </main>
   );
 }

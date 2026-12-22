@@ -22,12 +22,12 @@ export default function WhyPage() {
   return (
     <SitePageLight tag="Why Crate" title="Fewer apps." dim="More finished work." lead="Most tools handle one kind of file and keep it on their servers. Crate handles all of them, and keeps them on your device.">
       <Frame label="Reasons">
-        <div className="grid border-t border-black/[0.06] md:grid-cols-3 md:divide-x md:divide-black/[0.06] max-md:divide-y max-md:divide-black/[0.06]">
+        <div className="grid border-t border-white/10 md:grid-cols-3 md:divide-x md:divide-white/10 max-md:divide-y max-md:divide-white/10">
           {REASONS.map(({ icon: Icon, title, body }) => (
             <div key={title} className="p-8 md:p-12">
-              <Icon size={22} aria-hidden className="text-[#2747D9]" />
-              <h2 className="mt-6 text-[21px] font-semibold tracking-[-0.02em] text-[#0A0A0A]">{title}</h2>
-              <p className="mt-3 text-[15px] leading-relaxed text-[#525252]">{body}</p>
+              <Icon size={22} aria-hidden className="text-white" />
+              <h2 className="mt-6 text-[21px] font-semibold tracking-[-0.02em] text-white">{title}</h2>
+              <p className="mt-3 text-[15px] leading-relaxed text-white/70">{body}</p>
             </div>
           ))}
         </div>
@@ -41,12 +41,12 @@ export default function WhyPage() {
       <Compare />
       <Frame id="who" label="Who it's for">
         <Head tag="Who it's for" title="Made for people" dim="with a lot of files." />
-        <div className="grid border-t border-black/[0.06] md:grid-cols-3 md:divide-x md:divide-black/[0.06] max-md:divide-y max-md:divide-black/[0.06]">
+        <div className="grid border-t border-white/10 md:grid-cols-3 md:divide-x md:divide-white/10 max-md:divide-y max-md:divide-white/10">
           {WHO.map(({ icon: Icon, title, body }) => (
             <div key={title} className="p-8 md:p-12">
-              <Icon size={22} aria-hidden className="text-[#2747D9]" />
-              <h3 className="mt-6 text-[19px] font-semibold text-[#0A0A0A]">{title}</h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-[#525252]">{body}</p>
+              <Icon size={22} aria-hidden className="text-white" />
+              <h3 className="mt-6 text-[19px] font-semibold text-white">{title}</h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-white/70">{body}</p>
             </div>
           ))}
         </div>

@@ -53,7 +53,7 @@ export function BeforeAfter() {
           <div className="grid grid-cols-[150px_1fr] text-[12px]">
             <ul className="space-y-1 border-r border-white/[0.07] p-3 text-white/55">
               {["Library", "Planner", "Canvas", "Meeting notes", "Ask your files"].map((p, i) => (
-                <li key={p} className={i === 0 ? "rounded-[6px] bg-[#2747D9]/25 px-2 py-1 text-white" : "px-2 py-1"}>
+                <li key={p} className={i === 0 ? "rounded-[6px] bg-white/15 px-2 py-1 text-white" : "px-2 py-1"}>
                   {p}
                 </li>
               ))}
@@ -75,7 +75,7 @@ export function BeforeAfter() {
             </ul>
           </div>
         </div>
-        <span className="absolute bottom-5 right-6 rounded-[6px] border border-[#4A66F0]/40 bg-[#2747D9]/20 px-2 py-1 font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#C9D2FF]">With Crate · one window</span>
+        <span className="absolute bottom-5 right-6 rounded-[6px] border border-white/30 bg-white/15 px-2 py-1 font-mono text-[10.5px] uppercase tracking-[0.14em] text-white">With Crate · one window</span>
       </div>
       {/* Before: a window per kind of file. */}
       <div aria-hidden className="absolute inset-0 bg-[#0D0D0F]" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}>

@@ -4,7 +4,7 @@ import { InstallApp } from "@/components/marketing/install-app";
 import { MacDownload } from "@/components/marketing/mac-download";
 import { MacInstaller } from "@/components/marketing/mac-installer";
 import { Btn, Frame, Head, INK, INK2, SitePageLight } from "@/components/marketing/site/ui";
-import { CrateScene } from "@/components/crate-scene";
+import { CrateAlive } from "@/components/crate-alive";
 import { REPO_URL } from "@/lib/creator";
 import { MAC_NEEDS } from "@/lib/mac-app";
 
@@ -32,7 +32,7 @@ export default function DownloadPage() {
     <SitePageLight tag="Free during the beta" title="Crate for Mac." dim="Double-click a file, it's open." lead="The same workspace as the website, as an app on your Mac. Download it, drag it across, and make it the place your files open.">
       <div aria-hidden className="pointer-events-none absolute -top-[330px] right-[8%] hidden lg:block xl:right-[14%]">
         <span className="pointer-events-auto">
-          <CrateScene size={150} />
+          <CrateAlive size={150} />
         </span>
       </div>
       <div className="mx-auto -mt-2 flex max-w-[1180px] flex-wrap items-center gap-x-6 gap-y-3 px-5 pb-10 md:px-8">
@@ -51,8 +51,8 @@ export default function DownloadPage() {
         <Head tag="Why the app" title="Everything on the website," dim="plus your Mac." />
         <ul className="grid gap-4 px-6 pb-12 sm:grid-cols-2 md:px-12 md:pb-16 lg:grid-cols-4">
           {PERKS.map((p) => (
-            <li key={p.title} className="rounded-[18px] border crate-pane p-5 hover:shadow-[0_12px_30px_rgb(16_24_64/0.08)]">
-              <span className="grid size-11 place-items-center rounded-[13px] bg-[#2747D9] text-white">
+            <li key={p.title} className="rounded-[18px] border crate-pane p-5 crate-lift">
+              <span className="grid size-11 place-items-center rounded-[13px] bg-white text-[#0A0A0A]">
                 <p.icon size={20} aria-hidden />
               </span>
               <h3 className={`mt-4 text-[16px] font-semibold ${INK}`}>{p.title}</h3>
@@ -89,7 +89,7 @@ export default function DownloadPage() {
               <details key={f.q} className="group rounded-[14px] border crate-pane px-5 py-4">
                 <summary className={`flex cursor-pointer list-none items-center justify-between gap-4 rounded-xs text-[16px] font-medium outline-none focus-visible:shadow-focus [&::-webkit-details-marker]:hidden ${INK}`}>
                   {f.q}
-                  <FolderOpen size={17} aria-hidden className="shrink-0 text-[#2747D9] transition-transform duration-200 group-open:-rotate-12 group-open:scale-110" />
+                  <FolderOpen size={17} aria-hidden className="shrink-0 text-white transition-transform duration-200 group-open:-rotate-12 group-open:scale-110" />
                 </summary>
                 <p className={`mt-2 max-w-[62ch] text-[15px] leading-[1.55] ${INK2}`}>{f.a}</p>
               </details>

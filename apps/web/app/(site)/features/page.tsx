@@ -158,14 +158,14 @@ export default function FeaturesPage() {
       {GROUPS.map((g) => (
         <Frame key={g.id} id={g.id} label={g.tag}>
           <Head tag={g.tag} title={g.title} dim={g.dim} side={g.side} />
-          <ul className="grid border-t border-black/[0.06] sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid border-t border-white/10 sm:grid-cols-2 lg:grid-cols-3">
             {g.items.map(({ icon: Icon, title, body }) => (
-              <li key={title} className="border-b border-black/[0.06] p-8 sm:max-lg:[&:nth-child(odd)]:border-r lg:[&:not(:nth-child(3n))]:border-r md:p-10">
-                <span className="grid size-10 place-items-center rounded-[10px] bg-[#2747D9]/10 text-[#2747D9]">
+              <li key={title} className="border-b border-white/10 p-8 sm:max-lg:[&:nth-child(odd)]:border-r lg:[&:not(:nth-child(3n))]:border-r md:p-10">
+                <span className="grid size-10 place-items-center rounded-[10px] bg-white/10 text-white">
                   <Icon size={18} aria-hidden />
                 </span>
-                <h3 className="mt-5 text-[18px] font-semibold tracking-[-0.015em] text-[#0A0A0A]">{title}</h3>
-                <p className="mt-2 text-[14.5px] leading-relaxed text-[#525252]">{body}</p>
+                <h3 className="mt-5 text-[18px] font-semibold tracking-[-0.015em] text-white">{title}</h3>
+                <p className="mt-2 text-[14.5px] leading-relaxed text-white/70">{body}</p>
               </li>
             ))}
           </ul>

@@ -1,6 +1,5 @@
 "use client";
 
-import { ArrowDownToLine } from "lucide-react";
 import { creator } from "@/lib/creator";
 import { SmoothScroll } from "../motion/smooth-scroll";
 import Link from "next/link";
@@ -11,6 +10,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Wordmark } from "../wordmark";
 import { CreatorCard, SocialIcons } from "../creator-card";
 import { StarRepo } from "../account/star-repo";
+import { DownloadButton } from "./download-button";
 import { OPEN_HREF } from "./site/ui";
 
 const nav: { href: string; label: string }[] = [
@@ -27,21 +27,29 @@ const menu: typeof nav = [...nav, { href: "/guide/#faq", label: "FAQ" }, { href:
 /** Thin strip above the header: who made Crate, with every social link. */
 function CreatorBar() {
   return (
-    <div className="relative z-[1] mx-auto flex max-w-[1180px] items-center justify-center gap-3 px-5 pt-2.5 text-[12px] text-[#525252] md:justify-between md:px-8">
+    <div className="relative z-[1] mx-auto flex max-w-[1180px] items-center justify-center gap-3 px-5 pt-2.5 text-[12px] text-white/65 md:justify-between md:px-8">
       <a href={creator.github} target="_blank" rel="noopener noreferrer" className="group inline-flex items-center gap-2 rounded-full outline-none focus-visible:shadow-focus">
-        <img src="/creator/ayush277.jpg" alt="" width={20} height={20} className="size-5 rounded-full object-cover ring-1 ring-black/10 transition-transform duration-300" />
+        <img src="/creator/ayush277.jpg" alt="" width={20} height={20} className="size-5 rounded-full object-cover ring-1 ring-white/20 transition-transform duration-300" />
         <span>
-          Built by <b className="font-semibold text-[#0A0A0A]">{creator.name}</b> <span className="font-mono text-[#6B6B6B] group-hover:text-[#0A0A0A]">@{creator.handle}</span>
+          Built by <b className="font-semibold text-white">{creator.name}</b> <span className="font-mono text-white/60 group-hover:text-white">@{creator.handle}</span>
         </span>
       </a>
-      <SocialIcons tone="light" size="sm" className="max-md:hidden" />
+      <SocialIcons tone="dark" size="sm" className="max-md:hidden" />
     </div>
   );
 }
 
-/** Frosted bar that stays at the top. */
+/** Glass bar that stays at the top: wide at first, and a small pill once the page scrolls. */
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const [small, setSmall] = useState(false);
+  useEffect(() => {
+    // Two marks, so it never flickers between sizes at the edge.
+    const onScroll = () => setSmall((was) => window.scrollY > (was ? 24 : 72));
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   const router = useRouter();
   // Every "Open Crate" link leads to sign-in; someone already signed in on this device skips it
   // and lands on Home straight away.
@@ -62,28 +70,27 @@ export function SiteHeader() {
     <>
     <SmoothScroll />
     <CreatorBar />
-    <header className="sticky top-3 z-[var(--z-sticky)] mt-2 px-3">
-      <div
-        className="mx-auto flex h-12 max-w-[1180px] items-center gap-4 site-bar rounded-[16px] border pl-4 pr-1.5 text-[#0A0A0A]"
-      >
+    <header className="sticky top-3 z-[var(--z-sticky)] mt-2 h-[60px] px-3">
+      <div data-small={small || undefined} className="site-nav site-bar mx-auto flex items-center gap-4 border text-white">
         <Link href="/" aria-label="Crate home" className="rounded-xs outline-none focus-visible:shadow-focus">
           <Wordmark />
         </Link>
         <nav aria-label="Site" className="mx-auto flex gap-0.5 max-md:hidden">
           {nav.map((n) => (
-            <Link key={n.href} href={n.href} className="whitespace-nowrap rounded-[9px] px-3 py-1.5 text-[13px] font-medium text-[#33363F] outline-none transition-colors hover:bg-black/[0.05] hover:text-[#0A0A0A] focus-visible:shadow-focus">
+            <Link key={n.href} href={n.href} className="whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-medium text-white/80 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:shadow-focus max-lg:px-2">
               {n.label}
             </Link>
           ))}
         </nav>
-        <StarRepo compact label="Star" className="ml-auto h-9 rounded-[10px] max-lg:hidden md:ml-0" />
-        <span className="max-sm:hidden max-md:ml-auto">
-          <Link href="/download/" className="inline-flex h-9 items-center gap-1.5 rounded-[10px] px-3 text-[13px] font-medium text-[#33363F] outline-none transition-colors hover:bg-black/[0.05] hover:text-[#0A0A0A] focus-visible:shadow-focus">
-            <ArrowDownToLine size={14} strokeWidth={2.4} aria-hidden />
-            Download
-          </Link>
+        <span className="site-nav-star max-lg:hidden">
+          <StarRepo dark compact label="Star" className="h-9 rounded-[10px]" />
         </span>
-        <Link href={OPEN_HREF} className="inline-flex h-9 shrink-0 max-sm:ml-auto items-center whitespace-nowrap rounded-[10px] bg-[#2747D9] px-3.5 text-[13px] font-medium text-white outline-none hover:bg-[#3657F0] focus-visible:shadow-focus md:ml-0">
+        <span className="max-sm:hidden max-md:ml-auto">
+          <DownloadButton size="sm" className={small ? "[--r:18px]" : undefined}>
+            Download
+          </DownloadButton>
+        </span>
+        <Link href={OPEN_HREF} className={`inline-flex h-9 shrink-0 items-center whitespace-nowrap bg-white px-3.5 text-[13px] font-semibold text-[#0A0A0A] outline-none transition-[background-color,border-radius] duration-300 hover:bg-white/85 focus-visible:shadow-focus max-sm:ml-auto ${small ? "rounded-[18px]" : "rounded-[10px]"}`}>
           Open Crate
         </Link>
         <button
@@ -91,7 +98,7 @@ export function SiteHeader() {
           aria-expanded={open}
           aria-controls="site-menu"
           onClick={() => setOpen((o) => !o)}
-          className="grid size-9 place-items-center rounded-[10px] text-[#33363F] outline-none hover:bg-black/[0.05] focus-visible:shadow-focus md:hidden"
+          className="grid size-9 place-items-center rounded-[10px] text-white/80 outline-none hover:bg-white/10 focus-visible:shadow-focus md:hidden"
         >
           <span className="sr-only">Menu</span>
           <span aria-hidden className="flex flex-col gap-1">
@@ -103,12 +110,12 @@ export function SiteHeader() {
       {open ? (
         <nav id="site-menu" aria-label="Site" className="mx-auto mt-2 max-w-[1180px] site-bar rounded-[16px] border p-2 md:hidden">
           {menu.map((n) => (
-            <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-[9px] px-3 py-2 text-sm text-[#33363F] hover:bg-black/[0.05]">
+            <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-[9px] px-3 py-2 text-sm text-white/80 hover:bg-white/10">
               {n.label}
             </Link>
           ))}
-          <StarRepo compact label="Star Crate on GitHub" className="mx-1 my-1" />
-          <SocialIcons tone="light" size="sm" className="px-2 pb-1 pt-2" />
+          <StarRepo dark compact label="Star Crate on GitHub" className="mx-1 my-1" />
+          <SocialIcons tone="dark" size="sm" className="px-2 pb-1 pt-2" />
         </nav>
       ) : null}
     </header>
@@ -119,7 +126,7 @@ export function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="px-2 pb-2 pt-8 md:px-3 md:pb-3">
-      <div className="relative overflow-hidden rounded-[28px] crate-night text-white/65 shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] md:rounded-[44px]">
+      <div className="relative overflow-hidden rounded-[28px] crate-night text-white/65 md:rounded-[44px]">
       <div className="mx-auto flex max-w-[1180px] flex-wrap items-start justify-between gap-10 px-5 pt-16 text-sm md:px-8">
         <div>
           <Wordmark className="!text-white" />

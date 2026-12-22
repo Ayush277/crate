@@ -11,7 +11,7 @@ import { Wordmark } from "./../wordmark";
  * it and the demo stops so you can click the tabs, hover cells and open the note yourself.
  */
 
-const BLUE = "#2747D9";
+const INK = "#0A0A0A";
 const TABS = ["Q3 vendor invoices.xlsx", "Lease agreement.pdf", "Board update.pptx", "Launch plan.docx", "pricing.json"] as const;
 const TAB_KIND = [
   { ext: "xlsx", family: "sheet" },
@@ -146,7 +146,7 @@ export function LivePreview() {
       aria-label="A working preview of Crate. It plays by itself; hover to try it."
       onPointerEnter={(e) => e.pointerType === "mouse" && setHovering(true)}
       onPointerLeave={() => setHovering(false)}
-      className="relative select-none overflow-hidden crate-night rounded-[20px] border border-white/15 text-[12px] text-white/80 shadow-[0_0_0_6px_rgb(255_255_255/0.45),0_16px_32px_-20px_rgb(20_24_60/0.45)]"
+      className="relative select-none overflow-hidden rounded-[20px] border border-white/10 bg-[#0B0B0C] text-[12px] text-white/80"
     >
       <div className="grid grid-cols-[200px_minmax(0,1fr)] max-md:grid-cols-1">
         <aside className="flex flex-col p-3 pr-2 max-md:hidden">
@@ -204,13 +204,13 @@ export function LivePreview() {
                 <FileTypeIcon ext={TAB_KIND[i]!.ext} family={TAB_KIND[i]!.family} size={14} />
                 <span className="truncate">{t}</span>
                 {s.tab === i ? <X size={12} aria-hidden className="text-white/55" /> : null}
-                {s.tab === i && playing && !hovering ? <span key={`${i}-${cursor?.click ?? 0}`} aria-hidden className="crate-tab-progress absolute inset-x-2 bottom-0 h-px origin-left bg-[#7088FF]" /> : null}
+                {s.tab === i && playing && !hovering ? <span key={`${i}-${cursor?.click ?? 0}`} aria-hidden className="crate-tab-progress absolute inset-x-2 bottom-0 h-px origin-left bg-white" /> : null}
               </button>
             ))}
           </div>
 
           {/* Fills the window at a fixed size, so switching files never makes the page jump. */}
-          <div className="relative mb-2.5 mr-2.5 min-h-[330px] flex-1 overflow-hidden rounded-[12px] border border-white/[0.08] bg-[#121319]/80 max-md:ml-2.5">
+          <div className="relative mb-2.5 mr-2.5 min-h-[330px] flex-1 overflow-hidden rounded-[12px] border border-white/[0.08] bg-[#141416] max-md:ml-2.5">
             <div key={s.tab} className="absolute inset-0">
               {s.tab === 0 ? <Sheet cell={s.cell} value={cellValue(s.cell)} onCell={(id) => setS((x) => ({ ...x, cell: id }))} /> : null}
               {s.tab === 1 ? <Pdf marked={s.marked} note={s.note} onMark={() => setS((x) => ({ ...x, marked: true }))} onNote={() => setS((x) => ({ ...x, note: !x.note }))} /> : null}
@@ -229,7 +229,7 @@ export function LivePreview() {
           className="pointer-events-none absolute left-0 top-0 z-10 transition-[translate,opacity] ease-[cubic-bezier(0.45,0,0.2,1)]"
           style={{ translate: `${cursor.x}px ${cursor.y}px`, transitionDuration: `${MOVE_MS}ms, 300ms`, opacity: hovering || !playing ? 0 : 1 }}
         >
-          <span key={cursor.click} className="crate-click absolute -left-3 -top-3 size-6 rounded-full border-2 border-[#7088FF]" />
+          <span key={cursor.click} className="crate-click absolute -left-3 -top-3 size-6 rounded-full border-2 border-white/70" />
           <svg width="18" height="20" viewBox="0 0 18 20">
             <path d="M2 1.5v15l4.2-3.8 2.7 6 2.6-1.2-2.7-5.8H14L2 1.5Z" fill="#fff" stroke="#111" strokeWidth="1.2" strokeLinejoin="round" />
           </svg>
@@ -256,13 +256,13 @@ function Sheet({ cell, value, onCell }: { cell: string; value: string; onCell: (
       </div>
       <div className="flex items-center gap-3 border-b border-white/[0.07] px-4 py-1.5 font-mono text-[11px]">
         <span className="w-8 text-white">{cell}</span>
-        <span key={cell} className="text-[#9DB0FF]">
+        <span key={cell} className="text-white">
           {value}
         </span>
       </div>
       <div className="grid grid-cols-[36px_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1fr)] font-mono text-[11px]">
         {["", ...COLS].map((h) => (
-          <div key={h} className={`border-b border-r border-white/[0.06] bg-[#0F0F11] py-1 text-center transition-colors ${h && cell.startsWith(h) ? "text-[#9DB0FF]" : "text-white/55"}`}>
+          <div key={h} className={`border-b border-r border-white/[0.06] bg-[#0F0F11] py-1 text-center transition-colors ${h && cell.startsWith(h) ? "text-white" : "text-white/55"}`}>
             {h}
           </div>
         ))}
@@ -277,7 +277,7 @@ function Sheet({ cell, value, onCell }: { cell: string; value: string; onCell: (
 function Row({ n, cells, head, total, cell, onCell }: { n: number; cells: (string | number)[]; head: boolean; total: boolean; cell: string; onCell: (id: string) => void }) {
   return (
     <>
-      <div className={`border-b border-r border-white/[0.06] bg-[#0F0F11] py-1.5 pr-2 text-right transition-colors ${cell.slice(1) === String(n) ? "text-[#9DB0FF]" : "text-white/55"}`}>{n}</div>
+      <div className={`border-b border-r border-white/[0.06] bg-[#0F0F11] py-1.5 pr-2 text-right transition-colors ${cell.slice(1) === String(n) ? "text-white" : "text-white/55"}`}>{n}</div>
       {cells.map((c, j) => {
         const id = `${COLS[j]}${n}`;
         const on = id === cell;
@@ -286,7 +286,7 @@ function Row({ n, cells, head, total, cell, onCell }: { n: number; cells: (strin
             key={j}
             data-demo={`cell-${id}`}
             onPointerEnter={() => onCell(id)}
-            className={`relative truncate border-b border-r border-white/[0.06] px-2 py-1.5 transition-[box-shadow,background-color] duration-200 ${typeof c === "number" ? "text-right tabular-nums" : ""} ${head || total ? "font-semibold text-white" : "text-white/75"} ${on ? "bg-[#2747D9]/15 shadow-[inset_0_0_0_2px_#7088FF]" : "hover:bg-white/[0.03]"}`}
+            className={`relative truncate border-b border-r border-white/[0.06] px-2 py-1.5 transition-[box-shadow,background-color] duration-200 ${typeof c === "number" ? "text-right tabular-nums" : ""} ${head || total ? "font-semibold text-white" : "text-white/75"} ${on ? "bg-white/15 shadow-[inset_0_0_0_2px_#ffffff]" : "hover:bg-white/[0.03]"}`}
           >
             {typeof c === "number" ? money(c) : c}
           </div>
@@ -318,7 +318,7 @@ function Pdf({ marked, note, onMark, onNote }: { marked: boolean; note: boolean;
         </p>
         <p className="mt-2 text-[11px] leading-5 text-[#555]">Either party may end the agreement with two months&apos; written notice after the first six months.</p>
         <svg className="mt-4 h-7 w-36" viewBox="0 0 160 32" fill="none" aria-hidden>
-          <path d="M4 24c18-14 30-14 40-4s22 8 36-6 30-8 40 2 22 6 36-4" stroke={BLUE} strokeWidth="2.2" strokeLinecap="round" pathLength={1} strokeDasharray="1" strokeDashoffset={marked ? 0 : 1} className="transition-[stroke-dashoffset] delay-300 duration-1000 ease-out" />
+          <path d="M4 24c18-14 30-14 40-4s22 8 36-6 30-8 40 2 22 6 36-4" stroke={INK} strokeWidth="2.2" strokeLinecap="round" pathLength={1} strokeDasharray="1" strokeDashoffset={marked ? 0 : 1} className="transition-[stroke-dashoffset] delay-300 duration-1000 ease-out" />
         </svg>
         <button
           type="button"
@@ -342,7 +342,7 @@ function Pdf({ marked, note, onMark, onNote }: { marked: boolean; note: boolean;
             {t}
           </span>
         ))}
-        <span className="rounded-[6px] bg-[#2747D9] px-2 py-1 font-medium text-white">Save to this PDF</span>
+        <span className="rounded-[6px] bg-white px-2 py-1 font-medium text-[#0A0A0A]">Save to this PDF</span>
       </div>
     </div>
   );
@@ -360,12 +360,12 @@ function Slides({ slide, onSlide }: { slide: number; onSlide: (n: number) => voi
             tabIndex={-1}
             data-demo={`slide-${i}`}
             onClick={() => onSlide(i)}
-            className={`flex aspect-video flex-col justify-center rounded-[6px] bg-white px-2 text-left transition-[box-shadow,transform] duration-300 ${i === slide ? "shadow-[0_0_0_2px_#7088FF] scale-[1.02]" : "opacity-60 hover:opacity-100"}`}
+            className={`flex aspect-video flex-col justify-center rounded-[6px] bg-white px-2 text-left transition-[box-shadow,transform] duration-300 ${i === slide ? "shadow-[0_0_0_2px_#ffffff] scale-[1.02]" : "opacity-60 hover:opacity-100"}`}
           >
             <span className="truncate text-[8px] font-semibold text-[#111]">{sl.title}</span>
             {sl.points.map((pt) => (
               <span key={pt} className="mt-0.5 flex items-center gap-1 truncate text-[5.5px] leading-[1.3] text-[#555]">
-                <i className="size-[3px] shrink-0 rounded-full" style={{ background: BLUE }} />
+                <i className="size-[3px] shrink-0 rounded-full" style={{ background: INK }} />
                 {pt}
               </span>
             ))}
@@ -378,7 +378,7 @@ function Slides({ slide, onSlide }: { slide: number; onSlide: (n: number) => voi
           <ul className="mt-3 space-y-1.5 text-[12px] text-[#444]">
             {cur.points.map((p, i) => (
               <li key={p} className="flex items-center gap-2" style={{ animationDelay: `${120 + i * 90}ms` }}>
-                <i className="size-1.5 rounded-full" style={{ background: BLUE }} />
+                <i className="size-1.5 rounded-full" style={{ background: INK }} />
                 {p}
               </li>
             ))}
@@ -407,7 +407,7 @@ function Doc({ bold, onBold }: { bold: boolean; onBold: () => void }) {
     <div className="flex h-full flex-col">
       <Toolbar name="Launch plan.docx">
         {["H1", "B", "I", "List", "Export"].map((b) => (
-          <span key={b} className={`rounded-[6px] border px-2 py-1 transition-colors ${b === "B" && bold ? "border-[#7088FF] bg-[#2747D9]/20 text-white" : "border-white/10"}`}>
+          <span key={b} className={`rounded-[6px] border px-2 py-1 transition-colors ${b === "B" && bold ? "border-white/70 bg-white/15 text-white" : "border-white/10"}`}>
             {b}
           </span>
         ))}
@@ -418,7 +418,7 @@ function Doc({ bold, onBold }: { bold: boolean; onBold: () => void }) {
           <p className="mt-1 text-[10px] text-[#888]">Draft · edited just now</p>
           <p className="mt-3 text-[11px] leading-5 text-[#444]">
             We open the beta on{" "}
-            <button type="button" tabIndex={-1} data-demo="doc-bold" onClick={onBold} className={`rounded-[2px] px-0.5 transition-colors ${bold ? "bg-[#2747D9]/10 font-bold text-[#111]" : ""}`}>
+            <button type="button" tabIndex={-1} data-demo="doc-bold" onClick={onBold} className={`rounded-[2px] px-0.5 transition-colors ${bold ? "bg-black/10 font-bold text-[#111]" : ""}`}>
               Tuesday 12 January
             </button>{" "}
             with a short video, a post for each community, and a page that answers the five questions people ask most.
@@ -426,7 +426,7 @@ function Doc({ bold, onBold }: { bold: boolean; onBold: () => void }) {
           <ul className="mt-2 space-y-1 text-[11px] text-[#444]">
             {["Record the one-minute tour", "Write the FAQ", "Invite the first 50 testers"].map((t, i) => (
               <li key={t} className="flex items-center gap-2">
-                <span className={`grid size-3 place-items-center rounded-[3px] border ${i === 0 ? "border-[#2747D9] bg-[#2747D9] text-white" : "border-black/25"}`}>{i === 0 ? <span className="text-[8px] leading-none">✓</span> : null}</span>
+                <span className={`grid size-3 place-items-center rounded-[3px] border ${i === 0 ? "border-[#0A0A0A] bg-[#0A0A0A] text-white" : "border-black/25"}`}>{i === 0 ? <span className="text-[8px] leading-none">✓</span> : null}</span>
                 {t}
               </li>
             ))}
@@ -452,7 +452,7 @@ function Code({ line, onLine }: { line: number; onLine: (n: number) => void }) {
   const tint = (t: string) =>
     t.split(/("[^"]*")/).map((part, i) =>
       part.startsWith('"') ? (
-        <span key={i} className={i === 1 ? "text-[#9DB0FF]" : "text-[#6FDC9A]"}>
+        <span key={i} className={i === 1 ? "text-white" : "text-[#6FDC9A]"}>
           {part}
         </span>
       ) : (
@@ -476,9 +476,9 @@ function Code({ line, onLine }: { line: number; onLine: (n: number) => void }) {
             key={i}
             data-demo={`code-${i}`}
             onPointerEnter={() => onLine(i)}
-            className={`flex transition-colors duration-200 ${i === line ? "bg-[#2747D9]/15 shadow-[inset_2px_0_0_#7088FF]" : ""}`}
+            className={`flex transition-colors duration-200 ${i === line ? "bg-white/15 shadow-[inset_2px_0_0_#ffffff]" : ""}`}
           >
-            <span className={`w-10 shrink-0 pr-3 text-right ${i === line ? "text-[#9DB0FF]" : "text-white/25"}`}>{i + 1}</span>
+            <span className={`w-10 shrink-0 pr-3 text-right ${i === line ? "text-white" : "text-white/25"}`}>{i + 1}</span>
             <span className="whitespace-pre">{tint(t)}</span>
           </div>
         ))}

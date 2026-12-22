@@ -74,7 +74,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
             <ul className={`mt-4 space-y-2.5 text-[16px] ${INK2}`}>
               {t.can.map((c) => (
                 <li key={c} className="flex gap-2.5">
-                  <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-[#2747D9]" />
+                  <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-white" />
                   {c}
                 </li>
               ))}
@@ -85,7 +85,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
             <ol className={`mt-4 space-y-3 text-[16px] ${INK2}`}>
               {t.steps.map((s, i) => (
                 <li key={s} className="flex items-baseline gap-3">
-                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#0A0A0A] text-xs font-semibold text-white">{i + 1}</span>
+                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-white text-xs font-semibold text-[#0A0A0A]">{i + 1}</span>
                   {s}
                 </li>
               ))}
@@ -124,7 +124,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
           <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {others.map((o) => (
               <li key={o.slug}>
-                <Link href={`/tools/${o.slug}/`} className={`block rounded-xl border crate-pane px-4 py-3 text-[15px] font-medium hover:border-black/20 ${INK}`}>
+                <Link href={`/tools/${o.slug}/`} className={`block rounded-xl border crate-pane px-4 py-3 text-[15px] font-medium hover:border-white/30 ${INK}`}>
                   {o.name}
                 </Link>
               </li>

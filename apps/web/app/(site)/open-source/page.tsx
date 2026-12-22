@@ -11,7 +11,7 @@ export default function OpenSourcePage() {
   return (
     <SitePageLight tag="Open source" title="Read every line." dim="Crate is built in the open." lead="Crate's code is public on GitHub, so anyone can check what it does with files: nothing leaves your device.">
       <Frame label="Code">
-        <div className="flex flex-wrap items-center gap-3 border-t border-black/[0.06] px-6 py-8 md:px-12">
+        <div className="flex flex-wrap items-center gap-3 border-t border-white/10 px-6 py-8 md:px-12">
           <StarRepo className="h-11 rounded-[8px]" />
           <Btn href={REPO_URL} tone="ghost">
             View the code
@@ -23,7 +23,7 @@ export default function OpenSourcePage() {
       </Frame>
       <Frame id="licences" label="Open-source licences">
         <Head tag="Licences" title="Standing on open source." dim="Every package inside Crate, with its licence." />
-        <div className="max-w-[860px] border-t border-black/[0.06] px-6 py-10 md:px-12">
+        <div className="max-w-[860px] border-t border-white/10 px-6 py-10 md:px-12">
           <LicenceTable />
         </div>
       </Frame>

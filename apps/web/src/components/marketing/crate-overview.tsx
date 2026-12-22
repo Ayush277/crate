@@ -50,14 +50,14 @@ export function CrateOverview() {
             aria-controls={`kind-panel-${k.ext}`}
             tabIndex={i === at ? 0 : -1}
             onClick={() => pick(i)}
-            className={cx("flex flex-col items-start gap-3 rounded-[18px] border p-4 text-left outline-none transition-[background-color,border-color,box-shadow] duration-200 focus-visible:shadow-focus", i === at ? "border-[#2747D9]/40 bg-[#EEF1FF] shadow-[0_10px_28px_rgb(39_71_217/0.12)]" : "crate-pane hover:border-black/15 hover:bg-white")}
+            className={cx("flex flex-col items-start gap-3 rounded-[18px] border p-4 text-left outline-none transition-[background-color,border-color,box-shadow] duration-200 focus-visible:shadow-focus", i === at ? "border-white/50 bg-white/[0.14]" : "crate-pane hover:border-white/25 hover:bg-white/[0.1]")}
           >
             <FileTypeIcon ext={k.ext} family={k.family} size={50} />
-            <span className="text-[15px] font-semibold tracking-[-0.01em] text-[#0A0A0A]">{k.name}</span>
+            <span className="text-[15px] font-semibold tracking-[-0.01em] text-white">{k.name}</span>
           </button>
         ))}
       </div>
-      <div className="relative overflow-hidden rounded-[24px] bg-[#2747D9] p-6 text-white md:p-8">
+      <div className="relative overflow-hidden rounded-[24px] border crate-pane p-6 text-white md:p-8">
         <div aria-hidden className="mx-auto w-fit">
           <CrateFill size={118} onBlue />
         </div>
@@ -69,13 +69,13 @@ export function CrateOverview() {
               <ul className="mx-auto mt-5 grid max-w-[340px] gap-2">
                 {k.can.map((c) => (
                   <li key={c} className="flex items-center gap-3 rounded-[12px] bg-white/[0.12] px-3.5 py-2.5 text-[14.5px]">
-                    <Check size={15} strokeWidth={2.6} aria-hidden className="shrink-0 text-[#B9C6FF]" />
+                    <Check size={15} strokeWidth={2.6} aria-hidden className="shrink-0 text-white" />
                     {c}
                   </li>
                 ))}
               </ul>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
-                <Link href={OPEN_HREF} className="inline-flex h-11 items-center gap-2 rounded-[12px] bg-white px-5 text-[15px] font-medium text-[#0A0A0A] outline-none transition-colors hover:bg-[#EEF1FF] focus-visible:shadow-focus">
+                <Link href={OPEN_HREF} className="inline-flex h-11 items-center gap-2 rounded-[12px] bg-white px-5 text-[15px] font-medium text-[#0A0A0A] outline-none transition-colors hover:bg-white/85 focus-visible:shadow-focus">
                   Open one now <ArrowRight size={15} aria-hidden />
                 </Link>
                 <Link href={k.more} className="rounded-sm text-[14px] font-medium text-white/85 underline-offset-4 outline-none hover:text-white hover:underline focus-visible:shadow-focus">
