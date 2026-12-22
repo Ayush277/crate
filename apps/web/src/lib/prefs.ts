@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fontVarsBoot } from "./fonts";
 import { themeVarsBoot } from "./themes";
 
 export const PREFS_KEY = "crate.prefs.v1";
@@ -12,6 +13,13 @@ export const prefsSchema = z.object({
   accent: z.string().regex(/^(#[0-9a-fA-F]{6})?$/).catch(""),
   /** Accent colours saved for later. */
   savedAccents: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).max(12).catch([]),
+  /** Typefaces for the app, for documents and notes, and for code (ids from lib/fonts.ts), and how big the app's text is. */
+  appFont: z.string().max(32).catch("inter"),
+  docFont: z.string().max(32).catch("app"),
+  codeFont: z.string().max(32).catch("geist-mono"),
+  textSize: z.enum(["small", "default", "large", "larger"]).catch("default"),
+  /** Where Crate starts: the file or page left open last time, or Home. */
+  startAt: z.enum(["last", "home"]).catch("last"),
   sidebarCollapsed: z.boolean().catch(false),
   libraryView: z.enum(["list", "compact", "grid", "gallery"]).catch("list"),
   sortKey: z.enum(["name", "modified", "size", "kind"]).catch("name"),
@@ -33,8 +41,8 @@ export const prefsSchema = z.object({
   addDirect: z.boolean().catch(false),
   /** Blur the pictures of files' contents in lists until pointed at, for shared screens. */
   blurPreviews: z.boolean().catch(false),
-  /** Whether the sidebar's Labs group (features still being tried out) is open. */
-  labs: z.boolean().catch(false),
+  /** The sidebar groups that are folded away. */
+  navClosed: z.array(z.string().max(20)).max(20).catch([]),
   /** How PDFs open: a comfortable reading size, the whole page, the page's width, or a fixed zoom. */
   pdfView: z.union([z.enum(["auto", "page", "width"]), z.number().min(0.25).max(4)]).catch("auto"),
   /** Spreadsheets: the row of formatting tools above the grid. */
@@ -81,6 +89,11 @@ export const defaultPrefs: Prefs = {
   themePreset: "crate",
   accent: "",
   savedAccents: [],
+  appFont: "inter",
+  docFont: "app",
+  codeFont: "geist-mono",
+  textSize: "default",
+  startAt: "last",
   sidebarCollapsed: false,
   libraryView: "list",
   sortKey: "name",
@@ -95,7 +108,7 @@ export const defaultPrefs: Prefs = {
   fileLinks: [],
   addDirect: false,
   blurPreviews: false,
-  labs: false,
+  navClosed: [],
   pdfView: "auto",
   sheetTools: true,
   readPaper: "auto",
@@ -160,4 +173,4 @@ export function resolveTheme(pref: ThemePref, systemDark: boolean): "light" | "d
  */
 export const themeBootScript = `(function(){try{var p=JSON.parse(localStorage.getItem(${JSON.stringify(
   PREFS_KEY,
-)})||"{}");var t=p.theme==="light"||p.theme==="dark"?p.theme:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");var d=p.density==="compact"||p.density==="comfortable"?p.density:"default";document.documentElement.dataset.theme=t;document.documentElement.dataset.density=d;${themeVarsBoot}}catch(e){}})();`;
+)})||"{}");var t=p.theme==="light"||p.theme==="dark"?p.theme:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");var d=p.density==="compact"||p.density==="comfortable"?p.density:"default";document.documentElement.dataset.theme=t;document.documentElement.dataset.density=d;${themeVarsBoot}${fontVarsBoot}}catch(e){}})();`;

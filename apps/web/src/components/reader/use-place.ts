@@ -3,7 +3,7 @@
 import { useToast } from "@crate/ui";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { takeJumped } from "@/lib/places";
-import { placeLabel, readPlaces, savePlace, unfinished, type Place } from "@/lib/reading";
+import { placeLabel, readPlaces, savePlace, worthReturning, type Place } from "@/lib/reading";
 
 /** What a viewer's scrolling box holds: PDF pages, text for reading, or a document that can also be typed in. */
 export type ScrollKind = "pdf" | "text" | "doc";
@@ -94,7 +94,7 @@ export function usePlace(fileId: string, scroller: HTMLElement | null, look: str
   useEffect(() => {
     if (!scroller) return;
     const saved = takeJumped(fileId) ? undefined : readPlaces()[fileId];
-    const back = saved && unfinished(saved) ? saved : null;
+    const back = saved && worthReturning(saved) ? saved : null;
     last.current = back;
     // While a file is still laying itself out, keep returning to the place, until the person moves.
     let holdUntil = back ? performance.now() + 2500 : 0;
@@ -143,7 +143,7 @@ export function usePlace(fileId: string, scroller: HTMLElement | null, look: str
       if (!told.has(fileId)) {
         told.add(fileId);
         toast.show({
-          message: back.pages ? `Back to ${placeLabel(back).toLowerCase()}, where you stopped.` : `Back to where you stopped (${placeLabel(back)}).`,
+          message: back.pages ? `Back to page ${back.i + 1} of ${back.n}, where you stopped.` : back.p >= 0.98 ? "Back to where you stopped." : `Back to where you stopped (${placeLabel(back)}).`,
           action: {
             label: "Start from the top",
             onClick: () => {

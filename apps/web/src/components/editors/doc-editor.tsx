@@ -2,6 +2,8 @@
 
 import { DocCover } from "./doc-cover";
 import { dictateInto, MicButton } from "@/components/voice/mic-button";
+import { leftSaver, mayFocus, readLeft } from "@/lib/left-at";
+import { readPlaces, worthReturning } from "@/lib/reading";
 import { PresentDocument } from "./doc-present";
 import { DEFAULT_PAGE, MARGINS, PAGE_SIZES, pageCss, pageDims, readPage, type PageSetup } from "@/lib/docs/page";
 import { DoodlePad } from "@/components/planner/doodle-pad";
@@ -291,6 +293,32 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null,
   useEffect(() => {
     if (editor && editor.isEditable === readOnly) editor.setEditable(!readOnly, false);
   }, [editor, readOnly]);
+  // Back to the word being written when the file is opened again. Live files follow everyone's edits, so not there.
+  const live = !!room;
+  useEffect(() => {
+    if (!editor || readOnly || live) return;
+    const saver = leftSaver(file.id);
+    const note = () => editor.isFocused && saver.note({ pos: editor.state.selection.head });
+    const { pos } = readLeft(file.id);
+    let frame = 0;
+    if (pos) {
+      editor.commands.setTextSelection(Math.min(pos, editor.state.doc.content.size));
+      frame = requestAnimationFrame(() => {
+        if (mayFocus()) editor.commands.focus(null, { scrollIntoView: false });
+        // The reading place, when there is one, already put these lines back in view.
+        const place = readPlaces()[file.id];
+        if (!place || !worthReturning(place)) editor.commands.scrollIntoView();
+      });
+    }
+    editor.on("selectionUpdate", note);
+    editor.on("update", note);
+    return () => {
+      cancelAnimationFrame(frame);
+      editor.off("selectionUpdate", note);
+      editor.off("update", note);
+      saver.stop();
+    };
+  }, [editor, readOnly, live, file.id]);
   const findHost = useRef<HTMLDivElement>(null);
   useFindShortcut(findHost, () => setFinding(true));
   if (!editor) return <p className="p-6 text-sm text-ink-3" role="status">Starting editor…</p>;
@@ -342,7 +370,7 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null,
               <PagedSheet editor={editor} zoom={zoom} onSetup={() => setPageSetup(true)} />
             ) : (
               /* A page, as in Google Docs: the document sits on paper with a little shadow. */
-              <div className="crate-enter crate-paper mx-auto min-h-full max-w-[860px] rounded-[4px] bg-surface" style={{ zoom: zoom / 100 }}>
+              <div className="crate-paper mx-auto min-h-full max-w-[860px] rounded-[4px] bg-surface" style={{ zoom: zoom / 100 }}>
                 <EditorContent editor={editor} className="min-h-full" />
               </div>
             )}
@@ -982,7 +1010,7 @@ function PagedSheet({ editor, zoom, onSetup }: { editor: Editor; zoom: number; o
       </div>
       <div
         ref={ref}
-        className="crate-enter crate-paper relative bg-surface [&_.crate-doc]:!max-w-none [&_.crate-doc]:!p-0"
+        className="crate-paper relative bg-surface [&_.crate-doc]:!max-w-none [&_.crate-doc]:!p-0"
         style={{
           width: `${w}mm`,
           minHeight: `${h * pages}mm`,
@@ -1339,7 +1367,7 @@ function DocOutline({ editor, onClose }: { editor: Editor; onClose: () => void }
   });
   const current = [...heads.out].reverse().find((h) => h.pos <= heads.at)?.pos;
   return (
-    <nav aria-label="Document outline" className="crate-slide-in w-56 shrink-0 overflow-auto border-r border-line-subtle bg-app px-2 py-3 text-sm max-md:hidden">
+    <nav aria-label="Document outline" className="w-56 shrink-0 overflow-auto border-r border-line-subtle bg-app px-2 py-3 text-sm max-md:hidden">
       <div className="mb-2 flex items-center px-1">
         <span className="text-2xs font-medium uppercase tracking-wider text-ink-3">Outline</span>
         <button type="button" onClick={onClose} className="ml-auto rounded-xs px-1 text-xs text-ink-3 hover:text-ink focus-visible:shadow-focus focus-visible:outline-none">

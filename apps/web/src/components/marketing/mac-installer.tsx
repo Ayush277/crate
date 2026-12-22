@@ -48,7 +48,7 @@ export function MacInstaller() {
                 className={cx("flex w-full gap-4 rounded-[18px] border p-4 text-left outline-none transition-colors duration-200 focus-visible:shadow-focus", on ? "border-[#7C9BFF]/45 bg-[#2747D9]/25" : "border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.06]")}
               >
                 <span className={cx("grid size-10 shrink-0 place-items-center rounded-[12px] transition-colors", ok ? "bg-[#22A55B] text-white" : on ? "bg-[#4D6BFF] text-white" : "bg-white/[0.08] text-[#9DB0FF]")}>
-                  {ok ? <Check key="ok" size={19} strokeWidth={2.6} aria-hidden className="crate-mac-pop" /> : <s.icon size={19} aria-hidden />}
+                  {ok ? <Check key="ok" size={19} strokeWidth={2.6} aria-hidden /> : <s.icon size={19} aria-hidden />}
                 </span>
                 <span className="min-w-0">
                   <span className="block text-[15px] font-semibold text-white">
@@ -64,9 +64,8 @@ export function MacInstaller() {
         })}
       </ol>
 
-      <div className="relative grid min-h-[420px] place-items-center overflow-hidden rounded-[22px] border border-white/10 bg-[radial-gradient(90%_80%_at_50%_0%,#4D6BFF_0%,#2747D9_48%,#1A2FA0_100%)] p-5">
-        <div aria-hidden className="absolute inset-0 opacity-60 [background-image:linear-gradient(#ffffff14_1px,transparent_1px),linear-gradient(90deg,#ffffff14_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(ellipse_70%_70%_at_50%_45%,#000,transparent)]" />
-        <div key={step} className="crate-mac-pop relative w-full max-w-[460px]">
+      <div className="relative grid min-h-[420px] place-items-center overflow-hidden rounded-[22px] border border-white/10 bg-[#2747D9] p-5">
+        <div key={step} className="relative w-full max-w-[460px]">
           {step === 0 ? <DownloadScene onNext={() => finish(0)} /> : step === 1 ? <DragScene onDone={() => finish(1, false)} onNext={() => finish(1)} /> : step === 2 ? <AllowScene onNext={() => finish(2)} /> : <OpenScene finished={done === STEPS.length} onDone={() => finish(3)} onRestart={restart} />}
         </div>
       </div>
@@ -184,7 +183,7 @@ function DragScene({ onDone, onNext }: { onDone: () => void; onNext: () => void 
               start.current = null;
               if (!dragged && !inside) drop();
             }}
-            className={cx("relative z-10 inline-grid size-[92px] touch-none select-none place-items-center rounded-[22px] bg-[linear-gradient(160deg,#FFFFFF,#E9EDFF)] shadow-[0_10px_24px_rgb(16_24_64/0.18),inset_0_0_0_1px_rgb(0_0_0/0.06)] outline-none focus-visible:shadow-focus", inside ? "opacity-0" : "cursor-grab active:cursor-grabbing")}
+            className={cx("relative z-10 inline-grid size-[92px] touch-none select-none place-items-center rounded-[22px] bg-white shadow-[0_10px_24px_rgb(16_24_64/0.18),inset_0_0_0_1px_rgb(0_0_0/0.06)] outline-none focus-visible:shadow-focus", inside ? "opacity-0" : "cursor-grab active:cursor-grabbing")}
           >
             <svg aria-hidden viewBox="2 2 16 16" width={58} height={58}>
               <path d="M3 6.5 10 3l7 3.5L10 10Z" fill="#E3E8FC" />
@@ -204,7 +203,7 @@ function DragScene({ onDone, onNext }: { onDone: () => void; onNext: () => void 
               <path d="M4 8a5 5 0 0 1 5-5h14l6 6h26a5 5 0 0 1 5 5v5H4Z" fill="#5B9BEA" />
               <path d="M4 16h56v28a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z" fill="#7DB6F7" />
               {inside ? (
-                <g className="crate-mac-pop" style={{ transformOrigin: "32px 32px" }}>
+                <g style={{ transformOrigin: "32px 32px" }}>
                   <path d="M22 28 32 23l10 5v10l-10 5-10-5Z" fill="#2747D9" />
                   <path d="M22 28 32 33l10-5M32 33v10" fill="none" stroke="#fff" strokeWidth={1.6} strokeLinejoin="round" />
                 </g>
@@ -255,7 +254,7 @@ function AllowScene({ onNext }: { onNext: () => void }) {
       </div>
     );
   return (
-    <div className="crate-mac-pop">
+    <div>
       <Pane title="Privacy & Security" className="p-5">
         <p className="text-[13px] font-semibold text-[#525252]">Security</p>
         <div className="mt-2 rounded-[12px] border border-black/[0.08] bg-[#FAFAFB] p-4">
@@ -275,7 +274,7 @@ function AllowScene({ onNext }: { onNext: () => void }) {
 function OpenScene({ finished, onDone, onRestart }: { finished: boolean; onDone: () => void; onRestart: () => void }) {
   if (finished)
     return (
-      <div className="crate-mac-pop text-center text-white" role="status">
+      <div className="text-center text-white" role="status">
         <CrateFill size={130} onBlue />
         <p className="mt-5 text-[24px] font-semibold tracking-[-0.03em]">That&apos;s the whole install</p>
         <p className="mt-1 text-[15px] text-white/75">Now do it for real, with the same four steps.</p>
@@ -294,7 +293,7 @@ function OpenScene({ finished, onDone, onRestart }: { finished: boolean; onDone:
       <p className="text-[13.5px] text-[#525252]">Double-click any file. Here, one click will do.</p>
       <div className="mt-5 grid grid-cols-4 gap-1">
         {FILES.map((f, i) => (
-          <button key={f.ext} type="button" onClick={onDone} aria-label={`Open ${f.name} in Crate`} className="crate-mac-pop grid justify-items-center gap-2 rounded-[12px] px-1 py-3 outline-none hover:bg-[#EEF1FF] focus-visible:shadow-focus" style={{ animationDelay: `${i * 80}ms` }}>
+          <button key={f.ext} type="button" onClick={onDone} aria-label={`Open ${f.name} in Crate`} className="grid justify-items-center gap-2 rounded-[12px] px-1 py-3 outline-none hover:bg-[#EEF1FF] focus-visible:shadow-focus" style={{ animationDelay: `${i * 80}ms` }}>
             <FileTypeIcon ext={f.ext} family={f.family} size={58} />
             <span className="max-w-full truncate text-[12px]">{f.name}</span>
           </button>

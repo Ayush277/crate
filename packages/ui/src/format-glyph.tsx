@@ -124,7 +124,7 @@ export function FileTypeIcon({ ext, family, size = 16, className, title }: { ext
   const label = ext.replace(/^\./, "").toUpperCase();
   const badge = size >= 40 && label.length > 0 && label.length <= 5;
   return (
-    <svg viewBox="0 0 20 24" width={size * (20 / 24)} height={size} className={cx("crate-file-icon shrink-0", className)} style={{ color: COLOUR[kind] }} role={title ? "img" : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
+    <svg viewBox="0 0 20 24" width={size * (20 / 24)} height={size} className={cx("shrink-0", className)} style={{ color: COLOUR[kind] }} role={title ? "img" : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
       <path d="M4 1h8.5L18 6.5V21a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2Z" fill="currentColor" />
       <path d="M4 1h8.5L18 6.5v2L2 19V3a2 2 0 0 1 2-2Z" fill="#fff" fillOpacity={0.14} />
       <path d="M2 20.2V21a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-.8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z" fill="#000" fillOpacity={0.18} />

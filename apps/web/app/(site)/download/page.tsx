@@ -3,7 +3,6 @@ import { BellRing, FolderOpen, HardDrive, MousePointerClick, Save, ShieldCheck }
 import { InstallApp } from "@/components/marketing/install-app";
 import { MacDownload } from "@/components/marketing/mac-download";
 import { MacInstaller } from "@/components/marketing/mac-installer";
-import { RevealOnScroll } from "@/components/marketing/reveal";
 import { Btn, Frame, Head, INK, INK2, SitePageLight } from "@/components/marketing/site/ui";
 import { CrateScene } from "@/components/crate-scene";
 import { REPO_URL } from "@/lib/creator";
@@ -31,7 +30,6 @@ const QUESTIONS = [
 export default function DownloadPage() {
   return (
     <SitePageLight tag="Free during the beta" title="Crate for Mac." dim="Double-click a file, it's open." lead="The same workspace as the website, as an app on your Mac. Download it, drag it across, and make it the place your files open.">
-      <RevealOnScroll />
       <div aria-hidden className="pointer-events-none absolute -top-[330px] right-[8%] hidden lg:block xl:right-[14%]">
         <span className="pointer-events-auto">
           <CrateScene size={150} />
@@ -52,9 +50,9 @@ export default function DownloadPage() {
       <Frame label="What the Mac app adds">
         <Head tag="Why the app" title="Everything on the website," dim="plus your Mac." />
         <ul className="grid gap-4 px-6 pb-12 sm:grid-cols-2 md:px-12 md:pb-16 lg:grid-cols-4">
-          {PERKS.map((p, i) => (
-            <li key={p.title} data-reveal data-reveal-delay={i * 70} className="crate-quick rounded-[18px] border border-black/[0.07] bg-[#FAFAF8] p-5 hover:shadow-[0_12px_30px_rgb(16_24_64/0.08)]">
-              <span className="crate-quick-icon grid size-11 place-items-center rounded-[13px] bg-[linear-gradient(160deg,#4D6BFF,#2747D9)] text-white">
+          {PERKS.map((p) => (
+            <li key={p.title} className="rounded-[18px] border border-black/[0.07] bg-[#FAFAF8] p-5 hover:shadow-[0_12px_30px_rgb(16_24_64/0.08)]">
+              <span className="grid size-11 place-items-center rounded-[13px] bg-[#2747D9] text-white">
                 <p.icon size={20} aria-hidden />
               </span>
               <h3 className={`mt-4 text-[16px] font-semibold ${INK}`}>{p.title}</h3>

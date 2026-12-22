@@ -196,7 +196,7 @@ export function ActionMenuItems({ actions }: { actions: Action[] }) {
                   aria-label={`${c.name} folder`}
                   aria-pressed={a.swatches!.value === c.id}
                   onClick={() => a.swatches!.pick(c.id)}
-                  className={cx("size-4 rounded-full outline-none transition-transform hover:scale-125 focus-visible:shadow-focus", a.swatches!.value === c.id && "ring-2 ring-ink ring-offset-1 ring-offset-raised")}
+                  className={cx("size-4 rounded-full outline-none transition-transform focus-visible:shadow-focus", a.swatches!.value === c.id && "ring-2 ring-ink ring-offset-1 ring-offset-raised")}
                   style={{ background: c.hex }}
                 />
               ))}

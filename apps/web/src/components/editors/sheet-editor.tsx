@@ -8,6 +8,7 @@ import { ArrowDownAZ, ArrowDownToLine, Braces, ArrowRightToLine, ArrowUpZA, Char
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { useLibrary } from "@/components/library/library-context";
+import { leftSaver, readLeft } from "@/lib/left-at";
 import { columnName } from "@/components/viewers/csv-viewer";
 import { Meta, Sep, ToolbarToggle, ViewerError, ViewerFrame, ViewerNotice, ViewSwitch, type ViewerProps } from "@/components/viewers/frame";
 import { downloadBlob } from "@/lib/download";
@@ -180,9 +181,10 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
   const [book, setBook] = useState(initial);
   const [past, setPast] = useState<BookModel[]>([]);
   const [future, setFuture] = useState<BookModel[]>([]);
-  const [sheetIndex, setSheetIndex] = useState(0);
+  const [left] = useState(() => readLeft(file.id));
+  const [sheetIndex, setSheetIndex] = useState(() => Math.min(left.sheet ?? 0, initial.sheets.length - 1));
   const [view, setView] = useState<"grid" | "dashboard">("grid");
-  const [active, setActive] = useState<Active>({ vr: 0, c: 0 });
+  const [active, setActive] = useState<Active>({ vr: left.row ?? 0, c: left.col ?? 0 });
   /** The other corner of a selected block; null when one cell is selected. */
   const [anchor, setAnchor] = useState<Active | null>(null);
   const dragging = useRef(false);
@@ -293,6 +295,23 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual manages its own memoisation
   const rv = useVirtualizer({ count: rowCount, getScrollElement: () => scroller.current, estimateSize: (vr) => heights[rowAt(vr)] ?? ROW_H, overscan: 12 });
   const cv = useVirtualizer({ horizontal: true, count: cols, getScrollElement: () => scroller.current, estimateSize: width, overscan: 4 });
+  // Back to the sheet and cell it was left at, and remembered as they change.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current) return;
+    opened.current = true;
+    if (active.vr >= rowCount || active.c >= cols) setActive({ vr: 0, c: 0 }); // the file got smaller since
+    else if (active.vr || active.c) {
+      rv.scrollToIndex(active.vr, { align: "center" });
+      cv.scrollToIndex(active.c, { align: "auto" });
+    }
+  }, [active, rowCount, cols, rv, cv]);
+  const saver = useRef<ReturnType<typeof leftSaver> | null>(null);
+  useEffect(() => {
+    const s = (saver.current = leftSaver(file.id));
+    return () => s.stop();
+  }, [file.id]);
+  useEffect(() => saver.current?.note({ sheet: sheetIndex, row: active.vr, col: active.c }), [sheetIndex, active]);
   useEffect(() => cv.measure(), [widths, cv]);
   useEffect(() => rv.measure(), [heights, visible, rv]);
 
@@ -1573,7 +1592,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
                             onClick={() => toggleBox(r, c.index)}
                             className={cx("relative grid size-4 shrink-0 place-items-center rounded-[4px] border-2 transition-colors", cell?.v === true ? "border-[color:var(--ok)] bg-[color:var(--ok)] text-white" : "border-ink-3 bg-surface")}
                           >
-                            {cell?.v === true ? <Check size={11} strokeWidth={3.5} aria-hidden className="crate-enter" /> : null}
+                            {cell?.v === true ? <Check size={11} strokeWidth={3.5} aria-hidden /> : null}
                           </button>
                         ) : (
                           <>
@@ -1624,7 +1643,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
         </div>
 
         {stats ? (
-          <div role="status" aria-label={`Summary of ${selLabel}`} className="crate-enter flex shrink-0 flex-wrap items-center justify-end gap-x-4 gap-y-0.5 border-t border-line-subtle bg-raised px-3 py-1.5 font-mono text-2xs text-ink-2">
+          <div role="status" aria-label={`Summary of ${selLabel}`} className="flex shrink-0 flex-wrap items-center justify-end gap-x-4 gap-y-0.5 border-t border-line-subtle bg-raised px-3 py-1.5 font-mono text-2xs text-ink-2">
             <span className="mr-auto font-sans text-ink-3">{selLabel}</span>
             {stats.numbers ? (
               <>

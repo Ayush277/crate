@@ -65,7 +65,7 @@ export function CommentsPanel({ editor, me, room, readOnly, onNew, onClose }: { 
   const forMe = open.filter((t) => mentionedIn(t, people).includes(me)).length;
 
   return (
-    <aside aria-label="Comments" className="crate-slide-in flex w-80 shrink-0 flex-col border-l border-line-subtle bg-app text-sm max-md:hidden">
+    <aside aria-label="Comments" className="flex w-80 shrink-0 flex-col border-l border-line-subtle bg-app text-sm max-md:hidden">
       <div className="flex items-center gap-1 border-b border-line-subtle px-3 py-2">
         <span className="text-2xs font-medium uppercase tracking-wider text-ink-3">Comments</span>
         {forMe ? <span className="rounded-full bg-accent/15 px-1.5 text-2xs font-medium text-accent">{forMe} mention{forMe === 1 ? "s" : ""} you</span> : null}

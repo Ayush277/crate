@@ -8,7 +8,6 @@ import { HoverNames } from "./hover-names";
 import { DefaultAppPrompt } from "@/components/desktop/default-apps";
 import { UpdatePrompt } from "@/components/desktop/update-prompt";
 import { LaunchFiles } from "./launch-files";
-import { PointerFx } from "@/components/motion/pointer-fx";
 import { CommandPalette, cx, Dialog, Kbd, ToastProvider, TooltipProvider } from "@crate/ui";
 import * as RD from "@radix-ui/react-dialog";
 import { useEffect, useRef, type ReactNode } from "react";
@@ -63,24 +62,14 @@ function ShellFrame({ children }: { children: ReactNode }) {
     document.documentElement.lang = prefs.language;
   }, [prefs.language]);
   const mainRef = useRef<HTMLElement>(null);
-  // A different page (or another file or folder): start at the top and let it rise in, instead of
-  // keeping the last page's scroll position and snapping.
+  // A different page (or another file or folder): start at the top instead of keeping the
+  // last page's scroll position.
   const pageKey = `${path}|${hrefParam(href, "id") ?? ""}|${hrefParam(href, "folder") ?? ""}|${hrefParam(href, "c") ?? ""}`;
   const lastKey = useRef(pageKey);
   useEffect(() => {
     if (lastKey.current === pageKey) return;
     lastKey.current = pageKey;
-    const el = mainRef.current;
-    if (!el) return;
-    el.scrollTop = 0;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    el.firstElementChild?.animate(
-      [
-        { opacity: 0, transform: "translateY(6px)" },
-        { opacity: 1, transform: "none" },
-      ],
-      { duration: 220, easing: "cubic-bezier(.2,.8,.2,1)" },
-    );
+    if (mainRef.current) mainRef.current.scrollTop = 0;
   }, [pageKey]);
   useGlobalShortcuts();
   const items = usePaletteItems();
@@ -109,7 +98,6 @@ function ShellFrame({ children }: { children: ReactNode }) {
   const bare = focus || reading;
   return (
     <div className="flex h-dvh overflow-hidden bg-app text-ink">
-      <PointerFx />
       <HoverNames />
       <LaunchFiles />
       <DefaultAppPrompt />
@@ -154,7 +142,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
           {/* h-full, not min-h-full: file viewers fill this with h-full and scroll inside themselves,
               which only works when this box has a definite height. Taller pages still overflow it
               and scroll in <main>. */}
-          <div key={path} className="crate-page-in h-full">
+          <div key={path} className="h-full">
             {children}
           </div>
         </main>

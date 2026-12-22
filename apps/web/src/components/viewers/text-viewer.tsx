@@ -244,7 +244,7 @@ export const previewBase: Components = { ...mdComponents, h1: heading("h1"), h2:
 /** The heading outline beside a Markdown file; picking one jumps to it. */
 export function MarkdownOutline({ items, onPick }: { items: Head[]; onPick: (h: Head) => void }) {
   return (
-    <nav aria-label="Outline" className="crate-slide-in w-56 shrink-0 overflow-auto border-r border-line-subtle bg-app px-2 py-3 text-sm max-md:hidden">
+    <nav aria-label="Outline" className="w-56 shrink-0 overflow-auto border-r border-line-subtle bg-app px-2 py-3 text-sm max-md:hidden">
       <p className="px-2 pb-2 text-2xs font-medium uppercase tracking-wider text-ink-3">Outline</p>
       {items.length ? (
         <ul>

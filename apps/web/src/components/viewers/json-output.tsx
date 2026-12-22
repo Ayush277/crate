@@ -75,7 +75,7 @@ export function JsonOutput({ file, value, onClose }: { file: FileRecord; value: 
   };
 
   return (
-    <section aria-label="Query and output" className="crate-slide-in flex min-h-0 w-[46%] min-w-[300px] shrink-0 flex-col border-l border-line-subtle bg-app max-md:w-full">
+    <section aria-label="Query and output" className="flex min-h-0 w-[46%] min-w-[300px] shrink-0 flex-col border-l border-line-subtle bg-app max-md:w-full">
       <div className="flex items-center gap-2 border-b border-line-subtle px-3 py-2">
         <label className="flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded-sm border border-line bg-surface px-2 focus-within:shadow-focus">
           <Search size={13} aria-hidden className="shrink-0 text-ink-3" />

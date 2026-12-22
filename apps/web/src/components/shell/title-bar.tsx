@@ -8,6 +8,7 @@ import type { ThemePref } from "@/lib/prefs";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import { useShell } from "./shell-context";
 import { useT } from "@/lib/i18n";
+import { WhatsNewBell } from "./whats-new";
 import { AccountButton } from "@/components/account/account-button";
 
 const themeIcon = { light: Sun, dark: Moon, system: Monitor } as const;
@@ -61,6 +62,7 @@ export function TitleBar() {
         </button>
       </div>
 
+      <WhatsNewBell />
       <Menu>
         <Tooltip content={t("Theme")}>
           <MenuTrigger asChild>

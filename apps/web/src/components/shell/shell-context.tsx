@@ -1,6 +1,7 @@
 "use client";
 
 import { applyThemeVars, themeVars } from "@/lib/themes";
+import { applyFontVars, fontVars } from "@/lib/fonts";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   createContext,
@@ -17,7 +18,7 @@ import {
 } from "react";
 import { defaultPrefs, loadPrefs, resolveTheme, savePrefs, type Prefs } from "@/lib/prefs";
 import { isMacPlatform } from "@/lib/shortcuts";
-import { activeTab, initialTabs, parseTabs, TABS_KEY, tabsReducer, type TabsAction, type TabsState } from "@/lib/tabs";
+import { activeTab, HOME, initialTabs, parseTabs, TABS_KEY, tabsReducer, type TabsAction, type TabsState } from "@/lib/tabs";
 import { normalizeHref, normalizePath } from "@/lib/places";
 
 type Overlay = "palette" | "shortcuts" | "drawer" | null;
@@ -61,6 +62,25 @@ function readTabs(path: string): TabsState {
   }
 }
 
+const OPENED = "crate.opened";
+
+/**
+ * The page left open last time, when Crate is being opened afresh: a new window or browser tab, not a
+ * reload of Home or a link to Home from inside Crate. Null when that page was Home.
+ */
+function leftOpen(): string | null {
+  try {
+    if (sessionStorage.getItem(OPENED)) return null;
+    if (document.referrer.startsWith(`${window.location.origin}/app/`)) return null;
+    const saved = JSON.parse(window.localStorage.getItem(TABS_KEY) ?? "null") as Pick<TabsState, "tabs" | "activeId"> | null;
+    const last = saved?.tabs.find((t) => t.id === saved.activeId)?.href;
+    if (typeof last !== "string" || !last.startsWith("/app/")) return null;
+    return normalizeHref(last) === HOME ? null : normalizeHref(last);
+  } catch {
+    return null;
+  }
+}
+
 export function ShellProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const path = normalizePath(usePathname() ?? "/app/");
@@ -81,18 +101,32 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   );
 
   const lastActive = useRef(tabs.activeId);
+  /** Leaving Home for the page left open last time: until that shows, Home isn't the active tab's page. */
+  const resuming = useRef(false);
 
   // Load stored state once, after hydration (the static HTML is identical for everyone, so
   // browser-only state cannot be read during render without a hydration mismatch).
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect -- one-time sync from localStorage after hydration */
-    setPrefsState(loadPrefs());
+    const saved = loadPrefs();
+    setPrefsState(saved);
     setMac(isMacPlatform());
     const initialSearch = window.location.search.slice(1);
     setSearch(initialSearch);
-    const restored = readTabs(normalizeHref(initialSearch ? `${path}?${initialSearch}` : path));
+    const here = normalizeHref(initialSearch ? `${path}?${initialSearch}` : path);
+    const last = here === HOME && saved.startAt === "last" ? leftOpen() : null;
+    const restored = readTabs(last ?? here);
+    if (last) {
+      resuming.current = true;
+      router.replace(last);
+    }
     lastActive.current = restored.activeId; // restoring is not a tab switch
     dispatchTabs({ type: "replace", state: restored });
+    try {
+      sessionStorage.setItem(OPENED, "1");
+    } catch {
+      /* storage blocked: Crate starts on Home */
+    }
     setLoaded(true);
     /* eslint-enable react-hooks/set-state-in-effect */
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
@@ -112,6 +146,12 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     return () => mq.removeEventListener("change", apply);
   }, [prefs.theme, prefs.density, prefs.themePreset, prefs.accent]);
 
+  // Typefaces and text size, taken off again when leaving the app for the website.
+  const { appFont, docFont, codeFont, textSize } = prefs;
+  useEffect(() => {
+    if (loaded) return applyFontVars(fontVars({ appFont, docFont, codeFont, textSize }));
+  }, [loaded, appFont, docFont, codeFont, textSize]);
+
   const setPrefs = useCallback((patch: Partial<Prefs>) => {
     setPrefsState((p) => {
       const next = { ...p, ...patch };
@@ -124,6 +164,10 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // The path changes a moment before the query, so for one render `href` mixes the new page with the old
     // query. Following that would leave a stray tab behind; the address bar already has the real one.
+    if (resuming.current) {
+      if (href === HOME) return;
+      resuming.current = false;
+    }
     const real = window.location;
     const settled = normalizePath(real.pathname) === path && new URLSearchParams(real.search).toString() === new URLSearchParams(search).toString();
     if (loaded && settled) dispatchTabs({ type: "navigate", href });

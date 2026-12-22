@@ -17,7 +17,7 @@ export function useCodeFind(): { extension: Extension; panel: ReactNode } {
       top: true,
       createPanel: (view) => {
         const dom = document.createElement("div");
-        dom.style.fontFamily = "var(--font-geist-sans), system-ui, sans-serif";
+        dom.style.fontFamily = "var(--app-font, var(--font-geist-sans)), system-ui, sans-serif";
         return {
           dom,
           top: true,

@@ -7,9 +7,8 @@ import { StarRepo } from "@/components/account/star-repo";
 /** The website's "Free account" section: what the account unlocks, and the profile. */
 export function AccountSection() {
   return (
-    <section data-reveal id="account" aria-labelledby="account-title" className="px-2 md:px-3">
-      <div className="crate-panel relative overflow-hidden rounded-[28px] bg-[#0B0B0C] text-white md:rounded-[44px]">
-        <div aria-hidden className="absolute right-[-200px] top-[-160px] h-[420px] w-[700px] rounded-[50%] bg-[radial-gradient(closest-side,#2747D955,transparent)]" />
+    <section id="account" aria-labelledby="account-title" className="px-2 md:px-3">
+      <div className="relative overflow-hidden rounded-[28px] bg-[#0B0B0C] text-white md:rounded-[44px]">
         <div className="relative mx-auto grid max-w-[1180px] gap-12 px-5 py-24 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:px-8">
           <div>
             <p className="text-[13px] font-medium uppercase tracking-[0.08em] text-[#8FA3FF]">Free account</p>
@@ -33,7 +32,7 @@ export function AccountSection() {
               </div>
             </div>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link href="/login/" className="crate-shine inline-flex h-11 items-center rounded-[12px] bg-white px-5 text-[15px] font-medium text-[#0A0A0A] hover:bg-white/90">
+              <Link href="/login/" className="inline-flex h-11 items-center rounded-[12px] bg-white px-5 text-[15px] font-medium text-[#0A0A0A] hover:bg-white/90">
                 Continue with Google
               </Link>
               <StarRepo dark />
@@ -42,11 +41,11 @@ export function AccountSection() {
 
           {/* A profile card, the way it appears beside feedback and live cursors. */}
           <div aria-hidden className="relative mx-auto w-full max-w-[420px] self-center">
-            <div data-tilt="6" className="rounded-[22px] border border-white/10 bg-[#141416] p-6 shadow-[0_30px_80px_rgb(0_0_0/0.5)]">
-              <div className="h-20 rounded-[14px] bg-[linear-gradient(120deg,#2747D9,#7a5af8_55%,#F5A524)]" />
+            <div className="rounded-[22px] border border-white/10 bg-[#141416] p-6 shadow-[0_30px_80px_rgb(0_0_0/0.5)]">
+              <div className="h-20 rounded-[14px] bg-[#2747D9]" />
               <div className="-mt-10 flex items-end gap-4 px-2">
                 <span className="relative grid size-20 place-items-center">
-                  <span className="crate-ring absolute inset-0 rounded-full bg-[conic-gradient(#2747D9,#F5A524,#3FCF8E,#2747D9)]" />
+                  <span className="absolute inset-0 rounded-full bg-[#2747D9]" />
                   <span className="relative grid size-[72px] place-items-center rounded-full bg-[#141416] text-[24px] font-semibold">
                     <UserRound size={30} />
                   </span>
@@ -58,7 +57,7 @@ export function AccountSection() {
               <div className="mt-5 rounded-[14px] border border-white/10 bg-white/[0.03] p-4">
                 <p className="flex items-center gap-1 text-[#F5A524]">
                   {[0, 1, 2, 3, 4].map((i) => (
-                    <Star key={i} size={14} fill="currentColor" className="crate-enter" style={{ animationDelay: `${300 + i * 120}ms` }} />
+                    <Star key={i} size={14} fill="currentColor" style={{ animationDelay: `${300 + i * 120}ms` }} />
                   ))}
                 </p>
                 <p className="mt-2 text-[13px] leading-[1.45] text-white/75">Search found a receipt inside a scanned PDF. Lovely.</p>

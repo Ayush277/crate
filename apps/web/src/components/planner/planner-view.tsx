@@ -40,6 +40,7 @@ import {
 import { plannerStore } from "@/lib/planner/store";
 import { uniqueName } from "@crate/file-core";
 import { DoodlePad } from "./doodle-pad";
+import { ResizeGrip, useBoxSize, useSavedSize } from "@/components/resize-grip";
 
 type View = "day" | "week" | "month";
 
@@ -444,6 +445,10 @@ function DayView({ tasks, day, today, onOpen, onSave, drop, keep }: { tasks: Tas
   const someday = inbox(tasks).filter((t) => keep(t, null));
   const done = list.filter((t) => isDone(t, day)).length;
   const timelineRef = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLElement>(null);
+  const [saved, saveSize] = useSavedSize("planner:schedule");
+  const { size, resizing, grip } = useBoxSize({ box: frame, saved, cols: 12, minW: 5, maxW: 9, normalW: 8, onSave: saveSize });
+  const w = size.w ?? 8;
 
   // Start the timeline near now (or 8:00) instead of at 6:00.
   useEffect(() => {
@@ -454,13 +459,13 @@ function DayView({ tasks, day, today, onOpen, onSave, drop, keep }: { tasks: Tas
   }, [day, today]);
 
   return (
-    <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <section aria-label="Schedule" className="rounded-lg border border-line-subtle bg-surface">
-        <div className="flex items-center justify-between border-b border-line-subtle px-3 py-2">
+    <div className="mt-4 grid items-start gap-4 lg:grid-cols-12">
+      <section ref={frame} aria-label="Schedule" className={cx("relative flex min-w-0 flex-col overflow-hidden rounded-lg border border-line-subtle bg-surface lg:[grid-column:span_var(--w)]", resizing && "select-none border-accent")} style={{ "--w": w, height: size.h } as CSSProperties}>
+        <div className="flex shrink-0 items-center justify-between border-b border-line-subtle px-3 py-2">
           <h4 className="text-sm font-semibold">Schedule</h4>
           <span className="text-xs text-ink-3">{list.length ? `${done} of ${list.length} done` : "Drag a task onto an hour to block time"}</span>
         </div>
-        <div ref={timelineRef} className="relative max-h-[560px] overflow-auto">
+        <div ref={timelineRef} className={cx("relative min-h-0 flex-1 overflow-auto", !size.h && "max-h-[560px]")}>
           <div className="relative" style={{ height: HOURS.length * HOUR_PX }}>
             {HOURS.map((h, i) => {
               const hh = `${String(h).padStart(2, "0")}:00`;
@@ -491,9 +496,10 @@ function DayView({ tasks, day, today, onOpen, onSave, drop, keep }: { tasks: Tas
             })}
           </div>
         </div>
+        <ResizeGrip bothWays label="Resize the schedule: arrow keys change the size" grip={grip} />
       </section>
 
-      <div className="flex flex-col gap-4">
+      <div className="flex min-w-0 flex-col gap-4 lg:[grid-column:span_var(--w)]" style={{ "--w": 12 - w } as CSSProperties}>
         <TaskList title="Any time today" empty="Tasks without a time show here." tasks={anytime} day={day} onOpen={onOpen} onSave={onSave} onDrop={drop({ date: day, time: null })} />
         {late.length ? <TaskList title="Overdue" tasks={late} day={null} onOpen={onOpen} onSave={onSave} tone="danger" /> : null}
         <TaskList title="Someday" empty="Tasks with no date. Add “someday” to a task, or drag one here." tasks={someday} day={null} onOpen={onOpen} onSave={onSave} onDrop={drop({ date: null, time: null, repeat: "none" })} />
@@ -515,6 +521,9 @@ function NowLine() {
 }
 
 function TaskList({ title, empty, tasks, day, onOpen, onSave, onDrop, tone }: { title: string; empty?: string; tasks: Task[]; day: string | null; onOpen: (t: Task, d: string | null) => void; onSave: (t: Task) => void; onDrop?: (e: DragEvent) => void; tone?: "danger" }) {
+  const frame = useRef<HTMLDivElement>(null);
+  const [saved, keep] = useSavedSize(`planner:${title}`);
+  const { size, resizing, grip } = useBoxSize({ box: frame, saved, onSave: keep });
   const body = (
     <>
       <h4 className={cx("mb-2 text-sm font-semibold", tone === "danger" && "text-danger")}>
@@ -533,12 +542,17 @@ function TaskList({ title, empty, tasks, day, onOpen, onSave, onDrop, tone }: { 
       ) : null}
     </>
   );
-  return onDrop ? (
-    <DropZone onDrop={onDrop} label={title} className="rounded-lg border border-line-subtle bg-app p-3 transition-colors">
-      {body}
-    </DropZone>
-  ) : (
-    <section className="rounded-lg border border-line-subtle bg-app p-3">{body}</section>
+  return (
+    <div ref={frame} className={cx("relative overflow-hidden rounded-lg border bg-app", resizing ? "select-none border-accent" : "border-line-subtle")} style={{ height: size.h }}>
+      {onDrop ? (
+        <DropZone onDrop={onDrop} label={title} className="h-full overflow-y-auto p-3 pb-5 transition-colors">
+          {body}
+        </DropZone>
+      ) : (
+        <section className="h-full overflow-y-auto p-3 pb-5">{body}</section>
+      )}
+      <ResizeGrip label={`Resize ${title}: arrow keys change the height`} grip={grip} />
+    </div>
   );
 }
 

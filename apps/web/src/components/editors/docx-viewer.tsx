@@ -17,6 +17,7 @@ import { DOC_EXT, docExtensions, serializeDoc } from "@/lib/docs/schema";
 import { importDocx, type WordImport } from "@/lib/docs/word";
 import { takenNames } from "@/lib/library/ops";
 import { fileHref } from "@/lib/places";
+import { readLeft, saveLeft } from "@/lib/left-at";
 
 const DocEditor = dynamic(() => import("./doc-editor"), { ssr: false });
 
@@ -53,7 +54,11 @@ async function openWord(bytes: Uint8Array, kind: "docx" | "odt" | "doc"): Promis
  */
 export default function DocxViewer({ file, blob, onReload, editable = false }: ViewerProps & { onReload?: () => void; editable?: boolean }) {
   const [result, setResult] = useState<Shown | { error: string } | null>(null);
-  const [mode, setMode] = useState<"preview" | "ask" | "edit">("preview");
+  const [mode, setModeNow] = useState<"preview" | "ask" | "edit">("preview");
+  const setMode = (m: typeof mode) => {
+    setModeNow(m);
+    if (m !== "ask") saveLeft(file.id, { editor: m === "edit" });
+  };
   const { createFile, snapshot } = useLibrary();
   const router = useRouter();
   const toast = useToast();
@@ -76,13 +81,18 @@ export default function DocxViewer({ file, blob, onReload, editable = false }: V
       .arrayBuffer()
       .then((b) => openWord(new Uint8Array(b), old ? "doc" : odt ? "odt" : "docx"))
       .then(
-        (r) => !cancelled && setResult(r),
+        (r) => {
+          if (cancelled) return;
+          setResult(r);
+          // Left while typing in it: back to the same word, when nothing in the file can be lost.
+          if (editable && !odt && r.exact && readLeft(file.id).editor) setModeNow("edit");
+        },
         (e) => !cancelled && setResult({ error: e instanceof Error ? e.message : "Unknown error" }),
       );
     return () => {
       cancelled = true;
     };
-  }, [blob, odt, old]);
+  }, [blob, odt, old, editable, file.id]);
 
   if (result === null) return <ViewerSkeleton label="Opening document…" />;
   if ("error" in result) {
@@ -313,7 +323,7 @@ function Preview({ file, blob, result, onEdit, onEditCopy }: { file: ViewerProps
         </Dialog>
         <div className="flex min-h-0 flex-1">
           {outline && !reading ? (
-            <nav aria-label="Contents" data-find-skip className="crate-slide-in w-56 shrink-0 overflow-auto border-r border-line-subtle bg-app px-2 py-3 text-[13px] max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:z-20 max-md:mt-11 max-md:w-64 max-md:shadow-2">
+            <nav aria-label="Contents" data-find-skip className="w-56 shrink-0 overflow-auto border-r border-line-subtle bg-app px-2 py-3 text-[13px] max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:z-20 max-md:mt-11 max-md:w-64 max-md:shadow-2">
               <p className="px-2 pb-1.5 text-2xs font-medium uppercase tracking-wider text-ink-3">Contents</p>
               {facts.heads.map((x) => (
                 <button
@@ -340,7 +350,7 @@ function Preview({ file, blob, result, onEdit, onEditCopy }: { file: ViewerProps
               editor ? <EditorContent editor={editor} className="px-6" /> : null
             ) : (
               <div
-                className={cx("bg-surface", sheet && "crate-paper crate-enter mx-auto my-5 rounded-[3px]")}
+                className={cx("bg-surface", sheet && "crate-paper mx-auto my-5 rounded-[3px]")}
                 style={sheet ? { width: `${w}mm`, minHeight: `${h}mm`, padding: `${m}mm`, zoom } : { padding: "24px 20px 48px", zoom }}
               >
                 {editor ? <EditorContent editor={editor} /> : null}

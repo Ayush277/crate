@@ -110,7 +110,7 @@ function Swatches({ value, onPick, resetLabel }: { value: string | undefined; on
             title={c}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => onPick(c)}
-            className={cx("size-6 rounded-full border border-black/10 transition-transform hover:scale-110 focus-visible:shadow-focus", value?.toUpperCase() === c && "ring-2 ring-accent ring-offset-1 ring-offset-raised")}
+            className={cx("size-6 rounded-full border border-black/10 transition-transform focus-visible:shadow-focus", value?.toUpperCase() === c && "ring-2 ring-accent ring-offset-1 ring-offset-raised")}
             style={{ background: c }}
           />
         ))}
@@ -202,7 +202,7 @@ function EmojiPanel({ onPick }: { onPick: (e: string, keepOpen: boolean) => void
             title={it.name === "recent" ? it.e : it.name}
             onMouseDown={(e) => e.preventDefault()}
             onClick={(ev) => onPick(it.e, ev.shiftKey)}
-            className="grid size-8 place-items-center rounded-sm text-lg transition-transform hover:scale-125 hover:bg-hover"
+            className="grid size-8 place-items-center rounded-sm text-lg transition-transform hover:bg-hover"
           >
             {it.e}
           </button>

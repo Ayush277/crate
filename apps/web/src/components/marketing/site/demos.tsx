@@ -25,7 +25,7 @@ function Pane({ title, ext, family, children, right }: { title: string; ext: str
 export function DocDemo() {
   return (
     <Pane title="Client proposal.cratedoc" ext="md" family="doc">
-      <div className="h-24 bg-[linear-gradient(120deg,#2747D9,#0B1240)] cs-fade" style={at(0.1)} />
+      <div className="h-24 bg-[#2747D9] cs-fade" style={at(0.1)} />
       <div className="px-8 py-5 text-white">
         <span className="cs-pop -mt-12 mb-4 grid size-14 place-items-center rounded-[12px] border border-white/15 bg-[#171A24] text-[#9DB0FF] shadow-lg" style={at(0.4)}>
           <FileText size={26} aria-hidden />
@@ -95,7 +95,7 @@ export function SheetDemo() {
       <div className="flex h-[150px] items-end gap-5 px-8 pb-6 pt-6">
         {[["Jan", 62], ["Feb", 70], ["Mar", 74]].map(([m, h], i) => (
           <div key={m} className="flex flex-1 flex-col items-center gap-2">
-            <i className="cs-grow-y w-full max-w-[70px] rounded-t-[6px] bg-gradient-to-t from-[#2747D9]/40 to-[#4A66F0]" style={{ height: `${h}%`, ...at(2.4 + Number(i) * 0.15) }} />
+            <i className="cs-grow-y w-full max-w-[70px] rounded-t-[6px] bg-[#4A66F0]" style={{ height: `${h}%`, ...at(2.4 + Number(i) * 0.15) }} />
             <span className="text-[11px] text-white/55">{m}</span>
           </div>
         ))}
@@ -161,7 +161,6 @@ export function CanvasDemo() {
   const node = "absolute flex items-center gap-2 rounded-[10px] border border-white/15 bg-[#151925] px-3 py-2 text-[12.5px] text-white shadow-lg";
   return (
     <Pane title="Launch plan.canvas" ext="json" family="code">
-      <div className="absolute inset-0 [background-image:radial-gradient(rgb(255_255_255/0.08)_1px,transparent_1px)] [background-size:18px_18px]" />
       <svg className="absolute inset-0 h-full w-full" fill="none">
         <path className="cs-draw" pathLength={1} style={at(1.2)} d="M170 92 C 260 92, 260 190, 330 190" stroke="#4A66F0" strokeWidth="2" />
         <path className="cs-draw" pathLength={1} style={at(1.6)} d="M170 292 C 260 292, 260 210, 330 210" stroke="#9DB0FF" strokeWidth="1.5" strokeDasharray="5 5" />

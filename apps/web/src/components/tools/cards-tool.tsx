@@ -278,7 +278,7 @@ function Review({ cards, queue: first, onDone }: { cards: Card[]; queue: number[
         </Button>
         <span>{queue.length} left</span>
       </div>
-      <button key={`${i}-${count}`} type="button" autoFocus onClick={() => setOpen(!open)} className="crate-enter grid min-h-[260px] place-items-center rounded-lg border border-line-subtle bg-surface p-6 text-center shadow-1 outline-none focus-visible:shadow-focus">
+      <button key={`${i}-${count}`} type="button" autoFocus onClick={() => setOpen(!open)} className="grid min-h-[260px] place-items-center rounded-lg border border-line-subtle bg-surface p-6 text-center shadow-1 outline-none focus-visible:shadow-focus">
         <span className="flex flex-col gap-4" aria-live="polite">
           <span className={cx("whitespace-pre-wrap", open ? "text-sm text-ink-2" : "text-lg font-semibold")}>{card.front}</span>
           {open ? <span className="whitespace-pre-wrap border-t border-line-subtle pt-4 text-lg font-semibold">{card.back}</span> : <span className="text-xs text-ink-3">Tap or press Space to see the answer</span>}

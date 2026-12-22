@@ -8,7 +8,10 @@ import { BannerPicker, BannerStrip } from "@/components/banner/banner-strip";
 import { Meta, Sep, ViewerError, type ViewerProps, ViewerFrame } from "@/components/viewers/frame";
 import { useDecoded } from "@/components/viewers/text-viewer";
 import { downloadBlob } from "@/lib/download";
+import { ResizeGrip, useBoxSize } from "@/components/resize-grip";
 import {
+  BOX_COLS,
+  BOX_W,
   COLOR_CSS,
   dayKey,
   fromIcs,
@@ -161,14 +164,14 @@ function Organizer({ file, initial, session, onReload, editable }: { file: FileR
         <ConflictNotice session={session} onReload={onReload} />
         <div
           className="plan-page min-h-0 flex-1 overflow-auto bg-surface"
-          style={{ "--plan-accent": accent, fontFamily: FONT_CSS[look.font], backgroundImage: look.cards === "glass" ? `radial-gradient(80% 60% at 10% 30%, color-mix(in oklab, ${accent} 16%, transparent), transparent 70%), radial-gradient(70% 50% at 90% 70%, color-mix(in oklab, #ff6b9a 12%, transparent), transparent 70%)` : undefined } as CSSProperties}
+          style={{ "--plan-accent": accent, fontFamily: FONT_CSS[look.font] } as CSSProperties}
         >
           {/* Banner, icon and title */}
           <div className="group/head">
             <BannerStrip banner={doc.banner} onChange={(b) => update((d) => ({ ...d, banner: b }))} editable={editable} note={BANNER_NOTE} className={look.banner === "tall" ? "h-64" : "h-44"} />
             <div className={cx("mx-auto max-w-[1180px] px-6", doc.banner && doc.icon ? "-mt-10" : "pt-6")}>
               {doc.icon ? (
-                <button type="button" disabled={!editable} onClick={() => setPicking("icon")} aria-label="Change page icon" className="relative drop-shadow-sm transition-transform enabled:hover:scale-105 motion-reduce:transition-none">
+                <button type="button" disabled={!editable} onClick={() => setPicking("icon")} aria-label="Change page icon" className="relative transition-transform motion-reduce:transition-none">
                   <PageIcon icon={doc.icon} motion={doc.iconMotion} size={68} />
                 </button>
               ) : null}
@@ -225,7 +228,7 @@ function Organizer({ file, initial, session, onReload, editable }: { file: FileR
           </div>
 
           <div className="mx-auto grid max-w-[1180px] gap-5 px-6 pb-16 pt-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-            <section aria-label="Lists" className="grid content-start gap-4 sm:grid-cols-2">
+            <section aria-label="Lists" className="grid content-start items-start gap-4 [grid-auto-flow:dense] sm:grid-cols-6">
               {doc.boxes.map((b, i) => (
                 <BoxCard
                   key={b.id}
@@ -251,7 +254,7 @@ function Organizer({ file, initial, session, onReload, editable }: { file: FileR
                 <button
                   type="button"
                   onClick={() => update((d) => ({ ...d, boxes: [...d.boxes, { id: newId(), title: "New list", color: PLAN_COLORS[d.boxes.length % PLAN_COLORS.length]!, items: [] }] }))}
-                  className="grid min-h-[140px] place-items-center rounded-2xl border-2 border-dashed border-line text-sm text-ink-3 transition-colors hover:border-[color:var(--plan-accent)] hover:text-[color:var(--plan-accent)] focus-visible:shadow-focus"
+                  className="grid min-h-[140px] place-items-center rounded-xl border-2 sm:col-span-3 border-dashed border-line text-sm text-ink-3 transition-colors hover:border-[color:var(--plan-accent)] hover:text-[color:var(--plan-accent)] focus-visible:shadow-focus"
                 >
                   <span className="inline-flex items-center gap-1.5">
                     <Plus size={15} aria-hidden /> Add a box
@@ -260,7 +263,7 @@ function Organizer({ file, initial, session, onReload, editable }: { file: FileR
               ) : null}
             </section>
 
-            <aside className="grid content-start gap-4">
+            <aside className="grid grid-cols-[minmax(0,1fr)] content-start gap-4">
               <MonthCard doc={doc} card={card} selected={selected} today={today} onSelect={setSelected} />
               <DayCard doc={doc} card={card} day={selected} editable={editable} update={update} />
               <FocusCard className={card} accent={accent} />
@@ -302,6 +305,22 @@ function Organizer({ file, initial, session, onReload, editable }: { file: FileR
 function BoxCard({ box, card, onTick, editable, first, last, onChange, onMove, onDelete }: { box: PlanBox; card: string; onTick: (item: PlanItem, at: HTMLElement) => void; editable: boolean; first: boolean; last: boolean; onChange: (fn: (b: PlanBox) => PlanBox) => void; onMove: (dir: -1 | 1) => void; onDelete: () => void }) {
   const [draft, setDraft] = useState("");
   const tint = COLOR_CSS[box.color];
+  const frame = useRef<HTMLElement>(null);
+  const { size, resizing, grip } = useBoxSize({
+    box: frame,
+    saved: { w: box.w, h: box.h },
+    cols: BOX_COLS,
+    normalW: BOX_W,
+    onSave: ({ w, h }) =>
+      onChange((b) => {
+        const n = { ...b };
+        delete n.w;
+        delete n.h;
+        if (w && w !== BOX_W) n.w = w;
+        if (h) n.h = h;
+        return n;
+      }),
+  });
   const real = box.items.filter((i) => i.text.trim());
   const done = real.filter((i) => i.done).length;
   const setItem = (id: string, patch: Partial<PlanItem>) => onChange((b) => ({ ...b, items: b.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) }));
@@ -313,8 +332,8 @@ function BoxCard({ box, card, onTick, editable, first, last, onChange, onMove, o
   };
 
   return (
-    <section aria-label={box.title || "List"} className={cx("group/box relative flex flex-col overflow-hidden transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0", card)}>
-      <span aria-hidden className="h-1.5" style={{ background: `linear-gradient(90deg, ${tint}, color-mix(in oklab, ${tint} 45%, white))` }} />
+    <section ref={frame} aria-label={box.title || "List"} className={cx("group/box relative flex min-w-0 flex-col overflow-hidden sm:[grid-column:span_var(--w)]", card, resizing && "select-none border-accent")} style={{ "--w": size.w ?? BOX_W, height: box.collapsed ? undefined : size.h } as CSSProperties}>
+      <span aria-hidden className="h-1.5" style={{ background: tint }} />
       <header className="flex items-center gap-2 px-3.5 pt-3">
         {box.emoji ? (
           <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-lg text-base" style={{ background: `color-mix(in oklab, ${tint} 14%, transparent)` }}>
@@ -395,7 +414,7 @@ function BoxCard({ box, card, onTick, editable, first, last, onChange, onMove, o
         </div>
       ) : null}
       {box.collapsed ? <p className="px-3.5 pb-3 pt-2 text-xs text-ink-3">{real.length ? `${real.length - done} left` : "Empty"} · hidden</p> : null}
-      <ul className={cx("flex-1 px-2 py-2", box.collapsed && "hidden")}>
+      <ul className={cx("min-h-0 flex-1 overflow-y-auto px-2 py-2", box.collapsed && "hidden")}>
         {box.items.map((i) => (
           <li key={i.id} className="group/item flex items-start gap-2 rounded-md px-1.5 py-1 hover:bg-sunken/60">
             <button
@@ -405,7 +424,7 @@ function BoxCard({ box, card, onTick, editable, first, last, onChange, onMove, o
               aria-label={i.done ? `Untick ${i.text}` : `Tick ${i.text}`}
               disabled={!editable}
               onClick={(e) => onTick(i, e.currentTarget)}
-              className={cx("mt-[3px] grid size-[18px] shrink-0 place-items-center rounded-[6px] border-[1.5px] transition-colors focus-visible:shadow-focus", i.done ? "plan-pop text-white" : "border-[color:var(--text-3)] bg-surface enabled:hover:border-[color:var(--plan-accent)]")}
+              className={cx("mt-[3px] grid size-[18px] shrink-0 place-items-center rounded-[6px] border-[1.5px] transition-colors focus-visible:shadow-focus", i.done ? "text-white" : "border-[color:var(--text-3)] bg-surface enabled:hover:border-[color:var(--plan-accent)]")}
               style={i.done ? { background: tint, borderColor: tint } : undefined}
             >
               {i.done ? (
@@ -482,7 +501,7 @@ function BoxCard({ box, card, onTick, editable, first, last, onChange, onMove, o
       </ul>
       {editable && !box.collapsed ? (
         <form
-          className="flex items-center gap-2 border-t border-line-subtle px-3.5 py-2"
+          className="flex shrink-0 items-center gap-2 border-t border-line-subtle py-2 pl-3.5 pr-7"
           onSubmit={(e) => {
             e.preventDefault();
             add();
@@ -492,6 +511,7 @@ function BoxCard({ box, card, onTick, editable, first, last, onChange, onMove, o
           <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Add an item" aria-label={`Add an item to ${box.title || "this list"}`} className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-3" />
         </form>
       ) : null}
+      {editable && !box.collapsed ? <ResizeGrip bothWays label={`Resize ${box.title || "this list"}: arrow keys change the size`} grip={grip} /> : null}
     </section>
   );
 }
@@ -609,7 +629,7 @@ function DayCard({ doc, card, day, editable, update }: { doc: PlanDoc; card: str
                   return { ...d, moods };
                 })
               }
-              className={cx("grid size-7 place-items-center rounded-full text-base transition-transform enabled:hover:scale-110", on ? "bg-selected scale-110" : "opacity-60 enabled:hover:opacity-100")}
+              className={cx("grid size-7 place-items-center rounded-full text-base", on ? "bg-selected" : "opacity-60 enabled:hover:opacity-100")}
             >
               {m}
             </button>
@@ -662,7 +682,7 @@ function DayCard({ doc, card, day, editable, update }: { doc: PlanDoc; card: str
       </ul>
       {editable ? (
         <form
-          className="mt-3 grid gap-2 border-t border-line-subtle pt-3"
+          className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-2 border-t border-line-subtle pt-3"
           onSubmit={(e) => {
             e.preventDefault();
             if (!label.trim()) return;
@@ -677,7 +697,7 @@ function DayCard({ doc, card, day, editable, update }: { doc: PlanDoc; card: str
             <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Mark this day: birthday, exam…" aria-label="What's on this day" className="h-8 min-w-0 flex-1 rounded-md border border-line-subtle bg-surface px-2.5 text-sm outline-none placeholder:text-ink-3 focus-visible:border-accent" />
             <input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="Time (optional)" className="h-8 w-[92px] rounded-md border border-line-subtle bg-surface px-1.5 text-xs text-ink-2 outline-none focus-visible:border-accent" />
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {PLAN_COLORS.map((c) => (
               <button key={c} type="button" aria-label={c} aria-pressed={color === c} onClick={() => setColor(c)} className={cx("size-4 rounded-full ring-offset-2 ring-offset-raised", color === c && "ring-2 ring-[color:var(--text-2)]")} style={{ background: COLOR_CSS[c] }} />
             ))}

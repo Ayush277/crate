@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { BookOpen, DatabaseBackup, FolderInput, HardDrive, Keyboard, MessageCircleQuestion, Search, ShieldCheck, Upload } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { RevealOnScroll } from "@/components/marketing/reveal";
 import { Btn, Frame, Head, OPEN_HREF, SitePageLight } from "@/components/marketing/site/ui";
 
 export const metadata: Metadata = {
@@ -43,7 +42,6 @@ const HELP = [
 export default function WelcomePage() {
   return (
     <SitePageLight tag="Start here" title="Welcome to Crate." dim="All your files, one place." lead="Open, edit and search your documents, spreadsheets and PDFs in one window. Look around with sample files first, or bring your own.">
-      <RevealOnScroll />
       <div className="relative mx-auto -mt-2 flex max-w-[1180px] flex-wrap gap-3 px-5 pb-8 md:px-8">
         <Btn href="/app/?sample">Try the sample workspace</Btn>
         <Btn href={OPEN_HREF} tone="ghost">
@@ -56,7 +54,7 @@ export default function WelcomePage() {
         <Head tag="Three first steps" title="Set up in three steps." dim="Crate ticks them off as you go." />
         <ol className="grid border-t border-black/[0.06] md:grid-cols-3 md:divide-x md:divide-black/[0.06] max-md:divide-y max-md:divide-black/[0.06]">
           {STEPS.map(({ icon: Icon, title, body }, i) => (
-            <li key={title} data-reveal data-reveal-delay={i * 70} className="p-8 md:p-10">
+            <li key={title} className="p-8 md:p-10">
               <span className="grid size-10 place-items-center rounded-[12px] bg-[#2747D9] text-white shadow-[0_8px_24px_-8px_rgb(39_71_217/0.9)]">
                 <Icon size={18} aria-hidden />
               </span>
@@ -73,7 +71,7 @@ export default function WelcomePage() {
         <Head tag="Your files" title="Where your files live." dim="And how to keep them safe." />
         <div className="grid border-t border-black/[0.06] md:grid-cols-3 md:divide-x md:divide-black/[0.06] max-md:divide-y max-md:divide-black/[0.06]">
           {KEEP.map(({ icon: Icon, title, body }) => (
-            <div key={title} data-reveal className="p-8 md:p-10">
+            <div key={title} className="p-8 md:p-10">
               <Icon size={20} aria-hidden className="text-[#2747D9]" />
               <h3 className="mt-5 text-[18px] font-semibold text-[#0A0A0A]">{title}</h3>
               <p className="mt-2 text-[15px] leading-relaxed text-[#525252]">{body}</p>

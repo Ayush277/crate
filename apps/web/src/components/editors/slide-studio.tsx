@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { applyPatch, DeckStudio, PPTX_MIME, THEMES, type Box, type Clipping, type DeckPatch, type FoundText, type LayoutRef, type RichText, type SlideObject, type SlideRef, type StyleChange } from "@/lib/slides/studio";
+import { saveLeft } from "@/lib/left-at";
 import type { ChartSpec } from "@/lib/slides/charts";
 import type { Motion } from "@/lib/slides/motion";
 import { outlineOf } from "@/lib/slides/shapes";
@@ -67,15 +68,16 @@ export function SlideStudio({ file, blob, start, onDone }: Pick<ViewerProps, "fi
     );
   if (recovery && !stale && !deck) return <RecoveryPrompt draft={recovery} file={file} onChoose={(keep) => void resolveRecovery(keep).then(open)} />;
   if (!deck) return <p role="status" className="p-6 text-sm text-ink-3">Opening the editor…</p>;
-  return <Studio deck={deck} start={start} onDone={onDone} onChange={session.change} status={<SaveStatus session={session} />} notice={<ConflictNotice session={session} onReload={() => onDone(start)} />} />;
+  return <Studio fileId={file.id} deck={deck} start={start} onDone={onDone} onChange={session.change} status={<SaveStatus session={session} />} notice={<ConflictNotice session={session} onReload={() => onDone(start)} />} />;
 }
 
-function Studio({ deck, start, onDone, onChange, status, notice }: { deck: DeckStudio; start: number; onDone: (slide: number) => void; onChange: (p: DeckPatch) => void; status: ReactNode; notice: ReactNode }) {
+function Studio({ fileId, deck, start, onDone, onChange, status, notice }: { fileId: string; deck: DeckStudio; start: number; onDone: (slide: number) => void; onChange: (p: DeckPatch) => void; status: ReactNode; notice: ReactNode }) {
   const toast = useToast();
   const [size, setSize] = useState<SlideSize | null>(null);
   const [slides, setSlides] = useState<SlideRef[]>([]);
   const [layouts, setLayouts] = useState<LayoutRef[]>([]);
   const [current, setCurrent] = useState(start);
+  useEffect(() => saveLeft(fileId, { slide: current }), [fileId, current]);
   const [objects, setObjects] = useState<SlideObject[]>([]);
   const [html, setHtml] = useState<string | null>(null);
   const [notes, setNotes] = useState({ text: "", canEdit: false });
@@ -966,7 +968,7 @@ function ColorMenu({ label, icon, value = null, clear, disabled, onPick, extra, 
       <MenuContent label={label} {...(onClosed ? { onCloseAutoFocus: onClosed } : {})}>
         <div role="group" aria-label={label} className="grid grid-cols-5 gap-1.5 p-1.5">
           {PALETTE.map((c) => (
-            <button key={c} type="button" aria-label={`Colour ${c}`} aria-pressed={value?.toLowerCase() === c.toLowerCase()} onClick={() => pick(c)} className="size-6 rounded-sm border border-line outline-none hover:scale-110 focus-visible:shadow-focus aria-pressed:shadow-focus" style={{ background: c }} />
+            <button key={c} type="button" aria-label={`Colour ${c}`} aria-pressed={value?.toLowerCase() === c.toLowerCase()} onClick={() => pick(c)} className="size-6 rounded-sm border border-line outline-none focus-visible:shadow-focus aria-pressed:shadow-focus" style={{ background: c }} />
           ))}
         </div>
         <div className="flex items-center gap-2 px-1.5 pb-1.5 text-xs">

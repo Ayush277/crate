@@ -66,6 +66,9 @@ export function savePlace(id: string, place: Place): void {
 /** Worth going back to: past the start, and not already finished. */
 export const unfinished = (p: Place) => p.p < 0.98 && (p.pages ? p.i > 0 : p.i > 0 || p.o > 0.5);
 
+/** Where a file reopens: anywhere past its start, the last page included. */
+export const worthReturning = (p: Place) => p.i > 0 || (!p.pages && p.o > 0.5);
+
 /** "Page 12 of 40", or "35% read" for text. */
 export function placeLabel(p: Place): string {
   if (p.p >= 0.98) return "Finished";

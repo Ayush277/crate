@@ -5,10 +5,8 @@ import { MAC_DOWNLOAD, MAC_SIZE } from "@/lib/mac-app";
 export function MacDownload() {
   return (
     <a href={MAC_DOWNLOAD} className="crate-install group">
-      <span className="crate-install-glow" aria-hidden />
-      <span className="crate-install-shine" aria-hidden />
       <span className="crate-install-tile" aria-hidden>
-        <ArrowDownToLine size={18} strokeWidth={2.4} className="crate-install-arrow" />
+        <ArrowDownToLine size={18} strokeWidth={2.4} />
       </span>
       <span className="flex flex-col items-start leading-tight">
         <span className="text-[16px] font-semibold tracking-[-0.01em]">Download for Mac</span>

@@ -29,6 +29,13 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
       <RD.Portal>
         <RD.Overlay className={cx("crate-scrim fixed inset-0 z-[var(--z-overlay)] data-[state=open]:animate-[crate-fade_var(--motion-base)_var(--ease-out)] data-[state=closed]:animate-[crate-fade-out_130ms_ease-in_forwards]", solid && "crate-scrim-solid")} />
         <RD.Content
+          onOpenAutoFocus={(e) => {
+            // Opened from a menu, the menu takes the focus back from the field that asked for it; give it again.
+            const field = (e.currentTarget as HTMLElement).querySelector<HTMLElement>("[data-autofocus]");
+            if (!field) return;
+            e.preventDefault();
+            field.focus();
+          }}
           style={{ maxWidth: width }}
           className={cx(
             "fixed left-1/2 z-[var(--z-dialog)] flex w-[calc(100vw-32px)] -translate-x-1/2 flex-col rounded-lg bg-raised text-ink shadow-3",

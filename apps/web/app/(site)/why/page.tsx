@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Feather, GraduationCap, Briefcase, Users, ShieldCheck, Layers } from "lucide-react";
-import { RevealOnScroll } from "@/components/marketing/reveal";
 import { BeforeAfter } from "@/components/marketing/site/before-after";
 import { Compare, FinalCta } from "@/components/marketing/site/sections";
 import { Frame, Head, SitePageLight } from "@/components/marketing/site/ui";
@@ -22,11 +21,10 @@ const WHO = [
 export default function WhyPage() {
   return (
     <SitePageLight tag="Why Crate" title="Fewer apps." dim="More finished work." lead="Most tools handle one kind of file and keep it on their servers. Crate handles all of them, and keeps them on your device.">
-      <RevealOnScroll />
       <Frame label="Reasons">
         <div className="grid border-t border-black/[0.06] md:grid-cols-3 md:divide-x md:divide-black/[0.06] max-md:divide-y max-md:divide-black/[0.06]">
-          {REASONS.map(({ icon: Icon, title, body }, i) => (
-            <div key={title} data-reveal data-reveal-delay={i * 80} className="p-8 md:p-12">
+          {REASONS.map(({ icon: Icon, title, body }) => (
+            <div key={title} className="p-8 md:p-12">
               <Icon size={22} aria-hidden className="text-[#2747D9]" />
               <h2 className="mt-6 text-[21px] font-semibold tracking-[-0.02em] text-[#0A0A0A]">{title}</h2>
               <p className="mt-3 text-[15px] leading-relaxed text-[#525252]">{body}</p>
@@ -44,8 +42,8 @@ export default function WhyPage() {
       <Frame id="who" label="Who it's for">
         <Head tag="Who it's for" title="Made for people" dim="with a lot of files." />
         <div className="grid border-t border-black/[0.06] md:grid-cols-3 md:divide-x md:divide-black/[0.06] max-md:divide-y max-md:divide-black/[0.06]">
-          {WHO.map(({ icon: Icon, title, body }, i) => (
-            <div key={title} data-reveal data-reveal-delay={i * 80} className="p-8 md:p-12">
+          {WHO.map(({ icon: Icon, title, body }) => (
+            <div key={title} className="p-8 md:p-12">
               <Icon size={22} aria-hidden className="text-[#2747D9]" />
               <h3 className="mt-6 text-[19px] font-semibold text-[#0A0A0A]">{title}</h3>
               <p className="mt-2 text-[15px] leading-relaxed text-[#525252]">{body}</p>

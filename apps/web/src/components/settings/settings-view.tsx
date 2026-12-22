@@ -8,6 +8,7 @@ import { Button, cx, Dialog, FormatGlyph, Segmented, useToast } from "@crate/ui"
 import { CircleUserRound, Check, FileType2, HardDrive, Info, Keyboard, Monitor, Moon, Palette, Plug, Sparkles, Sun, X, type LucideIcon } from "lucide-react";
 import { BASE, isHex, presetById, readableAccent, THEME_PRESETS } from "@/lib/themes";
 import { resolveTheme } from "@/lib/prefs";
+import { APP_FONTS, CODE_FONTS, DOC_FONTS, type FontChoice, type TextSize } from "@/lib/fonts";
 import { showWelcome } from "@/components/shell/welcome";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -81,7 +82,7 @@ export function SettingsView({ section }: { section: SettingsSectionId }) {
                       active ? "bg-selected font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink",
                     )}
                   >
-                    <span className={cx("grid size-6 shrink-0 place-items-center rounded-[7px] transition-[transform,background-color] duration-200 group-hover:scale-110", active ? "bg-accent text-accent-ink" : "bg-sunken text-ink-2")}>
+                    <span className={cx("grid size-6 shrink-0 place-items-center rounded-[7px] transition-[transform,background-color] duration-200", active ? "bg-accent text-accent-ink" : "bg-sunken text-ink-2")}>
                       <Icon size={14} aria-hidden />
                     </span>
                     {t(s.label)}
@@ -91,7 +92,7 @@ export function SettingsView({ section }: { section: SettingsSectionId }) {
             })}
           </ul>
         </nav>
-        <div key={section} className="crate-enter min-w-0 rounded-[20px] border border-line-subtle bg-raised p-5 shadow-1 md:p-6">{body[section]}</div>
+        <div key={section} className="min-w-0 rounded-[20px] border border-line-subtle bg-raised p-5 shadow-1 md:p-6">{body[section]}</div>
       </div>
     </AppPage>
   );
@@ -155,6 +156,55 @@ function ThemePresets() {
           </button>
         );
       })}
+    </div>
+  );
+}
+
+/** Each typeface written in itself. */
+function FontPicker() {
+  const { prefs, setPrefs } = useShell();
+  return (
+    <div role="radiogroup" aria-label="Typeface" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      {APP_FONTS.map((f) => {
+        const on = prefs.appFont === f.id;
+        return (
+          <button
+            key={f.id}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => setPrefs({ appFont: f.id })}
+            className={cx("relative flex min-w-0 flex-col rounded-md border p-2.5 text-left outline-none transition-colors focus-visible:shadow-focus sm:w-[148px]", on ? "border-accent bg-selected" : "border-line-subtle hover:border-line-strong")}
+          >
+            <span aria-hidden style={{ fontFamily: f.css }} className="text-xl font-medium text-ink">
+              Ag
+            </span>
+            <span style={{ fontFamily: f.css }} className="mt-1 truncate text-sm font-medium text-ink">
+              {f.name}
+            </span>
+            <span className="truncate text-2xs text-ink-3">{f.note}</span>
+            {on ? <Check size={14} aria-hidden className="absolute right-2 top-2 text-accent" /> : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function FontSelect({ label, fonts, value, sample, onChange }: { label: string; fonts: readonly FontChoice[]; value: string; sample: string; onChange: (id: string) => void }) {
+  const now = fonts.find((f) => f.id === value) ?? fonts[0]!;
+  return (
+    <div className="flex flex-col gap-2 sm:w-[260px]">
+      <select aria-label={label} value={now.id} onChange={(e) => onChange(e.target.value)} className="h-8 rounded-sm border border-line bg-surface px-2 text-sm text-ink outline-none focus-visible:shadow-focus">
+        {fonts.map((f) => (
+          <option key={f.id} value={f.id}>
+            {f.name}
+          </option>
+        ))}
+      </select>
+      <p aria-hidden style={{ fontFamily: now.css }} className="rounded-sm bg-sunken px-2.5 py-2 text-md text-ink">
+        {sample}
+      </p>
     </div>
   );
 }
@@ -268,6 +318,39 @@ function Appearance() {
             { value: "light", label: t("Light"), icon: <Sun size={14} aria-hidden /> },
             { value: "dark", label: t("Dark"), icon: <Moon size={14} aria-hidden /> },
             { value: "system", label: t("System"), icon: <Monitor size={14} aria-hidden /> },
+          ]}
+        />
+      </Row>
+      <Row label="Typeface" hint="The font for the whole app. All of them come with Crate, so nothing is fetched from another site.">
+        <FontPicker />
+      </Row>
+      <Row label="Text size" hint="Menus, lists and notes. Your files keep the sizes saved in them.">
+        <Segmented<TextSize>
+          label="Text size"
+          value={prefs.textSize}
+          onValueChange={(textSize) => setPrefs({ textSize })}
+          options={[
+            { value: "small", label: t("Small") },
+            { value: "default", label: t("Default") },
+            { value: "large", label: t("Large") },
+            { value: "larger", label: t("Larger") },
+          ]}
+        />
+      </Row>
+      <Row label="Documents and notes" hint="The font Crate documents and Markdown are shown in. Word files keep their own.">
+        <FontSelect label="Font for documents and notes" fonts={DOC_FONTS} value={prefs.docFont} sample="The quick brown fox jumps over 13 lazy dogs." onChange={(docFont) => setPrefs({ docFont })} />
+      </Row>
+      <Row label="Code and plain text" hint="The font for code, data files and text set in Mono.">
+        <FontSelect label="Font for code and plain text" fonts={CODE_FONTS} value={prefs.codeFont} sample="const total = 0O1lI + 42;" onChange={(codeFont) => setPrefs({ codeFont })} />
+      </Row>
+      <Row label="When Crate opens" hint="Go back to the file or page you left open, at the same place in it, or start on Home.">
+        <Segmented<"last" | "home">
+          label="When Crate opens"
+          value={prefs.startAt}
+          onValueChange={(startAt) => setPrefs({ startAt })}
+          options={[
+            { value: "last", label: t("Where I left off") },
+            { value: "home", label: t("Home") },
           ]}
         />
       </Row>

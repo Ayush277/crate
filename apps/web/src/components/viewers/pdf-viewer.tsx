@@ -691,7 +691,7 @@ function PdfPage({
             aria-expanded={openFileNote === note.id}
             title={note.text}
             onClick={() => setOpenFileNote(openFileNote === note.id ? null : note.id)}
-            className="absolute z-[1] outline-none transition-transform duration-150 hover:scale-110 focus-visible:shadow-focus"
+            className="absolute z-[1] outline-none transition-transform duration-150 focus-visible:shadow-focus"
             style={{ left: note.x * scale, top: note.y * scale, width: Math.max(18 * scale, 26), height: Math.max(18 * scale, 26) }}
           >
             <NoteIcon colour={note.colour} />
@@ -713,7 +713,7 @@ function PdfPage({
           ) : null}
         </Fragment>
       ))}
-      {bookmarked ? <Bookmark aria-label={`Page ${n} is bookmarked`} size={22} className="crate-pop absolute -top-1 right-6 fill-accent text-accent drop-shadow" /> : null}
+      {bookmarked ? <Bookmark aria-label={`Page ${n} is bookmarked`} size={22} className="crate-pop absolute -top-1 right-6 fill-accent text-accent" /> : null}
       <Menu open={menu !== null} onOpenChange={(o) => !o && setMenu(null)}>
         <MenuTrigger asChild>
           <span aria-hidden className="pointer-events-none fixed size-0" style={{ left: menu?.x ?? 0, top: menu?.y ?? 0 }} />

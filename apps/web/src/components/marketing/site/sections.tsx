@@ -9,7 +9,7 @@ import { Btn, Frame, Head, INK, INK2, OPEN_HREF } from "./ui";
 export function Faq({ limit, more = false }: { limit?: number; more?: boolean }) {
   const items = limit ? faq.slice(0, limit) : faq;
   return (
-    <section data-reveal id="faq" className="scroll-mt-24">
+    <section id="faq" className="scroll-mt-24">
       <div className="mx-auto grid max-w-[1180px] gap-10 px-5 py-20 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:px-8">
         <div>
           <h2 className={`text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance ${INK}`}>Questions</h2>
@@ -98,8 +98,7 @@ export function Compare() {
 export function FinalCta() {
   return (
     <section className="px-2 pt-8 md:px-3">
-      <div className="crate-panel relative overflow-hidden rounded-[28px] bg-[#0B0B0C] text-center text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] md:rounded-[44px]">
-        <div aria-hidden className="absolute left-1/2 top-[-120px] h-[300px] w-[900px] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,#2747D966,transparent)]" />
+      <div className="relative overflow-hidden rounded-[28px] bg-[#0B0B0C] text-center text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] md:rounded-[44px]">
         <div className="relative mx-auto max-w-[1180px] px-5 py-24 md:px-8">
           <CrateScene size={112} onBlue />
           <h2 className="mx-auto mt-5 max-w-[16ch] text-[clamp(34px,4.6vw,56px)] font-semibold leading-[1] tracking-[-0.04em]">Open your first file in seconds</h2>

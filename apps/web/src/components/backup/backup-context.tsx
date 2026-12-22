@@ -194,7 +194,7 @@ export function BackupProvider({ children }: { children: ReactNode }) {
         }}
       />
       {busy ? (
-        <div role="status" className="crate-enter fixed bottom-4 left-1/2 z-[var(--z-toast)] flex w-[min(360px,calc(100vw-2rem))] -translate-x-1/2 items-center gap-3 rounded-lg border border-line-subtle bg-raised px-4 py-3 text-sm shadow-3">
+        <div role="status" className="fixed bottom-4 left-1/2 z-[var(--z-toast)] flex w-[min(360px,calc(100vw-2rem))] -translate-x-1/2 items-center gap-3 rounded-lg border border-line-subtle bg-raised px-4 py-3 text-sm shadow-3">
           <Loader2 size={16} aria-hidden className="shrink-0 animate-spin text-accent motion-reduce:animate-none" />
           <span className="min-w-0 flex-1">
             <span className="block text-ink">{busy.what === "backup" ? "Backing up" : "Restoring"}{busy.total ? ` ${busy.done} of ${busy.total}` : "…"}</span>
@@ -248,7 +248,7 @@ export function BackupBanner({ className = "" }: { className?: string }) {
   const files = `${n} ${n === 1 ? "file" : "files"}`;
   const place = onDesktop() ? "this Mac" : "this browser";
   return (
-    <section role="region" aria-label="Backup" className={`crate-enter flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border border-warn/35 bg-warn/8 px-4 py-3 ${className}`}>
+    <section role="region" aria-label="Backup" className={`flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border border-warn/35 bg-warn/8 px-4 py-3 ${className}`}>
       <span className="grid size-9 shrink-0 place-items-center rounded-md bg-warn/15 text-warn">
         <DatabaseBackup size={18} aria-hidden />
       </span>

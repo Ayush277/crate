@@ -7,8 +7,8 @@ export interface TextStyle {
   paper: "plain" | "lined" | "grid";
 }
 export const FONTS: Record<TextStyle["font"], { label: string; css: string }> = {
-  mono: { label: "Mono", css: "var(--font-geist-mono), ui-monospace, Menlo, monospace" },
-  sans: { label: "Sans", css: "var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif" },
+  mono: { label: "Mono", css: "var(--app-mono, var(--font-geist-mono)), ui-monospace, Menlo, monospace" },
+  sans: { label: "Sans", css: "var(--app-font, var(--font-geist-sans)), ui-sans-serif, system-ui, sans-serif" },
   serif: { label: "Serif", css: "ui-serif, 'Iowan Old Style', Georgia, 'Times New Roman', serif" },
   rounded: { label: "Rounded", css: "ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, sans-serif" },
   hand: { label: "Handwritten", css: "'Bradley Hand', 'Segoe Print', 'Comic Sans MS', 'Chalkboard SE', cursive" },

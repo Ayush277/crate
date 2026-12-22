@@ -32,9 +32,8 @@ export function SignUpPrompt({ feature, onDone }: { feature: LockedFeature; onDo
     }
   };
   return (
-    <div className="crate-enter space-y-5">
-      <div className="relative -mx-1 overflow-hidden rounded-[18px] bg-[radial-gradient(120%_110%_at_50%_0%,#4D6BFF_0%,#2747D9_55%,#1A2FA0_100%)] px-5 pb-5 pt-4 text-center text-white">
-        <div aria-hidden className="absolute inset-0 [background-image:linear-gradient(#ffffff14_1px,transparent_1px),linear-gradient(90deg,#ffffff14_1px,transparent_1px)] [background-size:36px_36px] [mask-image:radial-gradient(ellipse_70%_80%_at_50%_30%,#000,transparent)]" />
+    <div className="space-y-5">
+      <div className="relative -mx-1 overflow-hidden rounded-[18px] bg-[#2747D9] px-5 pb-5 pt-4 text-center text-white">
         <CrateScene size={84} onBlue />
         <div className="relative mt-4">
           <p className="text-[17px] font-semibold tracking-[-0.015em]">{feature === "files" ? `Guests can open ${GUEST_FILE_LIMIT} files` : `${LOCKED[feature]} needs a free account`}</p>
@@ -43,7 +42,7 @@ export function SignUpPrompt({ feature, onDone }: { feature: LockedFeature; onDo
       </div>
       <ul className="grid gap-1.5 text-sm text-ink-2">
         {PERKS.map((p, i) => (
-          <li key={p} className="crate-enter flex items-center gap-2" style={{ animationDelay: `${80 + i * 60}ms` }}>
+          <li key={p} className="flex items-center gap-2" style={{ animationDelay: `${80 + i * 60}ms` }}>
             <span className="grid size-5 shrink-0 place-items-center rounded-full bg-accent/12 text-accent">
               <Check size={12} strokeWidth={2.6} aria-hidden />
             </span>

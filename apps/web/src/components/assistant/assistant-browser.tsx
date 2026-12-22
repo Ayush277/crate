@@ -185,8 +185,8 @@ export function AssistantBrowser() {
           </p>
         </div>
       ) : dockedTo ? (
-        <div ref={panel} className="crate-enter relative flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-hidden p-6 text-center">
-          <span aria-hidden className="crate-dock-glow absolute inset-6 rounded-2xl border-2 border-dashed" style={{ borderColor: current.dot }} />
+        <div ref={panel} className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-hidden p-6 text-center">
+          <span aria-hidden className="absolute inset-6 rounded-2xl border-2 border-dashed" style={{ borderColor: current.dot }} />
           <span className="relative grid size-12 place-items-center rounded-xl text-white shadow-2" style={{ background: current.dot }}>
             <AppWindow size={22} aria-hidden />
           </span>
@@ -205,7 +205,7 @@ export function AssistantBrowser() {
           </div>
         </div>
       ) : (
-        <div ref={panel} className="crate-enter flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+        <div ref={panel} className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
           <span className="grid size-12 place-items-center rounded-xl text-white shadow-2" style={{ background: current.dot }}>
             <PanelRightOpen size={22} aria-hidden />
           </span>

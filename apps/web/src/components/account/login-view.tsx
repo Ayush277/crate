@@ -56,8 +56,7 @@ export function LoginView() {
   return (
     <main className="relative flex min-h-dvh flex-col items-center px-6 py-8">
       <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_50%_0%,#4D6BFF_0%,#2747D9_45%,#1A2FA0_100%)]" />
-        <div className="absolute inset-0 opacity-50 [background-image:linear-gradient(#ffffff14_1px,transparent_1px),linear-gradient(90deg,#ffffff14_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_60%_55%_at_50%_42%,#000_10%,transparent_75%)]" />
+        <div className="absolute inset-0 bg-[#2747D9]" />
       </div>
 
       <Link href="/" className="relative inline-flex items-center gap-1.5 self-start text-[13px] text-white/70 outline-none hover:text-white focus-visible:shadow-focus">

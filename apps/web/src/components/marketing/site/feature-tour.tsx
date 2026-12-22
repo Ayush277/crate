@@ -73,7 +73,6 @@ export function FeatureTour() {
         </button>
       </div>
       <div id="tour-panel" role="tabpanel" aria-labelledby={`tour-tab-${DEMOS[active]!.id}`} className="relative p-4 md:p-8">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_60%_at_60%_40%,rgb(39_71_217/0.16),transparent_70%)]" />
         <div key={active} className="cs-stage relative h-[440px]">
           <Demo />
         </div>

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { StarRepo } from "@/components/account/star-repo";
-import { RevealOnScroll } from "@/components/marketing/reveal";
 import { FinalCta } from "@/components/marketing/site/sections";
 import { Btn, Frame, Head, SitePageLight } from "@/components/marketing/site/ui";
 import { LicenceTable } from "@/components/settings/settings-view";
@@ -11,7 +10,6 @@ export const metadata: Metadata = { title: "Open source", description: "Crate's 
 export default function OpenSourcePage() {
   return (
     <SitePageLight tag="Open source" title="Read every line." dim="Crate is built in the open." lead="Crate's code is public on GitHub, so anyone can check what it does with files: nothing leaves your device.">
-      <RevealOnScroll />
       <Frame label="Code">
         <div className="flex flex-wrap items-center gap-3 border-t border-black/[0.06] px-6 py-8 md:px-12">
           <StarRepo className="h-11 rounded-[8px]" />

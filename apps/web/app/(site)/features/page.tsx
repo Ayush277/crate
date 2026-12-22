@@ -40,7 +40,6 @@ import {
   WifiOff,
 } from "lucide-react";
 import type { ComponentType } from "react";
-import { RevealOnScroll } from "@/components/marketing/reveal";
 import { FeatureTour } from "@/components/marketing/site/feature-tour";
 import { FinalCta } from "@/components/marketing/site/sections";
 import { Frame, Head, SitePageLight } from "@/components/marketing/site/ui";
@@ -150,7 +149,6 @@ const GROUPS: { id: string; tag: string; title: string; dim: string; side: strin
 export default function FeaturesPage() {
   return (
     <SitePageLight tag="Features" title={`${formats.length} formats, one workspace.`} dim="Here's everything it does." lead="Open, edit, connect, plan and share every file you own, privately, in your browser or on your Mac.">
-      <RevealOnScroll />
       <Frame dark id="tour" label="Product tour">
         <Head dark tag="Product tour" title="Seven demos," dim="about a minute." side="Each one is drawn from the real app. Pick a tab, or let it play." />
         <div className="border-t border-white/[0.07]">
@@ -161,8 +159,8 @@ export default function FeaturesPage() {
         <Frame key={g.id} id={g.id} label={g.tag}>
           <Head tag={g.tag} title={g.title} dim={g.dim} side={g.side} />
           <ul className="grid border-t border-black/[0.06] sm:grid-cols-2 lg:grid-cols-3">
-            {g.items.map(({ icon: Icon, title, body }, i) => (
-              <li key={title} data-reveal data-reveal-delay={(i % 3) * 70} data-spot className="border-b border-black/[0.06] p-8 sm:max-lg:[&:nth-child(odd)]:border-r lg:[&:not(:nth-child(3n))]:border-r md:p-10">
+            {g.items.map(({ icon: Icon, title, body }) => (
+              <li key={title} className="border-b border-black/[0.06] p-8 sm:max-lg:[&:nth-child(odd)]:border-r lg:[&:not(:nth-child(3n))]:border-r md:p-10">
                 <span className="grid size-10 place-items-center rounded-[10px] bg-[#2747D9]/10 text-[#2747D9]">
                   <Icon size={18} aria-hidden />
                 </span>

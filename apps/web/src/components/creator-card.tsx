@@ -72,7 +72,7 @@ export function CreatorCard({ tone = "app" }: { tone?: "app" | "dark" }) {
   return (
     <div className={dark ? "flex flex-wrap items-center gap-4" : "flex flex-wrap items-center gap-4 rounded-lg border border-line-subtle bg-app p-4"}>
       <a href={creator.github} target="_blank" rel="noopener noreferrer" className="group relative shrink-0 rounded-full outline-none focus-visible:shadow-focus" aria-label={`${creator.name} on GitHub (@${creator.handle})`}>
-        <img src="/creator/ayush277.jpg" alt="" width={48} height={48} className={`size-12 rounded-full object-cover ring-2 transition-transform duration-300 group-hover:scale-105 group-hover:rotate-[-4deg] ${dark ? "ring-white/15" : "ring-line"}`} />
+        <img src="/creator/ayush277.jpg" alt="" width={48} height={48} className={`size-12 rounded-full object-cover ring-2 transition-transform duration-300 ${dark ? "ring-white/15" : "ring-line"}`} />
         <span className={`absolute -bottom-0.5 -right-0.5 grid size-5 place-items-center rounded-full ${dark ? "bg-white text-black" : "bg-ink text-surface"}`}>
           <GitHubMark className="size-3" />
         </span>
@@ -92,9 +92,9 @@ export function CreatorCard({ tone = "app" }: { tone?: "app" | "dark" }) {
           href={creator.tea}
           target="_blank"
           rel="noopener noreferrer"
-          className={`group ml-auto inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium outline-none transition-all hover:-translate-y-0.5 focus-visible:shadow-focus ${dark ? "bg-[#F5C451] text-black hover:bg-[#FFD36B]" : "bg-[#F5C451] text-black hover:bg-[#FFD36B]"}`}
+          className={`group ml-auto inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium outline-none transition-all focus-visible:shadow-focus ${dark ? "bg-[#F5C451] text-black hover:bg-[#FFD36B]" : "bg-[#F5C451] text-black hover:bg-[#FFD36B]"}`}
         >
-          <CupSoda size={16} aria-hidden className="transition-transform group-hover:rotate-[-12deg]" />
+          <CupSoda size={16} aria-hidden className="transition-transform" />
           Buy me a tea
         </a>
       ) : null}

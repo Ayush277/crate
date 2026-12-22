@@ -30,11 +30,10 @@ export function Frame({ id, children, className, label, dark = false }: { id?: s
       <div
         className={cx(
           "relative mx-auto max-w-[1180px] overflow-hidden rounded-[24px] md:rounded-[32px]",
-          dark ? "crate-panel bg-[#0B0B0C] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]" : "border border-black/[0.06] bg-white shadow-[0_1px_0_rgb(0_0_0/0.03),0_20px_60px_rgb(0_0_0/0.04)]",
+          dark ? "bg-[#0B0B0C] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]" : "border border-black/[0.06] bg-white shadow-[0_1px_0_rgb(0_0_0/0.03),0_20px_60px_rgb(0_0_0/0.04)]",
           className,
         )}
       >
-        {dark ? <div aria-hidden className="pointer-events-none absolute left-1/2 top-0 h-[360px] w-[min(1000px,120%)] -translate-x-1/2 -translate-y-1/2 rounded-[50%] bg-[radial-gradient(closest-side,#3B5BFF4D,transparent)]" /> : null}
         <div className="relative">{children}</div>
       </div>
     </section>
@@ -44,7 +43,7 @@ export function Frame({ id, children, className, label, dark = false }: { id?: s
 /** Section heading: a tag, a title whose last words are quieter, and a short note on the right. */
 export function Head({ tag, title, dim, side, as: H = "h2", dark = false, className }: { tag: string; title: ReactNode; dim?: ReactNode; side?: ReactNode; as?: "h1" | "h2"; dark?: boolean; className?: string }) {
   return (
-    <div data-reveal className={cx("grid gap-6 px-6 pb-10 pt-12 md:grid-cols-[1.25fr_1fr] md:items-end md:px-12 md:pb-12 md:pt-16", className)}>
+    <div className={cx("grid gap-6 px-6 pb-10 pt-12 md:grid-cols-[1.25fr_1fr] md:items-end md:px-12 md:pb-12 md:pt-16", className)}>
       <div>
         <Tag dark={dark}>{tag}</Tag>
         <H className={cx("mt-5 text-balance text-[clamp(30px,4vw,48px)] font-semibold leading-[1.04] tracking-[-0.035em]", dark ? "text-white" : INK)}>
@@ -68,7 +67,7 @@ export function Btn({ href, children, tone = "dark", className, arrow = true }: 
   const body = (
     <>
       {children}
-      {arrow ? <ArrowRight size={15} aria-hidden className="transition-transform duration-300 group-hover/btn:translate-x-0.5" /> : null}
+      {arrow ? <ArrowRight size={15} aria-hidden className="transition-transform duration-300" /> : null}
     </>
   );
   return external ? (
@@ -87,18 +86,17 @@ export function SitePageLight({ tag, title, dim, lead, children }: { tag: string
   return (
     <main id="main" className="relative pb-4">
       <div className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-[520px] overflow-hidden" aria-hidden>
-        <div className="absolute inset-0 [background-image:linear-gradient(#0000000d_1px,transparent_1px),linear-gradient(90deg,#0000000d_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_30%,#000_20%,transparent_75%)]" />
       </div>
       <div className="relative mx-auto max-w-[1180px] px-5 pb-10 pt-16 md:px-8 md:pt-24">
-        <span className="crate-enter inline-block">
+        <span className="inline-block">
           <Tag>{tag}</Tag>
         </span>
-        <h1 className={`crate-enter mt-5 max-w-[20ch] text-balance text-[clamp(38px,5.4vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] ${INK}`} style={{ animationDelay: "70ms" }}>
+        <h1 className={`mt-5 max-w-[20ch] text-balance text-[clamp(38px,5.4vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] ${INK}`}>
           {title}
           {dim ? <span className="text-[#8A8A8A]"> {dim}</span> : null}
         </h1>
         {lead ? (
-          <p className={`crate-enter mt-5 max-w-[58ch] text-[clamp(17px,1.5vw,19px)] leading-[1.5] ${INK2}`} style={{ animationDelay: "140ms" }}>
+          <p className={`mt-5 max-w-[58ch] text-[clamp(17px,1.5vw,19px)] leading-[1.5] ${INK2}`}>
             {lead}
           </p>
         ) : null}

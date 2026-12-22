@@ -111,10 +111,8 @@ type Outcome = "installed" | "already" | "dismissed" | "menu" | "unsupported";
 export function InstallApp({ compact = false }: { compact?: boolean }) {
   const { state, install } = useInstall();
   const [guide, setGuide] = useState<Outcome | null>(null);
-  const [pop, setPop] = useState(0);
 
   const click = async () => {
-    setPop((n) => n + 1);
     setGuide(await install());
   };
 
@@ -124,9 +122,7 @@ export function InstallApp({ compact = false }: { compact?: boolean }) {
     return (
       <>
         <button type="button" onClick={click} data-state={state} className="crate-install crate-install-compact">
-          <span className="crate-install-glow" aria-hidden />
-          {pop ? <span key={pop} className="crate-install-ring" aria-hidden /> : null}
-          {done ? <Check size={14} strokeWidth={2.6} aria-hidden /> : <ArrowDownToLine size={14} strokeWidth={2.4} className="crate-install-arrow" aria-hidden />}
+          {done ? <Check size={14} strokeWidth={2.6} aria-hidden /> : <ArrowDownToLine size={14} strokeWidth={2.4} aria-hidden />}
           {done ? "Installed" : "Install app"}
         </button>
         {guideEl}
@@ -136,11 +132,8 @@ export function InstallApp({ compact = false }: { compact?: boolean }) {
   return (
     <>
       <button type="button" onClick={click} data-state={state} className="crate-install group">
-        <span className="crate-install-glow" aria-hidden />
-        <span className="crate-install-shine" aria-hidden />
-        {pop ? <span key={pop} className="crate-install-ring" aria-hidden /> : null}
         <span className="crate-install-tile" aria-hidden>
-          {done ? <Check size={18} strokeWidth={2.6} /> : <ArrowDownToLine size={18} strokeWidth={2.4} className="crate-install-arrow" />}
+          {done ? <Check size={18} strokeWidth={2.6} /> : <ArrowDownToLine size={18} strokeWidth={2.4} />}
         </span>
         <span className="flex flex-col items-start leading-tight">
           <span className="text-[16px] font-semibold tracking-[-0.01em]">{done ? "Crate is installed" : "Install Crate"}</span>
@@ -224,7 +217,7 @@ function InstallGuide({ outcome, onClose }: { outcome: Outcome; onClose: () => v
           onClick={(e) => e.stopPropagation()}
           className="crate-guide-card relative my-8 w-full max-w-[600px] overflow-hidden rounded-[24px] border border-black/[0.06] bg-white text-left text-[#0A0A0A] shadow-[0_1px_0_rgb(0_0_0/0.04),0_24px_70px_rgb(16_24_64/0.14)]"
         >
-          <div className="relative border-b border-black/[0.06] bg-[linear-gradient(180deg,#F4F6FF,#FFFFFF)] px-6 pb-6 pt-7 text-center md:px-8">
+          <div className="relative border-b border-black/[0.06] bg-[#F4F6FF] px-6 pb-6 pt-7 text-center md:px-8">
             <button type="button" onClick={onClose} aria-label="Close" className="absolute right-4 top-4 grid size-8 place-items-center rounded-full text-[#6B6B6B] outline-none hover:bg-black/[0.05] hover:text-[#0A0A0A] focus-visible:shadow-focus">
               <X size={17} />
             </button>
@@ -329,7 +322,7 @@ const STEPS = [
 /** Home page section: make Crate the app that opens your files. */
 export function InstallSection() {
   return (
-    <section data-reveal id="install" aria-labelledby="install-title" className="scroll-mt-24 px-2 md:px-3">
+    <section id="install" aria-labelledby="install-title" className="scroll-mt-24 px-2 md:px-3">
       <div className="crate-install-card mx-auto grid max-w-[1180px] gap-10 overflow-hidden rounded-[28px] px-6 py-14 text-white md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center md:rounded-[36px] md:px-12">
         <div className="text-center md:text-left">
           <p className="text-[13px] font-medium uppercase tracking-[0.14em] text-[#7C9BFF]">New · Crate as an app</p>
@@ -342,7 +335,7 @@ export function InstallSection() {
           <div className="mt-8 flex flex-wrap items-center justify-center gap-4 md:justify-start">
             <MacDownload />
             <Link href="/download/#install" className="group inline-flex items-center gap-1.5 rounded-sm text-[14px] font-medium text-white/80 outline-none hover:text-white focus-visible:shadow-focus">
-              How to install it <ArrowRight size={14} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
+              How to install it <ArrowRight size={14} aria-hidden className="transition-transform" />
             </Link>
           </div>
           <p className="mt-4 text-[12.5px] text-white/60">Windows, Chromebook or an Intel Mac? Install it from Chrome or Edge instead:</p>

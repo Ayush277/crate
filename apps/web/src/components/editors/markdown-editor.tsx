@@ -217,6 +217,7 @@ export default function MarkdownEditor({ file, blob, onReload, room = null }: Vi
           {/* The text editor stays mounted in every layout, so undo history and the cursor survive switching. */}
           <div className={cx("min-h-0 min-w-0", layout === "preview" ? "hidden" : "flex-1", layout === "split" && "border-r border-line-subtle")} onKeyDownCapture={onKey}>
             <CodeEditor
+              fileId={file.id}
               initial={initial}
               language="markdown"
               label={`Edit ${file.name}`}

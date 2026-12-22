@@ -24,7 +24,7 @@ export function parseWith(raw: string | null): string[] {
 /** One extra file shown beside the main one, view only, with its own scroll and zoom. */
 export function SplitPane({ file, live, onClose, onMakeMain, index }: { file: FileRecord; live: boolean; onClose: () => void; onMakeMain: () => void; index: number }) {
   return (
-    <section aria-label={`Preview of ${file.name}`} className="crate-enter flex min-h-[420px] min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-line-subtle bg-surface" style={{ animationDelay: `${index * 60}ms` }}>
+    <section aria-label={`Preview of ${file.name}`} className="flex min-h-[420px] min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-line-subtle bg-surface" style={{ animationDelay: `${index * 60}ms` }}>
       <header className="flex items-center gap-2 border-b border-line-subtle px-2.5 py-1.5">
         <ItemGlyph item={{ type: "file", file }} />
         <span className="min-w-0 flex-1 truncate text-sm font-medium" title={file.name}>

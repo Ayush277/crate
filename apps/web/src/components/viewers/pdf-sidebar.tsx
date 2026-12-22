@@ -80,7 +80,7 @@ export function PdfSidebar({
   }, [notes, q]);
 
   return (
-    <aside aria-label="Notes and bookmarks" className="crate-slide-in flex w-64 shrink-0 flex-col border-r border-line-subtle bg-app text-sm max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:z-20 max-md:shadow-3">
+    <aside aria-label="Notes and bookmarks" className="flex w-64 shrink-0 flex-col border-r border-line-subtle bg-app text-sm max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:z-20 max-md:shadow-3">
       <div className="flex items-center gap-2 border-b border-line-subtle px-3 py-2">
         <span className="font-medium text-ink">Notes &amp; bookmarks</span>
         <IconButton label="Close panel" size="xs" className="ml-auto" onClick={onClose}>
@@ -144,7 +144,7 @@ export function PdfSidebar({
                 <button
                   type="button"
                   onClick={() => onOpenNote(n.id, n.page)}
-                  className="flex w-full gap-2 rounded-sm border border-transparent px-1.5 py-1.5 text-left outline-none transition-all hover:-translate-y-px hover:border-line hover:bg-surface hover:shadow-1 focus-visible:shadow-focus"
+                  className="flex w-full gap-2 rounded-sm border border-transparent px-1.5 py-1.5 text-left outline-none transition-all hover:border-line hover:bg-surface hover:shadow-1 focus-visible:shadow-focus"
                 >
                   <StickyNote size={14} aria-hidden className="mt-0.5 shrink-0" style={{ color: n.colour }} />
                   <span className="min-w-0 flex-1">

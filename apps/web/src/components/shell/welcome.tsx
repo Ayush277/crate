@@ -68,9 +68,8 @@ export function Welcome() {
       role="dialog"
       aria-modal="false"
       aria-labelledby="welcome-title"
-      className={`crate-welcome fixed bottom-4 right-4 z-[var(--z-dialog)] w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-[16px] border border-line-subtle bg-raised/95 text-ink shadow-3 backdrop-blur-xl ${leaving ? "is-leaving" : ""}`}
+      className={`fixed bottom-4 right-4 z-[var(--z-dialog)] w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-[16px] border border-line-subtle bg-raised text-ink shadow-3 ${leaving ? "hidden" : ""}`}
     >
-      <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 size-48 rounded-full bg-accent/20 blur-3xl" />
       <button type="button" aria-label="Close" onClick={close} className="absolute right-2.5 top-2.5 grid size-7 place-items-center rounded-full text-ink-3 outline-none hover:bg-hover hover:text-ink focus-visible:shadow-focus">
         <X size={14} aria-hidden />
       </button>
@@ -84,7 +83,7 @@ export function Welcome() {
         <p className="mt-1 text-sm text-ink-2">Your files stay on this device. Here&apos;s how to begin.</p>
       </div>
       <ul className="relative border-t border-line-subtle">
-        {TIPS.map((tip, i) => {
+        {TIPS.map((tip) => {
           const Icon = tip.icon;
           const body = (
             <>
@@ -99,7 +98,7 @@ export function Welcome() {
             </>
           );
           return (
-            <li key={tip.title} className="crate-welcome-tip" style={{ animationDelay: `${900 + i * 90}ms` }}>
+            <li key={tip.title}>
               {"href" in tip ? (
                 <Link href={tip.href} onClick={close} className="flex items-center gap-3 px-5 py-2.5 outline-none hover:bg-hover focus-visible:bg-hover">
                   {body}

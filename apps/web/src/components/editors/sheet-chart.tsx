@@ -298,7 +298,7 @@ export function ChartDialog({ data, open, onOpenChange, sheetName, onSaveImage, 
         </label>
       </div>
       {round(kind) && many ? <p className="mb-2 text-xs text-ink-3">A {kind} chart shows one series: “{data.series[0]!.name}”.</p> : null}
-      <div className="crate-enter rounded-md border border-line-subtle bg-surface p-2" key={kind}>
+      <div className="rounded-md border border-line-subtle bg-surface p-2" key={kind}>
         {kind === "scatter" && !many ? <p className="px-2 text-xs text-ink-3">Select two or more columns of numbers to plot one against another.</p> : null}
         <ChartSvg data={data} kind={kind} title={title} svgRef={svg} />
       </div>

@@ -50,7 +50,7 @@ export function DocCover({ editor, readOnly }: { editor: Editor; readOnly: boole
   return (
     <div className="group/cover mx-auto mb-3 max-w-[860px]">
       {cover ? (
-        <div className="crate-enter relative h-44 overflow-hidden rounded-t-md shadow-1" style={{ background: bg }} role="img" aria-label="Document banner">
+        <div className="relative h-44 overflow-hidden rounded-t-md shadow-1" style={{ background: bg }} role="img" aria-label="Document banner">
           {!readOnly ? (
             <div className="absolute bottom-2 right-2 flex gap-1 opacity-0 transition-opacity group-hover/cover:opacity-100 focus-within:opacity-100">
               {cover.kind === "image" ? (
@@ -75,7 +75,7 @@ export function DocCover({ editor, readOnly }: { editor: Editor; readOnly: boole
       ) : null}
       <div className={cx("flex flex-wrap items-end gap-2 px-6", cover && icon ? "-mt-9" : "pt-1")}>
         {icon ? (
-          <button type="button" disabled={readOnly} onClick={() => setChoosing("icon")} aria-label="Change page icon" className="relative text-[56px] leading-none drop-shadow-sm transition-transform enabled:hover:scale-105 motion-reduce:transition-none">
+          <button type="button" disabled={readOnly} onClick={() => setChoosing("icon")} aria-label="Change page icon" className="relative text-[56px] leading-none transition-transform motion-reduce:transition-none">
             {icon}
           </button>
         ) : null}
@@ -116,10 +116,10 @@ export function DocCover({ editor, readOnly }: { editor: Editor; readOnly: boole
       ) : null}
       <input ref={upload} type="file" accept="image/png,image/gif,image/jpeg,image/webp" hidden onChange={(e) => (onUpload(e.target.files?.[0]), (e.target.value = ""))} />
       {choosing === "cover" ? (
-        <Dialog open onOpenChange={(o) => !o && setChoosing(null)} title="Banner" description="A gradient, or your own picture (saved inside the document)." width={520}>
+        <Dialog open onOpenChange={(o) => !o && setChoosing(null)} title="Banner" description="A plain colour, or your own picture (saved inside the document)." width={520}>
           <div className="grid grid-cols-5 gap-2">
             {GRADIENTS.map((g) => (
-              <button key={g.id} type="button" aria-label={g.name} title={g.name} onClick={() => (setCover({ kind: "gradient", id: g.id }), setChoosing(null))} className="h-14 rounded-md shadow-1 outline-none ring-accent transition-transform hover:scale-[1.04] focus-visible:ring-2 motion-reduce:transition-none" style={{ background: g.css }} />
+              <button key={g.id} type="button" aria-label={g.name} title={g.name} onClick={() => (setCover({ kind: "gradient", id: g.id }), setChoosing(null))} className="h-14 rounded-md shadow-1 outline-none ring-accent transition-transform focus-visible:ring-2 motion-reduce:transition-none" style={{ background: g.css }} />
             ))}
           </div>
           <Button className="mt-3 w-full" icon={<ImagePlus size={14} aria-hidden />} onClick={() => upload.current?.click()}>

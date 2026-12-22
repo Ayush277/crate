@@ -19,7 +19,7 @@ export function MacSignInView() {
 
   return (
     <main className="relative flex min-h-dvh flex-col items-center justify-center px-6 py-8 text-center">
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_80%_at_50%_0%,#4D6BFF_0%,#2747D9_45%,#1A2FA0_100%)]" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[#2747D9]" />
       <div className="relative w-full max-w-[400px]">
         <CrateScene size={118} onBlue />
         <h1 className="mt-6 text-[28px] font-semibold leading-[1.15] tracking-[-0.03em]">

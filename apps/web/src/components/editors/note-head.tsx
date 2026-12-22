@@ -8,7 +8,7 @@ import { BannerPicker, BannerStrip, IconPicker } from "@/components/banner/banne
 import { useLibrary } from "@/components/library/library-context";
 import { setBanner, setPageIcon, useBanner, usePageIcon } from "@/lib/banners";
 
-const NOTE = "A gradient or your own picture. Kept on this device; the text file itself doesn't change.";
+const NOTE = "A plain colour or your own picture. Kept on this device; the text file itself doesn't change.";
 
 /** Words, reading time and checkbox progress for a note. */
 export function noteStats(text: string) {
@@ -59,7 +59,7 @@ export function NoteHead({ file, text, editable }: { file: FileRecord; text: str
       <BannerStrip banner={banner} onChange={(b) => setBanner(key, b)} editable note={NOTE} className="h-28" />
       <div className={cx("mx-auto max-w-[860px] px-6 pb-3", banner && icon ? "-mt-8" : "pt-4")}>
         {icon ? (
-          <button type="button" onClick={() => setPicking("icon")} aria-label="Change page icon" className="relative text-[44px] leading-none drop-shadow-sm transition-transform hover:scale-105 motion-reduce:transition-none">
+          <button type="button" onClick={() => setPicking("icon")} aria-label="Change page icon" className="relative text-[44px] leading-none transition-transform motion-reduce:transition-none">
             {icon}
           </button>
         ) : null}

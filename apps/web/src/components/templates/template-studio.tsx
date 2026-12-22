@@ -225,7 +225,7 @@ function TemplateCard({ template, onChoose }: { template: Template; onChoose: ()
     <button
       type="button"
       onClick={onChoose}
-      className="group flex h-full w-full flex-col gap-3 rounded-lg border border-line-subtle bg-surface p-3 text-left outline-none transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-2 focus-visible:shadow-focus motion-reduce:hover:translate-y-0"
+      className="group flex h-full w-full flex-col gap-3 rounded-lg border border-line-subtle bg-surface p-3 text-left outline-none transition-[box-shadow,transform] duration-200 hover:shadow-2 focus-visible:shadow-focus"
     >
       <Thumb template={template} />
       <span className="flex items-start gap-2.5">

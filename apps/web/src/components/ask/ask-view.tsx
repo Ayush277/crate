@@ -173,7 +173,7 @@ export function AskView() {
           <ol className="flex flex-col gap-8" aria-live="polite">
             {turns.map((t, i) => (
               <li key={i} className="flex flex-col gap-3">
-                <p className="self-end rounded-lg bg-[linear-gradient(var(--bg-selected),var(--bg-selected))] px-3 py-2 text-sm text-ink">{t.question}</p>
+                <p className="self-end rounded-lg bg-selected px-3 py-2 text-sm text-ink">{t.question}</p>
                 {t.skills?.length ? <p className="-mt-1 self-end text-[11px] text-ink-3">With {t.skills.map((n) => `@${n}`).join(", ")}</p> : null}
                 <div className="text-sm leading-6 text-ink">
                   {t.state === "asking" && !t.answer ? (

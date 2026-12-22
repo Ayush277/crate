@@ -116,13 +116,13 @@ export function LookDialog({ open, look, onClose, onChange }: { open: boolean; l
           <p className="mb-2 text-xs font-medium text-ink-3">Accent colour</p>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Accent colour">
             {PLAN_COLORS.map((c) => (
-              <button key={c} type="button" aria-label={c} aria-pressed={look.accent === c} onClick={() => set({ accent: c })} className={cx("size-7 rounded-full ring-offset-2 ring-offset-raised transition-transform hover:scale-110", look.accent === c && "ring-2 ring-[color:var(--text-2)]")} style={{ background: COLOR_CSS[c] }} />
+              <button key={c} type="button" aria-label={c} aria-pressed={look.accent === c} onClick={() => set({ accent: c })} className={cx("size-7 rounded-full ring-offset-2 ring-offset-raised transition-transform", look.accent === c && "ring-2 ring-[color:var(--text-2)]")} style={{ background: COLOR_CSS[c] }} />
             ))}
           </div>
         </div>
         <div>
           <p className="mb-2 text-xs font-medium text-ink-3">Cards</p>
-          <Segmented label="Card style" value={look.cards} onValueChange={(cards) => set({ cards })} options={[{ value: "soft", label: "Soft" }, { value: "glass", label: "Glass" }, { value: "bold", label: "Bold" }]} />
+          <Segmented label="Card style" value={look.cards} onValueChange={(cards) => set({ cards })} options={[{ value: "soft", label: "Plain" }, { value: "glass", label: "Tinted" }, { value: "bold", label: "Bold" }]} />
         </div>
         <div>
           <p className="mb-2 text-xs font-medium text-ink-3">Font</p>
@@ -165,9 +165,9 @@ export const FONT_CSS: Record<PlanLook["font"], string> = {
 
 /** The card classes for a look. */
 export function cardClass(look: PlanLook): string {
-  if (look.cards === "glass") return "rounded-2xl border border-white/40 bg-[color:color-mix(in_oklab,var(--bg-raised)_72%,transparent)] shadow-[0_10px_40px_-18px_rgb(0_0_0/0.35)] backdrop-blur-xl dark:border-white/10";
-  if (look.cards === "bold") return "rounded-2xl border-2 border-[color:var(--text)] bg-raised shadow-[4px_4px_0_0_var(--text)]";
-  return "rounded-2xl border border-line-subtle bg-raised shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-16px_rgb(0_0_0/0.18)]";
+  if (look.cards === "glass") return "rounded-xl border border-line-subtle bg-sunken";
+  if (look.cards === "bold") return "rounded-xl border-2 border-[color:var(--text)] bg-raised";
+  return "rounded-xl border border-line bg-raised";
 }
 
 /* ---------- Sound, notifications, confetti ---------- */

@@ -1068,7 +1068,7 @@ export function PageAnnotations({
             }}
             onDoubleClick={() => editable && setEditing({ kind: "note", id: a.id })}
             className={cx(
-              "absolute touch-none rounded-xs outline-none transition-[filter,transform] duration-150 hover:scale-110 hover:drop-shadow-md focus-visible:shadow-focus",
+              "absolute touch-none rounded-xs outline-none transition-[filter,transform] duration-150 focus-visible:shadow-focus",
               noteDrag?.id === a.id && noteDrag.moved ? "scale-110 cursor-grabbing drop-shadow-lg" : editable && "cursor-grab",
               active && settings.tool !== "select" && "pointer-events-none",
             )}
@@ -1228,7 +1228,7 @@ function NotePopover({
                     aria-label={`Colour ${c}`}
                     aria-pressed={c === note.colour}
                     onClick={() => onColour(c)}
-                    className={cx("size-4 rounded-full border border-black/15 outline-none transition-transform hover:scale-110 focus-visible:shadow-focus", c === note.colour && "ring-2 ring-accent ring-offset-1 ring-offset-raised")}
+                    className={cx("size-4 rounded-full border border-black/15 outline-none transition-transform focus-visible:shadow-focus", c === note.colour && "ring-2 ring-accent ring-offset-1 ring-offset-raised")}
                     style={{ background: c }}
                   />
                 ))}

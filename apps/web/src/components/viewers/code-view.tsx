@@ -20,6 +20,7 @@ import { yCollab, yUndoManagerKeymap } from "y-codemirror.next";
 import type { Awareness } from "y-protocols/awareness";
 import * as Y from "yjs";
 import { openCodeFind, useCodeFind } from "@/components/find/code-find";
+import { leftSaver, mayFocus, readLeft } from "@/lib/left-at";
 
 export type CodeLanguage = "plain" | "json" | "xml" | "yaml" | "markdown" | "javascript" | "typescript" | "jsx" | "tsx" | "python" | "css" | "html" | "sql";
 
@@ -81,7 +82,7 @@ const highlight = HighlightStyle.define([
 
 const theme = EditorView.theme({
   "&": { height: "100%", backgroundColor: "var(--bg-surface)", color: "var(--text)", fontSize: "13px" },
-  ".cm-scroller": { fontFamily: "var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace", lineHeight: "1.6", overflow: "auto" },
+  ".cm-scroller": { fontFamily: "var(--app-mono, var(--font-geist-mono)), ui-monospace, SFMono-Regular, Menlo, monospace", lineHeight: "1.6", overflow: "auto" },
   ".cm-content": { caretColor: "var(--accent)", padding: "8px 0" },
   ".cm-gutters": { backgroundColor: "var(--bg-app)", color: "var(--text-3)", borderRight: "1px solid var(--border-subtle)" },
   ".cm-activeLine": { backgroundColor: "var(--bg-hover)" },
@@ -173,6 +174,8 @@ export interface CodeEditorProps {
   collab?: { text: Y.Text; awareness: Awareness; readOnly: boolean };
   /** More CodeMirror behaviour, set once when the editor is made (e.g. clickable checkboxes). */
   extra?: Extension;
+  /** The file this is, to reopen it at the cursor. */
+  fileId?: string;
   /** Line numbers in the gutter; on by default, off for notes that should read like a page. */
   numbers?: boolean;
 }
@@ -182,7 +185,7 @@ export interface CodeEditorProps {
  * can always move on (CodeMirror's own accessibility guidance). The document is created once;
  * the parent receives every change and never pushes text back in.
  */
-export function CodeEditor({ initial, language, label, wrap, onChange, lineSeparator = "\n", onReady, spellcheck = false, collab, extra = [], numbers = true }: CodeEditorProps) {
+export function CodeEditor({ initial, language, label, wrap, onChange, lineSeparator = "\n", onReady, spellcheck = false, collab, extra = [], numbers = true, fileId }: CodeEditorProps) {
   const finder = useCodeFind();
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
@@ -197,6 +200,7 @@ export function CodeEditor({ initial, language, label, wrap, onChange, lineSepar
 
   useEffect(() => {
     if (!host.current) return;
+    const saver = fileId && !collab ? leftSaver(fileId) : null;
     const v = new EditorView({
       state: EditorState.create({
         doc: collab ? collab.text.toString() : initial,
@@ -220,14 +224,26 @@ export function CodeEditor({ initial, language, label, wrap, onChange, lineSepar
           wrapping.current.of([]),
           EditorView.updateListener.of((u) => {
             if (u.docChanged) onChangeRef.current(u.state.sliceDoc()); // sliceDoc joins with the configured line separator
+            if (u.docChanged || u.selectionSet) saver?.note({ pos: u.state.selection.main.head });
           }),
         ],
       }),
       parent: host.current,
     });
     view.current = v;
+    // Back to the word being written, with the same lines in view.
+    const left = fileId && !collab ? readLeft(fileId) : {};
+    const size = v.state.doc.length;
+    if (left.pos !== undefined || left.top) {
+      v.dispatch({ selection: { anchor: Math.min(size, left.pos ?? 0) }, effects: EditorView.scrollIntoView(Math.min(size, left.top ?? left.pos ?? 0), { y: left.top === undefined ? "center" : "start" }) });
+      if (left.pos !== undefined && mayFocus()) v.focus();
+    }
+    const onScroll = () => saver?.note({ top: v.lineBlockAtHeight(Math.max(0, v.scrollDOM.scrollTop - v.documentPadding.top) + 1).from });
+    v.scrollDOM.addEventListener("scroll", onScroll, { passive: true });
     onReadyRef.current?.(v);
     return () => {
+      v.scrollDOM.removeEventListener("scroll", onScroll);
+      saver?.stop();
       onReadyRef.current?.(null);
       v.destroy();
     };

@@ -26,7 +26,7 @@ function Wall() {
   const likes = FEATURES.map((f) => ({ ...f, n: summary.features[f.id] ?? 0 })).sort((a, b) => b.n - a.n);
   const top = Math.max(1, ...likes.map((l) => l.n));
   return (
-    <section data-reveal id="feedback" aria-labelledby="feedback-title" className="px-2 md:px-3">
+    <section id="feedback" aria-labelledby="feedback-title" className="px-2 md:px-3">
       <div className="mx-auto max-w-[1180px] px-5 py-20 md:px-8">
         <div className="grid gap-10 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
           <div>

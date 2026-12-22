@@ -27,7 +27,7 @@ export function TextField({ label, hideLabel, error, hint, className, id, ref, .
       <label htmlFor={inputId} className={cx("text-xs font-medium text-ink-2", hideLabel && "sr-only")}>
         {label}
       </label>
-      <input ref={ref} id={inputId} aria-invalid={error ? true : undefined} aria-describedby={describedBy} className={inputClass} {...rest} />
+      <input ref={ref} id={inputId} aria-invalid={error ? true : undefined} aria-describedby={describedBy} className={inputClass} data-autofocus={rest.autoFocus ? "" : undefined} {...rest} />
       {hint ? (
         <p id={`${inputId}-hint`} className="text-xs text-ink-3">
           {hint}

@@ -4,7 +4,7 @@ import { cx, FileTypeIcon } from "@crate/ui";
 import type { FileFamily } from "@crate/design-system";
 import { ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { CrateFill } from "@/components/crate-fill";
 import { OPEN_HREF } from "./site/ui";
 
@@ -23,10 +23,8 @@ const KINDS: { ext: string; family: FileFamily; name: string; line: string; can:
  */
 export function CrateOverview() {
   const [at, setAt] = useState(0);
-  const [drops, setDrops] = useState(0);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const pick = (i: number, focus = false) => {
-    if (i !== at) setDrops((n) => n + 1);
     setAt(i);
     if (focus) tabs.current[i]?.focus();
   };
@@ -36,7 +34,6 @@ export function CrateOverview() {
     e.preventDefault();
     pick((at + step + KINDS.length) % KINDS.length, true);
   };
-  const now = KINDS[at]!;
   return (
     <div className="mt-10 grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
       <div role="tablist" aria-label="Kinds of file" onKeyDown={onKey} className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
@@ -60,14 +57,8 @@ export function CrateOverview() {
           </button>
         ))}
       </div>
-      <div className="relative overflow-hidden rounded-[24px] bg-[radial-gradient(90%_80%_at_50%_0%,#4D6BFF_0%,#2747D9_50%,#1A2FA0_100%)] p-6 text-white md:p-8">
-        <div aria-hidden className="absolute inset-0 [background-image:linear-gradient(#ffffff14_1px,transparent_1px),linear-gradient(90deg,#ffffff14_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(ellipse_70%_70%_at_50%_25%,#000,transparent)]" />
-        <div aria-hidden className="crate-overview-box relative mx-auto" style={{ "--s": "118px" } as CSSProperties}>
-          {drops ? (
-            <span key={drops} className="crate-overview-drop">
-              <FileTypeIcon ext={now.ext} family={now.family} size={56} />
-            </span>
-          ) : null}
+      <div className="relative overflow-hidden rounded-[24px] bg-[#2747D9] p-6 text-white md:p-8">
+        <div aria-hidden className="mx-auto w-fit">
           <CrateFill size={118} onBlue />
         </div>
         <div className="relative mt-6 grid">

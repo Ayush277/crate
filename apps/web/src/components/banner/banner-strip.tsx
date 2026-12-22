@@ -8,7 +8,7 @@ import { bannerClass, bannerCss, bannerPicture, MAX_GIF_BYTES, MOTION_BANNERS, t
 
 export const PAGE_ICONS = ["📄", "📝", "📒", "📚", "🗓️", "✅", "🎯", "💡", "🚀", "🧠", "📊", "💼", "🎨", "🌱", "⭐", "🔥", "☕", "🏠", "✈️", "🎓"];
 
-/** Opens the banner chooser: gradients, moving banners, or your own picture (GIFs keep moving). */
+/** Opens the banner chooser: plain colours, moving banners, or your own picture (GIFs keep moving). */
 export function BannerPicker({ open, onClose, onPick, note }: { open: boolean; onClose: () => void; onPick: (b: Banner) => void; note: string }) {
   const upload = useRef<HTMLInputElement>(null);
   const toast = useToast();
@@ -18,7 +18,7 @@ export function BannerPicker({ open, onClose, onPick, note }: { open: boolean; o
       <p className="mb-1.5 text-xs font-medium text-ink-3">Colours</p>
       <div className="grid grid-cols-5 gap-2">
         {GRADIENTS.map((g) => (
-          <button key={g.id} type="button" aria-label={g.name} title={g.name} onClick={() => (onPick({ kind: "gradient", id: g.id }), onClose())} className="h-14 rounded-md shadow-1 outline-none ring-accent transition-transform hover:scale-[1.04] focus-visible:ring-2 motion-reduce:transition-none" style={{ background: g.css }} />
+          <button key={g.id} type="button" aria-label={g.name} title={g.name} onClick={() => (onPick({ kind: "gradient", id: g.id }), onClose())} className="h-14 rounded-md shadow-1 outline-none ring-accent transition-transform focus-visible:ring-2 motion-reduce:transition-none" style={{ background: g.css }} />
         ))}
       </div>
       <p className="mb-1.5 mt-4 text-xs font-medium text-ink-3">Moving</p>
@@ -30,10 +30,10 @@ export function BannerPicker({ open, onClose, onPick, note }: { open: boolean; o
             aria-label={`${g.name} (moving)`}
             title={g.name}
             onClick={() => (onPick({ kind: "motion", id: g.id }), onClose())}
-            className={cx("relative h-14 overflow-hidden rounded-md shadow-1 outline-none ring-accent transition-transform hover:scale-[1.04] focus-visible:ring-2 motion-reduce:transition-none", `crate-motion crate-motion-${g.id}`)}
+            className={cx("relative h-14 overflow-hidden rounded-md shadow-1 outline-none ring-accent transition-transform focus-visible:ring-2 motion-reduce:transition-none", `crate-motion crate-motion-${g.id}`)}
             style={{ background: g.css }}
           >
-            <span className="absolute bottom-1 left-1.5 text-[11px] font-medium text-white drop-shadow">{g.name}</span>
+            <span className="absolute bottom-1 left-1.5 text-[11px] font-medium text-white">{g.name}</span>
           </button>
         ))}
       </div>
@@ -65,7 +65,7 @@ export function BannerStrip({ banner, onChange, editable, className, note, child
   const [picking, setPicking] = useState(false);
   if (!banner) return null;
   return (
-    <div className={cx("group/banner crate-enter relative overflow-hidden", bannerClass(banner), className)} style={{ background: bannerCss(banner) }} role="img" aria-label="Banner">
+    <div className={cx("group/banner relative overflow-hidden", bannerClass(banner), className)} style={{ background: bannerCss(banner) }} role="img" aria-label="Banner">
       {children}
       {editable ? (
         <div className="absolute bottom-2 right-2 flex gap-1 opacity-0 transition-opacity group-hover/banner:opacity-100 focus-within:opacity-100">

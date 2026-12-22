@@ -1,0 +1,54 @@
+/**
+ * What the bell in the title bar shows, newest first. Add an entry when something people can see
+ * changes; its `id` is what "already seen" is remembered by, so never reuse or edit one.
+ */
+export interface Release {
+  id: string;
+  title: string;
+  items: { title: string; note: string; href?: string }[];
+}
+
+export const WHATS_NEW: readonly Release[] = [
+  {
+    id: "2026-12-23",
+    title: "New fonts, boxes you can resize, and files that reopen where you left off",
+    items: [
+      { title: "Pick up where you left off", note: "A PDF reopens on the page you left, a document at the word you were typing, a sheet at its cell. Crate itself opens on your last file." },
+      { title: "Fonts and text size", note: "Ten typefaces for the app, serifs for documents, and four text sizes.", href: "/app/settings/appearance/" },
+      { title: "Resize your list boxes", note: "Drag the corner of any box in an organizer or the Planner. Double-click it for the normal size." },
+      { title: "A tidier sidebar", note: "Files, Create and Plan in their own groups, with New at the top." },
+      { title: "A calmer look", note: "No gradients, glows or moving parts." },
+    ],
+  },
+  {
+    id: "2026-12-22",
+    title: "Files are easier to look at",
+    items: [
+      { title: "One slim bar above each file", note: "More room for the file itself; notes about it sit behind the (i) button." },
+      { title: "Word on its own paper", note: "The file's own size, fonts, colours and spacing, with a contents list and zoom." },
+      { title: "Swipe between slides", note: "PowerPoint opens straight to the slides, and works on a phone." },
+    ],
+  },
+];
+
+const SEEN = "crate.whatsNew.seen";
+const TOLD = "crate.whatsNew.told";
+const read = (k: string) => {
+  try {
+    return localStorage.getItem(k);
+  } catch {
+    return null;
+  }
+};
+const write = (k: string) => {
+  try {
+    localStorage.setItem(k, WHATS_NEW[0]!.id);
+  } catch {
+    /* storage blocked: it's offered again next time */
+  }
+};
+
+/** Whether the newest entry hasn't been opened yet, and whether its label has already slid out once. */
+export const newsState = () => ({ unread: read(SEEN) !== WHATS_NEW[0]!.id, told: read(TOLD) === WHATS_NEW[0]!.id });
+export const markSeen = () => write(SEEN);
+export const markTold = () => write(TOLD);

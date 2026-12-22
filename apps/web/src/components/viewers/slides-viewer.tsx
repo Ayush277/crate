@@ -5,6 +5,7 @@ import { Button, cx, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSepara
 import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, EyeOff, FileText, GalleryVertical, MonitorSpeaker, MoreHorizontal, NotebookText, Pencil, Play, Trash2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useLibrary } from "@/components/library/library-context";
+import { readLeft, saveLeft } from "@/lib/left-at";
 import { changeSlides, type SlideOp } from "@/lib/slides/edit";
 import { SlideShow } from "./slide-show";
 import { SlideFrame, useNear, useSize } from "./slide-frame";
@@ -86,14 +87,19 @@ const slideName = (s: SlideOutline) => s.title || "Untitled slide";
 const PPTX_MIME = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
 
 export default function SlidesViewer({ file, blob, editable = false, note, onEditCopy }: ViewerProps & { editable?: boolean; note?: string; onEditCopy?: () => void }) {
-  const [editMode, setEditMode] = useState(false);
+  const [editMode, setMode] = useState(() => editable && readLeft(file.id).editor === true);
+  const setEditMode = (on: boolean) => {
+    setMode(on);
+    saveLeft(file.id, { editor: on });
+  };
   const [saving, setSaving] = useState(false);
   const { saveContent } = useLibrary();
   const toast = useToast();
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [previews, setPreviews] = useState<Previews>({ state: "loading" });
   const [view, setView] = useState<"slides" | "outline">("slides");
-  const [current, setCurrent] = useState(0);
+  const [current, setCurrent] = useState(() => readLeft(file.id).slide ?? 0);
+  useEffect(() => saveLeft(file.id, { slide: current }), [file.id, current]);
   const [presenting, setPresenting] = useState<{ win: Window | null; bytes: ArrayBuffer } | null>(null);
   const [finding, setFinding] = useState(false);
   const [query, setQuery] = useState("");
@@ -168,6 +174,7 @@ export default function SlidesViewer({ file, blob, editable = false, note, onEdi
 
   const { deck } = load;
   const count = deck.slides.length;
+  if (count && current >= count && previews.state !== "loading") setCurrent(count - 1);
   // The editor may have added slides this view hasn't read yet.
   const slide = deck.slides[Math.min(current, count - 1)]!;
   const go = (i: number) => setCurrent(Math.max(0, Math.min(count - 1, i)));
@@ -353,7 +360,7 @@ export default function SlidesViewer({ file, blob, editable = false, note, onEdi
                         const to = i + (e.key === "ArrowUp" ? -1 : 1);
                         if (to >= 0 && to < count) void reorder({ kind: "move", from: i, to }, to);
                       }}
-                      className={cx("flex w-full gap-2 rounded-sm p-1 text-left outline-none transition-[background-color,transform] duration-150 hover:translate-x-0.5 focus-visible:shadow-focus", i === current ? "bg-selected" : "hover:bg-hover")}
+                      className={cx("flex w-full gap-2 rounded-sm p-1 text-left outline-none transition-[background-color,transform] duration-150 focus-visible:shadow-focus", i === current ? "bg-selected" : "hover:bg-hover")}
                     >
                       <span className={cx("w-5 shrink-0 pt-0.5 text-right text-[11px] tabular-nums max-md:hidden", i === current ? "font-semibold text-accent" : "text-ink-3")}>{s.n}</span>
                       <span className={cx("relative rounded-[5px] transition-shadow duration-150", s.hidden && "opacity-50", i === current && "shadow-[0_0_0_2px_var(--bg-app),0_0_0_4px_var(--accent)]")}>
@@ -387,7 +394,7 @@ export default function SlidesViewer({ file, blob, editable = false, note, onEdi
                 className="grid min-h-0 flex-1 place-items-center overflow-hidden p-4 outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]"
               >
                 {marked !== undefined ? (
-                  <div key={current} className="crate-enter">
+                  <div key={current}>
                     <SlideFrame html={marked} deck={deck} width={fit(stage.w - 32, stage.h - 32)} className="rounded-[3px] shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_4px_rgb(0_0_0/0.05),0_18px_40px_-16px_rgb(0_0_0/0.35)]" />
                   </div>
                 ) : previews.state === "loading" ? (
@@ -429,7 +436,7 @@ export default function SlidesViewer({ file, blob, editable = false, note, onEdi
                 {slideMenu ? <SlideMenuItems index={slideMenu.index} count={count} onOp={reorder} /> : <MenuContent>{null}</MenuContent>}
               </Menu>
               {html && textOpen ? (
-                <section aria-label="Slide text" className="crate-enter max-h-[38%] shrink-0 overflow-auto border-t border-line-subtle bg-surface px-5 py-3 text-sm text-ink">
+                <section aria-label="Slide text" className="max-h-[38%] shrink-0 overflow-auto border-t border-line-subtle bg-surface px-5 py-3 text-sm text-ink">
                   <SlideText slide={slide} />
                 </section>
               ) : null}

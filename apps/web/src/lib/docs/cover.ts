@@ -14,17 +14,18 @@ export const CoverAttribute = Extension.create({
 export const MAX_COVER_BYTES = 1.5 * 1024 * 1024;
 export const MAX_PINNED = 12;
 
+/** Plain banner colours. Saved as kind "gradient" from when they were gradients, so older files still open with theirs. */
 export const GRADIENTS: { id: string; name: string; css: string }[] = [
-  { id: "dawn", name: "Dawn", css: "linear-gradient(120deg,#ffb88c 0%,#de6262 100%)" },
-  { id: "lagoon", name: "Lagoon", css: "linear-gradient(120deg,#43cea2 0%,#185a9d 100%)" },
-  { id: "violet", name: "Violet", css: "linear-gradient(120deg,#a18cd1 0%,#fbc2eb 100%)" },
-  { id: "citrus", name: "Citrus", css: "linear-gradient(120deg,#f6d365 0%,#fda085 100%)" },
-  { id: "aurora", name: "Aurora", css: "linear-gradient(120deg,#00c9ff 0%,#92fe9d 100%)" },
-  { id: "night", name: "Night", css: "linear-gradient(120deg,#232526 0%,#414345 100%)" },
-  { id: "mesh", name: "Mesh", css: "radial-gradient(at 20% 30%,#7f5af0 0,transparent 55%),radial-gradient(at 80% 20%,#2cb67d 0,transparent 50%),radial-gradient(at 60% 90%,#ff8906 0,transparent 55%),#16161a" },
-  { id: "paper", name: "Paper", css: "linear-gradient(180deg,#f5f0e6 0%,#e8dfcf 100%)" },
-  { id: "ocean", name: "Ocean", css: "linear-gradient(160deg,#0f2027 0%,#203a43 50%,#2c5364 100%)" },
-  { id: "blush", name: "Blush", css: "linear-gradient(120deg,#fbc2eb 0%,#a6c1ee 100%)" },
+  { id: "dawn", name: "Dawn", css: "#D9776B" },
+  { id: "lagoon", name: "Lagoon", css: "#2F7A86" },
+  { id: "violet", name: "Violet", css: "#A08BC6" },
+  { id: "citrus", name: "Citrus", css: "#E3A857" },
+  { id: "aurora", name: "Aurora", css: "#6DB7A5" },
+  { id: "night", name: "Night", css: "#2B2D30" },
+  { id: "mesh", name: "Mesh", css: "#5B5BD6" },
+  { id: "paper", name: "Paper", css: "#E9E3D6" },
+  { id: "ocean", name: "Ocean", css: "#23445A" },
+  { id: "blush", name: "Blush", css: "#D6A9C4" },
 ];
 
 export type Cover = { kind: "gradient"; id: string; y?: number } | { kind: "image"; src: string; y?: number };

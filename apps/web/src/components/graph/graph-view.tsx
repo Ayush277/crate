@@ -232,7 +232,7 @@ export function GraphView() {
           <GraphCanvas nodes={nodes} edges={edges} selected={selected} center={asked} matches={matches} tool={tool} fitTick={fitTick} onSelect={setSelected} onOpen={open} onConnect={connect} />
           <Legend />
           {tool === "connect" ? (
-            <p className="crate-enter pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 rounded-full bg-ink px-3 py-1.5 text-xs font-medium text-surface shadow-2">Drag from one dot to another to connect them</p>
+            <p className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 rounded-full bg-ink px-3 py-1.5 text-xs font-medium text-surface shadow-2">Drag from one dot to another to connect them</p>
           ) : null}
           <ul className="sr-only" aria-label="Files and their connections">
             {nodes.map((n) => (
@@ -271,7 +271,7 @@ const FAMILIES: [string, string][] = [
 
 function Legend() {
   return (
-    <ul aria-label="Colours" className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap gap-x-3 gap-y-1 rounded-[10px] border border-line-subtle bg-raised/90 px-3 py-2 text-2xs text-ink-2 shadow-1 backdrop-blur">
+    <ul aria-label="Colours" className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap gap-x-3 gap-y-1 rounded-[10px] border border-line-subtle bg-raised/90 px-3 py-2 text-2xs text-ink-2 shadow-1">
       {FAMILIES.map(([f, label]) => (
         <li key={f} className="flex items-center gap-1.5">
           <i className="size-2 rounded-full" style={{ background: `var(--ff-${f})` }} />
@@ -348,7 +348,7 @@ function Detail({
   const options = q ? files.filter((f) => f.id !== file.id && !linked.has(f.id) && f.name.toLowerCase().includes(q)).slice(0, 6) : [];
   const fam = getFormat(file.formatId).family;
   return (
-    <div className="crate-enter p-4">
+    <div className="p-4">
       <div className="flex items-start gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-[11px] border border-line-subtle bg-surface shadow-1">
           <FileTypeIcon ext={glyphExt(file.name, file.formatId)} family={fam} size={22} />

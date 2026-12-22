@@ -251,6 +251,7 @@ export default function TextEditor({ file, blob, onReload, room = null }: Viewer
         {d.encoding !== "utf-8" ? <ViewerNotice tone="warn">This file is {d.encoding === "windows-1252" ? "Windows-1252" : "UTF-16"} text. Saving changes converts it to UTF-8.</ViewerNotice> : null}
         <div className={cx("min-h-0 flex-1", plainLook && "crate-txt", isNote && "crate-note")} data-paper={plainLook ? look.paper : undefined} style={plainLook ? ({ "--txt-font": FONTS[look.font].css, "--txt-size": `${look.size}px` } as React.CSSProperties) : undefined}>
           <CodeEditor
+            fileId={file.id}
             initial={initial}
             language={languageFor(splitName(file.name).ext)}
             label={`Edit ${file.name}`}

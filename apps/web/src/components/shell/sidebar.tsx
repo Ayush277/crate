@@ -1,11 +1,11 @@
 "use client";
 
 import { CustomOr } from "@/components/library/custom-icon";
-import { cx, Kbd, Tooltip, FileTypeIcon } from "@crate/ui";
-import { ChevronDown, FlaskConical, FolderSync, HardDrive, LifeBuoy, Pin, Search, X } from "lucide-react";
+import { cx, FileTypeIcon, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Tooltip } from "@crate/ui";
+import { CalendarCheck, ChevronDown, FileText, FileType, FolderPlus, FolderSync, HardDrive, LifeBuoy, Plus, Presentation, Sheet, Upload, Waypoints, X } from "lucide-react";
 import Link from "next/link";
-import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactElement } from "react";
-import { hrefParam, LAB_PLACES, LIBRARY_VIEWS, MAIN_PLACES, normalizePath, places, placeForPath, type PlaceId } from "@/lib/places";
+import type { MouseEvent, ReactNode } from "react";
+import { hrefParam, NAV_GROUPS, normalizePath, places, placeForPath, type PlaceId } from "@/lib/places";
 import { connectedHref } from "@/lib/connections/connections";
 import { useConnections } from "@/components/connections/connections-context";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
@@ -15,43 +15,65 @@ import { SidebarAccount } from "@/components/account/sidebar-account";
 import { placeIcons } from "./use-commands";
 import { Wordmark } from "../wordmark";
 import { useLibrary } from "@/components/library/library-context";
+import { useLibraryUI, type NewFileKind } from "@/components/library/library-ui";
 import { FolderGlyph } from "@/components/library/file-list";
 import { getFormat } from "@crate/file-core";
 import { fileHref, folderHref } from "@/lib/places";
 import { useT } from "@/lib/i18n";
 
-/**
- * Places navigation. Three layouts from one component:
- * full (≥1024 and not collapsed), rail (768–1023, or collapsed), drawer content (<768).
- */
-export function Sidebar({ variant }: { variant: "auto" | "drawer" }) {
+type Variant = "auto" | "drawer";
+
+/** Words that only show when the sidebar is wide enough for them. */
+const wordsHidden = (rail: boolean, variant: Variant) => cx(rail && "sr-only", variant === "auto" && !rail && "max-lg:sr-only");
+
+const rowClass = (rail: boolean, variant: Variant, active = false) =>
+  cx(
+    "group flex h-8 w-full items-center gap-2.5 rounded-sm px-2 text-sm outline-none transition-colors focus-visible:shadow-focus",
+    active ? "bg-selected font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink",
+    rail ? "justify-center px-0" : variant === "auto" && "max-lg:justify-center max-lg:px-0",
+  );
+
+/** A named group that folds away. In the narrow rail it's a line and the icons, always open. */
+function Group({ id, label, beta, rail, variant, hasCurrent, children }: { id: string; label: string; beta?: boolean | undefined; rail: boolean; variant: Variant; hasCurrent?: boolean; children: ReactNode }) {
   const t = useT();
-  const { path, prefs, setPrefs, setOverlay, mac, navigate } = useShell();
+  const { prefs, setPrefs } = useShell();
+  const closed = prefs.navClosed.includes(id) && !hasCurrent;
+  const heading = cx(rail && "hidden", variant === "auto" && !rail && "max-lg:hidden");
+  return (
+    <section aria-label={t(label)}>
+      {variant === "auto" ? <div aria-hidden className={cx("mx-2 my-2 h-px bg-line-subtle", !rail && "lg:hidden")} /> : null}
+      <button
+        type="button"
+        aria-expanded={!closed}
+        onClick={() => setPrefs({ navClosed: closed ? prefs.navClosed.filter((x) => x !== id) : [...prefs.navClosed.filter((x) => x !== id), id] })}
+        className={cx("group/head mt-4 flex h-6 w-full items-center gap-1.5 rounded-sm px-2 text-xs font-medium text-ink-3 outline-none hover:text-ink-2 focus-visible:shadow-focus", heading)}
+      >
+        {t(label)}
+        {beta ? <span className="rounded-full bg-sunken px-1.5 text-2xs font-normal text-ink-2">{t("Beta")}</span> : null}
+        <ChevronDown size={12} aria-hidden className={cx("ml-auto", closed ? "-rotate-90" : "opacity-0 group-hover/head:opacity-100 group-focus-visible/head:opacity-100")} />
+      </button>
+      <ul className={cx("mt-0.5 flex flex-col gap-0.5", closed && (rail ? "" : variant === "auto" ? "lg:hidden" : "hidden"))}>{children}</ul>
+    </section>
+  );
+}
+
+/**
+ * Places navigation: New, Home, then groups. Three layouts from one component: full (≥1024 and not
+ * collapsed), rail (768–1023, or collapsed), drawer content (<768).
+ */
+export function Sidebar({ variant }: { variant: Variant }) {
+  const t = useT();
+  const { path, prefs, mac, navigate } = useShell();
   const place = placeForPath(path);
-  const current = LIBRARY_VIEWS.some((v) => v.id === place) ? "library" : place;
+  const current = place === "archive" ? "library" : place;
   const desktop = useOnDesktop();
   const rail = variant === "auto" && prefs.sidebarCollapsed;
-  const byId = (id: PlaceId) => places.find((p) => p.id === id)!;
-  const labsOpen = prefs.labs || LAB_PLACES.some((id) => id === current);
-  // One highlight that slides to the current place, instead of each item lighting up on its own.
-  const listRef = useRef<HTMLUListElement>(null);
-  const [mark, setMark] = useState<{ y: number; h: number } | null>(null);
-  useLayoutEffect(() => {
-    const ul = listRef.current;
-    if (!ul) return;
-    const measure = () => {
-      const a = ul.querySelector<HTMLElement>('[aria-current="page"]');
-      setMark(a ? { y: a.getBoundingClientRect().top - ul.getBoundingClientRect().top, h: a.offsetHeight } : null);
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(ul);
-    return () => ro.disconnect();
-  }, [current, rail, variant, labsOpen]);
+  const hidden = wordsHidden(rail, variant);
 
-  const item = (p: (typeof places)[number]) => {
-    const Icon = placeIcons[p.id];
-    const active = current === p.id;
+  const item = (id: PlaceId) => {
+    const p = places.find((x) => x.id === id)!;
+    const Icon = placeIcons[id];
+    const active = current === id;
     const link = (
       <Link
         href={p.href}
@@ -61,23 +83,15 @@ export function Sidebar({ variant }: { variant: "auto" | "drawer" }) {
           navigate(p.href);
         }}
         aria-current={active ? "page" : undefined}
-        data-spot
-        className={cx(
-          "group relative z-[1] flex h-8 items-center gap-2.5 rounded-sm px-2 text-sm outline-none transition-colors duration-[var(--motion-fast)]",
-          "focus-visible:shadow-focus",
-          active ? cx("font-medium text-ink", !mark && "bg-selected") : "text-ink-2 hover:bg-hover hover:text-ink",
-          rail ? "justify-center px-0 lg:justify-center" : "max-lg:justify-center max-lg:px-0",
-          variant === "drawer" && "!justify-start !px-2",
-        )}
+        className={rowClass(rail, variant, active)}
       >
-        <Icon size={16} aria-hidden className={cx("transition-transform duration-200 ease-out group-hover:-rotate-6 group-hover:scale-110", active && "text-accent")} />
-        <span className={cx(rail && "sr-only", variant === "auto" && !rail && "max-lg:sr-only")}>{t(p.label)}</span>
+        <Icon size={16} aria-hidden className={cx("shrink-0", active && "text-accent")} />
+        <span className={cx("truncate", hidden)}>{t(p.label)}</span>
       </Link>
     );
-    const showTip = variant === "auto";
     return (
-      <li key={p.id}>
-        {showTip ? (
+      <li key={id}>
+        {variant === "auto" ? (
           <Tooltip content={t(p.label)} shortcut={shortcutKeys(getShortcut(p.shortcut), mac)} side="right">
             {link}
           </Tooltip>
@@ -87,117 +101,125 @@ export function Sidebar({ variant }: { variant: "auto" | "drawer" }) {
       </li>
     );
   };
-
-  const labelHidden = cx(rail && "sr-only", variant === "auto" && !rail && "max-lg:sr-only");
-  const rowClass = cx(
-    "group relative z-[1] flex h-8 w-full items-center gap-2.5 rounded-sm px-2 text-sm text-ink-2 outline-none transition-colors hover:bg-hover hover:text-ink focus-visible:shadow-focus",
-    rail ? "justify-center px-0" : "max-lg:justify-center max-lg:px-0",
-    variant === "drawer" && "!justify-start !px-2",
-  );
-  const searchKeys = shortcutKeys(getShortcut("palette"), mac);
-  const search = (
-    <button type="button" data-spot className={rowClass} onClick={() => setOverlay("palette")}>
-      <Search size={16} aria-hidden className="transition-transform duration-200 ease-out group-hover:-rotate-6 group-hover:scale-110" />
-      <span className={labelHidden}>{t("Search")}</span>
-      <Kbd keys={searchKeys} className={cx("ml-auto", variant === "auto" && (rail ? "hidden" : "max-lg:hidden"))} />
-    </button>
-  );
-  const labs = (
-    <button type="button" aria-expanded={labsOpen} aria-label={t("Labs")} className={rowClass} onClick={() => setPrefs({ labs: !labsOpen })}>
-      <FlaskConical size={16} aria-hidden />
-      <span className={labelHidden}>{t("Labs")}</span>
-      <ChevronDown size={13} aria-hidden className={cx("ml-auto text-ink-3 transition-transform", !labsOpen && "-rotate-90", variant === "auto" && (rail ? "hidden" : "max-lg:hidden"))} />
-    </button>
-  );
-  const tip = (content: string, shortcut: string[] | undefined, child: ReactElement) =>
-    variant === "auto" ? (
-      <Tooltip content={content} {...(shortcut ? { shortcut } : {})} side="right">
-        {child}
-      </Tooltip>
-    ) : (
-      child
-    );
+  const foot = cx("flex h-7 min-w-0 items-center gap-2 rounded-sm px-2 text-xs text-ink-3 outline-none hover:bg-hover hover:text-ink-2 focus-visible:shadow-focus", rail ? "justify-center px-0" : variant === "auto" && "max-lg:justify-center max-lg:px-0");
 
   return (
-    <nav aria-label={t("Workspace")} className="flex h-full flex-col gap-1 px-2 pb-3">
-      <div className={cx("flex h-[var(--titlebar-h)] items-center px-2", rail ? "justify-center" : "max-lg:justify-center", variant === "drawer" && "!justify-start")}>
+    <nav aria-label={t("Workspace")} className="flex h-full flex-col px-2 pb-2">
+      <div className={cx("flex h-[var(--titlebar-h)] shrink-0 items-center px-2", rail ? "justify-center" : variant === "auto" && "max-lg:justify-center")}>
         <Link href="/" className="rounded-xs outline-none focus-visible:shadow-focus" aria-label={t("Crate website")}>
-          <Wordmark compact={rail || undefined} nameClassName={variant === "auto" ? "max-lg:hidden" : undefined} animate />
+          <Wordmark compact={rail || undefined} nameClassName={variant === "auto" ? "max-lg:hidden" : undefined} />
         </Link>
       </div>
-      <ul ref={listRef} className="relative flex flex-col gap-0.5">
-        <li aria-hidden className="pointer-events-none absolute inset-x-0 top-0 rounded-sm bg-selected transition-[transform,height,opacity] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none" style={{ transform: `translateY(${mark?.y ?? 0}px)`, height: mark?.h ?? 32, opacity: mark ? 1 : 0 }}>
-          <span className="absolute bottom-2 left-0 top-2 w-[2px] rounded-full bg-accent" />
-        </li>
-        {item(byId("home"))}
-        <li>{tip(t("Search"), searchKeys, search)}</li>
-        {MAIN_PLACES.slice(1).map((id) => item(byId(id)))}
-        {item(byId("trash"))}
-        <li className="mt-2">{tip(t("Labs: features still being tried out"), undefined, labs)}</li>
-        {labsOpen ? LAB_PLACES.map((id) => item(byId(id))) : null}
-      </ul>
-      <PinnedLinks rail={rail} variant={variant} />
-      <ConnectedLinks rail={rail} variant={variant} />
-      <div className="mt-auto flex flex-col gap-2">
-        <SidebarAccount labelHidden={labelHidden} center={cx(rail ? "justify-center" : "max-lg:justify-center", variant === "drawer" && "!justify-start")} />
-        <ul>{item(byId("settings"))}</ul>
-        <Link
-          href="/app/settings/storage/"
-          onClick={(e) => {
-            if (e.metaKey || e.ctrlKey || e.button !== 0) return;
-            e.preventDefault();
-            navigate("/app/settings/storage/");
-          }}
-          className={cx(
-            "flex items-center gap-2 rounded-sm px-2 py-1.5 text-xs text-ink-3 outline-none hover:text-ink-2 focus-visible:shadow-focus",
-            rail ? "justify-center" : "max-lg:justify-center",
-            variant === "drawer" && "!justify-start",
-          )}
-        >
-          <HardDrive size={14} aria-hidden />
-          <span className={labelHidden}>{desktop ? "Local · this Mac" : "Local · this browser"}</span>
-        </Link>
-        <Link
-          href="/welcome/"
-          target="_blank"
-          className={cx("flex items-center gap-2 rounded-sm px-2 pb-1 text-xs text-ink-3 outline-none hover:text-ink-2 focus-visible:shadow-focus", rail ? "justify-center" : "max-lg:justify-center", variant === "drawer" && "!justify-start")}
-        >
-          <LifeBuoy size={14} aria-hidden />
-          <span className={labelHidden}>{t("Help & website")}</span>
-        </Link>
+      <div className="min-h-0 flex-1 overflow-y-auto pb-3">
+        <NewMenu rail={rail} variant={variant} />
+        <ul className="mt-2 flex flex-col gap-0.5">{item("home")}</ul>
+        {NAV_GROUPS.map((g) => (
+          <Group key={g.id} id={g.id} label={g.label} beta={g.beta} rail={rail} variant={variant} hasCurrent={g.places.some((id) => id === current)}>
+            {g.places.map(item)}
+          </Group>
+        ))}
+        <PinnedLinks rail={rail} variant={variant} />
+        <ConnectedLinks rail={rail} variant={variant} />
+      </div>
+      <div className="flex shrink-0 flex-col gap-0.5 border-t border-line-subtle pt-2">
+        <ul className="flex flex-col gap-0.5">
+          {item("trash")}
+          {item("settings")}
+        </ul>
+        <SidebarAccount labelHidden={hidden} center={cx(rail ? "justify-center" : variant === "auto" && "max-lg:justify-center")} />
+        <div className={cx("flex items-center", rail ? "flex-col" : variant === "auto" && "max-lg:flex-col")}>
+          <Link
+            href="/app/settings/storage/"
+            title={t("Where your files are kept")}
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.button !== 0) return;
+              e.preventDefault();
+              navigate("/app/settings/storage/");
+            }}
+            className={cx(foot, "flex-1")}
+          >
+            <HardDrive size={14} aria-hidden className="shrink-0" />
+            <span className={cx("truncate", hidden)}>{desktop ? "Local · this Mac" : "Local · this browser"}</span>
+          </Link>
+          <Link href="/welcome/" target="_blank" title={t("Help & website")} className={foot}>
+            <LifeBuoy size={14} aria-hidden />
+            <span className="sr-only">{t("Help & website")}</span>
+          </Link>
+        </div>
       </div>
     </nav>
   );
 }
 
+/** Everything you can make or bring in, from any page. */
+function NewMenu({ rail, variant }: { rail: boolean; variant: Variant }) {
+  const t = useT();
+  const { mac, setOverlay } = useShell();
+  const ui = useLibraryUI();
+  const make = (kind: NewFileKind) => () => {
+    setOverlay(null);
+    ui.createNew(kind);
+  };
+  const KINDS: [NewFileKind, string, typeof FileText][] = [
+    ["document", "Document", FileText],
+    ["spreadsheet", "Spreadsheet", Sheet],
+    ["presentation", "Presentation", Presentation],
+    ["organizer", "Organizer", CalendarCheck],
+    ["canvas", "Canvas", Waypoints],
+    ["text", "Text file", FileType],
+    ["markdown", "Markdown file", FileText],
+  ];
+  return (
+    <Menu>
+      <MenuTrigger asChild>
+        <button
+          type="button"
+          aria-label={t("New")}
+          className={cx("flex h-9 w-full items-center gap-2 rounded-md border border-line bg-raised px-2.5 text-sm font-medium text-ink outline-none hover:border-line-strong hover:bg-hover focus-visible:shadow-focus", rail ? "justify-center px-0" : variant === "auto" && "max-lg:justify-center max-lg:px-0")}
+        >
+          <Plus size={16} aria-hidden className="shrink-0 text-accent" />
+          <span className={wordsHidden(rail, variant)}>{t("New")}</span>
+          <ChevronDown size={13} aria-hidden className={cx("ml-auto text-ink-3", rail ? "hidden" : variant === "auto" && "max-lg:hidden")} />
+        </button>
+      </MenuTrigger>
+      <MenuContent label={t("New")} align="start">
+        {KINDS.map(([kind, label, Icon]) => (
+          <MenuItem key={kind} icon={<Icon size={14} aria-hidden />} {...(kind === "document" ? { shortcut: shortcutKeys(getShortcut("newDocument"), mac) } : {})} onSelect={make(kind)}>
+            {t(label)}
+          </MenuItem>
+        ))}
+        <MenuSeparator />
+        <MenuItem icon={<FolderPlus size={14} aria-hidden />} shortcut={shortcutKeys(getShortcut("newFolder"), mac)} onSelect={() => (setOverlay(null), ui.openNewFolder())}>
+          {t("Folder")}
+        </MenuItem>
+        <MenuItem icon={<Upload size={14} aria-hidden />} shortcut={shortcutKeys(getShortcut("addFiles"), mac)} onSelect={() => (setOverlay(null), ui.openAdd())}>
+          {t("Add files from this device…")}
+        </MenuItem>
+      </MenuContent>
+    </Menu>
+  );
+}
+
 /** "Connected" and, when there's room, each connected folder by name. */
-function ConnectedLinks({ rail, variant }: { rail: boolean; variant: "auto" | "drawer" }) {
+function ConnectedLinks({ rail, variant }: { rail: boolean; variant: Variant }) {
   const t = useT();
   const { path, href, navigate } = useShell();
   const { connections, backend } = useConnections();
   if (backend?.unsupported && !connections.length) return null;
   const onConnected = normalizePath(path) === "/app/connected/";
   const active = hrefParam(href, "c");
-  const compact = variant === "auto" && (rail || undefined);
   const go = (to: string) => (e: MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
     navigate(to);
   };
-  const cls = (on: boolean) =>
-    cx(
-      "flex h-8 items-center gap-2.5 rounded-sm px-2 text-sm outline-none focus-visible:shadow-focus",
-      on ? "bg-selected font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink",
-      rail ? "justify-center px-0" : "max-lg:justify-center max-lg:px-0",
-      variant === "drawer" && "!justify-start !px-2",
-    );
-  const hide = cx(compact && "sr-only", variant === "auto" && !rail && "max-lg:sr-only");
+  const hide = wordsHidden(rail, variant);
   return (
-    <ul className="mt-3 flex flex-col gap-0.5 border-t border-line-subtle pt-3" aria-label={t("Connected folders")}>
+    <Group id="connected" label="Connected folders" rail={rail} variant={variant} hasCurrent={onConnected}>
       <li>
-        <Link href="/app/connected/" onClick={go("/app/connected/")} aria-current={onConnected && !active ? "page" : undefined} className={cls(onConnected && !active)}>
-          <FolderSync size={16} aria-hidden />
-          <span className={hide}>{t("Connected")}</span>
+        <Link href="/app/connected/" onClick={go("/app/connected/")} aria-current={onConnected && !active ? "page" : undefined} className={rowClass(rail, variant, onConnected && !active)}>
+          <FolderSync size={16} aria-hidden className="shrink-0" />
+          <span className={hide}>{connections.length ? t("All connected") : t("Connect a folder")}</span>
         </Link>
       </li>
       {rail
@@ -207,19 +229,18 @@ function ConnectedLinks({ rail, variant }: { rail: boolean; variant: "auto" | "d
             const on = onConnected && active === c.id;
             return (
               <li key={c.id} className={variant === "auto" ? "max-lg:hidden" : undefined}>
-                <Link href={to} onClick={go(to)} aria-current={on ? "page" : undefined} className={cx(cls(on), "pl-8 text-xs")} title={`${c.name} · ${c.source}`}>
+                <Link href={to} onClick={go(to)} aria-current={on ? "page" : undefined} className={cx(rowClass(rail, variant, on), "pl-8")} title={`${c.name} · ${c.source}`}>
                   <span className="truncate">{c.name}</span>
                 </Link>
               </li>
             );
           })}
-    </ul>
+    </Group>
   );
 }
 
 /** Files and folders pinned from the Library (right-click → Pin to sidebar). */
-function PinnedLinks({ rail, variant }: { rail: boolean; variant: "auto" | "drawer" }) {
-  const t = useT();
+function PinnedLinks({ rail, variant }: { rail: boolean; variant: Variant }) {
   const { href, navigate, prefs, setPrefs } = useShell();
   const { snapshot } = useLibrary();
   const items = prefs.pinned
@@ -233,12 +254,8 @@ function PinnedLinks({ rail, variant }: { rail: boolean; variant: "auto" | "draw
   if (!items.length) return null;
   const compact = rail || variant === "auto";
   return (
-    <section aria-label={t("Pinned")} className="mt-3 border-t border-line-subtle pt-3">
-      <h2 className={cx("mb-1 flex items-center gap-1.5 px-2 text-2xs font-medium uppercase tracking-wider text-ink-3", rail && "sr-only", variant === "auto" && !rail && "max-lg:sr-only")}>
-        <Pin size={11} aria-hidden /> Pinned
-      </h2>
-      <ul className="flex flex-col gap-0.5">
-        {items.map((p, i) => {
+    <Group id="pinned" label="Pinned" rail={rail} variant={variant}>
+        {items.map((p) => {
           const on = href === p.to || href.startsWith(`${p.to}&`);
           const glyph = <CustomOr id={p.id} size={16}>{p.file ? <FileTypeIcon ext={p.file.name.includes(".") ? p.file.name.slice(p.file.name.lastIndexOf(".") + 1) : p.file.formatId} family={getFormat(p.file.formatId).family} size={16} /> : <FolderGlyph id={p.id} size={16} />}</CustomOr>;
           const link = (
@@ -251,13 +268,7 @@ function PinnedLinks({ rail, variant }: { rail: boolean; variant: "auto" | "draw
               }}
               aria-current={on ? "page" : undefined}
               title={p.name}
-              className={cx(
-                "group/pin crate-slide-in flex h-8 items-center gap-2.5 rounded-sm px-2 text-sm outline-none transition-colors focus-visible:shadow-focus",
-                on ? "bg-selected font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink",
-                rail ? "justify-center px-0" : "max-lg:justify-center max-lg:px-0",
-                variant === "drawer" && "!justify-start !px-2",
-              )}
-              style={{ animationDelay: `${i * 30}ms` }}
+              className={cx("group/pin", rowClass(rail, variant, on))}
             >
               {glyph}
               <span className={cx("min-w-0 flex-1 truncate", rail && "sr-only", variant === "auto" && !rail && "max-lg:sr-only")}>{p.name}</span>
@@ -279,7 +290,6 @@ function PinnedLinks({ rail, variant }: { rail: boolean; variant: "auto" | "draw
           );
           return <li key={p.id}>{compact ? <Tooltip content={p.name} side="right">{link}</Tooltip> : link}</li>;
         })}
-      </ul>
-    </section>
+    </Group>
   );
 }

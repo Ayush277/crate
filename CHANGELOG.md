@@ -2,6 +2,13 @@
 
 ## Unreleased (upgrades)
 
+- Crate opens where you left off: the last file you had open, on the PDF page, word, spreadsheet cell or slide you were at, and still in Edit if you were editing. The last page of a PDF counts too. Settings → Appearance can start on Home instead.
+- Fonts in Settings → Appearance: ten typefaces for the app, serifs for documents and notes, a code font, and four text sizes. They ship with Crate, so nothing loads from another site.
+- Organizer boxes resize: drag the corner, or use the arrow keys on it. Lists scroll inside a shorter box, and double-click puts back the normal size. The Planner's schedule and lists resize too.
+- A new sidebar: New at the top, then Files, Create and Plan as groups that fold away, with Trash and Settings at the bottom.
+- A bell for what's new. “New features” slides out beside it once after an upgrade, and it says when a newer Crate is ready to refresh into.
+- Plainer look everywhere: no gradients, glows, blur, floating or tilting parts. Banners start with plain colours, and list confetti is off unless you turn it on.
+- Website: a shorter menu, and nothing moves as you scroll.
 - Files are easier to look at. One slim bar above each file instead of several, more room for the file itself, and notes about a file sit behind the (i) button; warnings still show.
 - PDF opens at a readable size, with a page count while you scroll and a thin progress line.
 - Word files show on a sheet of their own paper size, in their own fonts, sizes, colours and spacing, with a contents list, zoom and reading time.

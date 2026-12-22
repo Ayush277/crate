@@ -301,7 +301,7 @@ export function FilePreview({ file, fallback, size = "md", className }: { file: 
   const preview = usePreview(file, visible);
   const family = getFormat(file.formatId).family;
   const text = size === "sm" ? "text-[8.5px] leading-[1.35]" : "text-[10px] leading-[1.4]";
-  const sheet = "crate-preview-fade absolute inset-x-3 top-2.5 bottom-0 overflow-hidden rounded-t-[6px] border border-b-0 border-line-subtle shadow-1 [mask-image:linear-gradient(#000_60%,transparent)]";
+  const sheet = "absolute inset-x-3 top-2.5 bottom-0 overflow-hidden rounded-t-[6px] border border-b-0 border-line-subtle shadow-1";
 
   const { prefs } = useShell();
   // Only a drawn preview is blurred; the type icon behind it says nothing about the contents.
@@ -310,13 +310,13 @@ export function FilePreview({ file, fallback, size = "md", className }: { file: 
   return (
     <div ref={box} className={cx("relative h-full w-full overflow-hidden", blur && "crate-blur", className)}>
       {preview?.kind === "image" ? (
-        <img src={preview.url} alt="" draggable={false} className="crate-preview-fade h-full w-full object-cover" />
+        <img src={preview.url} alt="" draggable={false} className="h-full w-full object-cover" />
       ) : preview?.kind === "page" ? (
         <div className={cx(sheet, "bg-white")}>
           <img src={preview.url} alt="" draggable={false} className="w-full object-cover object-top" />
         </div>
       ) : preview?.kind === "slide" ? (
-        <div className="crate-preview-fade absolute inset-0 grid place-items-center p-3">
+        <div className="absolute inset-0 grid place-items-center p-3">
           <div className="relative aspect-video w-full max-h-full overflow-hidden rounded-[5px] bg-white shadow-1 ring-1 ring-black/5">
             {preview.url ? (
               <img src={preview.url} alt="" draggable={false} className="h-full w-full object-cover" />
@@ -338,7 +338,7 @@ export function FilePreview({ file, fallback, size = "md", className }: { file: 
           <span className="text-2xs text-ink-3">Empty</span>
         </div>
       ) : preview?.kind === "lines" ? (
-        <div className="crate-preview-fade absolute inset-x-3 top-2.5 bottom-0 overflow-hidden rounded-t-[6px] border border-b-0 border-line-subtle bg-surface px-2.5 pt-2 shadow-1 [mask-image:linear-gradient(#000_60%,transparent)]">
+        <div className="absolute inset-x-3 top-2.5 bottom-0 overflow-hidden rounded-t-[6px] border border-b-0 border-line-subtle bg-surface px-2.5 pt-2 shadow-1">
           {preview.lines.map((l, i) => (
             <p key={i} className={cx("truncate", text, preview.mono ? "font-mono text-ink-2" : l.strong ? "font-semibold text-ink" : "text-ink-2", l.strong && i > 0 && "mt-1")}>
               {l.text}
@@ -346,7 +346,7 @@ export function FilePreview({ file, fallback, size = "md", className }: { file: 
           ))}
         </div>
       ) : preview?.kind === "table" ? (
-        <div className="crate-preview-fade absolute inset-x-3 top-2.5 bottom-0 overflow-hidden rounded-t-[6px] border border-b-0 border-line-subtle bg-surface shadow-1 [mask-image:linear-gradient(#000_60%,transparent)]">
+        <div className="absolute inset-x-3 top-2.5 bottom-0 overflow-hidden rounded-t-[6px] border border-b-0 border-line-subtle bg-surface shadow-1">
           <table className={cx("w-full table-fixed border-collapse", text)}>
             {preview.grid ? (
               <thead>

@@ -478,8 +478,6 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
           <div
             key={id}
             {...common}
-            data-spot
-            data-tilt="4"
             className={cx(
               "group relative flex cursor-default flex-col overflow-hidden rounded-lg border outline-none transition-shadow duration-200 focus-visible:shadow-focus",
               isSel ? "border-accent bg-selected" : "border-line-subtle bg-surface hover:shadow-2",
@@ -488,7 +486,7 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
             <div role="gridcell" className="flex min-w-0 flex-col">
               <div className="h-32 bg-sunken">
                 <CardPicture item={item} size="md">
-                  <span className="scale-125 transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:scale-[1.4]">
+                  <span className="scale-125 transition-transform duration-300 ease-out">
                     <ItemGlyph item={item} large />
                   </span>
                 </CardPicture>
@@ -532,8 +530,6 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
           <div
             key={id}
             {...common}
-            data-spot
-            data-tilt="5"
             className={cx(
               "group relative flex cursor-default flex-col gap-2 rounded-md border p-3 outline-none focus-visible:shadow-focus",
               isSel ? "border-accent bg-selected" : "border-line-subtle hover:bg-hover",
@@ -542,7 +538,7 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
             <div role="gridcell" className="flex min-w-0 flex-col gap-3">
               <div className="h-20 overflow-hidden rounded-sm bg-sunken">
                 <CardPicture item={item} size="sm">
-                  <span className="transition-transform duration-300 ease-out group-hover:-translate-y-0.5 group-hover:scale-110">
+                  <span className="transition-transform duration-300 ease-out">
                     <ItemGlyph item={item} large />
                   </span>
                 </CardPicture>
@@ -579,7 +575,6 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
         <div
           key={id}
           {...common}
-          data-spot
           className={cx(
             listCols,
             "group cursor-default border-b border-line-subtle outline-none",

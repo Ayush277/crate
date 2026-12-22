@@ -219,7 +219,7 @@ export function LivePreview() {
 
           {/* Fills the window at a fixed size, so switching files never makes the page jump. */}
           <div className="relative min-h-[330px] flex-1 overflow-hidden bg-[#131315]">
-            <div key={s.tab} className="crate-preview-in absolute inset-0">
+            <div key={s.tab} className="absolute inset-0">
               {s.tab === 0 ? <Sheet cell={s.cell} value={cellValue(s.cell)} onCell={(id) => setS((x) => ({ ...x, cell: id }))} /> : null}
               {s.tab === 1 ? <Pdf marked={s.marked} note={s.note} onMark={() => setS((x) => ({ ...x, marked: true }))} onNote={() => setS((x) => ({ ...x, note: !x.note }))} /> : null}
               {s.tab === 2 ? <Slides slide={s.slide} onSlide={(n) => setS((x) => ({ ...x, slide: n }))} /> : null}
@@ -238,7 +238,7 @@ export function LivePreview() {
           style={{ translate: `${cursor.x}px ${cursor.y}px`, transitionDuration: `${MOVE_MS}ms, 300ms`, opacity: hovering || !playing ? 0 : 1 }}
         >
           <span key={cursor.click} className="crate-click absolute -left-3 -top-3 size-6 rounded-full border-2 border-[#7088FF]" />
-          <svg width="18" height="20" viewBox="0 0 18 20" className="drop-shadow-[0_2px_4px_rgb(0_0_0/0.5)]">
+          <svg width="18" height="20" viewBox="0 0 18 20">
             <path d="M2 1.5v15l4.2-3.8 2.7 6 2.6-1.2-2.7-5.8H14L2 1.5Z" fill="#fff" stroke="#111" strokeWidth="1.2" strokeLinejoin="round" />
           </svg>
         </div>
@@ -264,7 +264,7 @@ function Sheet({ cell, value, onCell }: { cell: string; value: string; onCell: (
       </div>
       <div className="flex items-center gap-3 border-b border-white/[0.07] px-4 py-1.5 font-mono text-[11px]">
         <span className="w-8 text-white">{cell}</span>
-        <span key={cell} className="crate-preview-in text-[#9DB0FF]">
+        <span key={cell} className="text-[#9DB0FF]">
           {value}
         </span>
       </div>
@@ -333,7 +333,7 @@ function Pdf({ marked, note, onMark, onNote }: { marked: boolean; note: boolean;
           tabIndex={-1}
           data-demo="pdf-note"
           onClick={onNote}
-          className="absolute right-6 top-6 grid size-6 place-items-center rounded-[5px] bg-[#f5a524] text-[11px] text-white shadow transition-transform hover:scale-110"
+          className="absolute right-6 top-6 grid size-6 place-items-center rounded-[5px] bg-[#f5a524] text-[11px] text-white shadow transition-transform"
         >
           ✎
         </button>
@@ -381,11 +381,11 @@ function Slides({ slide, onSlide }: { slide: number; onSlide: (n: number) => voi
         ))}
       </div>
       <div className="flex min-w-0 flex-col">
-        <div key={slide} className="crate-preview-in flex aspect-video max-h-[240px] flex-col justify-center rounded-[8px] bg-white px-8 text-[#111] shadow-[0_20px_50px_rgb(0_0_0/0.45)]">
+        <div key={slide} className="flex aspect-video max-h-[240px] flex-col justify-center rounded-[8px] bg-white px-8 text-[#111] shadow-[0_20px_50px_rgb(0_0_0/0.45)]">
           <p className="text-[20px] font-semibold tracking-[-0.02em]">{cur.title}</p>
           <ul className="mt-3 space-y-1.5 text-[12px] text-[#444]">
             {cur.points.map((p, i) => (
-              <li key={p} className="crate-preview-in flex items-center gap-2" style={{ animationDelay: `${120 + i * 90}ms` }}>
+              <li key={p} className="flex items-center gap-2" style={{ animationDelay: `${120 + i * 90}ms` }}>
                 <i className="size-1.5 rounded-full" style={{ background: BLUE }} />
                 {p}
               </li>

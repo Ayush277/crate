@@ -60,11 +60,9 @@ export function PricingPlans() {
         ))}
       </div>
       <div className="grid gap-4 md:grid-cols-3">
-        {PLANS.map((plan, i) => (
+        {PLANS.map((plan) => (
           <article
             key={plan.name}
-            data-reveal
-            data-reveal-delay={i * 80}
             className={`relative flex flex-col rounded-[24px] border p-7 ${plan.featured ? "border-[#2747D9]/40 bg-white shadow-[0_24px_60px_rgb(39_71_217/0.12)]" : "border-black/[0.06] bg-white shadow-[0_1px_0_rgb(0_0_0/0.03)]"}`}
           >
             <div className="flex items-center justify-between gap-3">

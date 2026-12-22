@@ -15,6 +15,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fileActive, fileLive, folderMap, folderPath } from "@/lib/library/ops";
 import { fileHref, folderHref, hrefParam, takeFresh } from "@/lib/places";
+import { readLeft, saveLeft } from "@/lib/left-at";
 import { useShell } from "@/components/shell/shell-context";
 import { ComingLater } from "@/components/shell/page";
 import { Inspector } from "./inspector";
@@ -54,11 +55,14 @@ export function FileView() {
   const liveRec = useLiveFiles().find((r) => r.fileId === id && file?.trashedAt === null);
   const room = useRoom(liveRec);
   const fm = useMemo(() => folderMap(snapshot.folders), [snapshot.folders]);
-  // Edit mode belongs to one file; opening another file starts in view mode.
-  // Text and Markdown open ready to type; other files open to view until you choose Edit.
+  // Edit mode belongs to one file. Text and Markdown open ready to type; other files open to view until
+  // you choose Edit, and then open in Edit again next time.
   const [modeFor, setModeFor] = useState<{ id: string; mode: "view" | "edit" } | null>(null);
   useEffect(() => {
-    if (id && takeFresh(id)) setModeFor({ id, mode: "edit" }); // eslint-disable-line react-hooks/set-state-in-effect
+    if (!id) return;
+    // A new file opens to type in; any other opens the way it was left.
+    const left = takeFresh(id) ? true : readLeft(id).edit;
+    if (left !== undefined) setModeFor({ id, mode: left ? "edit" : "view" }); // eslint-disable-line react-hooks/set-state-in-effect
   }, [id]);
   const editingId = file && (modeFor?.id === file.id ? modeFor.mode === "edit" : TYPE_FIRST.has(file.formatId)) ? file.id : null;
 
@@ -164,7 +168,10 @@ export function FileView() {
       label="Mode"
       tone="accent"
       value={editingId === file.id ? "edit" : "view"}
-      onValueChange={(v) => setModeFor({ id: file.id, mode: v === "edit" ? "edit" : "view" })}
+      onValueChange={(v) => {
+        setModeFor({ id: file.id, mode: v === "edit" ? "edit" : "view" });
+        saveLeft(file.id, { edit: v === "edit" });
+      }}
       options={[
         { value: "view", label: "View", icon: <Eye size={14} aria-hidden /> },
         canAnnotate(file) ? { value: "edit", label: "Annotate", icon: <Highlighter size={14} aria-hidden /> } : { value: "edit", label: "Edit", icon: <Pencil size={14} aria-hidden /> },

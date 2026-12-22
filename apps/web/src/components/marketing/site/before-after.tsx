@@ -38,8 +38,8 @@ export function BeforeAfter() {
       onPointerMove={(e) => e.buttons === 1 && drag(e.clientX)}
     >
       {/* After: everything in one Crate window. */}
-      <div aria-hidden className="absolute inset-0 grid place-items-center bg-[radial-gradient(70%_70%_at_70%_50%,rgb(39_71_217/0.28),transparent_70%)] p-8">
-        <div className="w-[min(640px,92%)] overflow-hidden rounded-[14px] border border-white/[0.12] bg-[#0F1117] shadow-[0_30px_80px_-20px_rgb(39_71_217/0.6)]">
+      <div aria-hidden className="absolute inset-0 grid place-items-center p-8">
+        <div className="w-[min(640px,92%)] overflow-hidden rounded-[14px] border border-white/[0.12] bg-[#0F1117]">
           <div className="flex h-9 items-center gap-2 border-b border-white/[0.07] px-3 text-[12px] text-white/70">
             <span className="font-medium text-white">Crate</span>
             <span className="ml-3 flex gap-1">
@@ -79,7 +79,6 @@ export function BeforeAfter() {
       </div>
       {/* Before: a window per kind of file. */}
       <div aria-hidden className="absolute inset-0 bg-[#0D0D0F]" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}>
-        <div className="absolute inset-0 opacity-[0.07] [background-image:repeating-linear-gradient(45deg,#fff_0_1px,transparent_1px_12px)]" />
         {APPS.map((a) => (
           <div key={a.name} className="absolute rounded-[10px] border border-white/10 bg-[#1A1A1D] shadow-[0_12px_30px_rgb(0_0_0/0.6)] grayscale" style={{ left: `${a.x}%`, top: `${a.y}%`, width: `${a.w}%`, transform: `rotate(${a.r}deg)` }}>
             <div className="flex h-7 items-center gap-1.5 border-b border-white/[0.06] px-2.5">

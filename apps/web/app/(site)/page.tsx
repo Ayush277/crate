@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { everydayTools, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
-import { FileTypeIcon, FormatGlyph } from "@crate/ui";
+import { FormatGlyph } from "@crate/ui";
 import type { FileFamily } from "@crate/design-system";
 import {
   ArrowDownToLine,
@@ -33,10 +33,9 @@ import {
   Mic,
 } from "lucide-react";
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
-import { RevealOnScroll } from "@/components/marketing/reveal";
+import type { ReactNode } from "react";
 import { CrateOverview } from "@/components/marketing/crate-overview";
-import { FormatMarquee, NewsPill } from "@/components/marketing/hero-fx";
+import { FormatRow, NewsPill } from "@/components/marketing/hero-fx";
 import { FirstVisit } from "@/components/marketing/first-visit";
 import { InstallSection } from "@/components/marketing/install-app";
 import { LighterSection } from "@/components/marketing/lighter";
@@ -69,16 +68,6 @@ const formats: { family: FileFamily; ext: string }[] = [
 ];
 
 
-
-/** Files drifting beside the headline on wide screens. Decorative. */
-const DRIFT: { ext: string; family: FileFamily; size: number; r: number; top: string; left?: string; right?: string }[] = [
-  { ext: "xlsx", family: "sheet", size: 84, r: -12, top: "17%", left: "3%" },
-  { ext: "pdf", family: "pdf", size: 64, r: 9, top: "50%", left: "0%" },
-  { ext: "md", family: "doc", size: 50, r: -7, top: "78%", left: "9%" },
-  { ext: "docx", family: "doc", size: 84, r: 11, top: "15%", right: "3%" },
-  { ext: "pptx", family: "slide", size: 64, r: -10, top: "49%", right: "0%" },
-  { ext: "png", family: "media", size: 50, r: 8, top: "78%", right: "9%" },
-];
 
 const GLANCE: { icon: ReactNode; title: string; body: string; href: string; cta: string }[] = [
   { icon: <FolderOpen size={18} />, title: "Open anything", body: "PDFs, Word, Excel, PowerPoint, books, Markdown, data, photos, audio, video and archives, in one library with tabs.", href: "/formats/", cta: "Every format" },
@@ -175,7 +164,7 @@ function LiveFragment() {
       </div>
       <div className="flex gap-1 px-3 pt-3">
         {["Doc", "Sheet", "PDF", "Word", "Code"].map((k, i) => (
-          <span key={k} className="crate-live-chip rounded-[5px] border border-white/10 px-1.5 py-0.5 text-[10px] text-white/60" style={{ animationDelay: `${i * 1.2}s` }}>
+          <span key={k} className="rounded-[5px] border border-white/10 px-1.5 py-0.5 text-[10px] text-white/60" style={{ animationDelay: `${i * 1.2}s` }}>
             {k}
           </span>
         ))}
@@ -203,13 +192,9 @@ function LiveFragment() {
   );
 }
 
-function Bento({ className, title, body, children, tone = "dark", delay = 0 }: { className?: string; title: string; body: string; children?: ReactNode; tone?: "dark" | "accent"; delay?: number }) {
+function Bento({ className, title, body, children, tone = "dark" }: { className?: string; title: string; body: string; children?: ReactNode; tone?: "dark" | "accent" }) {
   return (
     <div
-      data-reveal
-      data-reveal-delay={delay}
-      data-spot
-      data-tilt="4"
       style={{ ["--spot" as string]: tone === "accent" ? "rgb(255 255 255 / 0.18)" : "rgb(77 107 255 / 0.16)" }}
       className={`relative overflow-hidden rounded-[18px] p-6 ${tone === "accent" ? "bg-[#2747D9] text-white" : "border border-white/[0.08] bg-[#141416] text-white"} ${className ?? ""}`}
     >
@@ -338,29 +323,19 @@ export default function HomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_LD).replace(/</g, "\\u003c") }} />
       <div className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-[980px] overflow-hidden" aria-hidden>
         {/* Crate's own backdrop: a faint grid of file "cells" fading out, with a soft blue light below. */}
-        <div className="absolute inset-0 [background-image:linear-gradient(#0000000d_1px,transparent_1px),linear-gradient(90deg,#0000000d_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_70%_55%_at_50%_38%,#000_20%,transparent_75%)]" />
-        <div className="absolute left-1/2 top-[430px] h-[520px] w-[1100px] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,#2747D933,transparent)]" />
       </div>
-      <RevealOnScroll />
       <FirstVisit />
       <main className="relative">
         <section id="home" className="relative mx-auto max-w-[1180px] px-5 pb-14 pt-16 text-center md:px-8 md:pt-24">
-          <div aria-hidden className="pointer-events-none absolute inset-0 hidden lg:block">
-            {DRIFT.map((f, i) => (
-              <span key={f.ext} className="crate-drift" style={{ left: f.left, right: f.right, top: f.top, "--r": `${f.r}deg`, "--d": `${6 + (i % 3)}s`, animationDelay: `${300 + i * 110}ms, ${1100 + i * 260}ms` } as CSSProperties}>
-                <FileTypeIcon ext={f.ext} family={f.family} size={f.size} />
-              </span>
-            ))}
-          </div>
           <NewsPill />
-          <h1 style={{ animationDelay: "80ms" }} className={`crate-enter mx-auto mt-6 max-w-[17ch] text-[clamp(36px,5.2vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] ${INK}`}>
+          <h1 className={`mx-auto mt-6 max-w-[17ch] text-[clamp(36px,5.2vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] ${INK}`}>
             <span className="block text-balance">Open Excel, Word, PDF and PowerPoint files,</span>
             <span className="block text-balance text-[#2747D9]">free in your browser.</span>
           </h1>
-          <p style={{ animationDelay: "160ms" }} className={`crate-enter mx-auto mt-5 max-w-[52ch] text-[clamp(17px,1.6vw,20px)] leading-[1.45] ${INK2}`}>
+          <p className={`mx-auto mt-5 max-w-[52ch] text-[clamp(17px,1.6vw,20px)] leading-[1.45] ${INK2}`}>
             Spreadsheets, documents, slides, PDFs and data files in one calm workspace. Local-first: your files stay on your device unless you choose to send them.
           </p>
-          <div style={{ animationDelay: "240ms" }} className="crate-enter mt-8 flex flex-wrap justify-center gap-3">
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link href={OPEN_HREF} className="inline-flex h-11 items-center gap-2 rounded-[12px] bg-[#0A0A0A] px-5 text-[15px] font-medium text-white shadow-[0_6px_16px_rgb(0_0_0/0.18)] outline-none hover:bg-[#262626] focus-visible:shadow-focus">
               Open Crate <ArrowRight size={15} aria-hidden />
             </Link>
@@ -374,21 +349,20 @@ export default function HomePage() {
           <p className={`mt-4 text-[13px] ${INK2}`}>Free during the beta · Continue with Google · Your files stay on your device</p>
         </section>
 
-        <section aria-label="A working preview of Crate" style={{ animationDelay: "320ms" }} className="crate-enter mx-auto max-w-[1180px] px-3 md:px-8">
+        <section aria-label="A working preview of Crate" className="mx-auto max-w-[1180px] px-3 md:px-8">
           <LivePreview />
         </section>
 
-        <section data-reveal aria-labelledby="formats-strip" className="mx-auto max-w-[1180px] px-5 pb-16 pt-20 text-center md:px-8">
+        <section aria-labelledby="formats-strip" className="mx-auto max-w-[1180px] px-5 pb-16 pt-20 text-center md:px-8">
           <h2 id="formats-strip" className={`text-[14px] font-medium ${INK2}`}>
             Opens the files you already have
           </h2>
-          <FormatMarquee formats={formats} />
+          <FormatRow formats={formats} />
         </section>
 
         <InstallSection />
 
-
-        <section data-reveal id="what" aria-labelledby="what-title" className="mx-auto max-w-[1180px] scroll-mt-24 px-5 pb-20 md:px-8">
+        <section id="what" aria-labelledby="what-title" className="mx-auto max-w-[1180px] scroll-mt-24 px-5 py-20 md:px-8">
           <div className="grid gap-8 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:items-end">
             <h2 id="what-title" className={`text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance ${INK}`}>
               Crate in ten seconds
@@ -398,20 +372,20 @@ export default function HomePage() {
             </p>
           </div>
           <div className="mt-10 grid gap-4 md:grid-cols-3">
-            {GLANCE.map(({ icon, title, body, href, cta }, i) => (
-              <Link key={title} href={href} data-reveal data-reveal-delay={i * 80} data-spot className="group rounded-[18px] border border-black/[0.07] bg-white p-6 shadow-[0_1px_2px_rgb(0_0_0/0.04)] outline-none transition-shadow hover:shadow-[0_8px_30px_rgb(0_0_0/0.06)] focus-visible:shadow-focus">
+            {GLANCE.map(({ icon, title, body, href, cta }) => (
+              <Link key={title} href={href} className="group rounded-[18px] border border-black/[0.07] bg-white p-6 shadow-[0_1px_2px_rgb(0_0_0/0.04)] outline-none transition-shadow hover:shadow-[0_8px_30px_rgb(0_0_0/0.06)] focus-visible:shadow-focus">
                 <span className="grid size-10 place-items-center rounded-[11px] bg-[#2747D9]/10 text-[#2747D9]">{icon}</span>
                 <h3 className={`mt-5 text-[18px] font-semibold tracking-[-0.015em] ${INK}`}>{title}</h3>
                 <p className={`mt-1.5 text-[15px] leading-[1.5] ${INK2}`}>{body}</p>
                 <span className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-medium text-[#2747D9]">
-                  {cta} <ArrowRight size={14} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
+                  {cta} <ArrowRight size={14} aria-hidden className="transition-transform" />
                 </span>
               </Link>
             ))}
           </div>
         </section>
 
-        <section data-reveal id="tools" aria-labelledby="tools-title" className="mx-auto max-w-[1180px] scroll-mt-24 px-5 pb-20 md:px-8">
+        <section id="tools" aria-labelledby="tools-title" className="mx-auto max-w-[1180px] scroll-mt-24 px-5 pb-20 md:px-8">
           <div className="grid gap-8 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:items-end">
             <h2 id="tools-title" className={`text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance ${INK}`}>
               Small jobs, done in a minute
@@ -439,9 +413,7 @@ export default function HomePage() {
 
         {/* The dark half of the page is a rounded panel that rises out of the light page as it scrolls in. */}
         <section id="features" className="px-2 md:px-3">
-          <div className="crate-panel relative overflow-hidden rounded-[28px] bg-[#0B0B0C] pb-24 pt-20 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] md:rounded-[44px] md:pt-24">
-          <div aria-hidden className="pointer-events-none absolute left-1/2 top-0 h-[420px] w-[min(1100px,120%)] -translate-x-1/2 -translate-y-1/2 rounded-[50%] bg-[radial-gradient(closest-side,#3B5BFF59,transparent)]" />
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgb(140_160_255/0.55),transparent)]" />
+          <div className="relative overflow-hidden rounded-[28px] bg-[#0B0B0C] pb-24 pt-20 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] md:rounded-[44px] md:pt-24">
           <div className="relative mx-auto max-w-[1180px] px-5 md:px-8">
             <div className="mx-auto max-w-[860px] text-center">
               <h2 className="text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance">Everything a file needs, nothing it doesn&apos;t</h2>
@@ -464,10 +436,10 @@ export default function HomePage() {
               <Bento className="md:col-span-2 md:row-span-2" title="Mark up PDFs, then save into the file" body="Pen, highlighter, shapes, text and sticky notes you can drag anywhere. Bookmark pages, then save the marks into the same PDF, or keep a copy.">
                 <PdfFragment />
               </Bento>
-              <Bento delay={80} title="Spreadsheets that calculate" body="A formula bar with 200+ functions including VLOOKUP, XLOOKUP and SUMIFS, and references across sheets, recalculated as you type. Charts, fill down and cell notes.">
+              <Bento title="Spreadsheets that calculate" body="A formula bar with 200+ functions including VLOOKUP, XLOOKUP and SUMIFS, and references across sheets, recalculated as you type. Charts, fill down and cell notes.">
                 <FormulaFragment />
               </Bento>
-              <Bento delay={160} tone="accent" title="Local-first by default" body="Crate is a workspace on your device, not a cloud drive.">
+              <Bento tone="accent" title="Local-first by default" body="Crate is a workspace on your device, not a cloud drive.">
                 <ul className="mt-5 grid gap-2 text-[13px]">
                   {[
                     [<ShieldCheck key="a" size={14} />, "Free account, one click"],
@@ -480,10 +452,10 @@ export default function HomePage() {
                   ))}
                 </ul>
               </Bento>
-              <Bento delay={120} className="md:col-span-2" title="Tabs, split view and a tidy library" body="Open files in tabs or side by side, pin what you use to the sidebar, colour your folders, and gather scattered files into a new folder in one step.">
+              <Bento className="md:col-span-2" title="Tabs, split view and a tidy library" body="Open files in tabs or side by side, pin what you use to the sidebar, colour your folders, and gather scattered files into a new folder in one step.">
                 <TabsFragment />
               </Bento>
-              <Bento delay={200} title="Edit together, live, on anything" body="Documents, Word files, spreadsheets, PDFs (everyone's marks), Markdown and code. Send an edit or view-only link and see changes and cursors as people type.">
+              <Bento title="Edit together, live, on anything" body="Documents, Word files, spreadsheets, PDFs (everyone's marks), Markdown and code. Send an edit or view-only link and see changes and cursors as people type.">
                 <LiveFragment />
               </Bento>
             </div>
@@ -522,7 +494,7 @@ export default function HomePage() {
 
         <AccountSection />
 
-        <section data-reveal id="how">
+        <section id="how">
           <div className="mx-auto grid max-w-[1180px] gap-12 px-5 py-24 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:px-8">
             <div className="md:sticky md:top-28 md:self-start">
               <h2 className={`text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance ${INK}`}>From a messy folder to finished work</h2>
@@ -552,7 +524,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section data-reveal id="studios" className="px-2 md:px-3">
+        <section id="studios" className="px-2 md:px-3">
           <div className="mx-auto max-w-[1180px] rounded-[28px] bg-white px-5 py-20 shadow-[0_1px_0_rgb(0_0_0/0.04),0_20px_60px_rgb(0_0_0/0.04)] md:rounded-[44px] md:px-12 md:py-24">
             <h2 className={`max-w-[18ch] text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance ${INK}`}>A studio for each kind of file</h2>
             <p className={`mt-4 max-w-[52ch] text-[17px] leading-[1.5] ${INK2}`}>Pick a file. See what Crate does with it.</p>
@@ -565,7 +537,7 @@ export default function HomePage() {
 
         <Compare />
 
-        <section data-reveal id="open" aria-labelledby="open-title" className="px-2 md:px-3">
+        <section id="open" aria-labelledby="open-title" className="px-2 md:px-3">
           <div className="mx-auto grid max-w-[1180px] gap-8 rounded-[28px] border border-black/[0.06] bg-white px-6 py-14 shadow-[0_1px_0_rgb(0_0_0/0.03),0_20px_60px_rgb(0_0_0/0.04)] md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:items-center md:rounded-[36px] md:px-12">
             <div>
               <h2 id="open-title" className={`text-[clamp(30px,3.6vw,44px)] font-semibold leading-[1.04] tracking-[-0.035em] text-balance ${INK}`}>

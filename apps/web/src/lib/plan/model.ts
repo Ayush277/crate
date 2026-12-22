@@ -21,7 +21,7 @@ export interface PlanLook {
   banner: "short" | "tall";
   confetti: boolean;
 }
-export const DEFAULT_LOOK: PlanLook = { accent: "blue", cards: "soft", font: "sans", banner: "short", confetti: true };
+export const DEFAULT_LOOK: PlanLook = { accent: "blue", cards: "soft", font: "sans", banner: "short", confetti: false };
 
 export interface PlanItem {
   id: string;
@@ -40,6 +40,9 @@ export interface PlanBox {
   items: PlanItem[];
   emoji?: string;
   collapsed?: boolean;
+  /** Size the box was dragged to: columns out of 6 (3 when left out), and height in pixels (as tall as its list when left out). */
+  w?: number;
+  h?: number;
 }
 export interface PlanMark {
   id: string;
@@ -66,6 +69,9 @@ export interface PlanDoc {
   moods?: Record<string, string>;
 }
 
+/** Columns the boxes are laid out on, and how many a box takes until it's resized. */
+export const BOX_COLS = 6;
+export const BOX_W = 3;
 export const MAX_BOXES = 24;
 export const MAX_ITEMS = 300;
 export const MAX_MARKS = 2000;
@@ -107,7 +113,7 @@ function look(v: unknown): PlanLook | undefined {
     cards: x.cards === "glass" || x.cards === "bold" ? x.cards : "soft",
     font: x.font === "serif" || x.font === "mono" || x.font === "round" ? x.font : "sans",
     banner: x.banner === "tall" ? "tall" : "short",
-    confetti: x.confetti !== false,
+    confetti: x.confetti === true,
   };
 }
 
@@ -156,6 +162,8 @@ export function parsePlan(text: string): { ok: true; doc: PlanDoc } | { ok: fals
     const box: PlanBox = { id: str(x.id, 40) || newId(), title: str(x.title, 200), color: color(x.color), items };
     if (typeof x.emoji === "string" && x.emoji.length <= 16 && x.emoji) box.emoji = x.emoji;
     if (x.collapsed === true) box.collapsed = true;
+    if (typeof x.w === "number" && Number.isInteger(x.w) && x.w >= 2 && x.w <= BOX_COLS && x.w !== BOX_W) box.w = x.w;
+    if (typeof x.h === "number" && x.h >= 120 && x.h <= 1600) box.h = Math.round(x.h);
     return [box];
   });
   const marks = (Array.isArray(r.marks) ? r.marks : []).slice(0, MAX_MARKS).flatMap((m): PlanMark[] => {

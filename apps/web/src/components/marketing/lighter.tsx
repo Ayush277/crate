@@ -1,11 +1,7 @@
-"use client";
-
-import { useEffect, useRef, useState } from "react";
-
 /**
  * "Lighter than an office suite": memory and install size beside the alternatives. Every other
  * app's figure is the minimum its maker publishes (linked below the chart); Crate's are measured
- * (the Mac app on a MacBook Air M3 with 8 GB, December 2026). Bars grow in when scrolled into view.
+ * (the Mac app on a MacBook Air M3 with 8 GB, December 2026).
  */
 
 interface Entry {
@@ -32,52 +28,7 @@ const SOURCES: [string, string][] = [
   ["LibreOffice", "https://www.libreoffice.org/get-help/system-requirements/"],
 ];
 
-function useInView<T extends Element>(): [React.RefObject<T | null>, boolean] {
-  const ref = useRef<T>(null);
-  const [seen, setSeen] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) {
-      setSeen(true); // eslint-disable-line react-hooks/set-state-in-effect
-      return;
-    }
-    const io = new IntersectionObserver(([e]) => {
-      if (e?.isIntersecting) {
-        setSeen(true);
-        io.disconnect();
-      }
-    }, { threshold: 0.25 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  return [ref, seen];
-}
-
-/** A number that counts up once the chart is on screen. */
-function CountUp({ to, run, decimals = 0, suffix = "" }: { to: number; run: boolean; decimals?: number; suffix?: string }) {
-  const [v, setV] = useState(0);
-  useEffect(() => {
-    if (!run) return;
-    let raf = 0;
-    const t0 = performance.now();
-    const tick = (t: number) => {
-      const p = Math.min(1, (t - t0) / 1100);
-      setV(to * (1 - Math.pow(1 - p, 3)));
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [run, to]);
-  return (
-    <>
-      {v.toFixed(decimals)}
-      {suffix}
-    </>
-  );
-}
-
-function Chart({ title, unit, pick, label, max, run }: { title: string; unit: string; pick: (e: Entry) => number; label: (e: Entry) => string; max: number; run: boolean }) {
+function Chart({ title, unit, pick, label, max }: { title: string; unit: string; pick: (e: Entry) => number; label: (e: Entry) => string; max: number }) {
   return (
     <figure className="rounded-[18px] border border-black/[0.07] bg-white p-6">
       <figcaption className="flex items-baseline justify-between gap-3">
@@ -85,7 +36,7 @@ function Chart({ title, unit, pick, label, max, run }: { title: string; unit: st
         <span className="text-[12px] text-[#6B6B6B]">{unit}</span>
       </figcaption>
       <ul className="mt-5 grid gap-3.5">
-        {ENTRIES.map((e, i) => {
+        {ENTRIES.map((e) => {
           const pct = Math.max(1.2, (pick(e) / max) * 100);
           return (
             <li key={e.name} className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-3 text-[13px]">
@@ -93,10 +44,10 @@ function Chart({ title, unit, pick, label, max, run }: { title: string; unit: st
               <span className="relative flex h-7 items-center">
                 <span
                   aria-hidden
-                  className={`absolute inset-y-0 left-0 rounded-[7px] transition-[width] duration-[1200ms] ease-[cubic-bezier(.2,.8,.2,1)] ${e.crate ? "bg-[#2747D9] shadow-[0_0_0_4px_rgb(39_71_217/0.12)]" : "bg-[#E7E5DF]"}`}
-                  style={{ width: run ? `${pct}%` : "0%", transitionDelay: `${i * 90}ms` }}
+                  className={`absolute inset-y-0 left-0 rounded-[7px] ${e.crate ? "bg-[#2747D9]" : "bg-[#E7E5DF]"}`}
+                  style={{ width: `${pct}%` }}
                 />
-                <span className={`relative whitespace-nowrap pl-2 font-mono text-[12px] ${e.crate ? "font-semibold text-[#2747D9]" : "text-[#525252]"}`} style={{ marginLeft: run ? `${Math.min(pct, 70)}%` : 0, transition: "margin-left 1200ms cubic-bezier(.2,.8,.2,1)", transitionDelay: `${i * 90}ms` }}>
+                <span className={`relative whitespace-nowrap pl-2 font-mono text-[12px] ${e.crate ? "font-semibold text-[#2747D9]" : "text-[#525252]"}`} style={{ marginLeft: `${Math.min(pct, 70)}%` }}>
                   {label(e)}
                 </span>
               </span>
@@ -109,10 +60,9 @@ function Chart({ title, unit, pick, label, max, run }: { title: string; unit: st
 }
 
 export function LighterSection() {
-  const [ref, run] = useInView<HTMLDivElement>();
   return (
-    <section data-reveal id="lighter" aria-labelledby="lighter-title">
-      <div ref={ref} className="mx-auto max-w-[1180px] px-5 py-24 md:px-8">
+    <section id="lighter" aria-labelledby="lighter-title">
+      <div className="mx-auto max-w-[1180px] px-5 py-24 md:px-8">
         <div className="grid gap-10 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] md:items-end">
           <div>
             <p className="text-[13px] font-medium uppercase tracking-[0.08em] text-[#2747D9]">Light on your computer</p>
@@ -132,7 +82,7 @@ export function LighterSection() {
               <div key={x.l} className="rounded-[16px] border border-black/[0.07] bg-white px-3 py-5">
                 <dt className="sr-only">{x.l}</dt>
                 <dd className="font-mono text-[clamp(24px,3vw,34px)] font-semibold tracking-[-0.03em] text-[#0A0A0A]">
-                  <CountUp to={x.n} run={run} suffix={x.s} />
+                  {x.n}{x.s}
                 </dd>
                 <dd className="mt-1 text-[12px] leading-[1.35] text-[#6B6B6B]">{x.l}</dd>
               </div>
@@ -140,8 +90,8 @@ export function LighterSection() {
           </dl>
         </div>
         <div className="mt-10 grid gap-4 lg:grid-cols-2">
-          <Chart title="Memory" unit="GB, shorter is lighter" pick={(e) => e.ram} label={(e) => e.ramLabel} max={4} run={run} />
-          <Chart title="Space to install" unit="GB, shorter is lighter" pick={(e) => e.disk} label={(e) => e.diskLabel} max={10} run={run} />
+          <Chart title="Memory" unit="GB, shorter is lighter" pick={(e) => e.ram} label={(e) => e.ramLabel} max={4} />
+          <Chart title="Space to install" unit="GB, shorter is lighter" pick={(e) => e.disk} label={(e) => e.diskLabel} max={10} />
         </div>
         <p className="mt-5 max-w-[90ch] text-[12px] leading-[1.5] text-[#6B6B6B]">
           Other apps: the minimum memory and disk space each maker lists (

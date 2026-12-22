@@ -66,7 +66,7 @@ function SignIn() {
   };
   return (
     <BluePanel>
-      <div className="crate-enter w-full max-w-[380px] text-center">
+      <div className="w-full max-w-[380px] text-center">
         <CrateScene size={108} onBlue />
         <h2 className="mt-6 text-2xl font-semibold tracking-[-0.03em] text-white">{t("Welcome to Crate")}</h2>
         <p className="mt-1.5 text-sm text-white/75">Sign in or create your account. It&apos;s one step.</p>
@@ -305,8 +305,7 @@ function BluePanel({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-full p-3">
       <div data-theme="dark" className="relative grid min-h-[calc(100dvh-120px)] place-items-center overflow-hidden rounded-xl px-4 py-12 text-white [color-scheme:dark]">
-        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(120%_80%_at_50%_0%,#4D6BFF_0%,#2747D9_45%,#1A2FA0_100%)]" />
-        <div aria-hidden className="absolute inset-0 opacity-50 [background-image:linear-gradient(#ffffff14_1px,transparent_1px),linear-gradient(90deg,#ffffff14_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_60%_55%_at_50%_42%,#000_10%,transparent_75%)]" />
+        <div aria-hidden className="absolute inset-0 bg-[#2747D9]" />
         <div className="relative flex w-full justify-center">{children}</div>
       </div>
     </div>
@@ -344,7 +343,7 @@ function Setup({ profile, onDone }: { profile: Profile; onDone: () => void }) {
   return (
     <BluePanel>
       <form
-        className="crate-enter w-full max-w-[400px] text-center"
+        className="w-full max-w-[400px] text-center"
         onSubmit={(e) => {
           e.preventDefault();
           void save();
@@ -392,13 +391,13 @@ function Card({ title, icon, children }: { title: string; icon: ReactNode; child
 export function ProfileCard({ profile, editable = false }: { profile: Profile; editable?: boolean }) {
   const banner = useBanner("profile");
   const [picking, setPicking] = useState(false);
-  const note = "A gradient or your own picture. Kept on this device.";
+  const note = "A plain colour or your own picture. Kept on this device.";
   return (
     <section aria-label="How others see you" className="self-start overflow-hidden rounded-lg border border-line-subtle bg-raised lg:sticky lg:top-4">
       {banner ? (
         <BannerStrip banner={banner} onChange={(b) => setBanner("profile", b)} editable={editable} note={note} className="h-28" />
       ) : (
-        <div className="group/banner relative h-28 bg-[linear-gradient(120deg,#2747D9,#7088FF_55%,#F5A524)]">
+        <div className="group/banner relative h-28 bg-[#2747D9]">
           {editable ? (
             <Button size="xs" icon={<ImagePlus size={12} aria-hidden />} className="absolute bottom-2 right-2 bg-surface/90 opacity-0 transition-opacity group-hover/banner:opacity-100 focus-visible:opacity-100" onClick={() => setPicking(true)}>
               Add banner
@@ -434,7 +433,7 @@ function ProfileBannerControls() {
   const [picking, setPicking] = useState(false);
   return (
     <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line-subtle pt-4">
-      <span aria-hidden className="h-10 w-24 shrink-0 rounded-md shadow-1" style={{ background: banner ? bannerCss(banner) : "linear-gradient(120deg,#2747D9,#7088FF 55%,#F5A524)" }} />
+      <span aria-hidden className="h-10 w-24 shrink-0 rounded-md shadow-1" style={{ background: banner ? bannerCss(banner) : "#2747D9" }} />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium">Banner</p>
         <p className="text-xs text-ink-3">Across the top of your profile card. Kept on this device.</p>
@@ -447,7 +446,7 @@ function ProfileBannerControls() {
           Remove
         </Button>
       ) : null}
-      <BannerPicker open={picking} onClose={() => setPicking(false)} onPick={(b) => setBanner("profile", b)} note="A gradient or your own picture. Kept on this device." />
+      <BannerPicker open={picking} onClose={() => setPicking(false)} onPick={(b) => setBanner("profile", b)} note="A plain colour or your own picture. Kept on this device." />
     </div>
   );
 }

@@ -41,7 +41,7 @@ export function FirstSteps() {
     );
 
   return (
-    <section aria-labelledby="steps-heading" className="crate-enter mb-6 overflow-hidden rounded-xl border border-line-subtle bg-raised shadow-1">
+    <section aria-labelledby="steps-heading" className="mb-6 overflow-hidden rounded-xl border border-line-subtle bg-raised shadow-1">
       <div className="flex items-center gap-3 px-4 pb-3 pt-4 md:px-5">
         <h3 id="steps-heading" className="text-md font-semibold text-ink">
           Three first steps

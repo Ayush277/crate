@@ -72,7 +72,7 @@ export function SelectionBar({ items, context, onClear, min = 2 }: { items: Item
   if (items.length < min) return null;
   const bulk = actionsFor(items).filter((a) => !["open", "openTab", "rename", "duplicate", "download", "reveal", "pin", "folderColour"].includes(a.id));
   return (
-    <div role="toolbar" aria-label={t("Selection")} className="crate-enter sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-1 rounded-md bg-selected px-2 py-1 shadow-1 backdrop-blur">
+    <div role="toolbar" aria-label={t("Selection")} className="sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-1 rounded-md bg-selected px-2 py-1 shadow-1">
       <span className="mr-2 text-sm font-medium" aria-live="polite">
         {items.length} selected
       </span>

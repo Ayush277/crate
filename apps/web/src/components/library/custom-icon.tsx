@@ -140,7 +140,7 @@ function IconPicker({ id, name, onClose }: { id: string; name: string; onClose: 
     >
       <div className="grid grid-cols-10 gap-1" role="listbox" aria-label="Emoji">
         {EMOJI.map((e) => (
-          <button key={e} type="button" role="option" aria-selected={current?.kind === "emoji" && current.value === e} onClick={() => pick({ kind: "emoji", value: e })} className="grid aspect-square place-items-center rounded-sm text-xl outline-none transition-transform hover:scale-110 hover:bg-sunken focus-visible:shadow-focus motion-reduce:transition-none">
+          <button key={e} type="button" role="option" aria-selected={current?.kind === "emoji" && current.value === e} onClick={() => pick({ kind: "emoji", value: e })} className="grid aspect-square place-items-center rounded-sm text-xl outline-none transition-transform hover:bg-sunken focus-visible:shadow-focus motion-reduce:transition-none">
             {e}
           </button>
         ))}
