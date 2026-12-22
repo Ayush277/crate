@@ -14,7 +14,8 @@ const LABEL_MS = 6000;
 
 async function buildNow(): Promise<string | null> {
   try {
-    const r = await fetch("/crate-build.json", { cache: "no-store" });
+    // Not /crate-build.json: Vercel doesn't publish files added after the build (scripts/vercel-build.mjs).
+    const r = await fetch("/app-update/manifest.json", { cache: "no-store" });
     const v = r.ok ? ((await r.json()) as { version?: unknown }).version : null;
     return typeof v === "string" ? v : null;
   } catch {
