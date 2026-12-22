@@ -74,18 +74,25 @@ function canWriteWebp(): boolean {
 /** The conversions Crate can do for a format, best first. Empty if none. */
 export function targetsFor(formatId: string): Target[] {
   const ids: TargetId[] = [];
-  if (SHEETS.has(formatId)) ids.push("xlsx", "ods", "csv", "tsv", "json");
+  if (SHEETS.has(formatId)) ids.push("xlsx", "ods", "pdf", "csv", "tsv", "json");
   else if (formatId === "json") ids.push("yaml", "csv");
   else if (formatId === "yaml") ids.push("json");
-  else if (formatId === "cratedoc") ids.push("docx", "md", "html", "txt");
-  else if (formatId === "docx") ids.push("cratedoc", "md", "html", "txt");
-  else if (formatId === "md") ids.push("cratedoc", "html");
-  else if (formatId === "txt") ids.push("cratedoc");
+  else if (formatId === "cratedoc") ids.push("docx", "pdf", "md", "html", "txt");
+  else if (formatId === "docx") ids.push("pdf", "cratedoc", "md", "html", "txt");
+  else if (formatId === "md") ids.push("cratedoc", "pdf", "html");
+  else if (formatId === "txt") ids.push("cratedoc", "pdf");
+  else if (formatId === "pptx") ids.push("pdf");
   else if (IMAGES.has(formatId)) ids.push("pdf", "png", "jpeg", ...(canWriteWebp() ? (["webp"] as const) : []));
   else if (formatId === "pdf") ids.push("docx", "cratedoc", "txt", "png-pages", "jpeg-pages");
   const own: Record<string, TargetId> = { xlsx: "xlsx", ods: "ods", csv: "csv", tsv: "tsv", png: "png", jpeg: "jpeg", webp: "webp", cratedoc: "cratedoc" };
-  return ids.filter((id) => id !== own[formatId]).map((id) => (formatId === "pdf" && PDF_TEXT_NOTES[id] ? { ...T[id], note: PDF_TEXT_NOTES[id] } : formatId === "csv" || formatId === "tsv" ? sheetNoteForText(T[id]) : T[id]));
+  return ids.filter((id) => id !== own[formatId]).map((id) => (id === "pdf" && !IMAGES.has(formatId) ? { ...T.pdf, note: SHEETS.has(formatId) ? TO_PDF.sheet : formatId === "pptx" ? TO_PDF.slides : TO_PDF.doc } : formatId === "pdf" && PDF_TEXT_NOTES[id] ? { ...T[id], note: PDF_TEXT_NOTES[id] } : formatId === "csv" || formatId === "tsv" ? sheetNoteForText(T[id]) : T[id]));
 }
+
+const TO_PDF = {
+  doc: "Text you can select and search, with headings, lists, tables, links' words and pictures. Fonts become Times, Helvetica or Courier, so lines and pages can break in other places than in Word.",
+  sheet: "Every sheet as a table of the values you see, on sideways A4 pages. Wide sheets are made smaller to fit. Charts, colours and pictures aren't kept.",
+  slides: "One page per slide, drawn from Crate's preview. Animations, video and notes aren't kept.",
+};
 
 /** From a PDF, Crate takes the text (reading scanned pages with OCR); the layout can't come along. */
 const PDF_TEXT_NOTES: Partial<Record<TargetId, string>> = {
@@ -142,11 +149,16 @@ function typed(v: string): Cell | null {
   return { v };
 }
 
-async function sheet(file: FileRecord, blob: Blob, t: Target): Promise<Result> {
+async function sheet(file: FileRecord, blob: Blob, t: Target, onProgress?: Progress): Promise<Result> {
   const { readBook, writeBook, display, mimeFor } = await import("@/lib/sheets/book");
   const source = file.formatId as "csv" | "tsv" | "xlsx" | "xls" | "ods";
   const { model, base, fidelity } = readBook(new Uint8Array(await blob.arrayBuffer()), source);
   const name = splitName(file.name).base;
+  if (t.id === "pdf") {
+    const [{ htmlToPdf, A4 }, { sheetTableHtml }] = await Promise.all([import("@/lib/pdf/from-html"), import("@/lib/print")]);
+    const html = model.sheets.map((s) => sheetTableHtml(s.name, s.rows.map((r) => r.map((c) => (c ? (typeof c.v === "number" && !c.z ? c.v : display(c)) : null))))).join('<div class="crate-page-break"></div>');
+    return pdfResult(name, await htmlToPdf(html, name, { kind: "sheet", paper: { width: A4.height, height: A4.width, margin: 45, numbers: true }, onProgress }));
+  }
   const notes = [...fidelity.lost];
   if ((t.id === "csv" || t.id === "tsv" || t.id === "json") && model.sheets.length > 1) notes.push(`Only the first sheet, “${model.sheets[0]!.name}”, was converted; ${model.sheets.length - 1} other sheet${model.sheets.length === 2 ? " isn't" : "s aren't"} included.`);
   if (t.id === "json") {
@@ -239,7 +251,24 @@ ${body}
 `;
 }
 
-async function doc(file: FileRecord, blob: Blob, t: Target): Promise<Result> {
+/** What to say about a PDF made here. */
+function pdfResult(name: string, r: { pdf: Uint8Array<ArrayBuffer>; drawnLetters: boolean; lostPictures: number }, notes: string[] = []): Result {
+  if (r.drawnLetters) notes.push("Letters outside the PDF's built-in fonts (Hindi, emoji and others) are drawn as pictures: they look right, but can't be searched or copied.");
+  if (r.lostPictures) notes.push(`${r.lostPictures} picture${r.lostPictures === 1 ? " is" : "s are"} missing: this browser can't read ${r.lostPictures === 1 ? "it" : "them"}.`);
+  return { outputs: [{ name: `${name}.pdf`, blob: new Blob([r.pdf], { type: "application/pdf" }) }], notes };
+}
+
+async function slides(file: FileRecord, blob: Blob): Promise<Result> {
+  const [{ readDeck }, { renderSlides }, { presentationToPdf }] = await Promise.all([import("@/lib/slides/outline"), import("@/lib/slides/preview"), import("@/lib/slides/to-pdf")]);
+  const bytes = await blob.arrayBuffer();
+  const deck = await readDeck(bytes);
+  const html = await renderSlides(bytes, deck).catch(() => null);
+  const name = splitName(file.name).base;
+  const r = await presentationToPdf(deck, html, name);
+  return { outputs: [{ name: `${name}.pdf`, blob: new Blob([r.pdf], { type: "application/pdf" }) }], notes: r.textOnly ? [`${r.textOnly} slide${r.textOnly === 1 ? "" : "s"} couldn't be drawn in this browser, so ${r.textOnly === 1 ? "its page has" : "their pages have"} the text and tables only.`] : [] };
+}
+
+async function doc(file: FileRecord, blob: Blob, t: Target, onProgress?: Progress): Promise<Result> {
   const name = splitName(file.name).base;
   const notes: string[] = [];
   // Markdown straight to HTML keeps everything Markdown has; no need to pass through a document.
@@ -261,12 +290,20 @@ async function doc(file: FileRecord, blob: Blob, t: Target): Promise<Result> {
     }
     notes.push(...r.notKept.map((n) => `Not kept from the Word file: ${n}.`));
     content = generateJSON(r.html, schema.docExtensions());
+    if (r.page) content.attrs = { ...content.attrs, page: r.page };
   } else if (file.formatId === "md") {
     content = generateJSON(await markdownHtml(await text(blob)), schema.docExtensions());
   } else {
     content = textToDoc(await text(blob));
   }
 
+  if (t.id === "pdf") {
+    const [{ htmlToPdf, A4, mm }, { docHtml }, { readPage, pageDims }] = await Promise.all([import("@/lib/pdf/from-html"), import("@/lib/docs/markdown"), import("@/lib/docs/page")]);
+    const setup = readPage(content.attrs?.page);
+    const d = setup && pageDims(setup);
+    const paper = setup && d ? { width: mm(d.w), height: mm(d.h), margin: mm(d.m), header: setup.header, footer: setup.footer, numbers: setup.numbers } : A4;
+    return pdfResult(name, await htmlToPdf(docHtml(content), name, { paper, onProgress }), notes);
+  }
   if (t.id === "cratedoc") return { outputs: [{ name: `${name}.${t.ext}`, blob: schema.serializeDoc(content) }], notes };
   if (t.id === "txt") return { outputs: [out(name, t, schema.docText(content) + "\n", "text/plain")], notes };
   if (t.id === "md") {
@@ -425,9 +462,10 @@ export async function convert(file: FileRecord, blob: Blob, target: TargetId, on
   const t = targetsFor(file.formatId).find((x) => x.id === target);
   if (!t) throw new ConvertError("Crate can't make that from this kind of file.");
   try {
-    if (SHEETS.has(file.formatId)) return await sheet(file, blob, t);
+    if (SHEETS.has(file.formatId)) return await sheet(file, blob, t, onProgress);
     if (file.formatId === "json" || file.formatId === "yaml") return await data(file, blob, t);
-    if (DOCS.has(file.formatId)) return await doc(file, blob, t);
+    if (DOCS.has(file.formatId)) return await doc(file, blob, t, onProgress);
+    if (file.formatId === "pptx") return await slides(file, blob);
     if (IMAGES.has(file.formatId)) return await image(file, blob, t);
     return await pdf(file, blob, t, onProgress);
   } catch (e) {

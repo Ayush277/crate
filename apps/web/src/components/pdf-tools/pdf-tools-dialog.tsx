@@ -10,10 +10,11 @@ import { useShell } from "@/components/shell/shell-context";
 import { fileHref } from "@/lib/places";
 import { describePages, everyN, parseRanges, PdfToolError, rebuild, split, type PageEdit, type Turn } from "@/lib/pdf/tools";
 import { FormPanel, SmallerPanel } from "./form-panels";
+import { LockPanel, StampPanel, TextPanel, UnlockPanel } from "./more-panels";
 
 const ASSETS = "/vendor/pdfjs";
 const MAX_PARTS = 100;
-export type PdfToolMode = "pages" | "extract" | "split" | "form" | "smaller";
+export type PdfToolMode = "pages" | "extract" | "split" | "form" | "smaller" | "stamp" | "text" | "lock";
 type Mode = PdfToolMode;
 
 const LIMITS = "Crate makes new PDFs; the original isn't changed. Bookmarks aren't kept, and annotations made in Crate stay with the original (export an annotated copy first to include them).";
@@ -24,7 +25,7 @@ const message = (e: unknown) => (e instanceof PdfToolError ? e.message : `Someth
 /** The PDF, read once: its bytes for pdf-lib and a PDF.js document for thumbnails. */
 function useSource(file: FileRecord) {
   const { getBytes } = useLibrary();
-  const [state, setState] = useState<{ bytes: Uint8Array; doc: PDFDocumentProxy } | { error: string } | null>(null);
+  const [state, setState] = useState<{ bytes: Uint8Array; doc: PDFDocumentProxy } | { locked: Uint8Array } | { error: string } | null>(null);
   useEffect(() => {
     let cancelled = false;
     let destroy: (() => Promise<void>) | null = null;
@@ -39,13 +40,13 @@ function useSource(file: FileRecord) {
         const task = pdfjs.getDocument({ data: bytes.slice(), cMapUrl: `${ASSETS}/cmaps/`, standardFontDataUrl: `${ASSETS}/standard_fonts/`, wasmUrl: `${ASSETS}/wasm/`, enableXfa: false });
         destroy = () => task.destroy();
         task.onPassword = () => {
-          if (!cancelled) setState({ error: "This PDF is password-protected. Crate can't change protected PDFs." });
+          if (!cancelled) setState({ locked: bytes });
           void task.destroy();
         };
         const doc = await task.promise;
         if (!cancelled) setState({ bytes, doc });
       } catch (e) {
-        if (!cancelled) setState((s) => (s && "error" in s ? s : { error: message(e) }));
+        if (!cancelled) setState((s) => (s && ("error" in s || "locked" in s) ? s : { error: message(e) }));
       }
     })();
     return () => {
@@ -222,6 +223,9 @@ export default function PdfToolsDialog({ file, mode: startMode = "pages", onClos
     }
   };
 
+  // These have their own buttons and explain themselves.
+  const own = mode !== "pages" && mode !== "extract" && mode !== "split";
+  const hint: Partial<Record<Mode, string>> = { form: "Fill in the PDF's form and save a filled copy. The original isn't changed.", smaller: "Save a smaller copy. The original isn't changed." };
   const action = mode === "pages" ? "Save as new PDF" : mode === "extract" ? "Extract to new PDF" : `Split into ${parts && "groups" in parts ? parts.groups.length : "…"} PDFs`;
   const disabled = !ready || busy || (mode === "pages" && !changed) || (mode === "extract" && !extract.trim()) || (mode === "split" && !(parts && "groups" in parts));
 
@@ -230,10 +234,10 @@ export default function PdfToolsDialog({ file, mode: startMode = "pages", onClos
       open
       onOpenChange={(o) => !o && !busy && onClose()}
       title="PDF tools"
-      description={mode === "form" ? "Fill in the PDF's form and save a filled copy. The original isn't changed." : mode === "smaller" ? "Save a smaller copy. The original isn't changed." : LIMITS}
+      description={hint[mode] ?? (own ? "Saves a changed copy. The original isn't changed." : LIMITS)}
       width={760}
       footer={
-        mode === "form" || mode === "smaller" ? undefined : (
+        own || (source && "locked" in source) ? undefined : (
         <>
           {mode === "pages" && changed ? (
             <Button variant="ghost" className="mr-auto" icon={<Undo2 size={14} aria-hidden />} onClick={() => setPages(null)}>
@@ -258,6 +262,8 @@ export default function PdfToolsDialog({ file, mode: startMode = "pages", onClos
         <p role="alert" className="text-danger">
           {source.error}
         </p>
+      ) : "locked" in source ? (
+        <UnlockPanel bytes={source.locked} name={base} save={save} onClose={onClose} />
       ) : (
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -274,6 +280,9 @@ export default function PdfToolsDialog({ file, mode: startMode = "pages", onClos
                 { value: "split", label: "Split" },
                 { value: "form", label: "Form" },
                 { value: "smaller", label: "Make smaller" },
+                { value: "text", label: "Edit text" },
+                { value: "stamp", label: "Watermark" },
+                { value: "lock", label: "Password" },
               ]}
             />
             <p className="text-xs text-ink-3">
@@ -289,6 +298,12 @@ export default function PdfToolsDialog({ file, mode: startMode = "pages", onClos
             <FormPanel bytes={source.bytes} name={base} save={save} onClose={onClose} />
           ) : mode === "smaller" ? (
             <SmallerPanel bytes={source.bytes} doc={source.doc} name={base} save={save} onClose={onClose} />
+          ) : mode === "stamp" ? (
+            <StampPanel bytes={source.bytes} name={base} save={save} onClose={onClose} />
+          ) : mode === "text" ? (
+            <TextPanel bytes={source.bytes} doc={source.doc} name={base} save={save} onClose={onClose} />
+          ) : mode === "lock" ? (
+            <LockPanel bytes={source.bytes} name={base} save={save} onClose={onClose} />
           ) : mode === "extract" ? (
             <TextField
               label="Pages to copy into a new PDF"

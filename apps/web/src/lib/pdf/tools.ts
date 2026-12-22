@@ -11,7 +11,7 @@ export interface PageEdit {
   turn: Turn;
 }
 
-async function open(bytes: Uint8Array, label = "This PDF"): Promise<PDFDocument> {
+export async function open(bytes: Uint8Array, label = "This PDF"): Promise<PDFDocument> {
   try {
     return await PDFDocument.load(bytes, { updateMetadata: false });
   } catch (e) {
@@ -47,6 +47,25 @@ export async function pageCount(bytes: Uint8Array): Promise<number> {
 /** A new PDF from chosen pages of one PDF, in any order and turned: covers reorder, rotate, delete and extract. */
 export async function rebuild(bytes: Uint8Array, pages: PageEdit[]): Promise<Uint8Array> {
   return build([{ doc: await open(bytes), pages }]);
+}
+
+/** Needs a password to open from now on. */
+export async function lock(bytes: Uint8Array, password: string): Promise<Uint8Array> {
+  const doc = await open(bytes);
+  doc.encrypt({ userPassword: password, ownerPassword: password, permissions: { printing: "highResolution", modifying: true, copying: true, annotating: true, fillingForms: true, contentAccessibility: true, documentAssembly: true } });
+  return doc.save();
+}
+
+/** The same PDF without its password, for someone who knows it. */
+export async function unlock(bytes: Uint8Array, password: string): Promise<Uint8Array> {
+  let doc;
+  try {
+    doc = await PDFDocument.load(bytes, { updateMetadata: false, password });
+  } catch (e) {
+    if (e instanceof EncryptedPDFError || /password/i.test(e instanceof Error ? e.message : "")) throw new PdfToolError("That password didn't work.");
+    throw new PdfToolError(`This PDF couldn't be unlocked: ${e instanceof Error ? e.message : "unknown error"}.`);
+  }
+  return doc.save();
 }
 
 /** One new PDF per group of (0-based) pages. */
