@@ -279,6 +279,10 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null,
       }
       return !v;
     });
+  // Read mode turns typing off and on again without starting the editor over.
+  useEffect(() => {
+    if (editor && editor.isEditable === readOnly) editor.setEditable(!readOnly, false);
+  }, [editor, readOnly]);
   const findHost = useRef<HTMLDivElement>(null);
   useFindShortcut(findHost, () => setFinding(true));
   if (!editor) return <p className="p-6 text-sm text-ink-3" role="status">Starting editor…</p>;
@@ -322,7 +326,7 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null,
         ) : null}
         <div className="flex min-h-0 flex-1">
           {outline ? <DocOutline editor={editor} onClose={() => setOutline(false)} /> : null}
-          <div className="crate-pdf-canvas min-h-0 flex-1 overflow-auto px-3 py-6 md:px-6" onContextMenu={onContextMenu} onClick={(e) => e.target === e.currentTarget && editor.commands.focus("end")}>
+          <div data-reader-scroll="doc" className="crate-pdf-canvas min-h-0 flex-1 overflow-auto px-3 py-6 md:px-6" onContextMenu={onContextMenu} onClick={(e) => e.target === e.currentTarget && editor.commands.focus("end")}>
             <DocCover editor={editor} readOnly={readOnly} />
             <DocSummary editor={editor} readOnly={readOnly} onEdit={() => setSummaryOpen(true)} />
             <DocTabs editor={editor} readOnly={readOnly} />

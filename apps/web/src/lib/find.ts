@@ -99,6 +99,15 @@ export function clearMatches() {
   reg?.delete("crate-find-current");
 }
 
+/** Marks the sentence being read aloud, or clears it. */
+export function showSpoken(r: Range | null) {
+  const reg = registry();
+  const H = HighlightCtor();
+  if (!reg || !H) return;
+  if (r) reg.set("crate-speak", new H(r));
+  else reg.delete("crate-speak");
+}
+
 /** Scrolls a match to the middle of its scrolling box. */
 export function revealRange(r: Range) {
   const el = r.startContainer.parentElement;

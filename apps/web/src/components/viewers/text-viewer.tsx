@@ -8,6 +8,7 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { CodeView, languageFor } from "./code-view";
 import { NoteHead } from "@/components/editors/note-head";
+import { ViewerSkeleton } from "./skeleton";
 import { Meta, Sep, ToolbarToggle, truncationNotice, ViewerError, ViewerFrame, ViewerNotice, ViewSwitch, type ViewerProps } from "./frame";
 
 /** Reads a blob as text once. */
@@ -53,7 +54,7 @@ export default function TextViewer({ file, blob }: ViewerProps) {
   const [mode, setMode] = useState<"page" | "plain">("page");
   const [find, setFind] = useState(0);
   const lang = languageFor(splitName(file.name).ext);
-  if (d === null) return <p className="p-6 text-sm text-ink-3" role="status">Reading…</p>;
+  if (d === null) return <ViewerSkeleton label="Opening…" />;
   if ("error" in d) return <ViewerError file={file} title="Couldn't read this file">{d.error}</ViewerError>;
   if (isNote && mode === "page" && !d.truncated)
     return (
@@ -67,7 +68,7 @@ export default function TextViewer({ file, blob }: ViewerProps) {
           </>
         }
       >
-        <div className="h-full overflow-auto">
+        <div className="h-full overflow-auto outline-none" data-reader-scroll="text" tabIndex={0} role="document" aria-label={`Contents of ${file.name}`}>
           <NoteHead file={file} text={d.text} editable={false} />
           <NotePage text={d.text} />
         </div>
@@ -106,7 +107,7 @@ export default function TextViewer({ file, blob }: ViewerProps) {
 function NotePage({ text }: { text: string }) {
   const lines = useMemo(() => text.replace(/\r\n?/g, "\n").split("\n"), [text]);
   return (
-    <div className="mx-auto max-w-[860px] px-6 pb-24 pt-5 text-[15px] leading-[1.75] text-ink">
+    <div data-reader-text className="mx-auto max-w-[860px] px-6 pb-24 pt-5 text-[15px] leading-[1.75] text-ink">
       {lines.map((line, i) => {
         const m = /^(\s*(?:[-*]\s+)?)\[( |x|X)\]\s?(.*)$/.exec(line);
         if (m) {
@@ -177,7 +178,7 @@ export function MarkdownViewer({ file, blob }: ViewerProps) {
   const heads = useMemo(() => outline(text), [text]);
   const count = useMemo(() => stats(text), [text]);
   const remote = useMemo(() => (d && !("error" in d) ? /!\[[^\]]*\]\(\s*(https?:)?\/\//i.test(d.text) : false), [d]);
-  if (d === null) return <p className="p-6 text-sm text-ink-3" role="status">Reading…</p>;
+  if (d === null) return <ViewerSkeleton label="Opening…" />;
   if ("error" in d) return <ViewerError file={file} title="Couldn't read this file">{d.error}</ViewerError>;
   return (
     <ViewerFrame
@@ -207,7 +208,7 @@ export function MarkdownViewer({ file, blob }: ViewerProps) {
         {mode === "preview" ? (
           <div className="flex min-h-0 flex-1">
             {showOutline ? <MarkdownOutline items={heads} onPick={(h) => document.getElementById(`md-${h.id}`)?.scrollIntoView({ block: "start", behavior: "smooth" })} /> : null}
-            <div className="min-h-0 flex-1 overflow-auto" tabIndex={0} aria-label={`Preview of ${file.name}`} role="document">
+            <div data-reader-scroll="text" className="min-h-0 flex-1 overflow-auto outline-none" tabIndex={0} aria-label={`Preview of ${file.name}`} role="document">
               <article className="crate-md mx-auto max-w-[72ch] px-6 py-8">
                 <ReactMarkdown remarkPlugins={[remarkGfm]} components={previewBase} skipHtml>
                   {d.text}

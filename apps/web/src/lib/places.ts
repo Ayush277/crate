@@ -117,5 +117,13 @@ export const markPage = (id: string, page: number) => {
 export function takePage(id: string): number | null {
   const p = pages.get(id) ?? null;
   pages.delete(id);
+  if (p !== null) jumped = id;
   return p;
+}
+/** True once after a file opened at a page it was asked for, so the last reading place doesn't move it away. */
+let jumped: string | null = null;
+export function takeJumped(id: string): boolean {
+  if (jumped !== id) return pages.has(id);
+  jumped = null;
+  return true;
 }

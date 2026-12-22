@@ -57,7 +57,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 }
 
 function ShellFrame({ children }: { children: ReactNode }) {
-  const { prefs, overlay, setOverlay, tabs, focus, setFocus, path, href } = useShell();
+  const { prefs, overlay, setOverlay, tabs, focus, setFocus, reading, setReading, path, href } = useShell();
   // Screen readers and the browser's spell check follow the page's language.
   useEffect(() => {
     document.documentElement.lang = prefs.language;
@@ -86,15 +86,16 @@ function ShellFrame({ children }: { children: ReactNode }) {
   const items = usePaletteItems();
   const searchInside = useContentResults();
 
-  // Focus mode belongs to the open file: leaving the file page leaves it.
+  // Focus and read mode belong to the open file: leaving the file page leaves them.
   const onFile = path.startsWith("/app/file/");
   useEffect(() => {
     if (focus && !onFile) setFocus(false);
-  }, [focus, onFile, setFocus]);
+    if (reading && !onFile) setReading(false);
+  }, [focus, onFile, setFocus, reading, setReading]);
 
   // Escape leaves focus mode, unless something else (a dialog, a menu, a field) uses it first.
   useEffect(() => {
-    if (!focus) return;
+    if (!focus || reading) return; // Read mode has its own Escape.
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented || overlay) return;
       const el = document.activeElement;
@@ -103,8 +104,9 @@ function ShellFrame({ children }: { children: ReactNode }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [focus, overlay, setFocus]);
+  }, [focus, reading, overlay, setFocus]);
 
+  const bare = focus || reading;
   return (
     <div className="flex h-dvh overflow-hidden bg-app text-ink">
       <PointerFx />
@@ -124,7 +126,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
       <aside
         className={cx(
           "hidden shrink-0 border-r border-line-subtle md:block",
-          focus && "!hidden",
+          bare && "!hidden",
           "w-[var(--sidebar-rail-w)] transition-[width] duration-[var(--motion-slow)] ease-in-out",
           !prefs.sidebarCollapsed && "lg:w-[var(--sidebar-w)]",
         )}
@@ -135,7 +137,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {focus ? null : (
+        {bare ? null : (
           <>
             <TitleBar />
             <TabStrip />

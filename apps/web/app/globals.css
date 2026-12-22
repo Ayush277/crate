@@ -848,3 +848,50 @@ a, button, summary, [role="button"], [role="tab"] { -webkit-tap-highlight-color:
 ::highlight(crate-find) { background-color: rgb(255 214 10 / 0.45); color: inherit; }
 ::highlight(crate-find-current) { background-color: rgb(255 140 0 / 0.75); color: inherit; }
 .textLayer ::highlight(crate-find), .textLayer ::highlight(crate-find-current) { color: transparent; }
+::highlight(crate-speak) { background-color: color-mix(in srgb, var(--accent) 28%, transparent); }
+.textLayer ::highlight(crate-speak) { background-color: rgb(39 71 217 / 0.25); color: transparent; }
+
+/* A page's outline while a file opens; it waits a moment, so files that open at once don't flicker. */
+.crate-skeleton { animation: crate-fade 200ms 180ms ease-out both; }
+.crate-skeleton [aria-hidden] > span { display: block; background: var(--bg-sunken); animation: crate-breathe 1.6s calc(var(--i, 0) * 60ms) ease-in-out infinite; }
+@keyframes crate-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .crate-skeleton [aria-hidden] > span { animation: none; } }
+
+/* Read mode (components/reader): only the page, coloured and set the way the reader likes. */
+.crate-reader[data-reading] { background: var(--bg-surface); color: var(--text); animation: crate-read-in 320ms var(--ease-out) both; }
+@keyframes crate-read-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .crate-reader[data-reading] { animation: none; } }
+.crate-reader[data-reading] .crate-toolbar,
+.crate-reader[data-reading] [data-testid="marks-note"],
+.crate-reader[data-reading] div[role="note"],
+.crate-reader[data-reading] [data-reader-hide] { display: none; }
+.crate-reader[data-reading] [data-reader-scroll] { background-color: var(--bg-surface); background-image: none; color: var(--text); outline: none; box-shadow: none; scrollbar-width: thin; scrollbar-color: var(--border) transparent; transition: background-color 250ms ease, color 250ms ease; }
+.crate-reader[data-reading] [data-reader-scroll="pdf"] { background-color: color-mix(in oklab, var(--bg-sunken) 94%, #000); }
+.crate-reader[data-reading] :is(.crate-md, [data-reader-text]) { font-family: var(--read-face); font-size: calc(17px * var(--read-size)); line-height: var(--read-line); max-width: var(--read-width); padding-block: 9vh 28vh; text-wrap: pretty; hanging-punctuation: first; }
+.crate-reader[data-reading] .crate-paper { box-shadow: none; max-width: none; background: transparent; }
+
+/* The page colours. Every text colour keeps at least 4.5:1 on its page. */
+.crate-reader[data-paper="warm"] {
+  --bg-app: #f3e8d0; --bg-surface: #fbf3e1; --bg-raised: #fffaee; --bg-sunken: #efe3c9; --bg-hover: #3a2e1f12; --bg-selected: #8a4b1f1f;
+  --border-subtle: #e8dabb; --border: #dccba6; --border-strong: #bba67c; --text: #3a2e1f; --text-2: #5e4f39; --text-3: #6f5f47;
+  --accent: #8a4b1f; --accent-hover: #6f3b17; --accent-ink: #ffffff; color-scheme: light;
+}
+.crate-reader[data-paper="grey"] {
+  --bg-app: #dcdcd9; --bg-surface: #e6e6e3; --bg-raised: #f4f4f2; --bg-sunken: #d8d8d4; --bg-hover: #00000012; --bg-selected: #2747d91f;
+  --border-subtle: #d2d2ce; --border: #c2c2bd; --border-strong: #9a9a94; --text: #262626; --text-2: #484845; --text-3: #575753;
+  --accent: #2747d9; --accent-hover: #1e3ab8; --accent-ink: #ffffff; color-scheme: light;
+}
+.crate-reader[data-paper="night"] {
+  --bg-app: #0c0b0a; --bg-surface: #141312; --bg-raised: #24221f; --bg-sunken: #0c0b0a; --bg-hover: #ffffff12; --bg-selected: #e0a96d2b;
+  --border-subtle: #2a2825; --border: #38352f; --border-strong: #5c574d; --text: #cfcac0; --text-2: #aaa498; --text-3: #918b7f;
+  --accent: #e0a96d; --accent-hover: #ebbd8a; --accent-ink: #1c1206; color-scheme: dark;
+}
+.crate-reader[data-paper]:not([data-paper="auto"]) { --elev-0: 0 0 0 1px var(--border-subtle); --focus-ring: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--accent); }
+.crate-reader[data-reading] .crate-checker { background: var(--bg-sunken); }
+.crate-reader[data-paper="night"] .textLayer ::highlight(crate-speak) { background-color: rgb(224 169 109 / 0.35); }
+/* PDF pages: the white of the page takes the colour, the ink stays. At night light and dark swap. */
+.crate-reader:is([data-paper="warm"], [data-paper="grey"]) [data-page] { isolation: isolate; background: var(--bg-surface); }
+.crate-reader:is([data-paper="warm"], [data-paper="grey"]) [data-page] canvas { mix-blend-mode: multiply; }
+.crate-reader[data-paper="night"] [data-page] { background: #1a1917; }
+.crate-reader[data-paper="night"] [data-page] canvas { filter: invert(0.9) hue-rotate(180deg); }
+.crate-reader[data-paper="night"] [data-page] svg [style*="multiply"] { mix-blend-mode: screen !important; opacity: 0.35; }

@@ -37,6 +37,19 @@ export const prefsSchema = z.object({
   labs: z.boolean().catch(false),
   /** How PDFs open: the whole page, the page's width, or a fixed zoom. */
   pdfZoom: z.union([z.enum(["page", "width"]), z.number().min(0.25).max(4)]).catch("page"),
+  /** Reading: the page's colour, and how text is set. */
+  readPaper: z.enum(["auto", "warm", "grey", "night"]).catch("auto"),
+  readSize: z.number().min(0.8).max(2).catch(1),
+  readFace: z.enum(["sans", "serif"]).catch("sans"),
+  readSpacing: z.enum(["tight", "normal", "loose"]).catch("normal"),
+  readWidth: z.enum(["narrow", "normal", "wide"]).catch("normal"),
+  /** PDFs with two pages side by side. */
+  pdfSpread: z.boolean().catch(false),
+  /** Read aloud: how fast, and the chosen voice ("" picks one for the text's language). */
+  readSpeed: z.number().min(0.5).max(2).catch(1),
+  readVoice: z.string().max(200).catch(""),
+  /** Auto-scroll, 1 (slow) to 10. */
+  scrollSpeed: z.number().int().min(1).max(10).catch(3),
   /** Read the text inside files on this device so search finds words in them. */
   readText: z.boolean().catch(true),
   /** The browser's own spell check in documents, notes, plain text and sheet cells. */
@@ -82,6 +95,15 @@ export const defaultPrefs: Prefs = {
   blurPreviews: false,
   labs: false,
   pdfZoom: "page",
+  readPaper: "auto",
+  readSize: 1,
+  readFace: "sans",
+  readSpacing: "normal",
+  readWidth: "normal",
+  pdfSpread: false,
+  readSpeed: 1,
+  readVoice: "",
+  scrollSpeed: 3,
   readText: true,
   spellcheck: true,
   language: "en",

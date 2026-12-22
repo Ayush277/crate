@@ -5,13 +5,10 @@ import dynamic from "next/dynamic";
 import { useEffect, useState, type ComponentType } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { ViewerError, type ViewerProps } from "./frame";
+import { ViewerSkeleton } from "./skeleton";
 import type { LiveProvider } from "@/lib/live/provider";
 
-const loading = () => (
-  <p className="p-6 text-sm text-ink-3" role="status">
-    Loading…
-  </p>
-);
+const loading = () => <ViewerSkeleton label="Loading…" />;
 
 // Each viewer and editor is its own chunk, fetched only when a file of that kind is opened.
 const Pdf = dynamic(() => import("./pdf-viewer"), { ssr: false, loading });

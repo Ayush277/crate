@@ -30,7 +30,8 @@ export type ShortcutId =
   | "addFiles"
   | "newFolder"
   | "newDocument"
-  | "toggleInspector";
+  | "toggleInspector"
+  | "readMode";
 
 /** A single chord: modifiers plus a KeyboardEvent.code. */
 export interface Chord {
@@ -60,6 +61,7 @@ export const shortcuts: readonly Shortcut[] = [
   { id: "newFolder", label: "New folder", group: "Files", chords: [{ alt: true, shift: true, code: "KeyN" }] },
   { id: "newDocument", label: "New document", group: "Files", chords: [{ alt: true, code: "KeyN" }] },
   { id: "toggleInspector", label: "Show or hide details", group: "Files", chords: [{ alt: true, code: "KeyI" }] },
+  { id: "readMode", label: "Read in full screen", group: "Files", chords: [{ alt: true, code: "KeyR" }] },
   { id: "newTab", label: "New tab", group: "Tabs", chords: [{ alt: true, code: "KeyT" }] },
   { id: "closeTab", label: "Close tab", group: "Tabs", chords: [{ alt: true, code: "KeyW" }] },
   { id: "reopenTab", label: "Reopen closed tab", group: "Tabs", chords: [{ alt: true, shift: true, code: "KeyT" }] },

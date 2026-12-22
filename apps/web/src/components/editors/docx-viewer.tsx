@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { Meta, ViewerError, ViewerFrame, ViewerNotice, type ViewerProps } from "@/components/viewers/frame";
+import { ViewerSkeleton } from "@/components/viewers/skeleton";
 import { DOC_EXT, docExtensions, serializeDoc } from "@/lib/docs/schema";
 import { importDocx, type WordImport } from "@/lib/docs/word";
 import { takenNames } from "@/lib/library/ops";
@@ -53,7 +54,7 @@ export default function DocxViewer({ file, blob, onReload, editable = false }: V
     };
   }, [blob, odt]);
 
-  if (result === null) return <p className="p-6 text-sm text-ink-3" role="status">Converting for preview…</p>;
+  if (result === null) return <ViewerSkeleton label="Converting for preview…" />;
   if ("error" in result) {
     return (
       <ViewerError file={file} title={odt ? "This OpenDocument text couldn't be read" : "This Word document couldn't be read"}>
@@ -162,6 +163,7 @@ function Preview({ file, result, onEdit }: { file: ViewerProps["file"]; result: 
       }
     >
       <div className="flex h-full min-h-0 flex-col">
+        <div data-reader-hide className="shrink-0">
         <ViewerNotice tone={result.notKept.length ? "warn" : "info"}>
           A simplified view. Converting keeps headings, text styles, lists, links, tables and images; the original file isn&apos;t changed.
           {result.notKept.length ? ` Not kept from this file: ${result.notKept.join("; ")}.` : ""}
@@ -178,7 +180,8 @@ function Preview({ file, result, onEdit }: { file: ViewerProps["file"]; result: 
             </ul>
           </details>
         ) : null}
-        <div className="min-h-0 flex-1 overflow-auto" role="document" aria-label={`Contents of ${file.name}`} tabIndex={0}>
+        </div>
+        <div data-reader-scroll="text" className="min-h-0 flex-1 overflow-auto outline-none" role="document" aria-label={`Contents of ${file.name}`} tabIndex={0}>
           {editor ? <EditorContent editor={editor} /> : null}
         </div>
       </div>

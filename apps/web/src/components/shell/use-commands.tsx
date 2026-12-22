@@ -4,6 +4,7 @@ import { openMeetingNotes } from "@/components/meetings/meeting-notes";
 import { FileTypeIcon, type PaletteItem } from "@crate/ui";
 import { getFormat } from "@crate/file-core";
 import {
+  BookOpen,
   Users,
   Clock,
   FilePlus2,
@@ -82,7 +83,7 @@ function isTyping(el: Element | null): boolean {
 
 /** Runs a shortcut's action. Shared by the keyboard handler and the palette. */
 export function useShortcutActions(): Record<ShortcutId, () => void> {
-  const { prefs, setPrefs, dispatchTabs, setOverlay, navigate, tabs } = useShell();
+  const { prefs, setPrefs, dispatchTabs, setOverlay, navigate, tabs, path, reading, setReading } = useShell();
   const ui = useLibraryUI();
   return useMemo(() => {
     const go = (id: PlaceId) => () => navigate(places.find((p) => p.id === id)!.href);
@@ -118,8 +119,9 @@ export function useShortcutActions(): Record<ShortcutId, () => void> {
       },
       newDocument: () => ui.createNew("document"),
       toggleInspector: () => setPrefs({ inspector: !prefs.inspector }),
+      readMode: () => setReading(path === "/app/file/" && !reading),
     };
-  }, [prefs.sidebarCollapsed, prefs.inspector, setPrefs, dispatchTabs, setOverlay, navigate, tabs, ui]);
+  }, [prefs.sidebarCollapsed, prefs.inspector, setPrefs, dispatchTabs, setOverlay, navigate, tabs, ui, path, reading, setReading]);
 }
 
 /** Global keyboard handling. Disabled while a modal overlay owns the keyboard. */
@@ -157,7 +159,7 @@ export function useGlobalShortcuts(): void {
 
 /** Everything the ⌘K palette can do. Each item runs a real action. */
 export function usePaletteItems(): PaletteItem[] {
-  const { mac, prefs, setPrefs, navigate, tabs, dispatchTabs } = useShell();
+  const { mac, prefs, setPrefs, navigate, tabs, dispatchTabs, path } = useShell();
   const actions = useShortcutActions();
   const { snapshot } = useLibrary();
   const ui = useLibraryUI();
@@ -283,6 +285,7 @@ export function usePaletteItems(): PaletteItem[] {
     items.push(
       { id: "sidebar", group: "View", label: "Toggle sidebar", icon: <PanelLeft size={16} aria-hidden />, shortcut: keys("toggleSidebar"), run: actions.toggleSidebar },
       { id: "inspector", group: "View", label: "Show or hide details panel", icon: <PanelRight size={16} aria-hidden />, shortcut: keys("toggleInspector"), run: actions.toggleInspector },
+      ...(path === "/app/file/" ? [{ id: "read", group: "View", label: "Read in full screen", icon: <BookOpen size={16} aria-hidden />, shortcut: keys("readMode"), run: actions.readMode }] : []),
       { id: "blur", group: "View", label: prefs.blurPreviews ? "Show file previews" : "Blur file previews", keywords: ["privacy", "hide", "screen share"], icon: <EyeOff size={16} aria-hidden />, run: () => setPrefs({ blurPreviews: !prefs.blurPreviews }) },
       { id: "website", group: "Help", label: "Help and website", keywords: ["guide", "how to", "welcome", "support", "faq"], icon: <LifeBuoy size={16} aria-hidden />, run: () => window.open("/welcome/", "_blank", "noopener") },
       { id: "shortcuts", group: "Help", label: "Keyboard shortcuts", icon: <Keyboard size={16} aria-hidden />, shortcut: keys("shortcuts"), run: actions.shortcuts },
@@ -294,7 +297,7 @@ export function usePaletteItems(): PaletteItem[] {
     if (account.canGiveFeedback)
       items.push({ id: "feedback", group: "Help", label: translate(prefs.language, "Give feedback"), keywords: ["review", "stars", "rate", "comment"], icon: <MessageSquareHeart size={16} aria-hidden />, run: account.openFeedback });
     return [...items, ...folderItems, ...fileItems];
-  }, [mac, prefs.theme, prefs.density, prefs.language, prefs.blurPreviews, backUp, pickRestore, openSample, setPrefs, navigate, tabs, dispatchTabs, actions, snapshot, titleFor, ui, account.status, account.canGiveFeedback, account.openFeedback]);
+  }, [mac, prefs.theme, prefs.density, prefs.language, prefs.blurPreviews, backUp, pickRestore, openSample, setPrefs, navigate, tabs, dispatchTabs, path, actions, snapshot, titleFor, ui, account.status, account.canGiveFeedback, account.openFeedback]);
 }
 
 /** ⌘K results for words found inside files, with where they were found. */

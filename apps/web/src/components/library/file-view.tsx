@@ -6,14 +6,15 @@ import { guestMayOpen } from "@/lib/account/guest";
 import { formatBytes, getFormat, isAvailable, type FileRecord } from "@crate/file-core";
 import { Button, cx, EmptyState, FileTypeIcon, IconButton, Kbd, Menu, MenuContent, MenuItem, MenuTrigger, Segmented, Tooltip } from "@crate/ui";
 import { canAnnotate, canToggleEdit, canView, FileViewer, viewOnly } from "@/components/viewers/viewer";
-import { ArrowRightLeft, ChevronDown, ChevronRight, ChevronUp, Columns2, Download, Expand, Eye, FileQuestion, Highlighter, Layers, Loader2, Maximize2, Link2, MessagesSquare, MessageSquareText, Minimize2, MoreHorizontal, PanelRight, Pencil, RotateCcw, Star, Radio, Waypoints } from "lucide-react";
-import { canFullscreen, isFullscreen, toggleFullscreen } from "@/lib/fullscreen";
+import { Reader, readerKind, type Neighbours } from "@/components/reader/reader";
+import { ArrowRightLeft, BookOpen, ChevronDown, ChevronRight, ChevronUp, Columns2, Download, Expand, Eye, FileQuestion, Highlighter, Layers, Loader2, Maximize2, Link2, MessagesSquare, MessageSquareText, Minimize2, MoreHorizontal, PanelRight, Pencil, RotateCcw, Star, Radio, Waypoints } from "lucide-react";
+import { canFullscreen, isFullscreen, leaveFullscreen, toggleFullscreen } from "@/lib/fullscreen";
 import { extractable } from "@/lib/search/extract";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { fileLive, folderMap, folderPath } from "@/lib/library/ops";
-import { folderHref, hrefParam, takeFresh } from "@/lib/places";
+import { fileActive, fileLive, folderMap, folderPath } from "@/lib/library/ops";
+import { fileHref, folderHref, hrefParam, takeFresh } from "@/lib/places";
 import { useShell } from "@/components/shell/shell-context";
 import { ComingLater } from "@/components/shell/page";
 import { Inspector } from "./inspector";
@@ -36,7 +37,7 @@ import { LayoutToggle, parseWith, SplitPane, SplitPicker, splitHref } from "./sp
 const TYPE_FIRST = new Set(["txt", "md", "log", "canvas"]);
 
 export function FileView() {
-  const { href, prefs, setPrefs, mac, focus, setFocus, navigate } = useShell();
+  const { href, prefs, setPrefs, mac, focus, setFocus, reading, setReading, navigate } = useShell();
   const [picking, setPicking] = useState(false);
   const [layout, setLayout] = useState<"columns" | "rows">("columns");
   const [full, setFull] = useState(false);
@@ -60,6 +61,33 @@ export function FileView() {
     if (id && takeFresh(id)) setModeFor({ id, mode: "edit" }); // eslint-disable-line react-hooks/set-state-in-effect
   }, [id]);
   const editingId = file && (modeFor?.id === file.id ? modeFor.mode === "edit" : TYPE_FIRST.has(file.formatId)) ? file.id : null;
+
+  // Files beside this one that read mode can show, for "next" and "previous".
+  const neighbours = useMemo<Neighbours>(() => {
+    const kind = file ? readerKind(file) : null;
+    const open = (f: FileRecord) => navigate(fileHref(f.id));
+    if (!file || !kind) return { prev: null, next: null, open };
+    const near = snapshot.files
+      .filter((f) => f.folderId === file.folderId && fileActive(fm, f) && canView(f) && (kind === "image") === (readerKind(f) === "image") && readerKind(f) !== null)
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    const at = near.findIndex((f) => f.id === file.id);
+    return { prev: near[at - 1] ?? null, next: at < 0 ? null : (near[at + 1] ?? null), open };
+  }, [file, snapshot.files, fm, navigate]);
+
+  // Files read mode can't show (sheets, slides, sound) fill the screen with their own tools instead.
+  const plainRead = reading && !!file && readerKind(file) === null;
+  useEffect(() => {
+    if (!plainRead) return;
+    setReading(false);
+    setFocus(true);
+    if (canFullscreen() && !isFullscreen()) void toggleFullscreen().catch(() => undefined);
+  }, [plainRead, setReading, setFocus]);
+  // Leaving focus gives the browser window back.
+  const wasFocus = useRef(false);
+  useEffect(() => {
+    if (wasFocus.current && !focus && !reading && isFullscreen()) void leaveFullscreen();
+    wasFocus.current = focus;
+  }, [focus, reading]);
 
   // Opening the page counts as opening the file (once per visit).
   const marked = useRef<string | null>(null);
@@ -116,7 +144,21 @@ export function FileView() {
   const setBeside = (ids: string[]) => navigate(splitHref(file.id, ids));
   // The top section can be folded away for every file; a slim bar keeps the name and a way back.
   // Focus mode and a hidden file bar both leave one slim line, and the file runs edge to edge.
-  const header = (prefs.fileHeader && !focus) || !viewable;
+  const inReader = reading && viewable && readerKind(file) !== null;
+  const header = !inReader && ((prefs.fileHeader && !focus) || !viewable);
+  const readButton = !viewable ? null : readerKind(file) ? (
+    <Tooltip content="Fill the screen with just the page: read aloud, page colour, text size" shortcut={shortcutKeys(getShortcut("readMode"), mac)}>
+      <Button size="sm" variant="ghost" icon={<BookOpen size={14} aria-hidden />} onClick={() => setReading(true)}>
+        {readerKind(file) === "image" ? "Full screen" : "Read"}
+      </Button>
+    </Tooltip>
+  ) : canFullscreen() && !focus ? (
+    <Tooltip content="Fill the screen with this file" shortcut={shortcutKeys(getShortcut("readMode"), mac)}>
+      <Button size="sm" variant="ghost" icon={<Expand size={14} aria-hidden />} onClick={() => setReading(true)}>
+        Full screen
+      </Button>
+    </Tooltip>
+  ) : null;
   const modeToggle = (
     <Segmented
       label="Mode"
@@ -133,7 +175,7 @@ export function FileView() {
   return (
     <div className="flex h-full min-h-0">
       <div className="flex min-w-0 flex-1 flex-col overflow-auto">
-        {header ? null : (
+        {header || inReader ? null : (
           <div className="flex min-h-10 shrink-0 items-center gap-2 border-b border-line-subtle bg-app px-2 py-1">
             <Tooltip content={focus ? "Leave focus and show the file bar" : "Show the file bar (name, location and actions)"}>
               <button
@@ -150,6 +192,7 @@ export function FileView() {
             </Tooltip>
             <div className="ml-auto flex items-center gap-1">
               {live && canToggleEdit(file) ? modeToggle : null}
+              {readButton}
               {focus ? (
                 <>
                   {canFullscreen() ? (
@@ -214,6 +257,7 @@ export function FileView() {
                         </span>
                       </Tooltip>
                     ) : null}
+                    {readButton}
                     {liveRec ? (
                       <Button size="sm" variant="ghost" aria-pressed className="!bg-accent/10 !text-accent" icon={<Radio size={14} aria-hidden />} onClick={() => ui.openLive(file)}>
                         Live
@@ -336,12 +380,14 @@ export function FileView() {
           </div>
         ) : null}
         {viewable ? (
-          <div className={cx("flex min-h-0 flex-1", header ? "mx-4 mb-4 gap-3 md:mx-8" : "gap-px bg-line-subtle", layout === "rows" || beside.length === 0 ? "flex-col" : "max-md:flex-col")}>
+          <div className={cx("flex min-h-0 flex-1", header ? "mx-4 mb-4 gap-3 md:mx-8" : "gap-px bg-line-subtle", layout === "rows" || beside.length === 0 || inReader ? "flex-col" : "max-md:flex-col")}>
             <section aria-label="Preview" className={cx("flex min-h-[420px] min-w-0 flex-1 flex-col overflow-hidden bg-surface", header && "rounded-xl border border-line-subtle shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-12px_rgb(0_0_0/0.12)]")}>
-              {liveRec && room ? <LiveBar rec={liveRec} room={room} onInvite={() => ui.openLive(file)} /> : null}
-              <FileViewer key={`${file.id}:${file.storage}`} file={file} editing={editingId === file.id} live={live} room={room} />
+              {liveRec && room && !inReader ? <LiveBar rec={liveRec} room={room} onInvite={() => ui.openLive(file)} /> : null}
+              <Reader file={file} kind={readerKind(file)} neighbours={neighbours}>
+                <FileViewer key={`${file.id}:${file.storage}`} file={file} editing={editingId === file.id && !inReader} live={live && !inReader} room={room} />
+              </Reader>
             </section>
-            {beside.map((f, i) => (
+            {(inReader ? [] : beside).map((f, i) => (
               <SplitPane
                 key={f.id}
                 index={i}
@@ -355,8 +401,8 @@ export function FileView() {
         ) : null}
         <SplitPicker open={picking} onOpenChange={setPicking} main={file} files={snapshot.files} chosen={withIds} onApply={setBeside} />
       </div>
-      {prefs.assistant && viewable ? <AssistantPane file={file} onClose={() => setPrefs({ assistant: false })} /> : null}
-      {prefs.inspector && !focus && !(prefs.assistant && viewable) ? (
+      {prefs.assistant && viewable && !inReader ? <AssistantPane file={file} onClose={() => setPrefs({ assistant: false })} /> : null}
+      {prefs.inspector && !focus && !inReader && !(prefs.assistant && viewable) ? (
         <div className="w-[300px] shrink-0 overflow-auto border-l border-line-subtle bg-app max-lg:hidden" data-testid="inspector">
           <Inspector items={[item]} context={live ? "other" : "trash"} />
         </div>

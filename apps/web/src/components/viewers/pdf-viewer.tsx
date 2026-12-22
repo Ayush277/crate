@@ -4,7 +4,7 @@ import { hitTest, NOTE_SIZE, type Annotation } from "@crate/file-core";
 import { Button, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, TextField, useToast } from "@crate/ui";
 import { Bookmark, BookmarkCheck, ChevronDown, ChevronUp, Copy, Eraser, Highlighter, Lock, Minus, PanelLeft, Plus, Search, StickyNote, Strikethrough, Underline as UnderlineIcon } from "lucide-react";
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
-import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { downloadBlob } from "@/lib/download";
 import { AnnotationNotices, AnnotationToolbar, annotationKeys, fresh, NoteIcon, PageAnnotations, useAnnotations, type Annotations, type Tool, type ToolSettings } from "./pdf-annotations";
@@ -14,6 +14,7 @@ import { useShell } from "@/components/shell/shell-context";
 import { takePage } from "@/lib/places";
 import "./pdf-text-layer.css";
 import { PdfFind } from "./pdf-find";
+import { ViewerSkeleton } from "./skeleton";
 import { useFindShortcut } from "@/components/find/find-bar";
 
 const ASSETS = "/vendor/pdfjs";
@@ -26,6 +27,14 @@ type Load =
   | { state: "password"; retry: (pw: string) => void; wrong: boolean }
   | { state: "error"; title: string; detail: string }
   | { state: "ready"; doc: PDFDocumentProxy; base: { w: number; h: number }; serial: number };
+
+/** Scrolls so a point on a page is back under the pointer. */
+function settleOn(scroller: HTMLElement, a: { x: number; y: number; fx: number; fy: number; el: HTMLElement } | null) {
+  if (!a) return;
+  const r = a.el.getBoundingClientRect();
+  scroller.scrollLeft += r.left + a.fx * r.width - a.x;
+  scroller.scrollTop += r.top + a.fy * r.height - a.y;
+}
 
 /** Explains pdf.js failures in plain words. */
 function explain(e: unknown): { title: string; detail: string } {
@@ -55,9 +64,22 @@ export default function PdfViewer({ file, blob, editing = false, room = null }: 
     if (!editing) setSelected(null);
   }
   // Remembered for every PDF; the whole page at first.
-  const { prefs, setPrefs } = useShell();
-  const zoom = prefs.pdfZoom;
-  const setZoom = (pdfZoom: typeof zoom) => setPrefs({ pdfZoom });
+  const { prefs, setPrefs, reading } = useShell();
+  // A pinch is for a closer look at this file only, until a zoom is chosen again.
+  const [pinched, setPinched] = useState<number | null>(null);
+  const [chosen, setChosen] = useState(prefs.pdfZoom);
+  if (chosen !== prefs.pdfZoom) {
+    setChosen(prefs.pdfZoom);
+    setPinched(null);
+  }
+  const zoom = pinched ?? prefs.pdfZoom;
+  const setZoom = (pdfZoom: typeof zoom) => {
+    setPinched(null);
+    setPrefs({ pdfZoom });
+  };
+  const sheets = useRef<HTMLDivElement>(null);
+  /** The point on a page under the pointer while zooming, to keep it there. */
+  const anchor = useRef<{ x: number; y: number; fx: number; fy: number; el: HTMLElement } | null>(null);
   const [space, setSpace] = useState({ w: 0, h: 0 });
   const [page, setPage] = useState(1);
   const scroller = useRef<HTMLDivElement>(null);
@@ -112,7 +134,9 @@ export default function PdfViewer({ file, blob, editing = false, room = null }: 
   }, [load.state]);
 
   const base = load.state === "ready" ? load.base : null;
-  const byWidth = base && space.w ? Math.max(0.25, (space.w - GAP * 2) / base.w) : 1;
+  // Two pages side by side, in read mode on a screen wide enough for them.
+  const spread = reading && prefs.pdfSpread && space.w >= 900;
+  const byWidth = base && space.w ? Math.max(0.25, (space.w - GAP * (spread ? 3 : 2)) / (base.w * (spread ? 2 : 1))) : 1;
   const byHeight = base && space.h ? Math.max(0.25, (space.h - GAP * 2) / base.h) : 1;
   // On a phone the whole page is already as wide as the screen; shrinking it further to fit the height is unreadable.
   const scale = zoom === "page" ? (space.w < 640 ? byWidth : Math.min(byWidth, byHeight)) : zoom === "width" ? byWidth : zoom;
@@ -120,9 +144,10 @@ export default function PdfViewer({ file, blob, editing = false, room = null }: 
 
   const [finding, setFinding] = useState(false);
   const goTo = useCallback(
-    (n: number) => {
+    (n: number, glide = false) => {
       const target = Math.max(1, Math.min(pages, n));
-      scroller.current?.querySelector<HTMLElement>(`[data-page="${target}"]`)?.scrollIntoView({ block: "start" });
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      scroller.current?.querySelector<HTMLElement>(`[data-page="${target}"]`)?.scrollIntoView({ block: "start", behavior: glide && !calm ? "smooth" : "instant" });
       setPage(target);
     },
     [pages],
@@ -136,6 +161,78 @@ export default function PdfViewer({ file, blob, editing = false, room = null }: 
     const t = window.setTimeout(() => goTo(want), 150);
     return () => window.clearTimeout(t);
   }, [load.state, file.id, goTo]);
+
+  // Pinching a trackpad or a screen, or Ctrl/⌘ with the wheel, zooms around the pointer.
+  const live = useRef(scale);
+  useEffect(() => {
+    live.current = scale;
+  });
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || load.state !== "ready") return;
+    let settle = 0;
+    let next = 0;
+    let frame = 0;
+    const zoomTo = (to: number, x: number, y: number) => {
+      next = Math.min(4, Math.max(0.25, to));
+      window.clearTimeout(settle);
+      settle = window.setTimeout(() => {
+        const kept = Math.round(next * 1000) / 1000;
+        next = 0;
+        el.dataset.zoomedAt = String(performance.now());
+        if (kept === live.current && sheets.current) sheets.current.style.zoom = "";
+        else setPinched(kept);
+      }, 200);
+      if (frame) return;
+      // While it moves, the drawn pages are only stretched; they're drawn sharp once it stops.
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (!next || !sheets.current) return;
+        const page = document
+          .elementsFromPoint(x, y)
+          .map((e) => e.closest<HTMLElement>("[data-page]"))
+          .find((e) => e && el.contains(e));
+        if (page) {
+          const r = page.getBoundingClientRect();
+          anchor.current = { x, y, fx: (x - r.left) / r.width, fy: (y - r.top) / r.height, el: page };
+        }
+        el.dataset.zoomedAt = String(performance.now());
+        sheets.current.style.zoom = String(next / live.current);
+        settleOn(el, anchor.current);
+      });
+    };
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      zoomTo((next || live.current) * Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.009), e.clientX, e.clientY);
+    };
+    let fingers: { gap: number; scale: number } | null = null;
+    const gap = (t: TouchList) => Math.hypot(t[0]!.clientX - t[1]!.clientX, t[0]!.clientY - t[1]!.clientY);
+    const onStart = (e: TouchEvent) => {
+      fingers = e.touches.length === 2 ? { gap: gap(e.touches), scale: live.current } : null;
+    };
+    const onMove = (e: TouchEvent) => {
+      if (!fingers || e.touches.length !== 2) return;
+      e.preventDefault();
+      zoomTo((fingers.scale * gap(e.touches)) / fingers.gap, (e.touches[0]!.clientX + e.touches[1]!.clientX) / 2, (e.touches[0]!.clientY + e.touches[1]!.clientY) / 2);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    el.addEventListener("touchstart", onStart, { passive: true });
+    el.addEventListener("touchmove", onMove, { passive: false });
+    return () => {
+      window.clearTimeout(settle);
+      cancelAnimationFrame(frame);
+      el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("touchstart", onStart);
+      el.removeEventListener("touchmove", onMove);
+    };
+  }, [load.state]);
+  // The new size is in: drop the stretch and keep the point under the pointer where it was.
+  useLayoutEffect(() => {
+    if (sheets.current) sheets.current.style.zoom = "";
+    if (scroller.current) settleOn(scroller.current, anchor.current);
+    anchor.current = null;
+  }, [scale]);
 
   const step = (dir: 1 | -1) => {
     const next = dir === 1 ? ZOOMS.find((z) => z > scale + 0.001) : [...ZOOMS].reverse().find((z) => z < scale - 0.001);
@@ -178,7 +275,7 @@ export default function PdfViewer({ file, blob, editing = false, room = null }: 
   };
 
   useFindShortcut(scroller, () => setFinding(true));
-  if (load.state === "loading") return <p className="p-6 text-sm text-ink-3" role="status">Opening PDF…</p>;
+  if (load.state === "loading") return <ViewerSkeleton label="Opening PDF…" />;
   if (load.state === "error") return <ViewerError file={file} title={load.title}>{load.detail}</ViewerError>;
   if (load.state === "password") return <PasswordForm wrong={load.wrong} onSubmit={(pw) => { setLoad({ state: "loading" }); load.retry(pw); }} />;
 
@@ -186,10 +283,10 @@ export default function PdfViewer({ file, blob, editing = false, room = null }: 
     <ViewerFrame
       toolbar={
         <>
-          <IconButton label="Previous page" size="sm" disabled={page <= 1} onClick={() => goTo(page - 1)}>
+          <IconButton label="Previous page" size="sm" disabled={page <= 1} onClick={() => goTo(page - 1, true)}>
             <ChevronUp size={14} aria-hidden />
           </IconButton>
-          <IconButton label="Next page" size="sm" disabled={page >= pages} onClick={() => goTo(page + 1)}>
+          <IconButton label="Next page" size="sm" disabled={page >= pages} onClick={() => goTo(page + 1, true)}>
             <ChevronDown size={14} aria-hidden />
           </IconButton>
           <IconButton label="Find in PDF (⌘F)" size="sm" aria-pressed={finding} onClick={() => setFinding((f) => !f)}>
@@ -313,6 +410,7 @@ export default function PdfViewer({ file, blob, editing = false, room = null }: 
         ) : null}
         <div
           ref={scroller}
+          data-reader-scroll="pdf"
           tabIndex={0}
           role="region"
           aria-label={`Pages of ${file.name}`}
@@ -321,7 +419,7 @@ export default function PdfViewer({ file, blob, editing = false, room = null }: 
           }}
           className="crate-pdf-canvas min-h-0 flex-1 overflow-auto outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]"
         >
-          <div className="flex flex-col items-center" style={{ gap: GAP, padding: GAP }}>
+          <div ref={sheets} className={spread ? "mx-auto grid w-max grid-cols-[auto_auto] items-start" : "mx-auto flex w-max min-w-full flex-col items-center"} style={{ gap: GAP, padding: GAP }}>
             {Array.from({ length: pages }, (_, i) => (
               <PdfPage
                 key={`${load.doc.fingerprints[0]}:${load.serial}:${i}`}
@@ -371,6 +469,10 @@ function PdfPage({
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [near, setNear] = useState(n <= 2);
+  /** Marks stay once shown, so a note being typed isn't lost when its page scrolls away. */
+  const [seen, setSeen] = useState(n <= 2);
+  const [drawn, setDrawn] = useState(false);
+  const textAt = useRef(0);
   const [size, setSize] = useState(guess);
   const [failed, setFailed] = useState<string | null>(null);
   const pageRef = useRef<PDFPageProxy | null>(null);
@@ -436,8 +538,15 @@ function PdfPage({
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    // One observer starts rendering a screen ahead; the other tracks which page you're reading.
-    const ahead = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && setNear(true), { root: root.current, rootMargin: "100% 0px" });
+    // One observer draws pages near the view and drops the rest, so long PDFs stay light; the other tracks which page you're reading.
+    const ahead = new IntersectionObserver(
+      (entries) => {
+        const is = entries.at(-1)!.isIntersecting;
+        setNear(is);
+        if (is) setSeen(true);
+      },
+      { root: root.current, rootMargin: "150% 0px" },
+    );
     const reading = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && onVisible(n), { root: root.current, rootMargin: "-45% 0px -55% 0px" });
     ahead.observe(el);
     reading.observe(el);
@@ -448,7 +557,13 @@ function PdfPage({
   }, [n, root, onVisible]);
 
   useEffect(() => {
-    if (!near) return;
+    if (!near) {
+      // Far away: free the picture. The text stays, so a long selection still copies.
+      const c = canvas.current;
+      if (c) c.width = c.height = 0;
+      setDrawn(false); // eslint-disable-line react-hooks/set-state-in-effect
+      return;
+    }
     let task: RenderTask | null = null;
     let text: { cancel: () => void } | null = null;
     let cancelled = false;
@@ -473,25 +588,41 @@ function PdfPage({
           },
           () => undefined,
         );
-        const dpr = window.devicePixelRatio || 1;
-        const vp = page.getViewport({ scale: scale * dpr });
+        // While the size is still changing, the page already drawn is stretched; draw it once it settles.
+        if (canvas.current?.width && textAt.current !== scale) await new Promise((r) => setTimeout(r, 90));
         const c = canvas.current;
         if (!c || cancelled) return;
-        c.width = Math.floor(vp.width);
-        c.height = Math.floor(vp.height);
-        task = page.render({ canvas: c, viewport: vp });
+        // Browsers refuse very large canvases; past that size a little sharpness goes instead of the page.
+        const dpr = Math.min(window.devicePixelRatio || 1, Math.sqrt(16_000_000 / (base.width * base.height)) / scale);
+        const vp = page.getViewport({ scale: scale * dpr });
+        // Drawn out of sight and swapped in whole, so zooming never flashes white.
+        const sheet = document.createElement("canvas");
+        sheet.width = Math.floor(vp.width);
+        sheet.height = Math.floor(vp.height);
+        task = page.render({ canvas: sheet, viewport: vp });
         await task.promise;
+        if (cancelled) return;
+        c.width = sheet.width;
+        c.height = sheet.height;
+        c.getContext("2d")?.drawImage(sheet, 0, 0);
+        sheet.width = sheet.height = 0;
+        setDrawn(true);
+        if (textAt.current === scale) return;
         // Selectable text, laid over the canvas at CSS-pixel scale.
         const tl = textBox.current;
         if (!tl || cancelled) return;
         const { TextLayer } = await import("pdfjs-dist");
         tl.replaceChildren();
+        delete tl.dataset.textReady;
         tl.style.setProperty("--total-scale-factor", String(scale));
         tl.style.setProperty("--scale-round-x", "1px");
         tl.style.setProperty("--scale-round-y", "1px");
         const layer = new TextLayer({ textContentSource: page.streamTextContent(), container: tl, viewport: page.getViewport({ scale }) });
         text = layer;
         await layer.render();
+        if (cancelled) return;
+        textAt.current = scale;
+        tl.dataset.textReady = "";
       } catch (e) {
         const name = e && typeof e === "object" && "name" in e ? String((e as { name: unknown }).name) : "";
         if (!cancelled && name !== "RenderingCancelledException") setFailed(e instanceof Error ? e.message : "Unknown error");
@@ -519,12 +650,12 @@ function PdfPage({
       ) : (
         <>
           <div role="img" aria-label={`Page ${n}`} className="h-full w-full">
-            <canvas ref={canvas} className="block h-full w-full" />
+            <canvas ref={canvas} className="block h-full w-full transition-opacity duration-200 motion-reduce:transition-none" style={{ opacity: drawn ? 1 : 0 }} />
           </div>
           <div ref={textBox} className="textLayer" data-text-layer={n} />
         </>
       )}
-      {near ? <PageAnnotations page={n} size={size} scale={scale} {...layer} pending={pending} onPendingDone={() => setPending(null)} reveal={reveal} onRevealed={onRevealed} /> : null}
+      {seen ? <PageAnnotations page={n} size={size} scale={scale} {...layer} pending={pending} onPendingDone={() => setPending(null)} reveal={reveal} onRevealed={onRevealed} /> : null}
       {fileNotes.map((note) => (
         <Fragment key={note.id}>
           <button

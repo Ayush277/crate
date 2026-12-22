@@ -12,6 +12,7 @@ import { FilePreview } from "@/components/library/file-preview";
 import { glyphExt } from "@/components/library/file-list";
 import { CrateScene } from "@/components/crate-scene";
 import { fileHref } from "@/lib/places";
+import { placeLabel, readPlaces, type Place } from "@/lib/reading";
 import { AddButtons, DropZone, SelectionBar, ViewSwitch } from "@/components/library/browser";
 import { FileList } from "@/components/library/file-list";
 import { useLibrary } from "@/components/library/library-context";
@@ -148,7 +149,13 @@ function HomeHero({ files, bytes, starred }: { files: number; bytes: number; sta
 function ContinueRow({ files }: { files: FileRecord[] }) {
   const { navigate } = useShell();
   const [now, setNow] = useState<number | null>(null);
-  useEffect(() => setNow(Date.now()), []); // eslint-disable-line react-hooks/set-state-in-effect
+  const [read, setRead] = useState<Record<string, Place>>({});
+  useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect -- the clock and this browser's reading places, read after hydration */
+    setNow(Date.now());
+    setRead(readPlaces());
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
   if (!files.length) return null;
   return (
     <section aria-labelledby="continue-heading" className="mt-8">
@@ -164,6 +171,8 @@ function ContinueRow({ files }: { files: FileRecord[] }) {
         {files.map((f, i) => {
           const fmt = getFormat(f.formatId);
           const glyph = <FormatGlyph family={fmt.family} ext={glyphExt(f.name, f.formatId)} size="lg" />;
+          // Only once there's something to come back to: a file seen whole at a glance has no place in it.
+          const place = read[f.id] && (read[f.id]!.p < 1 || read[f.id]!.n > 20 || (read[f.id]!.pages && read[f.id]!.n > 1)) ? read[f.id]! : null;
           return (
             <li key={f.id} className="crate-stagger" style={{ "--i": i } as CSSProperties}>
               <button
@@ -172,15 +181,20 @@ function ContinueRow({ files }: { files: FileRecord[] }) {
                 onClick={() => navigate(fileHref(f.id))}
                 className="group flex w-full flex-col overflow-hidden rounded-lg border border-line-subtle bg-surface text-left outline-none transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-2 focus-visible:shadow-focus motion-reduce:hover:translate-y-0"
               >
-                <span className="block h-28 bg-sunken">
+                <span className="relative block h-28 bg-sunken">
                   <FilePreview file={f} fallback={<span className="transition-transform duration-300 group-hover:scale-110">{glyph}</span>} />
+                  {place ? (
+                    <span aria-hidden className="absolute inset-x-0 bottom-0 h-1 bg-ink/10">
+                      <span className="block h-full rounded-r-full bg-accent" style={{ width: `${Math.max(3, place.p * 100)}%` }} />
+                    </span>
+                  ) : null}
                 </span>
                 <span className="flex min-w-0 items-center gap-2 p-3">
                   <FileTypeIcon ext={glyphExt(f.name, f.formatId)} family={fmt.family} size={16} />
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium text-ink">{f.name}</span>
                     <span className="block truncate text-xs text-ink-3">
-                      {fmt.kind}
+                      {place ? placeLabel(place) : fmt.kind}
                       {now !== null && f.openedAt ? ` · opened ${ago(f.openedAt, now)}` : ""}
                     </span>
                   </span>
