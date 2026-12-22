@@ -41,6 +41,8 @@ import {
   EyeOff,
   FolderHeart,
   LifeBuoy,
+  Lock,
+  Wrench,
 } from "lucide-react";
 import { useCallback, useEffect, useEffectEvent, useMemo } from "react";
 import { translate } from "@/lib/i18n";
@@ -57,6 +59,7 @@ import { useHrefTitle } from "@/components/library/use-href-title";
 import { listenDesktop } from "@/lib/desktop/native";
 import { createMatcher, getShortcut, shortcutKeys, shortcuts, type ShortcutId } from "@/lib/shortcuts";
 import { activeTab, HOME } from "@/lib/tabs";
+import { TOOLS, toolHref } from "@/lib/tools/list";
 import { useShell } from "./shell-context";
 import { useAccount } from "@/components/account/account-context";
 
@@ -69,6 +72,7 @@ export const placeIcons: Record<PlaceId, typeof Home> = {
   team: Users,
   archive: Archive,
   templates: LayoutTemplate,
+  tools: Wrench,
   planner: CalendarDays,
   graph: Waypoints,
   trash: Trash2,
@@ -107,6 +111,7 @@ export function useShortcutActions(): Record<ShortcutId, () => void> {
       goTrash: go("trash"),
       goArchive: go("archive"),
       goTemplates: go("templates"),
+      goTools: go("tools"),
       goPlanner: go("planner"),
       goGraph: go("graph"),
       goAsk: go("ask"),
@@ -214,6 +219,8 @@ export function usePaletteItems(): PaletteItem[] {
       { id: "new-text", group: "Files", label: "New text file", keywords: ["create", "txt", "plain"], icon: <FilePlus2 size={16} aria-hidden />, run: () => ui.createNew("text") },
       { id: "new-markdown", group: "Files", label: "New Markdown file", keywords: ["create", "md", "notes"], icon: <FilePlus2 size={16} aria-hidden />, run: () => ui.createNew("markdown") },
       { id: "new-json", group: "Files", label: "New JSON file", keywords: ["create", "data"], icon: <FilePlus2 size={16} aria-hidden />, run: () => ui.createNew("json") },
+      { id: "new-lock", group: "Files", label: "New locked folder…", keywords: ["password", "private", "encrypt", "secret", "lock"], icon: <Lock size={16} aria-hidden />, run: () => ui.openLock() },
+      ...TOOLS.map((x) => ({ id: `tool-${x.id}`, group: "Tools", label: x.label, keywords: [...x.words], icon: <Wrench size={16} aria-hidden />, run: () => navigate(toolHref(x.id)) })),
       ...places.map((p) => {
       const Icon = placeIcons[p.id];
       return {

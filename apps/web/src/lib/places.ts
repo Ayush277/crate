@@ -1,6 +1,6 @@
 import type { ShortcutId } from "./shortcuts.ts";
 
-export type PlaceId = "home" | "recent" | "starred" | "library" | "planner" | "graph" | "templates" | "ask" | "team" | "archive" | "trash" | "settings";
+export type PlaceId = "home" | "recent" | "starred" | "library" | "planner" | "graph" | "templates" | "tools" | "ask" | "team" | "archive" | "trash" | "settings";
 
 export interface Place {
   id: PlaceId;
@@ -19,13 +19,14 @@ export const places: readonly Place[] = [
   { id: "planner", label: "Planner", href: "/app/planner/", shortcut: "goPlanner" },
   { id: "graph", label: "Graph", href: "/app/graph/", shortcut: "goGraph" },
   { id: "templates", label: "Templates", href: "/app/templates/", shortcut: "goTemplates" },
+  { id: "tools", label: "Tools", href: "/app/tools/", shortcut: "goTools" },
   { id: "archive", label: "Archived", href: "/app/archive/", shortcut: "goArchive" },
   { id: "trash", label: "Trash", href: "/app/trash/", shortcut: "goTrash" },
   { id: "settings", label: "Settings", href: "/app/settings/", shortcut: "goSettings" },
 ];
 
 /** What the sidebar lists. Recent, Starred and Archived are views of the Library, at the top of it. */
-export const MAIN_PLACES: readonly PlaceId[] = ["home", "library", "templates", "ask"];
+export const MAIN_PLACES: readonly PlaceId[] = ["home", "library", "templates", "tools", "ask"];
 /** Features still being tried out, in the sidebar's Labs group. */
 export const LAB_PLACES: readonly PlaceId[] = ["planner", "graph", "team"];
 export const LIBRARY_VIEWS: readonly { id: PlaceId; label: string }[] = [

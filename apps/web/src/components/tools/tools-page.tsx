@@ -1,0 +1,77 @@
+"use client";
+
+import { Button, cx } from "@crate/ui";
+import { ArrowLeft, Bookmark, Crop, GraduationCap, ImageDown, Loader2, Mic, QrCode, ReceiptText, ScanLine, WalletCards } from "lucide-react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import type { ComponentType } from "react";
+import { AppPage } from "@/components/shell/page";
+import { useShell } from "@/components/shell/shell-context";
+import { hrefParam } from "@/lib/places";
+import { TOOLS, toolHref, type ToolId } from "@/lib/tools/list";
+
+const loading = () => <Loader2 size={18} aria-label="Loading" className="m-8 animate-spin text-ink-3 motion-reduce:animate-none" />;
+const views: Record<ToolId, ComponentType> = {
+  scan: dynamic(() => import("./scan-tool"), { ssr: false, loading }),
+  photo: dynamic(() => import("./photo-tool"), { ssr: false, loading }),
+  passport: dynamic(() => import("./passport-tool"), { ssr: false, loading }),
+  qr: dynamic(() => import("./qr-tool"), { ssr: false, loading }),
+  voice: dynamic(() => import("./voice-tool"), { ssr: false, loading }),
+  links: dynamic(() => import("./links-tool"), { ssr: false, loading }),
+  invoice: dynamic(() => import("./invoice-tool"), { ssr: false, loading }),
+  money: dynamic(() => import("./money-tool"), { ssr: false, loading }),
+  cards: dynamic(() => import("./cards-tool"), { ssr: false, loading }),
+};
+export const toolIcons: Record<ToolId, typeof ScanLine> = { scan: ScanLine, photo: ImageDown, passport: Crop, qr: QrCode, voice: Mic, links: Bookmark, invoice: ReceiptText, money: WalletCards, cards: GraduationCap };
+
+/** Small everyday jobs, each on its own page. All of them run on this device. */
+export function ToolsPage() {
+  const { href, navigate } = useShell();
+  const tool = TOOLS.find((t) => t.id === hrefParam(href, "t"));
+  if (tool) {
+    const View = views[tool.id];
+    return (
+      <AppPage
+        title={tool.label}
+        description={tool.note}
+        actions={
+          <Button size="sm" variant="ghost" icon={<ArrowLeft size={14} aria-hidden />} onClick={() => navigate("/app/tools/")}>
+            All tools
+          </Button>
+        }
+      >
+        <View key={tool.id} />
+      </AppPage>
+    );
+  }
+  return (
+    <AppPage title="Tools" description="Everyday jobs, done on this device. Results are saved in your library as ordinary files.">
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {TOOLS.map((t) => {
+          const Icon = toolIcons[t.id];
+          return (
+            <li key={t.id}>
+              <Link
+                href={toolHref(t.id)}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                  e.preventDefault();
+                  navigate(toolHref(t.id));
+                }}
+                className={cx("flex h-full items-start gap-3 rounded-lg border border-line-subtle bg-surface p-4 outline-none transition-shadow duration-200 hover:shadow-2 focus-visible:shadow-focus")}
+              >
+                <span className="grid size-9 shrink-0 place-items-center rounded-md bg-accent/12 text-accent">
+                  <Icon size={18} aria-hidden />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-ink">{t.label}</span>
+                  <span className="mt-0.5 block text-xs text-ink-2">{t.note}</span>
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </AppPage>
+  );
+}

@@ -1,0 +1,13 @@
+export const TOOLS = [
+  { id: "scan", label: "Scan a document", note: "Photograph pages, straighten them and save one PDF.", words: ["scanner", "camera", "pdf", "photo"] },
+  { id: "photo", label: "Photo under a size limit", note: "Get a photo below 20, 50 or 100 KB for online forms.", words: ["compress", "resize", "kb", "reduce", "form", "jpg"] },
+  { id: "passport", label: "Passport photo & signature", note: "Crop to the right size, make a print sheet, clean up a signature.", words: ["visa", "pan", "id photo", "signature", "print"] },
+  { id: "qr", label: "QR codes", note: "Make one for text, a link, Wi-Fi or UPI, or read one.", words: ["barcode", "scan", "upi", "wifi"] },
+  { id: "voice", label: "Voice note", note: "Record sound and keep it as a file.", words: ["record", "audio", "microphone", "recorder"] },
+  { id: "links", label: "Read later", note: "Save links and tick them off once read.", words: ["bookmark", "save link", "url", "article"] },
+  { id: "invoice", label: "Invoice with GST", note: "Fill in a bill, get the tax worked out and a PDF.", words: ["bill", "gst", "tax", "receipt"] },
+  { id: "money", label: "Expenses", note: "Amount, category, done. See where each month went.", words: ["expense", "budget", "spending", "money", "tracker"] },
+  { id: "cards", label: "Flashcards & quiz", note: "Turn your notes into cards and test yourself.", words: ["study", "revision", "exam", "learn", "flash cards"] },
+] as const;
+export type ToolId = (typeof TOOLS)[number]["id"];
+export const toolHref = (id: ToolId) => `/app/tools/?t=${id}`;
