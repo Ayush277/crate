@@ -1,3 +1,4 @@
+import { wordInlineView, type WordInlineAttrs } from "./word-view";
 import { Extension, Mark, mergeAttributes, Node, type Extensions, type JSONContent } from "@tiptap/core";
 import { readReplies } from "./comments";
 import { PageAttribute } from "./page";
@@ -166,8 +167,15 @@ const wordAttrs = {
   label: { default: "" },
   title: { default: "" },
   img: { default: null },
+  /** A picture's size on the page, in CSS pixels. */
+  w: { default: null },
+  h: { default: null },
+  /** Which footnote ("f2") or endnote ("e2") this mark belongs to; its text is the title. */
+  note: { default: null },
+  /** What a tracked change holds, as document JSON, for when it's accepted or rejected. */
+  inner: { default: null },
 };
-const readWordAttrs = (el: HTMLElement) => ({ wx: el.getAttribute("data-wx"), kind: el.getAttribute("data-kind") ?? "other", label: el.getAttribute("data-label") ?? "", title: el.getAttribute("title") ?? "", img: el.querySelector("img")?.getAttribute("src") ?? null });
+const readWordAttrs = (el: HTMLElement) => ({ wx: el.getAttribute("data-wx"), kind: el.getAttribute("data-kind") ?? "other", label: el.getAttribute("data-label") ?? "", title: el.getAttribute("title") ?? "", img: el.querySelector("img")?.getAttribute("src") ?? null, w: Number(el.getAttribute("data-w")) || null, h: Number(el.getAttribute("data-h")) || null, note: el.getAttribute("data-note"), inner: el.getAttribute("data-inner") });
 
 /**
  * Something in a Word file that Crate keeps exactly but can't edit: a field, footnote or comment
@@ -180,12 +188,14 @@ export const WordInline = Node.create({
   inline: true,
   atom: true,
   selectable: true,
+  draggable: true,
+  addNodeView: () => wordInlineView,
   addAttributes: () => wordAttrs,
   parseHTML: () => [{ tag: "span[data-word-inline]", getAttrs: (el) => readWordAttrs(el as HTMLElement) }],
   renderHTML: ({ node }) => {
-    const a = node.attrs as { wx: string | null; kind: string; label: string; title: string; img: string | null };
-    const attrs = { "data-word-inline": "", "data-wx": a.wx ?? "", "data-kind": a.kind, "data-label": a.label, title: a.title || a.label, class: "crate-word-inline", contenteditable: "false" };
-    return a.img ? ["span", attrs, ["img", { src: a.img, alt: a.label || "Picture" }]] : ["span", attrs, a.label];
+    const a = node.attrs as WordInlineAttrs;
+    const attrs = { "data-word-inline": "", "data-wx": a.wx ?? "", "data-kind": a.kind, "data-label": a.label, title: a.title || a.label, class: "crate-word-inline", contenteditable: "false", ...(a.w ? { "data-w": String(a.w) } : {}), ...(a.h ? { "data-h": String(a.h) } : {}), ...(a.note ? { "data-note": a.note } : {}), ...(a.inner ? { "data-inner": a.inner } : {}) };
+    return a.img ? ["span", attrs, ["img", { src: a.img, alt: a.label || "Picture", ...(a.w ? { width: String(a.w) } : {}) }]] : ["span", attrs, a.label];
   },
 });
 
@@ -220,7 +230,7 @@ export function docExtensions(opts: { history?: boolean } = {}): Extensions {
     }),
     TableKit.configure({ table: { resizable: false } }),
     // Images live inside the document as data URLs; nothing is fetched from the network.
-    Image.configure({ allowBase64: true, inline: false }),
+    Image.configure({ allowBase64: true, inline: false, resize: { enabled: true, minWidth: 24, minHeight: 24, alwaysPreserveAspectRatio: true, directions: ["bottom-right", "bottom-left"] } }),
     // Word-style formatting: font, size, colour, highlight and alignment, all exported to .docx.
     TextStyleKit.configure({ backgroundColor: false, lineHeight: false }),
     Highlight.configure({ multicolor: true }),

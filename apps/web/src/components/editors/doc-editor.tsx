@@ -122,6 +122,9 @@ import { FIELD } from "@/lib/live/rooms";
 import { ConflictNotice, RecoveryPrompt, SaveStatus, useEditorSession, type Session } from "./session";
 import type { WordBase } from "@/lib/docs/word-keep";
 import { TrackedChanges } from "./doc-tracked";
+import { FootnoteDialog, HeaderFooterDialog } from "./doc-word-parts";
+import { MailMergeDialog } from "./doc-merge";
+import type { HeaderLine } from "@/lib/docs/word-parts";
 import { DictateDialog } from "@/components/voice/dictate-dialog";
 import { FindBar as SharedFindBar, useDomFind, useFindShortcut } from "@/components/find/find-bar";
 import { NO_OPTIONS, type FindOptions } from "@/lib/find";
@@ -129,7 +132,11 @@ import { NO_OPTIONS, type FindOptions } from "@/lib/find";
 const IMAGE_LIMIT = 5 * 1024 * 1024;
 
 /** Crate documents: rich text, autosaved, exportable to Word, Markdown and plain text. */
-export default function DocEditor({ file, blob, onReload, readOnly = false, format = "cratedoc", room = null }: ViewerProps & { onReload: () => void; readOnly?: boolean; format?: "cratedoc" | "docx"; room?: LiveProvider | null }) {
+export default function DocEditor({ file, blob: latest, onReload, readOnly = false, format = "cratedoc", room = null }: ViewerProps & { onReload: () => void; readOnly?: boolean; format?: "cratedoc" | "docx"; room?: LiveProvider | null }) {
+  // Read once and kept: after a save the viewer hands over the new bytes, but the open document and what it was
+  // read from (wordBase) must stay a pair, or pictures and footnotes would no longer be found when saving again.
+  const [first] = useState(latest);
+  const blob = room ? latest : first;
   const [parsed, setParsed] = useState<ReturnType<typeof parseDoc> | null>(null);
   // A Word file is saved back into itself: untouched parts stay exactly as Word wrote them (lib/docs/word-keep.ts).
   // If the file couldn't be read that way, it's rebuilt from the document instead.
@@ -137,6 +144,8 @@ export default function DocEditor({ file, blob, onReload, readOnly = false, form
   const serialize = format === "docx" ? (c: JSONContent) => saveWord(c, wordBase.current, file.name) : serializeDoc;
   const session = useEditorSession<JSONContent>({ file, kind: "doc", serialize });
   const [initial, setInitial] = useState<JSONContent | null>(null);
+  // The header and footer lines of a Word file that's edited in place.
+  const [headers, setHeaders] = useState<HeaderLine[] | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -147,6 +156,7 @@ export default function DocEditor({ file, blob, onReload, readOnly = false, form
               const { openDocxForEditing } = await import("@/lib/docs/word-keep");
               const opened = await openDocxForEditing(new Uint8Array(b));
               wordBase.current = opened.base;
+              if (!cancelled) setHeaders(opened.base.headers);
               return { ok: true as const, doc: { format: "crate-doc" as const, version: 1 as const, content: opened.content } };
             } catch {
               wordBase.current = null;
@@ -179,7 +189,7 @@ export default function DocEditor({ file, blob, onReload, readOnly = false, form
     return <RecoveryPrompt draft={session.recovery} file={file} onChoose={(restore) => void session.resolveRecovery(restore).then((v) => setInitial(v ?? parsed.doc.content))} />;
   }
   if (!initial) return null;
-  return <DocWorkspace file={file} initial={initial} session={session} onReload={onReload} readOnly={readOnly} toFile={serialize} />;
+  return <DocWorkspace file={file} initial={initial} session={session} onReload={onReload} readOnly={readOnly} toFile={serialize} headers={headers} />;
 }
 
 /** Saves a Word file: into the original when it was opened that way, else rebuilt from the document. */
@@ -190,9 +200,10 @@ async function saveWord(c: JSONContent, base: WordBase | null, name: string): Pr
 
 const EMPTY_DOC: JSONContent = { type: "doc", content: [{ type: "paragraph" }] };
 
-function DocWorkspace({ file, initial, session, onReload, readOnly, room = null, toFile = serializeDoc }: { file: FileRecord; initial: JSONContent; session: Session<JSONContent>; onReload: () => void; readOnly: boolean; room?: LiveProvider | null; toFile?: (c: JSONContent) => Blob | Promise<Blob> }) {
+function DocWorkspace({ file, initial, session, onReload, readOnly, room = null, toFile = serializeDoc, headers = null }: { file: FileRecord; initial: JSONContent; session: Session<JSONContent>; onReload: () => void; readOnly: boolean; room?: LiveProvider | null; toFile?: (c: JSONContent) => Blob | Promise<Blob>; headers?: HeaderLine[] | null }) {
   const { prefs } = useShell();
   const { profile } = useAccount();
+  const [footnote, setFootnote] = useState<{ at: number | null } | null>(null);
   const editor = useEditor({
     editable: !readOnly,
     extensions: room
@@ -206,6 +217,11 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null,
     ...(room ? {} : { content: initial }),
     immediatelyRender: false,
     editorProps: {
+      handleClickOn: (_view, _pos, node, at) => {
+        if (node.type.name !== "wordInline" || node.attrs.kind !== "note") return false;
+        setFootnote({ at });
+        return true;
+      },
       attributes: { class: "crate-md crate-doc mx-auto min-h-full max-w-[72ch] px-6 py-8 outline-none", role: "textbox", "aria-multiline": "true", "aria-label": `Document ${file.name}`, spellcheck: prefs.spellcheck ? "true" : "false" },
     },
     onUpdate: ({ editor: e }) => {
@@ -250,6 +266,8 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null,
     }
   });
   const [pageSetup, setPageSetup] = useState(false);
+  const [headerOpen, setHeaderOpen] = useState(false);
+  const [merging, setMerging] = useState(false);
   const [presenting, setPresenting] = useState<JSONContent | null>(null);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const togglePageView = () =>
@@ -276,7 +294,7 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null,
   };
 
   return (
-    <ViewerFrame toolbar={<DocToolbar editor={editor} file={file} session={session} readOnly={readOnly} onFind={() => setFinding((f) => !f)} onNote={() => setNoteOpen(true)} comments={commentsOpen} onComments={() => setCommentsOpen((c) => !c)} outline={outline} onOutline={() => setOutline((o) => !o)} zoom={zoom} onZoom={setZoom} pageView={pageView} onPageView={togglePageView} onPageSetup={() => setPageSetup(true)} onSummary={() => setSummaryOpen(true)} onPresent={() => setPresenting(editor.getJSON())} onSkill={(s) => openSkill(s, null)} onManageSkills={() => setSkillsOpen(true)} onAcceptAi={() => {
+    <ViewerFrame toolbar={<DocToolbar editor={editor} file={file} session={session} readOnly={readOnly} onFind={() => setFinding((f) => !f)} onNote={() => setNoteOpen(true)} comments={commentsOpen} onComments={() => setCommentsOpen((c) => !c)} outline={outline} onOutline={() => setOutline((o) => !o)} zoom={zoom} onZoom={setZoom} pageView={pageView} onPageView={togglePageView} onPageSetup={() => setPageSetup(true)} onHeader={() => (headers ? setHeaderOpen(true) : setPageSetup(true))} onFootnote={headers ? () => setFootnote({ at: null }) : undefined} onMerge={() => setMerging(true)} onSummary={() => setSummaryOpen(true)} onPresent={() => setPresenting(editor.getJSON())} onSkill={(s) => openSkill(s, null)} onManageSkills={() => setSkillsOpen(true)} onAcceptAi={() => {
             const n = acceptAiText(editor);
             toast.show({ message: n ? "AI text accepted: it's now ordinary text." : "There's no AI-written text here." });
           }} />}>
@@ -291,7 +309,17 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null,
         {skillRun ? <SkillRunDialog skill={skillRun.skill} context={{ selection: skillRun.selection, document: skillRun.document }} onClose={() => setSkillRun(null)} onUse={readOnly ? undefined : (t, m) => void applySkillResult(t, m)} /> : null}
         {skillsOpen ? <SkillsManager onClose={() => setSkillsOpen(false)} /> : null}
         {summaryOpen ? <SummaryDialog editor={editor} onClose={() => setSummaryOpen(false)} /> : null}
-        {pageSetup ? <PageSetupDialog editor={editor} readOnly={readOnly} onClose={() => setPageSetup(false)} /> : null}
+        {pageSetup ? <PageSetupDialog editor={editor} readOnly={readOnly} onHeader={headers ? () => (setPageSetup(false), setHeaderOpen(true)) : undefined} onClose={() => setPageSetup(false)} /> : null}
+        {headerOpen && headers ? <HeaderFooterDialog editor={editor} lines={headers} onClose={() => setHeaderOpen(false)} /> : null}
+        {footnote ? <FootnoteDialog editor={editor} at={footnote.at} readOnly={readOnly} onClose={() => setFootnote(null)} /> : null}
+        {merging ? (
+          <MailMergeDialog
+            editor={editor}
+            file={file}
+            toWord={async (d) => (file.formatId === "docx" ? toFile(d) : (await (await import("@/lib/docs/word")).exportDocx(d, splitName(file.name).base)).blob)}
+            onClose={() => setMerging(false)}
+          />
+        ) : null}
         <div className="flex min-h-0 flex-1">
           {outline ? <DocOutline editor={editor} onClose={() => setOutline(false)} /> : null}
           <div className="crate-pdf-canvas min-h-0 flex-1 overflow-auto px-3 py-6 md:px-6" onContextMenu={onContextMenu} onClick={(e) => e.target === e.currentTarget && editor.commands.focus("end")}>
@@ -466,6 +494,9 @@ function DocToolbar({
   pageView,
   onPageView,
   onPageSetup,
+  onHeader,
+  onFootnote,
+  onMerge,
   onSummary,
   onPresent,
   onSkill,
@@ -487,6 +518,10 @@ function DocToolbar({
   pageView: boolean;
   onPageView: () => void;
   onPageSetup: () => void;
+  onHeader: () => void;
+  /** Only for Word files edited in place. */
+  onFootnote: (() => void) | undefined;
+  onMerge: () => void;
   onSummary: () => void;
   onPresent: () => void;
   onSkill: (s: Skill) => void;
@@ -788,6 +823,9 @@ function DocToolbar({
           <MenuSeparator />
           <MenuItem onSelect={() => chain().insertContent({ type: "pageBreak" }).run()}>Page break</MenuItem>
           <MenuItem onSelect={() => insertContents(editor)}>Table of contents</MenuItem>
+          <MenuItem onSelect={onHeader}>Header, footer and page numbers…</MenuItem>
+          {onFootnote ? <MenuItem onSelect={onFootnote}>Footnote…</MenuItem> : null}
+          <MenuItem onSelect={onMerge}>Mail merge from a spreadsheet…</MenuItem>
           <MenuSeparator />
           <div role="group" aria-label="Special characters" className="grid grid-cols-8 gap-0.5 p-1">
             {SYMBOLS.map((ch) => (
@@ -967,7 +1005,7 @@ function PagedSheet({ editor, zoom, onSetup }: { editor: Editor; zoom: number; o
   );
 }
 
-function PageSetupDialog({ editor, readOnly, onClose }: { editor: Editor; readOnly: boolean; onClose: () => void }) {
+function PageSetupDialog({ editor, readOnly, onHeader, onClose }: { editor: Editor; readOnly: boolean; onHeader?: (() => void) | undefined; onClose: () => void }) {
   const [p, setP] = useState<PageSetup>(() => readPage(editor.state.doc.attrs.page) ?? DEFAULT_PAGE);
   const set = (patch: Partial<PageSetup>) => setP((x) => ({ ...x, ...patch }));
   const select = "h-9 w-full rounded-sm border border-line bg-surface px-2 text-sm text-ink outline-none focus-visible:shadow-focus";
@@ -1033,12 +1071,20 @@ function PageSetupDialog({ editor, readOnly, onClose }: { editor: Editor; readOn
             ]}
           />
         </div>
+        {onHeader ? (
+          <Button className="col-span-2 justify-self-start" onClick={onHeader}>
+            Edit header, footer and page numbers…
+          </Button>
+        ) : (
+          <>
         <TextField className="col-span-2" label="Header" placeholder="Shown at the top of every page" value={p.header} maxLength={200} onChange={(e) => set({ header: e.target.value })} />
         <TextField className="col-span-2" label="Footer" placeholder="Shown at the bottom of every page" value={p.footer} maxLength={200} onChange={(e) => set({ footer: e.target.value })} />
         <label className="col-span-2 flex items-center gap-2 text-sm text-ink">
           <input type="checkbox" checked={p.numbers} onChange={(e) => set({ numbers: e.target.checked })} className="size-4 accent-[var(--accent)]" />
           Page numbers (“Page 2 of 5”) in the footer
         </label>
+          </>
+        )}
       </div>
       <p className="mt-3 text-xs text-ink-3">Printed headers and footers need a recent Chrome, Edge or Brave; Word export always includes them.</p>
     </Dialog>

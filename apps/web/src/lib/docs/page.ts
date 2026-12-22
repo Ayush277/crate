@@ -78,6 +78,6 @@ export function pageFromWord(wTw: number, hTw: number, landscape: boolean, margi
 export const PageAttribute = Extension.create({
   name: "pageSetup",
   addGlobalAttributes() {
-    return [{ types: ["doc"], attributes: { page: { default: null, rendered: false } } }];
+    return [{ types: ["doc"], attributes: { page: { default: null, rendered: false }, wordParts: { default: null, rendered: false } } }];
   },
 });

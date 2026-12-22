@@ -35,6 +35,15 @@ import { mmToTwips, pageDims, pageFromWord, readPage, type PageSetup } from "./p
 const headings = [HeadingLevel.HEADING_1, HeadingLevel.HEADING_2, HeadingLevel.HEADING_3, HeadingLevel.HEADING_4] as const;
 const MAX_IMAGE_WIDTH = 600;
 
+/** The size a picture was given in the editor, or its own size kept within the page's width. */
+export function shownSize(n: JSONContent, size: { w: number; h: number }, max: number): { w: number; h: number } {
+  const w = Number(n.attrs?.width);
+  const h = Number(n.attrs?.height);
+  if (w > 0) return { w, h: h > 0 ? h : (w * size.h) / size.w };
+  const k = Math.min(1, max / size.w);
+  return { w: size.w * k, h: size.h * k };
+}
+
 export interface ExportResult {
   blob: Blob;
   /** Content that couldn't be represented, listed for the user. Empty when everything was exported. */
@@ -248,14 +257,14 @@ export async function exportDocx(doc: JSONContent, title: string): Promise<Expor
             skipped.push(`An image${n.attrs?.alt ? ` (“${n.attrs.alt}”)` : ""} in a format Word export doesn't support`);
             break;
           }
-          const scale = Math.min(1, MAX_IMAGE_WIDTH / size.w);
+          const shown = shownSize(n, size, MAX_IMAGE_WIDTH);
           out.push(
             new Paragraph({
               children: [
                 new ImageRun({
                   type: size.type,
                   data: bytes,
-                  transformation: { width: Math.round(size.w * scale), height: Math.round(size.h * scale) },
+                  transformation: { width: Math.round(shown.w), height: Math.round(shown.h) },
                   ...(n.attrs?.alt ? { altText: { name: String(n.attrs.alt), description: String(n.attrs.alt), title: String(n.attrs.alt) } } : {}),
                 }),
               ],

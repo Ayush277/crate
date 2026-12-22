@@ -82,8 +82,9 @@ export default function DocxViewer({ file, blob, onReload, editable = false }: V
         }
       >
         <p className="text-sm text-ink-2">
-          Styles, page setup, headers and footers, footnotes, comments, tracked changes, pictures, text boxes, charts and fields all stay. Fields, footnote marks,
-          tracked changes, pictures and text boxes show as locked pieces: you can type around them, move or delete them, but not change what&apos;s inside. A
+          Styles, page setup, headers and footers, footnotes, comments, tracked changes, pictures, text boxes, charts and fields all stay. You can edit headers, footers
+          and footnotes, resize and move pictures, and accept or reject tracked changes. Fields, text boxes and charts show as locked pieces: you can type around
+          them, move or delete them, but not change what&apos;s inside. A
           paragraph you edit keeps its style and its text formatting. Earlier versions are in Details → Version history.
         </p>
       </Dialog>

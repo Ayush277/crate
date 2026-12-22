@@ -3,7 +3,8 @@ import JSZip from "jszip";
 import { docExtensions, isSafeHref } from "./schema";
 import { commentForWord } from "./comments";
 import { mmToTwips, pageDims, pageFromWord, type PageSetup } from "./page";
-import { imageSize } from "./word";
+import { imageSize, shownSize } from "./word";
+import { EMPTY_NOTES, lineText, newNote, partParagraphs, readNotes, setLine, setNote, type HeaderLine } from "./word-parts";
 
 /**
  * Editing a Word file in place without losing what Crate can't edit.
@@ -11,7 +12,8 @@ import { imageSize } from "./word";
  * Opening reads word/document.xml directly. Every paragraph, table, row and cell remembers which
  * element of the original it came from (the `wx` attribute), and anything Crate can't edit (fields,
  * footnote and comment marks, tracked changes, pictures, text boxes, equations, content controls)
- * becomes a locked piece that carries the original XML.
+ * becomes a locked piece that carries the original XML. Of those, a picture's size and a footnote's
+ * text can be changed, and a tracked change can be accepted or rejected.
  *
  * Saving starts from the original package. A paragraph or table that is exactly as it was opened is
  * written back byte for byte; a changed one is rebuilt from the editor, keeping the original
@@ -53,6 +55,10 @@ export interface WordBase {
   pageJson: string;
   /** numId → is it a numbered (not bulleted) list. */
   ordered: Map<string, boolean>;
+  /** Header and footer lines, in the order they appear in the file. */
+  headers: HeaderLine[];
+  /** Footnote and endnote texts, as opened. */
+  notes: Map<string, string>;
 }
 
 const kids = (el: Element) => Array.from(el.children);
@@ -69,6 +75,26 @@ function serialize(doc: Document): string {
 }
 
 /** Resolves a relationship target to a package path, relative to word/. */
+const EMU = 9525;
+/** A picture's size on the page, in CSS pixels. */
+function drawnSize(el: Element): { w: number; h: number } | null {
+  const e = el.getElementsByTagNameNS("*", "extent")[0];
+  const w = Number(e?.getAttribute("cx"));
+  const h = Number(e?.getAttribute("cy"));
+  return w > 0 && h > 0 ? { w: Math.round(w / EMU), h: Math.round(h / EMU) } : null;
+}
+function setDrawnSize(el: Element, w: number, h: number) {
+  const was = drawnSize(el);
+  if (!was || !(w > 0) || !(h > 0) || (was.w === Math.round(w) && was.h === Math.round(h))) return;
+  const set = (e: Element | undefined) => {
+    e?.setAttribute("cx", String(Math.round(w * EMU)));
+    e?.setAttribute("cy", String(Math.round(h * EMU)));
+  };
+  set(el.getElementsByTagNameNS("*", "extent")[0]);
+  const sp = el.getElementsByTagNameNS("http://schemas.openxmlformats.org/drawingml/2006/picture", "spPr")[0];
+  set(sp?.getElementsByTagNameNS("*", "ext")[0]);
+}
+
 const partPath = (target: string) => (target.startsWith("/") ? target.slice(1) : `word/${target}`).replace(/\/[^/]+\/\.\.\//g, "/");
 
 /* ---------- Opening ---------- */
@@ -83,7 +109,8 @@ export async function openDocxForEditing(bytes: Uint8Array): Promise<{ content: 
   if (!body) throw new Error("The document has no body.");
 
   const read = async (p: string) => ((await zip.file(p)?.async("string")) ?? "");
-  const [relsXml, stylesXml, numberingXml, commentsXml] = await Promise.all([read("word/_rels/document.xml.rels"), read("word/styles.xml"), read("word/numbering.xml"), read("word/comments.xml")]);
+  const [relsXml, stylesXml, numberingXml, commentsXml, footXml, endXml, settingsXml] = await Promise.all([read("word/_rels/document.xml.rels"), read("word/styles.xml"), read("word/numbering.xml"), read("word/comments.xml"), read("word/footnotes.xml"), read("word/endnotes.xml"), read("word/settings.xml")]);
+  const notes = new Map([...(footXml ? readNotes(parse(footXml), "f") : []), ...(endXml ? readNotes(parse(endXml), "e") : [])]);
 
   const rels = new Map<string, string>();
   if (relsXml) for (const r of Array.from(parse(relsXml).getElementsByTagNameNS(PKG, "Relationship"))) rels.set(r.getAttribute("Id") ?? "", r.getAttribute("Target") ?? "");
@@ -131,7 +158,10 @@ export async function openDocxForEditing(bytes: Uint8Array): Promise<{ content: 
     }),
   );
 
-  const id = Math.random().toString(36).slice(2, 10);
+  // The same file always gets the same id, so a draft recovered later still finds its pieces.
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < xml.length; i++) hash = Math.imul(hash ^ xml.charCodeAt(i), 0x01000193);
+  const id = `${(hash >>> 0).toString(36)}${xml.length.toString(36)}`;
   const els: Element[] = [];
   const kinds: Kind[] = [];
   const reg = (el: Element, kind: Kind) => {
@@ -148,6 +178,7 @@ export async function openDocxForEditing(bytes: Uint8Array): Promise<{ content: 
     let kind = kindHint ?? "other";
     let label = textOf(el);
     let title = "";
+    const more: Record<string, unknown> = {};
     const has = (n: string) => el.getElementsByTagNameNS(W, n).length > 0 || isW(el, n);
     if (el.localName === "oMath" || el.localName === "oMathPara") {
       kind = "math";
@@ -155,7 +186,10 @@ export async function openDocxForEditing(bytes: Uint8Array): Promise<{ content: 
     } else if (has("footnoteReference") || has("endnoteReference")) {
       kind = "note";
       label = String(++noteNo);
-      title = "Footnote, kept as it is in Word";
+      const ref = el.getElementsByTagNameNS(W, "footnoteReference")[0] ?? el.getElementsByTagNameNS(W, "endnoteReference")[0]!;
+      const key = `${ref.localName === "footnoteReference" ? "f" : "e"}${val(ref, "id") ?? ""}`;
+      title = notes.get(key) ?? "";
+      if (notes.has(key)) more.note = key;
     } else if (has("commentReference")) {
       kind = "comment";
       const cid = val(el.getElementsByTagNameNS(W, "commentReference")[0]!, "id") ?? "";
@@ -167,12 +201,15 @@ export async function openDocxForEditing(bytes: Uint8Array): Promise<{ content: 
     } else if (isW(el, "ins") || isW(el, "moveTo")) {
       kind = "ins";
       title = `Tracked insertion${val(el, "author") ? ` by ${val(el, "author")}` : ""}`;
+      more.inner = innerOf(el);
     } else if (isW(el, "del") || isW(el, "moveFrom")) {
       kind = "del";
       title = `Tracked deletion${val(el, "author") ? ` by ${val(el, "author")}` : ""}`;
+      more.inner = innerOf(el);
     } else if (embed && pictures.has(embed)) {
       kind = "image";
-      title = "Picture, kept as it is in Word";
+      title = "Picture";
+      Object.assign(more, drawnSize(el));
     } else if (has("drawing") || has("pict") || has("object")) {
       kind = "image";
       label = label ? `Text box: ${label}` : el.getElementsByTagNameNS("*", "chart").length ? "Chart" : "Shape";
@@ -187,7 +224,22 @@ export async function openDocxForEditing(bytes: Uint8Array): Promise<{ content: 
       kind = "field";
       label = label || "•";
     } else if (!label && kindHint !== "field") kind = "mark";
-    return { type: "wordInline", attrs: { wx: reg(el, "inline"), kind, label, title, img: kind === "image" && embed ? (pictures.get(embed) ?? null) : null } };
+    return { type: "wordInline", attrs: { wx: reg(el, "inline"), kind, label, title, img: kind === "image" && embed ? (pictures.get(embed) ?? null) : null, ...more } };
+  };
+
+  /** What a tracked change holds, as it would be with the tracking taken off. */
+  const innerOf = (change: Element): string | null => {
+    const plain = change.cloneNode(true) as Element;
+    for (const t of Array.from(plain.getElementsByTagNameNS(W, "delText"))) {
+      const now = plain.ownerDocument.createElementNS(W, "w:t");
+      now.setAttributeNS(XML_NS, "xml:space", "preserve");
+      now.textContent = t.textContent;
+      t.replaceWith(now);
+    }
+    const kept = { fieldDepth, noteNo };
+    const inner = inline(plain);
+    ({ fieldDepth, noteNo } = kept);
+    return inner.length ? JSON.stringify(inner) : null;
   };
 
   const runMarks = (rPr: Element | null): JSONContent["marks"] => {
@@ -366,11 +418,30 @@ export async function openDocxForEditing(bytes: Uint8Array): Promise<{ content: 
   const raw: JSONContent = { type: "doc", content: blocks(body, true) };
   if (!raw.content!.length) raw.content = [{ type: "paragraph" }];
 
+  const headers: HeaderLine[] = [];
+  const seen = new Set<string>();
+  const evenToo = /<w:evenAndOddHeaders(?:\s*\/>|\s+w:val="(?:1|true|on)")/.test(settingsXml);
+  for (const [s, sect] of Array.from(doc.getElementsByTagNameNS(W, "sectPr")).entries()) {
+    const first = child(sect, "titlePg");
+    for (const ref of kids(sect)) {
+      if (!isW(ref, "headerReference") && !isW(ref, "footerReference")) continue;
+      const pages = (val(ref, "type") ?? "default") as HeaderLine["pages"];
+      if ((pages === "first" && (!first || offs(val(first)))) || (pages === "even" && !evenToo)) continue;
+      const target = rels.get(ref.getAttributeNS(R, "id") ?? ref.getAttribute("r:id") ?? "");
+      const path = target ? partPath(target) : "";
+      const x = path && !seen.has(path) ? await read(path) : "";
+      if (!x) continue;
+      seen.add(path);
+      const where = isW(ref, "headerReference") ? "header" : "footer";
+      for (const [i, p] of partParagraphs(parse(x).documentElement).entries()) headers.push({ key: `${path}#${i}`, where, pages, section: s + 1, text: lineText(p) });
+    }
+  }
+
   const page = await readWordPage(zip, xml);
   if (page) raw.attrs = { page };
   // Normalise through the editor's schema so the prints match what the editor hands back.
   const content = getSchema(docExtensions()).nodeFromJSON(raw).toJSON() as JSONContent;
-  const base: WordBase = { id, zip, xml, els, kinds, prints: new Map(), page, pageJson: JSON.stringify(content.attrs?.page ?? null), ordered };
+  const base: WordBase = { id, zip, xml, els, kinds, prints: new Map(), page, pageJson: JSON.stringify(content.attrs?.page ?? null), ordered, headers, notes };
   walkPrints(content, id, (wx, print) => base.prints.set(wx, print));
   return { content, base };
 }
@@ -434,6 +505,7 @@ export async function saveDocxKeeping(base: WordBase, json: JSONContent): Promis
   const commentsAdded: { id: number; text: string }[] = [];
   let relSeq = 0;
   let mediaSeq = 0;
+  let changeSeq = 0;
   let touchedStyles = false;
 
   const W_ = (name: string, attrs: Record<string, string> = {}, ...children: (Node | null)[]) => {
@@ -545,6 +617,44 @@ export async function saveDocxKeeping(base: WordBase, json: JSONContent): Promis
     return true;
   };
 
+  /* Footnotes: changed ones are rewritten, new ones added */
+  const noteDocs = new Map<string, Document>();
+  const noteDoc = async (kind: "footnotes" | "endnotes") => {
+    let d = noteDocs.get(kind);
+    if (!d) {
+      const x = await read(`word/${kind}.xml`);
+      d = parse(x ?? EMPTY_NOTES);
+      if (!x) {
+        addRel(kind, `${kind}.xml`);
+        ensureType("Override", `/word/${kind}.xml`, `application/vnd.openxmlformats-officedocument.wordprocessingml.${kind}+xml`);
+      }
+      noteDocs.set(kind, d);
+    }
+    return d;
+  };
+  const noteStyle = stylesDoc ? (Array.from(stylesDoc.getElementsByTagNameNS(W, "style")).find((s) => (val(child(s, "name")) ?? "").toLowerCase() === "footnote text") ?? null) : null;
+  const newNotes = new Map<JSONContent, number>();
+  const visitNotes = async (n: JSONContent): Promise<void> => {
+    if (n.type === "wordInline" && n.attrs?.kind === "note") {
+      const key = n.attrs.note as string | null;
+      const text = String(n.attrs.title ?? "");
+      if (key && base.notes.has(key)) {
+        if (base.notes.get(key) !== text) {
+          const d = await noteDoc(key[0] === "f" ? "footnotes" : "endnotes");
+          const el = kids(d.documentElement).find((e) => val(e, "id") === key.slice(1));
+          if (el) setNote(el, text);
+        }
+      } else if (validWx(n) === null && !newNotes.has(n)) {
+        const d = await noteDoc("footnotes");
+        const next = Math.max(0, ...kids(d.documentElement).map((e) => Number(val(e, "id")) || 0)) + 1;
+        d.documentElement.appendChild(newNote(d, next, text, noteStyle ? val(noteStyle, "styleId") : null));
+        newNotes.set(n, next);
+      }
+    }
+    for (const c of n.content ?? []) await visitNotes(c);
+  };
+  await visitNotes(json);
+
   /* Runs */
   const commentIdBase = Math.max(-1, ...Array.from(doc.getElementsByTagNameNS(W, "commentRangeStart")).map((e) => Number(val(e, "id")) || 0), ...(((await read("word/comments.xml")) ?? "").match(/w:id="(\d+)"/g) ?? []).map((m) => Number(m.slice(6, -1)))) + 1;
   const rPrFor = (marks: NonNullable<JSONContent["marks"]>) => {
@@ -647,8 +757,25 @@ export async function saveDocxKeeping(base: WordBase, json: JSONContent): Promis
       else if (n.type === "hardBreak") target.appendChild(W_("r", {}, rPrFor(marks), W_("br")));
       else if (n.type === "wordInline") {
         const i = validWx(n);
-        if (i !== null) target.appendChild(clone(base.els[i]!));
-        else if (n.attrs?.label) target.appendChild(textRun(String(n.attrs.label), null));
+        if (i !== null) {
+          const piece = clone(base.els[i]!);
+          if (n.attrs?.kind === "image") setDrawnSize(piece, Number(n.attrs.w), Number(n.attrs.h));
+          target.appendChild(piece);
+        } else if (newNotes.has(n)) target.appendChild(W_("r", {}, W_("rPr", {}, W_("vertAlign", { val: "superscript" })), W_("footnoteReference", { id: String(newNotes.get(n)) })));
+        // From another file, or a draft of an earlier version of this one: rebuilt from what the editor knows.
+        else if (n.attrs?.img) {
+          const p = image({ type: "image", attrs: { src: n.attrs.img, alt: n.attrs.label, width: n.attrs.w, height: n.attrs.h } });
+          if (p?.firstElementChild) target.appendChild(p.firstElementChild);
+        } else if (n.attrs?.label && (n.attrs.kind === "ins" || n.attrs.kind === "del")) {
+          const r = textRun(String(n.attrs.label), null);
+          if (n.attrs.kind === "del") for (const t of kids(r).filter((k) => isW(k, "t"))) {
+            const gone = W_("delText");
+            gone.setAttributeNS(XML_NS, "xml:space", "preserve");
+            gone.textContent = t.textContent;
+            t.replaceWith(gone);
+          }
+          target.appendChild(W_(n.attrs.kind, { id: String(80000 + ++changeSeq), author: / by (.+)$/.exec(String(n.attrs.title))?.[1] ?? "Unknown" }, r));
+        } else if (n.attrs?.label) target.appendChild(textRun(String(n.attrs.label), null));
       } else if (n.content) runs(n.content, p);
     }
     closeNote();
@@ -699,7 +826,7 @@ export async function saveDocxKeeping(base: WordBase, json: JSONContent): Promis
     return p;
   };
 
-  const image = async (n: JSONContent) => {
+  const image = (n: JSONContent) => {
     const m = /^data:([^;,]+);base64,(.*)$/s.exec(String(n.attrs?.src ?? ""));
     if (!m) return null;
     const bin = atob(m[2]!);
@@ -712,9 +839,9 @@ export async function saveDocxKeeping(base: WordBase, json: JSONContent): Promis
     out.file(`word/media/${name}`, bytes);
     ensureType("Default", ext, `image/${ext}`);
     const rid = addRel("image", `media/${name}`);
-    const scale = Math.min(1, 600 / size.w);
-    const cx = Math.round(size.w * scale * 9525);
-    const cy = Math.round(size.h * scale * 9525);
+    const shown = shownSize(n, size, 600);
+    const cx = Math.round(shown.w * EMU);
+    const cy = Math.round(shown.h * EMU);
     const alt = String(n.attrs?.alt ?? "").replace(/[<>&"]/g, "");
     const pid = 90000 + Math.floor(Math.random() * 9000) * 10 + mediaSeq;
     const x = `<w:p ${WRAP}><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${pid}" name="Picture ${pid}" descr="${alt}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${pid}" name="${name}" descr="${alt}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
@@ -839,7 +966,7 @@ export async function saveDocxKeeping(base: WordBase, json: JSONContent): Promis
           res.push(await tableEl(n));
           break;
         case "image": {
-          const p = await image(n);
+          const p = image(n);
           if (p) res.push(p);
           break;
         }
@@ -862,9 +989,32 @@ export async function saveDocxKeeping(base: WordBase, json: JSONContent): Promis
   for (const el of await blockEls(json.content ?? [], {})) body.insertBefore(el, lastSect);
   if (!kids(body).some((k) => isW(k, "p") || isW(k, "tbl"))) body.insertBefore(W_("p"), lastSect);
 
+  // A copied paragraph brings its footnote mark along; each mark needs a note of its own.
+  const marked = new Set<string>();
+  for (const ref of ["footnoteReference", "endnoteReference"].flatMap((t) => Array.from(body.getElementsByTagNameNS(W, t)))) {
+    const kind = ref.localName === "footnoteReference" ? "footnotes" : "endnotes";
+    const key = `${kind}${val(ref, "id")}`;
+    if (!marked.has(key)) {
+      marked.add(key);
+      continue;
+    }
+    const d = await noteDoc(kind);
+    const all = kids(d.documentElement);
+    const note = all.find((e) => val(e, "id") === val(ref, "id"))?.cloneNode(true) as Element | undefined;
+    if (!note) continue;
+    const next = String(Math.max(0, ...all.map((e) => Number(val(e, "id")) || 0)) + 1);
+    note.setAttributeNS(W, "w:id", next);
+    d.documentElement.appendChild(note);
+    ref.setAttributeNS(W, "w:id", next);
+    marked.add(`${kind}${next}`);
+  }
+  for (const [kind, d] of noteDocs) out.file(`word/${kind}.xml`, serialize(d));
+
   // Page setup, header and footer, only when they were changed in Crate.
   const pageNow = (json.attrs?.page ?? null) as PageSetup | null;
+  const lines = (json.attrs?.wordParts ?? null) as Record<string, string> | null;
   if (JSON.stringify(pageNow) !== base.pageJson && pageNow && lastSect) await applyPage(pageNow, base.page, lastSect);
+  if (lines) await applyLines(lines);
 
   if (commentsAdded.length) {
     const x = await read("word/comments.xml");
@@ -893,7 +1043,36 @@ export async function saveDocxKeeping(base: WordBase, json: JSONContent): Promis
     out.file("word/comments.xml", serialize(cd));
   }
 
+  async function applyLines(edits: Record<string, string>) {
+    const parts = new Map<string, Document>();
+    for (const line of base.headers) {
+      const text = edits[line.key];
+      if (text === undefined || text === line.text) continue;
+      const [path, i] = line.key.split("#") as [string, string];
+      let d = parts.get(path);
+      if (!d) parts.set(path, (d = parse((await read(path))!)));
+      const p = partParagraphs(d.documentElement)[Number(i)];
+      if (p) setLine(p, text);
+    }
+    for (const [path, d] of parts) out.file(path, serialize(d));
+    for (const kind of ["footer", "header"] as const) {
+      const text = edits[`new:${kind}`];
+      if (!text) continue;
+      const d = parse(`<w:${kind === "header" ? "hdr" : "ftr"} ${WRAP}><w:p/></w:${kind === "header" ? "hdr" : "ftr"}>`);
+      setLine(d.documentElement.firstElementChild!, text);
+      const name = `${kind}-crate.xml`;
+      out.file(`word/${name}`, serialize(d));
+      ensureType("Override", `/word/${name}`, `application/vnd.openxmlformats-officedocument.wordprocessingml.${kind}+xml`);
+      let sect = body.getElementsByTagNameNS(W, "sectPr")[0];
+      if (!sect) body.appendChild((sect = W_("sectPr")));
+      const ref = W_(`${kind}Reference`, { type: "default" });
+      ref.setAttributeNS(R, "r:id", addRel(kind, name));
+      sect.insertBefore(ref, sect.firstChild);
+    }
+  }
+
   async function applyPage(p: PageSetup, before: PageSetup | null, sect: Element) {
+    const paper = (x: PageSetup | null) => JSON.stringify([x?.size, x?.orientation, x?.margin]);
     const { w, h, m } = pageDims(p);
     const pw = Math.min(w, h);
     const ph = Math.max(w, h);
@@ -901,11 +1080,15 @@ export async function saveDocxKeeping(base: WordBase, json: JSONContent): Promis
     const sz = W_("pgSz", { w: String(mmToTwips(land ? ph : pw)), h: String(mmToTwips(land ? pw : ph)), ...(land ? { orient: "landscape" } : {}) });
     const oldMar = child(sect, "pgMar");
     const mar = W_("pgMar", { top: String(mmToTwips(m)), right: String(mmToTwips(m)), bottom: String(mmToTwips(m)), left: String(mmToTwips(m)), header: val(oldMar, "header") ?? "708", footer: val(oldMar, "footer") ?? "708", gutter: val(oldMar, "gutter") ?? "0" });
-    setChild(sect, "pgSz", null);
-    setChild(sect, "pgMar", null);
-    sect.appendChild(sz);
-    sect.appendChild(mar);
+    // Only when the paper itself was changed: the file's own margins needn't match a preset.
+    if (paper(p) !== paper(before)) {
+      setChild(sect, "pgSz", null);
+      setChild(sect, "pgMar", null);
+      sect.appendChild(sz);
+      sect.appendChild(mar);
+    }
     for (const kind of ["header", "footer"] as const) {
+      if (lines) continue; // Written line by line in applyLines.
       const text = kind === "header" ? p.header : p.footer;
       const numbers = kind === "footer" && p.numbers;
       const was = kind === "header" ? (before?.header ?? "") : `${before?.footer ?? ""}|${before?.numbers ?? false}`;

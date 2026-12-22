@@ -825,6 +825,16 @@ a, button, summary, [role="button"], [role="tab"] { -webkit-tap-highlight-color:
 .crate-doc .crate-word-inline[data-kind="ins"] { color: #1a7f37; text-decoration: underline; }
 .crate-doc .crate-word-inline[data-kind="del"] { color: #c62828; text-decoration: line-through; }
 .crate-doc .crate-word-inline[data-kind="note"] { vertical-align: super; font-size: 0.75em; color: var(--accent); padding: 0 1px; }
+.crate-doc .crate-word-inline[data-kind="note"] { cursor: pointer; }
+.crate-doc .crate-word-inline[data-kind="image"] { position: relative; display: inline-block; max-width: 100%; }
+.crate-size-handle { position: absolute; right: -5px; bottom: -5px; width: 12px; height: 12px; border: 2px solid var(--bg-surface); border-radius: 50%; background: var(--accent); cursor: nwse-resize; opacity: 0; touch-action: none; }
+.crate-word-inline:hover > .crate-size-handle, .crate-word-inline.ProseMirror-selectednode > .crate-size-handle { opacity: 1; }
+.crate-doc [data-resize-wrapper] { max-width: 100%; }
+.crate-doc [data-resize-wrapper] img { height: auto; }
+.crate-doc [data-resize-handle] { width: 12px; height: 12px; border: 2px solid var(--bg-surface); border-radius: 50%; background: var(--accent); cursor: nwse-resize; opacity: 0; }
+.crate-doc [data-resize-handle="bottom-left"] { cursor: nesw-resize; }
+.crate-doc [data-resize-container]:hover [data-resize-handle], .crate-doc .ProseMirror-selectednode [data-resize-handle] { opacity: 1; }
+.crate-doc .crate-word-inline[data-current] { outline: 2px solid var(--accent); outline-offset: 1px; }
 .crate-doc .crate-word-inline[data-kind="comment"]::before { content: ""; display: inline-block; width: 0.8em; height: 0.8em; margin: 0 2px; border-radius: 2px 2px 2px 0; background: #f5a524; vertical-align: middle; }
 .crate-doc .crate-word-inline[data-kind="math"] { font-family: "Cambria Math", "STIX Two Math", serif; font-style: italic; }
 .crate-doc .crate-word-inline[data-kind="other"], .crate-doc .crate-word-inline[data-kind="image"]:not(:has(img)) { background: var(--bg-sunken); padding: 0 4px; font-size: 0.85em; color: var(--text-2); }
