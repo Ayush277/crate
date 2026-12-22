@@ -36,11 +36,32 @@
 | 📄 **PDFs** | Read and annotate: pen, marker, highlighter, shapes, text, sticky notes and **signatures** (draw, type or upload). Save them into the PDF itself, fill in forms, edit a line of text, add a watermark or page numbers, set or remove a password, compress, rearrange, split and merge pages, or turn a PDF into **Word**, a Crate document or text (scanned pages are read with OCR). |
 | 📝 **Documents** | Write in Crate's own editor or edit Word files in place (headers and footers, footnotes, pictures, tracked changes, mail merge), with spell check, and **print or save as PDF**. Convert or export Word, Markdown, Excel and PDF files, and open OpenDocument text (.odt). Markdown notes have a live preview. |
 | 🖼️ **Slides and media** | Edit PowerPoint decks on the slide (move, resize, format, add slides, pictures, shapes, tables, charts, animations, themes and notes) and present them; the preview is approximate; open OpenDocument slides (.odp) and edit them as a PowerPoint copy; play audio and video; view images and SVG safely. |
+| 📖 **Reading** | Read mode for PDFs, books (.epub) and documents: full screen, warm, grey or night pages, read aloud, automatic scrolling, and files open where you stopped. |
+| 🗂️ **Old and phone files** | Word and PowerPoint 97–2003 files (.doc, .ppt) open for reading and as an editable copy; .xlsm workbooks keep their macros, which never run; iPhone photos (.heic) open and convert to JPG. |
 | 🧾 **Data and code** | JSON, YAML and XML with a tree view, source code as plain text, ZIP archives listed and extracted safely. |
+
+## Everyday tools
+
+Under **Tools** in the sidebar. They run on your device, and what they make is an ordinary file.
+
+| Tool | What it does |
+|---|---|
+| **Scan a document** | Finds the page in a photo, straightens it, clears the shadows and makes one PDF |
+| **Photo under a size limit** | Below 20, 50 or 100 KB, or a limit you type, for online forms |
+| **Passport photo and signature** | Crops to size, makes a 4 × 6 or A4 print sheet, and cleans up a photographed signature |
+| **Invoice with GST** | CGST, SGST or IGST, the total in words and a UPI QR code, as a PDF |
+| **QR codes** | Makes them for text, links, Wi-Fi and UPI, and reads them from the camera or a picture |
+| **Expenses** | An amount and a category, with monthly totals and charts, kept in a CSV file |
+| **Flashcards and quiz** | From the questions and definitions in your own notes, with spaced review |
+| **Voice note** | Records the microphone to a file (in the browser) |
+| **Read later** | Links with notes, kept in a Markdown file |
 
 ## Work with your files
 
 - **Search inside files.** ⌘K and Library search find the words in PDFs, Word files, sheets, slides, notes and data files, with a snippet and the page. Scanned pages and photos are read with OCR, on your device.
+- **Copy text from a photo.** Printed English words, read on your device.
+- **Lock files with a password.** One encrypted file (AES-256-GCM) that hides names as well as contents. A forgotten password can't be recovered.
+- **Tags and ZIP.** Tag files and filter by tag, or pack several into one ZIP.
 - **Ask your files.** Answers with the passages they came from, and Extract to spreadsheet, using your own Claude API key or a model on your own computer (Ollama). Off until you choose one.
 - **Share a link.** A read-only copy of a file packed into the link itself (the part after `#`), so nothing is uploaded. Signed in, you can make a short link instead: the file is encrypted on your device first, the key stays in the link, and you can delete it any time.
 - **Edit together, live.** Crate documents, Markdown and text files can be edited by several people at once, with everyone's cursor and name. Send an edit link or a view-only link from the file's **Live** button. Changes are encrypted on each device with a key that only travels in the link, so the relay that passes them on can't read them, and it refuses changes from view-only links. Everyone keeps their own copy, offline edits merge on reconnecting, and the owner can stop sharing for everyone. See [the relay](apps/relay/README.md).
@@ -62,7 +83,7 @@ Your files then open in Crate with a double-click, **Save to original** (⌥⌘S
 
 - **Local-first.** Files live in your browser (IndexedDB and OPFS) or, in the Mac app, on disk. Crate sends nothing unless you choose to: Ask with Claude sends passages to Anthropic, and a live file sends its encrypted changes to the relay you picked.
 - **Files are untrusted.** Nothing inside a file is ever run: no scripts in PDFs or SVGs, no macros, no remote images.
-- **Honest labels.** Nothing is marked available until it has been tested on real files, and anything that isn't kept is listed.
+- **Honest labels.** Each format is tested before it's marked available, the notes say where that was only on sample files, and anything that isn't kept is listed.
 - **Made for focus.** Tabs you can pin and group, side-by-side files, an Archive for old files, focus mode, a command palette (⌘K), keyboard shortcuts for everything, light and dark themes, and names on every tool when you hover.
 
 ## Run it
@@ -138,7 +159,7 @@ every text/background pair is checked for WCAG AA contrast in both themes.
 
 ## Project status
 
-**Latest:** a Mac app you can download, which opens files from Finder, signs in through your browser and updates itself; an interactive overview on the website; full-colour file icons; smoother clicks, menus and scrolling. Before that: live editing on Word, spreadsheets, PDFs and code, encrypted short share links, guest mode (two files, then sign up free), optional Google sign-in with profiles (GIF pictures too) and public feedback, live team editing with an end-to-end encrypted relay, app languages (Hindi, Spanish, French), print or save as PDF, PDF to Word with OCR, spell check, search inside files with OCR, Ask and Extract, PDF forms and compression, cross-sheet formulas and share links. See the [changelog](CHANGELOG.md). Accounts are live on the website (Google sign-in through Supabase's free plan), with a [privacy policy](https://cratefiles.vercel.app/privacy/). Live editing uses a shared relay on Render's free plan (it sleeps when idle, so the first connection can take up to a minute). Team spaces and sync are not built yet.
+**Latest:** a Tools page with nine everyday tools, Read mode, EPUB books, iPhone photos, old Word and PowerPoint files, tags and password-locked folders. Before that: a Mac app you can download, which opens files from Finder, signs in through your browser and updates itself; an interactive overview on the website; full-colour file icons; smoother clicks, menus and scrolling. Before that: live editing on Word, spreadsheets, PDFs and code, encrypted short share links, guest mode (two files, then sign up free), optional Google sign-in with profiles (GIF pictures too) and public feedback, live team editing with an end-to-end encrypted relay, app languages (Hindi, Spanish, French), print or save as PDF, PDF to Word with OCR, spell check, search inside files with OCR, Ask and Extract, PDF forms and compression, cross-sheet formulas and share links. See the [changelog](CHANGELOG.md). Accounts are live on the website (Google sign-in through Supabase's free plan), with a [privacy policy](https://cratefiles.vercel.app/privacy/). Live editing uses a shared relay on Render's free plan (it sleeps when idle, so the first connection can take up to a minute). Team spaces and sync are not built yet.
 
 **Status:** tested in Chromium and WebKit. The macOS app is built: a Tauri app around the same web build, with the library in SQLite and files on disk, native Open and Save dialogs, Finder drops and a menu bar. Phase 5 (more formats) complete: approximate PowerPoint slide preview with thumbnails, present mode and an exact text outline; ZIP listing with safe extraction; audio and video in the browser's own player; a large-file performance pass. Phase 4 (local editing) complete: edit text, CSV and Crate documents with autosave, crash recovery and conflict protection; edit copies of workbooks; convert and export Word, Markdown and Excel files. Import files by picker, drop or paste; organise them in folders;
 search, sort, filter, star, rename, move, duplicate, download, trash and restore. Open PDFs, images, SVG,

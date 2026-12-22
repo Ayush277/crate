@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
+import { everydayTools, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
 import { FileTypeIcon, FormatGlyph } from "@crate/ui";
 import type { FileFamily } from "@crate/design-system";
 import {
   ArrowDownToLine,
   ArrowRight,
+  BookOpen,
+  BookText,
   Bot,
   Command,
   FolderPlus,
@@ -17,6 +19,7 @@ import {
   Repeat2,
   Search,
   ShieldCheck,
+  Smartphone,
   SpellCheck,
   StickyNote,
   WifiOff,
@@ -61,6 +64,8 @@ const formats: { family: FileFamily; ext: string }[] = [
   { family: "media", ext: "png" },
   { family: "archive", ext: "zip" },
   { family: "media", ext: "mp4" },
+  { family: "doc", ext: "epub" },
+  { family: "media", ext: "heic" },
 ];
 
 
@@ -76,7 +81,7 @@ const DRIFT: { ext: string; family: FileFamily; size: number; r: number; top: st
 ];
 
 const GLANCE: { icon: ReactNode; title: string; body: string; href: string; cta: string }[] = [
-  { icon: <FolderOpen size={18} />, title: "Open anything", body: "PDFs, Word, Excel, PowerPoint, Markdown, data, images, audio, video and archives, in one library with tabs.", href: "/formats/", cta: "Every format" },
+  { icon: <FolderOpen size={18} />, title: "Open anything", body: "PDFs, Word, Excel, PowerPoint, books, Markdown, data, photos, audio, video and archives, in one library with tabs.", href: "/formats/", cta: "Every format" },
   { icon: <Wand2 size={18} />, title: "Edit and connect", body: "Real editors for documents, sheets, slides and PDFs. Link files on a canvas, plan your week, take meeting notes.", href: "/features/", cta: "Every feature" },
   { icon: <ShieldCheck size={18} />, title: "Keep it private", body: "Files stay on your device. Nothing is uploaded, and AI stays off until you choose one.", href: "/why/", cta: "Why Crate" },
 ];
@@ -323,7 +328,7 @@ const SITE_LD = [
     browserRequirements: "Requires a modern web browser",
     isAccessibleForFree: true,
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-    featureList: ["Open and edit Excel spreadsheets", "Open and edit Word documents", "View, annotate and sign PDFs", "View and present PowerPoint decks", "CSV, Markdown, JSON and text editors", "Daily planner with Google Calendar links", "Files stay on your device"],
+    featureList: ["Open and edit Excel spreadsheets", "Open and edit Word documents", "View, annotate and sign PDFs", "View and present PowerPoint decks", "CSV, Markdown, JSON and text editors", "Daily planner with Google Calendar links", "Reduce photos to 50 KB and make passport photos", "Scan documents to PDF", "GST invoices and QR codes", "Flashcards and expense tracking", "Files stay on your device"],
   },
 ];
 
@@ -406,6 +411,32 @@ export default function HomePage() {
           </div>
         </section>
 
+        <section data-reveal id="tools" aria-labelledby="tools-title" className="mx-auto max-w-[1180px] scroll-mt-24 px-5 pb-20 md:px-8">
+          <div className="grid gap-8 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:items-end">
+            <h2 id="tools-title" className={`text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance ${INK}`}>
+              Small jobs, done in a minute
+            </h2>
+            <p className={`max-w-[52ch] text-[17px] leading-[1.5] ${INK2}`}>
+              The things you&apos;d normally look for another website to do. Your photos, papers and numbers stay on your device while Crate works on them.
+            </p>
+          </div>
+          <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {everydayTools.slice(0, 11).map((t) => (
+              <li key={t.slug}>
+                <Link href={`/tools/${t.slug}/`} className="flex h-full flex-col rounded-[16px] border border-black/[0.07] bg-white p-5 outline-none transition-shadow hover:shadow-[0_8px_30px_rgb(0_0_0/0.07)] focus-visible:shadow-focus">
+                  <span className={`text-[16px] font-semibold tracking-[-0.015em] ${INK}`}>{t.name}</span>
+                  <span className={`mt-1 text-[13px] ${INK2}`}>{t.tag}</span>
+                </Link>
+              </li>
+            ))}
+            <li>
+              <Link href="/tools/" className="flex h-full items-center gap-1.5 rounded-[16px] border border-[#2747D9]/20 bg-[#2747D9]/[0.06] p-5 text-[15px] font-medium text-[#2747D9] outline-none hover:bg-[#2747D9]/[0.1] focus-visible:shadow-focus">
+                Every free tool <ArrowRight size={14} aria-hidden />
+              </Link>
+            </li>
+          </ul>
+        </section>
+
         {/* The dark half of the page is a rounded panel that rises out of the light page as it scrolls in. */}
         <section id="features" className="px-2 md:px-3">
           <div className="crate-panel relative overflow-hidden rounded-[28px] bg-[#0B0B0C] pb-24 pt-20 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] md:rounded-[44px] md:pt-24">
@@ -433,7 +464,7 @@ export default function HomePage() {
               <Bento className="md:col-span-2 md:row-span-2" title="Mark up PDFs, then save into the file" body="Pen, highlighter, shapes, text and sticky notes you can drag anywhere. Bookmark pages, then save the marks into the same PDF, or keep a copy.">
                 <PdfFragment />
               </Bento>
-              <Bento delay={80} title="Spreadsheets that calculate" body="A formula bar with 140+ functions including VLOOKUP, XLOOKUP and SUMIFS, and references across sheets, recalculated as you type. Charts, fill down and cell notes.">
+              <Bento delay={80} title="Spreadsheets that calculate" body="A formula bar with 200+ functions including VLOOKUP, XLOOKUP and SUMIFS, and references across sheets, recalculated as you type. Charts, fill down and cell notes.">
                 <FormulaFragment />
               </Bento>
               <Bento delay={160} tone="accent" title="Local-first by default" body="Crate is a workspace on your device, not a cloud drive.">
@@ -460,6 +491,10 @@ export default function HomePage() {
             <ul className="mt-16 grid gap-8 border-t border-white/[0.08] pt-10 sm:grid-cols-2 lg:grid-cols-4">
               {[
                 [<Mic key="mi" size={18} />, "Speak to write", "Press Dictate and talk. To-dos become a checklist, points become bullets, the rest becomes paragraphs."],
+                [<BookOpen key="rm" size={18} />, "Read mode", "Full screen, warm or night pages, read aloud, and it opens where you stopped."],
+                [<Lock key="lo" size={18} />, "Locked folders", "Put files behind a password, encrypted on your device."],
+                [<Smartphone key="ip" size={18} />, "iPhone photos", "HEIC photos open here and convert to JPG."],
+                [<BookText key="ep" size={18} />, "EPUB books", "Read .epub files with chapters, in the size you like."],
                 [<Command key="k" size={18} />, "Keyboard first", "Every action is one palette away."],
                 [<Search key="s" size={18} />, "Search inside files", "Find the words in PDFs, Word files, sheets and slides, scanned pages included. Read on your device."],
                 [<Bot key="b" size={18} />, "Ask your files", "Answers with the passages they came from, using your own Claude key or a model on your computer."],

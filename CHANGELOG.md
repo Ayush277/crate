@@ -2,6 +2,12 @@
 
 ## Unreleased (upgrades)
 
+- Tools (sidebar, or G then O): scan paper to PDF, get a photo under a size limit, passport photos and signatures, QR codes, voice notes, links to read later, invoices with GST, expenses, and flashcards with a quiz. All on your device.
+- Opens iPhone photos (HEIC), EPUB books, and Word and PowerPoint 97–2003 files; .xlsm workbooks save with their macros kept. Macros never run.
+- Password-locked folders, tags with a filter, Make a ZIP, and Copy text on pictures.
+- Android: installed Crate can receive files and links from the Share menu.
+- Pictures taller than the window now fit when “Fit to window” is on.
+- Website: a page for each everyday tool, and the new features on the home, Features and Tools pages.
 - Smoother everywhere: buttons press in softly instead of jumping, menus and pop-ups close with a fade as well as open with one, nothing shifts under the pointer, and the website scrolls with the browser's own scrolling. Clicking a crate refills it without a blink.
 - Website: “Crate in ten seconds” is now something you use. Pick a kind of file, it drops into the crate, and the crate shows what it can do with it. Questions open and close smoothly.
 - Website: a Download page for the Mac app, with the install steps as a working model you can try (drag the crate to Applications, allow it once, open a file), and Download buttons in the header, on the home page and in the footer.

@@ -2,26 +2,40 @@ import type { Metadata } from "next";
 import {
   Archive,
   AudioLines,
+  Bookmark,
+  BookOpen,
+  BookText,
   Braces,
   CalendarDays,
+  ClipboardCopy,
   Command,
   FileSpreadsheet,
   FileText,
+  GraduationCap,
   Highlighter,
+  IdCard,
+  ImageDown,
   Languages,
   LayoutTemplate,
   Link2,
+  Lock,
   Mic,
   Monitor,
   Palette,
   PanelsTopLeft,
   Presentation,
+  QrCode,
+  ReceiptText,
   Repeat2,
+  ScanLine,
   ScanText,
   Share2,
   ShieldCheck,
+  Smartphone,
   Sparkles,
+  Tag,
   Users,
+  WalletCards,
   Waypoints,
   WifiOff,
 } from "lucide-react";
@@ -46,11 +60,44 @@ const GROUPS: { id: string; tag: string; title: string; dim: string; side: strin
     side: "Not previews. Each kind of file gets a studio with the tools it needs, and everything saves as you type.",
     items: [
       { icon: FileText, title: "Documents", body: "Banners, a page icon, to-dos, tables, page breaks, a table of contents and sums worked out as you type. Export to Word or PDF." },
-      { icon: FileSpreadsheet, title: "Spreadsheets", body: "A formula bar with 140+ functions, including VLOOKUP, XLOOKUP and SUMIFS, references across sheets, charts, fill down and cell notes. Opens and saves .xlsx." },
+      { icon: FileSpreadsheet, title: "Spreadsheets", body: "A formula bar with 200+ functions, including VLOOKUP, XLOOKUP and SUMIFS, references across sheets, charts, fill down and cell notes. Opens and saves .xlsx." },
       { icon: Highlighter, title: "PDFs", body: "Pen, highlighter, shapes, text and sticky notes. Sign on the page, bookmark pages, then save the marks into the same PDF or keep a copy." },
       { icon: Presentation, title: "Slides", body: "Edit right on PowerPoint slides: move, resize and format text and pictures, add slides, shapes and tables, change the theme. Charts and animations you don't touch are kept." },
       { icon: Braces, title: "Markdown, data and code", body: "Markdown with a live preview. CSV and JSON you can query, format and convert. Code with highlighting." },
       { icon: AudioLines, title: "Images, audio and video", body: "View photos, play audio and video, and look inside ZIP archives without unpacking them first." },
+    ],
+  },
+  {
+    id: "everyday",
+    tag: "Everyday tools",
+    title: "The small jobs,",
+    dim: "without another website.",
+    side: "Nine tools in the sidebar. They work without signing in, and each result is an ordinary file you can keep or download.",
+    items: [
+      { icon: ImageDown, title: "Photo under 50 KB", body: "Pick a limit such as 20, 50 or 100 KB, or exact pixels, and get the best photo that fits. For exam, job and government forms." },
+      { icon: IdCard, title: "Passport photo and signature", body: "Crop to 35 × 45 mm, 2 × 2 in or your own size, and make a sheet to print. Clean the paper out from behind a signature." },
+      { icon: ScanLine, title: "Document scanner", body: "Photograph pages. Crate finds the corners, straightens the paper, clears the shadows and makes one PDF." },
+      { icon: ReceiptText, title: "Invoice with GST", body: "CGST, SGST and IGST worked out, the total in words, and a UPI QR code to pay with. Saved as a PDF." },
+      { icon: QrCode, title: "QR codes", body: "Make one for a link, text, Wi-Fi or a UPI payment. Read one with the camera or from a picture, and see the address before you open it." },
+      { icon: WalletCards, title: "Expenses", body: "Type an amount, tap a category. Totals and charts for the month, kept in a CSV file you own." },
+      { icon: GraduationCap, title: "Flashcards and quiz", body: "Cards made from the questions and definitions in your own notes. The ones you miss come back sooner." },
+      { icon: AudioLines, title: "Voice note", body: "Record, pause and save sound as a file. In the browser for now, not the Mac app." },
+      { icon: Bookmark, title: "Read later", body: "Save links with a note and tick them off once read. Kept in a Markdown file in your library." },
+    ],
+  },
+  {
+    id: "read",
+    tag: "Read & keep",
+    title: "Comfortable to read,",
+    dim: "easy to keep in order.",
+    side: "For long PDFs, books and documents, and for the files you'd like to keep to yourself.",
+    items: [
+      { icon: BookOpen, title: "Read mode", body: "Full screen, with warm, grey or night pages. Read aloud, let the page scroll by itself, and open the file again where you stopped." },
+      { icon: BookText, title: "EPUB books", body: "Open .epub files with a chapter list, in the font and size you like. Books with copy protection can't be opened." },
+      { icon: Smartphone, title: "iPhone photos", body: "HEIC photos open in the browser and convert to JPG, PNG, WebP or PDF." },
+      { icon: ClipboardCopy, title: "Copy text from a photo", body: "The printed English words in a picture, read on your device, ready to copy or save as a note." },
+      { icon: Lock, title: "Locked folders", body: "Put files behind a password. Names and contents are encrypted on your device; if you forget the password, nobody can open it." },
+      { icon: Tag, title: "Tags and ZIP", body: "Tag files and filter by tag. Pack several files or folders into one ZIP." },
     ],
   },
   {
@@ -115,7 +162,7 @@ export default function FeaturesPage() {
           <Head tag={g.tag} title={g.title} dim={g.dim} side={g.side} />
           <ul className="grid border-t border-black/[0.06] sm:grid-cols-2 lg:grid-cols-3">
             {g.items.map(({ icon: Icon, title, body }, i) => (
-              <li key={title} data-reveal data-reveal-delay={(i % 3) * 70} data-spot className="border-b border-black/[0.06] p-8 sm:[&:nth-child(odd)]:border-r lg:[&:nth-child(odd)]:border-r-0 lg:[&:not(:nth-child(3n))]:border-r md:p-10">
+              <li key={title} data-reveal data-reveal-delay={(i % 3) * 70} data-spot className="border-b border-black/[0.06] p-8 sm:max-lg:[&:nth-child(odd)]:border-r lg:[&:not(:nth-child(3n))]:border-r md:p-10">
                 <span className="grid size-10 place-items-center rounded-[10px] bg-[#2747D9]/10 text-[#2747D9]">
                   <Icon size={18} aria-hidden />
                 </span>

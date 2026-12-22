@@ -3,7 +3,9 @@
 import { formatBytes, splitName } from "@crate/file-core";
 import { cx, inputClass, Segmented, useToast } from "@crate/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useShell } from "@/components/shell/shell-context";
 import { describeError } from "@/lib/library/import";
+import { hrefParam } from "@/lib/places";
 import { canvasOf, cleanSignature, drawAt, fitJpeg, openPicture, toBlob, withDpi, type Crop, type Picture } from "@/lib/tools/picture";
 import { Field, panel, PickPicture, SaveResult, useBlobUrl } from "./common";
 
@@ -19,7 +21,8 @@ const px = (mm: number) => Math.round((mm / 25.4) * DPI);
 const LIMITS = ["", "20", "50", "100", "200"];
 
 export default function PassportTool() {
-  const [tab, setTab] = useState<"photo" | "signature">("photo");
+  const { href } = useShell();
+  const [tab, setTab] = useState<"photo" | "signature">(() => (hrefParam(href, "p") === "signature" ? "signature" : "photo"));
   return (
     <div className="flex flex-col gap-4">
       <Segmented label="What to make" className="self-start" value={tab} onValueChange={setTab} options={[{ value: "photo", label: "Photo" }, { value: "signature", label: "Signature" }]} />

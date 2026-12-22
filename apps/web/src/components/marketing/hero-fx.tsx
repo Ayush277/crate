@@ -61,6 +61,8 @@ export function Ticker({ words, every = 2600, className }: { words: string[]; ev
 }
 
 const NEWS = [
+  "Photo to 50 KB, scans, GST invoices",
+  "Read mode, EPUB books and iPhone photos",
   "Crate for Mac is here",
   "Live editing on sheets, PDFs, Word and code",
   "Crate uses a fraction of an office suite's memory",

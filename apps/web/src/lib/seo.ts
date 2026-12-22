@@ -6,7 +6,7 @@ export const SITE_URL = "https://cratefiles.vercel.app";
 export const SITE_NAME = "Crate";
 export const SITE_TITLE = "Crate: open Excel, Word, PDF and PowerPoint files, free in your browser";
 export const SITE_DESCRIPTION =
-  "Open, edit, convert and organise Excel, Word, PDF, PowerPoint, CSV, Markdown and text files in your browser. Free, no install, and your files stay on your device.";
+  "Open, edit, convert and organise Excel, Word, PDF, PowerPoint, CSV, Markdown and text files in your browser, with everyday tools beside them. Free, no install, and your files stay on your device.";
 
 export interface Tool {
   slug: string;
@@ -22,10 +22,21 @@ export interface Tool {
   can: string[];
   steps: string[];
   faq: { q: string; a: string }[];
+  /** Everyday jobs, listed apart from the "open this kind of file" pages. */
+  everyday?: boolean;
+  /** Where the page's button goes. Tools work without signing in, so those open the tool itself. */
+  href?: string;
+  /** The button's words. */
+  cta?: string;
+  /** Limits to say plainly, before any notes from `formats`. */
+  limits?: string[];
 }
 
 const PRIVATE = "No. Files open in your browser and are stored on your device. Nothing is uploaded to a server unless you choose to share or edit live, and live editing is end-to-end encrypted.";
 const FREE = "Yes, Crate is free. Try it with two files as a guest; a free account (sign in with Google) opens everything else, PDF tools, converting and share links included. Nothing you save gets a watermark.";
+
+const LOCAL = "No. It's done in your browser, on your device. Nothing is uploaded.";
+const OPEN = "Yes. This tool is free and works without signing in. Results have no watermark.";
 
 export const TOOLS: Tool[] = [
   {
@@ -167,6 +178,273 @@ export const TOOLS: Tool[] = [
       { q: "Is it free?", a: FREE },
     ],
   },
+  {
+    slug: "compress-photo-to-50kb",
+    title: "Compress a photo to 50 KB, 20 KB or 100 KB, free",
+    name: "Photo size reducer",
+    tag: "Photos · KB limit",
+    description: "Reduce a photo to under 20 KB, 50 KB, 100 KB or any limit you type, for exam, job and government forms. Free, no sign-up, and the photo isn't uploaded.",
+    lead: "Online forms often refuse a photo that's too large. Pick the limit, and Crate finds the best quality that fits under it.",
+    formats: [],
+    can: ["Limits of 20, 50, 100, 200 and 500 KB, or type your own", "Keep the photo's shape, or set an exact width and height in pixels", "See the result, its size and its pixels before you save", "Opens JPG, PNG, WebP and iPhone HEIC photos", "Take the photo with your camera"],
+    steps: ["Open the tool and choose a photo", "Pick the largest size the form allows", "Download the JPG"],
+    limits: ["The result is a JPG.", "With exact pixels the edges are cut to fit; the photo is never stretched.", "If a photo can't get below the limit at the pixels you set, Crate says so."],
+    faq: [
+      { q: "Is my photo uploaded?", a: LOCAL },
+      { q: "Will the photo look worse?", a: "A little, the smaller you go. Crate lowers the quality first and the number of pixels only when it has to, and you see the result before saving." },
+      { q: "Is it free?", a: OPEN },
+    ],
+    everyday: true,
+    href: "/app/tools/?t=photo",
+    cta: "Reduce a photo",
+  },
+  {
+    slug: "passport-size-photo-maker",
+    title: "Passport size photo maker, free online",
+    name: "Passport photo maker",
+    tag: "35 × 45 mm · 2 × 2 in",
+    description: "Make a passport size photo online for free: 35 × 45 mm, 2 × 2 inch, PAN card size or your own. Get one photo to upload and a 4 × 6 or A4 sheet to print.",
+    lead: "Crop a photo to the right size with a guide for the face, then get one file for the form and a sheet of copies to print and cut.",
+    formats: [],
+    can: ["35 × 45 mm, 51 × 51 mm (2 × 2 in), 25 × 35 mm or any size in mm", "A face guide while you move and zoom the photo", "A print sheet on 4 × 6 in photo paper or A4, at 300 dpi", "Keep the photo under 20, 50, 100 or 200 KB"],
+    steps: ["Open the tool and choose a photo", "Pick the size and line up the face", "Download the photo, or the sheet to print"],
+    limits: ["Crate doesn't change the background. Take the photo against a plain, light wall.", "Rules differ between forms and countries, so check the one you're filling in. Crate doesn't check whether a photo will be accepted.", "Print the sheet at 100%, without “fit to page”."],
+    faq: [
+      { q: "Is my photo uploaded?", a: LOCAL },
+      { q: "Can I print it at home?", a: "Yes. The sheet is made for 4 × 6 in photo paper or A4 at 300 dpi. Print it at 100% and cut along the thin lines." },
+      { q: "Is it free?", a: OPEN },
+    ],
+    everyday: true,
+    href: "/app/tools/?t=passport",
+    cta: "Make a passport photo",
+  },
+  {
+    slug: "signature-resize-20kb",
+    title: "Clean up and resize a signature to 20 KB, free",
+    name: "Signature resizer",
+    tag: "Signature · JPG · PNG",
+    description: "Photograph your signature and get it clean, cropped and under 20 KB for online forms. White or transparent background. Free, and nothing is uploaded.",
+    lead: "Sign on white paper and take a photo. Crate removes the paper and shadows, crops to the ink and keeps the file under the limit.",
+    formats: [],
+    can: ["Removes the paper and its shadows, leaving the ink", "Black, blue or the ink's own colour", "White background (JPG) or none (PNG)", "Keep the JPG under 20, 50, 100 or 200 KB"],
+    steps: ["Open the tool and choose Signature", "Pick a photo of your signature", "Adjust the slider, then download"],
+    limits: ["Works best with a dark pen on plain white paper in good light.", "This is a picture of your signature, not a certificate-based digital signature."],
+    faq: [
+      { q: "Is my signature uploaded?", a: LOCAL },
+      { q: "Can I put it on a PDF?", a: "Yes. Open the PDF in Crate and choose Sign to place it on the page." },
+      { q: "Is it free?", a: OPEN },
+    ],
+    everyday: true,
+    href: "/app/tools/?t=passport&p=signature",
+    cta: "Clean up a signature",
+  },
+  {
+    slug: "document-scanner-online",
+    title: "Scan documents to PDF online, free",
+    name: "Document scanner",
+    tag: "Camera · PDF",
+    description: "Turn photos of paper into a clean PDF online for free. Finds the page, straightens it and brightens it. Several pages in one PDF, with no watermark and no upload.",
+    lead: "Photograph each page. Crate finds the corners, straightens the paper, clears the shadows and puts every page into one PDF.",
+    formats: [],
+    can: ["Finds the page's corners, which you can drag to correct", "Clean colour, black and white, or as photographed", "Add, turn, reorder and remove pages", "Use your camera, photos on your device or files in Crate", "One PDF, with no watermark"],
+    steps: ["Open the scanner and photograph a page", "Check the corners and add more pages", "Save the PDF"],
+    limits: ["Works best with the paper on a darker surface and all four corners in the photo.", "In the Mac app, choose photos from your files; the live camera works in the browser."],
+    faq: [
+      { q: "Are my papers uploaded?", a: LOCAL },
+      { q: "Can I search the text?", a: "Yes, for printed English text. Once the PDF is in your Crate library, its text is read on your device so search can find it." },
+      { q: "Is it free?", a: OPEN },
+    ],
+    everyday: true,
+    href: "/app/tools/?t=scan",
+    cta: "Scan a document",
+  },
+  {
+    slug: "gst-invoice-generator",
+    title: "Free GST invoice generator, with UPI QR code",
+    name: "GST invoice maker",
+    tag: "Invoice · GST · PDF",
+    description: "Make a GST invoice online for free and save it as a PDF. CGST, SGST and IGST worked out for you, total in words, HSN codes and a UPI QR code to pay with.",
+    lead: "Fill in the items, and Crate works out CGST and SGST or IGST, writes the total in words and makes a clean PDF.",
+    formats: [],
+    can: ["CGST and SGST, or IGST for a customer in another state", "A different GST rate and HSN or SAC code for each item", "Discount, rounding, and the total in words", "A UPI QR code with the amount filled in", "Checks a GSTIN for typing mistakes", "Remembers your details and the next invoice number on your device"],
+    steps: ["Open the tool and fill in your details", "Add the customer and the items", "Make the PDF"],
+    limits: ["Crate does the sums. Check the tax rates, HSN codes and what your invoice must show yourself.", "It doesn't file returns or make e-invoices or e-way bills."],
+    faq: [
+      { q: "Are my invoices uploaded?", a: LOCAL },
+      { q: "Can I make a bill without GST?", a: "Yes. Turn off “Charge GST” and it becomes a plain invoice." },
+      { q: "Is it free?", a: OPEN },
+    ],
+    everyday: true,
+    href: "/app/tools/?t=invoice",
+    cta: "Make an invoice",
+  },
+  {
+    slug: "qr-code-generator",
+    title: "Free QR code generator and reader",
+    name: "QR code maker and reader",
+    tag: "QR · UPI · Wi-Fi",
+    description: "Make a QR code for a link, text, Wi-Fi or UPI payment for free, as PNG or SVG. Read one with your camera or from a picture. The codes never expire.",
+    lead: "Make a code for a link, some text, your Wi-Fi or a UPI payment, or find out what a code says before you open it.",
+    formats: [],
+    can: ["Codes for text, links, Wi-Fi and UPI payments", "Save as PNG or SVG", "Read a code with the camera or from a picture", "See the full address before opening it"],
+    steps: ["Open the tool", "Type a link, or choose Wi-Fi or UPI", "Download the code"],
+    limits: ["The code holds what you typed, so it can't be changed later and nobody counts the scans.", "Anyone who scans a Wi-Fi code can read the password in it."],
+    faq: [
+      { q: "Do the codes expire?", a: "No. The link or text is inside the code itself, so it doesn't depend on Crate." },
+      { q: "Is what I type uploaded?", a: LOCAL },
+      { q: "Is it free?", a: OPEN },
+    ],
+    everyday: true,
+    href: "/app/tools/?t=qr",
+    cta: "Make a QR code",
+  },
+  {
+    slug: "heic-to-jpg",
+    title: "Open HEIC photos and convert them to JPG, free",
+    name: "HEIC viewer and converter",
+    tag: "HEIC · JPG · PNG",
+    description: "Open iPhone HEIC photos in your browser and convert them to JPG, PNG, WebP or PDF for free. The photos are decoded on your device, not uploaded.",
+    lead: "iPhone photos often don't open on other computers. Crate opens .heic files in the browser and saves them as JPG, PNG, WebP or PDF.",
+    formats: ["heic"],
+    can: ["View .heic and .heif photos, full screen too", "Convert to JPG, PNG, WebP or PDF", "Turn and flip a photo", "Copy the printed words out of a photo"],
+    steps: ["Open Crate and add your HEIC photo", "Open it, or right-click and choose Convert", "Pick JPG"],
+    faq: [
+      { q: "Are my photos uploaded?", a: LOCAL },
+      { q: "Is it free?", a: FREE },
+    ],
+    everyday: true,
+    cta: "Open a HEIC photo",
+  },
+  {
+    slug: "image-to-text",
+    title: "Copy text from a photo, free online",
+    name: "Image to text",
+    tag: "Photo · OCR",
+    description: "Get the text out of a photo or screenshot online for free. The words are read on your device, ready to copy or save as a note. Nothing is uploaded.",
+    lead: "Open a photo of a page, a sign or a screenshot, choose Copy text, and the words are ready to copy or keep as a note.",
+    formats: [],
+    can: ["Reads printed text in JPG, PNG, WebP and HEIC pictures", "Correct the text before you copy it", "Save it as a text file beside the photo"],
+    steps: ["Open Crate and add the photo", "Open it and choose Copy text", "Check it, then copy or save"],
+    limits: ["Reads printed English. Handwriting and other scripts, Hindi included, aren't read reliably.", "Blurred or slanted photos give more mistakes, so check the result."],
+    faq: [
+      { q: "Is my photo uploaded?", a: LOCAL },
+      { q: "Is it free?", a: FREE },
+    ],
+    everyday: true,
+    cta: "Copy text from a photo",
+  },
+  {
+    slug: "flashcard-maker",
+    title: "Free flashcard maker from your own notes",
+    name: "Flashcards and quiz",
+    tag: "Study",
+    description: "Turn your notes into flashcards and a quiz for free. Paste text or pick a PDF, Word or text file; cards you miss come back sooner. No sign-up.",
+    lead: "Paste your notes or pick a file. Crate finds the questions and definitions in it, and brings back the cards you miss.",
+    formats: [],
+    can: ["Finds “Term: meaning” lines, Q: and A: lines, and headings with text under them", "Change, add or remove cards before saving", "Review: cards you know come back after 1, 3, 7, 16 and 35 days", "A multiple-choice quiz from four cards or more", "Decks are ordinary CSV files you can open anywhere"],
+    steps: ["Open the tool and paste notes or choose a file", "Check the cards and save", "Review them, or take the quiz"],
+    limits: ["Crate doesn't make up questions. The cards are your own words, so notes need terms, questions or headings in them."],
+    faq: [
+      { q: "Does it use AI?", a: "No. It looks for patterns in your text, on your device." },
+      { q: "Are my notes uploaded?", a: LOCAL },
+      { q: "Is it free?", a: OPEN },
+    ],
+    everyday: true,
+    href: "/app/tools/?t=cards",
+    cta: "Make flashcards",
+  },
+  {
+    slug: "expense-tracker-online",
+    title: "Free expense tracker online, no sign-up",
+    name: "Expense tracker",
+    tag: "Money · CSV",
+    description: "Track daily expenses online for free: type an amount, tap a category, done. Monthly totals and charts, saved as a CSV file on your own device.",
+    lead: "Type an amount and tap a category. Crate adds up the month and shows where the money went.",
+    formats: [],
+    can: ["Two taps for each entry, with a note and date if you like", "Totals spent and received each month", "Charts by category and for the last six months", "Rupees, dollars, euros and more", "Everything is in Expenses.csv, which opens in Excel too"],
+    steps: ["Open the tool", "Type an amount and tap a category", "See the month's charts"],
+    limits: ["You enter the amounts. It doesn't connect to a bank or read messages.", "The entries are on this device. Download the file or make a backup to keep a copy elsewhere."],
+    faq: [
+      { q: "Who can see my expenses?", a: "Nobody else. They're in a file in your browser's storage on this device, and aren't uploaded." },
+      { q: "Is it free?", a: OPEN },
+    ],
+    everyday: true,
+    href: "/app/tools/?t=money",
+    cta: "Add an expense",
+  },
+  {
+    slug: "voice-recorder-online",
+    title: "Free online voice recorder",
+    name: "Voice recorder",
+    tag: "Microphone · Audio",
+    description: "Record your voice online for free, with pause and resume, and save it as an audio file. No sign-up, and the recording stays on your device.",
+    lead: "Press Record, pause when you need to, and keep the result as an ordinary audio file.",
+    formats: [],
+    can: ["Record, pause and go on", "Listen before you save", "Save in your library or download it"],
+    steps: ["Open the tool and press Record", "Allow the microphone", "Stop, name it and save"],
+    limits: ["Saves .m4a or WebM audio, whichever your browser can record.", "Works in the browser; the Mac app doesn't record yet."],
+    faq: [
+      { q: "Is my recording uploaded?", a: LOCAL },
+      { q: "Is it free?", a: OPEN },
+    ],
+    everyday: true,
+    href: "/app/tools/?t=voice",
+    cta: "Record a voice note",
+  },
+  {
+    slug: "epub-reader-online",
+    title: "Free online EPUB reader",
+    name: "EPUB reader",
+    tag: "Books · EPUB",
+    description: "Read EPUB books in your browser for free: full screen, warm, grey or night pages, larger text, read aloud, and it opens where you stopped. Nothing is uploaded.",
+    lead: "Open an .epub and read it full screen, with the page colour, font and text size you like. Crate remembers where you stopped.",
+    formats: ["epub"],
+    can: ["Full-screen Read mode with page colours and text sizes", "Jump to a chapter", "Read aloud with your device's own voices", "Scrolls by itself at the speed you choose", "Opens again where you stopped"],
+    steps: ["Open Crate and add your .epub", "Open it and choose Read", "Set the colour and text size"],
+    faq: [
+      { q: "Is my book uploaded?", a: LOCAL },
+      { q: "Can it open Kindle books?", a: "No. Kindle files and books with copy protection (DRM) can't be opened. Plain .epub files can." },
+      { q: "Is it free?", a: FREE },
+    ],
+    everyday: true,
+    cta: "Open a book",
+  },
+  {
+    slug: "open-doc-and-ppt-files",
+    title: "Open old .doc and .ppt files online, free",
+    name: "Old Word and PowerPoint viewer",
+    tag: "Word 97–2003 · PPT",
+    description: "Open old Word (.doc) and PowerPoint (.ppt) files in your browser for free, without Microsoft Office. Read them, or make a .docx or .pptx copy to edit.",
+    lead: "Files from Word and PowerPoint 97–2003 open in the browser. To change one, Crate makes a modern copy and leaves the original alone.",
+    formats: ["doc", "ppt"],
+    can: ["Read .doc files with headings, lists, tables and links", "See and present .ppt slides", "Make a .docx or .pptx copy to edit", "Search the words inside them"],
+    steps: ["Open Crate and add the old file", "Read it, or choose to edit a copy", "Download the new .docx or .pptx"],
+    faq: [
+      { q: "Do I need Microsoft Office?", a: "No. Crate reads the files itself, in your browser." },
+      { q: "Is my file uploaded?", a: PRIVATE },
+      { q: "Is it free?", a: FREE },
+    ],
+  },
+  {
+    slug: "password-protect-files",
+    title: "Lock files with a password, free online",
+    name: "Locked folder",
+    tag: "Private · AES-256",
+    description: "Put any files in a password-locked folder for free. They're encrypted on your device with AES-256; nobody can see their names or contents without the password.",
+    lead: "Choose files and a password. They go into one encrypted file that you can keep in Crate or anywhere else.",
+    formats: ["cratelock"],
+    can: ["Lock any kind of file, several together", "Names are hidden too, not only the contents", "View files inside without taking them out", "Locks itself after 10 minutes without use", "Change the password later"],
+    steps: ["Open Crate and select your files", "Right-click and choose Lock with a password", "Keep the password somewhere safe"],
+    limits: ["If you forget the password, nobody can open the files, Crate included.", "The originals stay in your library unless you choose to delete them.", "It opens only in Crate."],
+    faq: [
+      { q: "Can Crate open my locked folder?", a: "No. The password never leaves your device and isn't stored, so there's no way to reset it." },
+      { q: "Is it free?", a: FREE },
+    ],
+    everyday: true,
+    cta: "Lock files",
+  },
 ];
 
+export const everydayTools = TOOLS.filter((t) => t.everyday);
+export const fileTools = TOOLS.filter((t) => !t.everyday);
 export const toolBySlug = (slug: string) => TOOLS.find((t) => t.slug === slug);

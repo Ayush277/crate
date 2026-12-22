@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Btn, Frame, INK, INK2, OPEN_HREF, SitePageLight } from "@/components/marketing/site/ui";
-import { SITE_URL, TOOLS, toolBySlug } from "@/lib/seo";
+import { everydayTools, fileTools, SITE_URL, TOOLS, toolBySlug } from "@/lib/seo";
 
 export const dynamicParams = false;
 
@@ -27,8 +27,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function ToolPage({ params }: { params: Promise<{ slug: string }> }) {
   const t = toolBySlug((await params).slug);
   if (!t) notFound();
-  const notes = t.formats.flatMap((id) => getFormat(id).limitations).filter((n, i, all) => all.indexOf(n) === i).slice(0, 6);
-  const others = TOOLS.filter((x) => x.slug !== t.slug);
+  const notes = [...(t.limits ?? []), ...t.formats.flatMap((id) => getFormat(id).limitations)].filter((n, i, all) => all.indexOf(n) === i).slice(0, 6);
+  const others = (t.everyday ? everydayTools : fileTools).filter((x) => x.slug !== t.slug);
   const ld = [
     {
       "@context": "https://schema.org",
@@ -59,12 +59,12 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
   ];
 
   return (
-    <SitePageLight tag={t.tag} title={t.title} lead={t.lead}>
+    <SitePageLight tag={t.tag} title={t.title.replace(/ KB/g, "\u00a0KB")} lead={t.lead}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
       <div className="mx-auto -mt-4 flex max-w-[1180px] flex-wrap gap-3 px-5 pb-10 md:px-8">
-        <Btn href={OPEN_HREF}>Open Crate, it&apos;s free</Btn>
-        <Btn href="/features/" tone="ghost">
-          See every feature
+        <Btn href={t.href ?? OPEN_HREF}>{t.cta ?? "Open Crate, it's free"}</Btn>
+        <Btn href="/tools/" tone="ghost">
+          See every tool
         </Btn>
       </div>
       <Frame label={`What you can do with the ${t.name}`}>

@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Supported files", description: "Ever
 
 export default function FormatsPage() {
   return (
-    <SitePage title="Supported files" lead="You can add any file to Crate: it's stored on your device and you can download it again. This is what Crate can do with each kind, and what it doesn't keep. Nothing is marked available until it has been tested on real files.">
+    <SitePage title="Supported files" lead="You can add any file to Crate: it's stored on your device and you can download it again. This is what Crate can do with each kind, and what it doesn't keep. Each kind is tested before it's marked available; where that was only on sample files, the notes say so.">
       <FormatTable />
     </SitePage>
   );
