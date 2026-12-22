@@ -2,10 +2,11 @@
 
 import { formatBytes } from "@crate/file-core";
 import { Button, cx, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, useToast } from "@crate/ui";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, EyeOff, FileText, GalleryVertical, Pencil, Play, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, EyeOff, FileText, GalleryVertical, MonitorSpeaker, Pencil, Play, Trash2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useLibrary } from "@/components/library/library-context";
 import { changeSlides, type SlideOp } from "@/lib/slides/edit";
+import { SlideShow } from "./slide-show";
 import { SlideFrame, useNear, useSize } from "./slide-frame";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { FindBar } from "@/components/find/find-bar";
@@ -93,14 +94,13 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
   const [previews, setPreviews] = useState<Previews>({ state: "loading" });
   const [view, setView] = useState<"slides" | "outline">("slides");
   const [current, setCurrent] = useState(0);
-  const [presenting, setPresenting] = useState(false);
+  const [presenting, setPresenting] = useState<{ win: Window | null; bytes: ArrayBuffer } | null>(null);
   const [finding, setFinding] = useState(false);
   const [query, setQuery] = useState("");
   const [options, setOptions] = useState<FindOptions>(NO_OPTIONS);
   const [hit, setHit] = useState(0);
   const [rail, setRail] = useState<HTMLElement | null>(null);
   const [stageRef, stage] = useSize<HTMLDivElement>();
-  const presentRef = useRef<HTMLDivElement>(null);
   const bytesRef = useRef<ArrayBuffer | null>(null);
   const [slideMenu, setSlideMenu] = useState<{ x: number; y: number; index: number } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{ op: SlideOp; then: number } | null>(null);
@@ -144,16 +144,6 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
     };
   }, [blob, draw, editMode]);
 
-  useEffect(() => {
-    const onChange = () => setPresenting(document.fullscreenElement === presentRef.current && presentRef.current !== null);
-    document.addEventListener("fullscreenchange", onChange);
-    return () => document.removeEventListener("fullscreenchange", onChange);
-  }, []);
-
-  useEffect(() => {
-    if (presenting) presentRef.current?.focus();
-  }, [presenting]);
-
   // Keep the selected thumbnail in view.
   useEffect(() => {
     rail?.querySelector(`[data-slide="${current}"]`)?.scrollIntoView({ block: "nearest" });
@@ -195,12 +185,11 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
     e.preventDefault();
   };
 
-  const present = async () => {
-    try {
-      await presentRef.current?.requestFullscreen();
-    } catch {
-      /* Fullscreen can be refused (e.g. inside an iframe); the slide view still works. */
-    }
+  const present = (withNotes: boolean) => {
+    // Opened by the click itself, or the browser blocks it.
+    const win = withNotes ? window.open("", "crate-presenter", "popup,width=1120,height=720") : null;
+    if (withNotes && !win) toast.show({ message: "Your browser blocked the presenter window. Allow pop-ups for Crate, then try again.", tone: "danger" });
+    else if (bytesRef.current) setPresenting({ win, bytes: bytesRef.current });
   };
 
   const re = finding && view === "slides" && html ? findPattern(query, options) : null;
@@ -278,8 +267,11 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
             <Meta>of {count}</Meta>
           </form>
           <Sep />
-          <Button size="sm" variant="ghost" icon={<Play size={14} aria-hidden />} disabled={!html} onClick={() => void present()}>
+          <Button size="sm" variant="ghost" icon={<Play size={14} aria-hidden />} disabled={!html} onClick={() => present(false)}>
             Present
+          </Button>
+          <Button size="sm" variant="ghost" icon={<MonitorSpeaker size={14} aria-hidden />} title="Notes, timer and the next slide in a second window" disabled={!html} onClick={() => present(true)}>
+            Presenter view
           </Button>
           <Button size="sm" variant="ghost" icon={<FileText size={14} aria-hidden />} disabled={previews.state === "loading" || pdfCopy.busy} onClick={() => setPdfDialog(true)}>
             PDF copy
@@ -306,7 +298,7 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
       <div className="flex h-full min-h-0 flex-col">
         {previews.state === "ready" ? (
           <ViewerNotice tone={smartArt || media ? "warn" : "info"}>
-            Approximate preview: fonts, animations, embedded audio and video, and some styling can differ from PowerPoint.
+            Approximate preview: fonts, embedded audio and video, and some styling can differ from PowerPoint.
             {smartArt ? ` SmartArt (on ${smartArt} ${smartArt === 1 ? "slide" : "slides"}) isn't drawn.` : ""}
             {media ? ` Audio and video (on ${media} ${media === 1 ? "slide" : "slides"}) don't play.` : ""} The Outline shows the exact text.
           </ViewerNotice>
@@ -447,19 +439,19 @@ export default function SlidesViewer({ file, blob, editable = false }: ViewerPro
         )}
       </div>
 
-      {/* Fullscreen presentation. Kept mounted so requestFullscreen has an element to promote. */}
-      <div
-        ref={presentRef}
-        tabIndex={-1}
-        role="region"
-        aria-roledescription="slide"
-        aria-label={`Presenting slide ${slide.n} of ${count}: ${slideName(slide)}. Arrow keys move, Escape exits.`}
-        onKeyDown={onNavKey}
-        onClick={() => go(current + 1)}
-        className={cx("bg-black outline-none", presenting ? "grid place-items-center" : "hidden")}
-      >
-        {presenting && html?.[current] !== undefined ? <SlideFrame html={html[current]!} deck={deck} width={fit(window.innerWidth, window.innerHeight)} /> : null}
-      </div>
+      {presenting && html ? (
+        <SlideShow
+          bytes={presenting.bytes}
+          deck={deck}
+          html={html}
+          start={current}
+          presenter={presenting.win}
+          onClose={(i) => {
+            setPresenting(null);
+            setCurrent(i);
+          }}
+        />
+      ) : null}
       {asking ? (
         <OpenChoiceDialog
           file={file}

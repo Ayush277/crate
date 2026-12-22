@@ -2,10 +2,17 @@
 
 import { Button, cx, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, useToast } from "@crate/ui";
 import {
-  AlignCenter, AlignLeft, AlignRight, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd, AlignVerticalJustifyStart, ArrowDown, ArrowUp, Baseline, Bold, BringToFront, Check, ChevronDown, Circle, Copy, Diamond, Eye, EyeOff, Image as ImageIcon, Italic, Layers, List, ListOrdered, Minus, MoveRight, PaintBucket, Palette, PenLine, Plus, Redo2, RotateCw, SendToBack, Shapes, Square, Star, Table2, Trash2, Triangle, Type, Underline, Undo2, Ungroup,
+  AlignCenter, AlignLeft, AlignRight, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd, AlignVerticalJustifyStart, ArrowDown, ArrowUp, Baseline, Bold, BringToFront, Check, ChevronDown, Circle, ChartColumn, Copy, Crop, Diamond, Eye, EyeOff, Image as ImageIcon, Italic, Layers, List, ListOrdered, Minus, MoveRight, PaintBucket, Palette, PenLine, Plus, Redo2, RotateCw, Sparkles, SendToBack, Shapes, Square, Star, Table2, Trash2, Triangle, Type, Underline, Undo2, Ungroup,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { applyPatch, DeckStudio, PPTX_MIME, THEMES, type Box, type Clipping, type DeckPatch, type LayoutRef, type SlideObject, type SlideRef, type StyleChange } from "@/lib/slides/studio";
+import { applyPatch, DeckStudio, PPTX_MIME, THEMES, type Box, type Clipping, type DeckPatch, type FoundText, type LayoutRef, type RichText, type SlideObject, type SlideRef, type StyleChange } from "@/lib/slides/studio";
+import type { ChartSpec } from "@/lib/slides/charts";
+import type { Motion } from "@/lib/slides/motion";
+import { outlineOf } from "@/lib/slides/shapes";
+import { findPattern, NO_OPTIONS, type FindOptions } from "@/lib/find";
+import { FindBar } from "@/components/find/find-bar";
+import { ChartDialog, CropDialog, MotionPanel, NEW_CHART } from "./slide-dialogs";
+import { TextBox, type LiveLook, type TextBoxHandle } from "./slide-text";
 import { Sep, ViewerFrame, type ViewerProps } from "@/components/viewers/frame";
 import { SlideFrame, useNear, useSize, type SlideSize } from "@/components/viewers/slide-frame";
 import { ConflictNotice, RecoveryPrompt, SaveStatus, useEditorSession } from "./session";
@@ -16,6 +23,11 @@ const PALETTE = ["#000000", "#404040", "#7F7F7F", "#BFBFBF", "#FFFFFF", "#C0392B
 const SHAPES = [
   ["rect", "Rectangle", Square], ["roundRect", "Rounded rectangle", Square], ["ellipse", "Circle", Circle], ["triangle", "Triangle", Triangle], ["diamond", "Diamond", Diamond], ["rightArrow", "Block arrow", MoveRight], ["star5", "Star", Star],
 ] as const;
+const MORE_SHAPES: [string, string][] = [
+  ["rtTriangle", "Right triangle"], ["parallelogram", "Parallelogram"], ["trapezoid", "Trapezoid"], ["pentagon", "Pentagon"], ["hexagon", "Hexagon"], ["octagon", "Octagon"], ["plus", "Cross"], ["heart", "Heart"], ["cloud", "Cloud"], ["teardrop", "Teardrop"],
+  ["homePlate", "Arrow tag"], ["chevron", "Chevron"], ["leftArrow", "Left arrow"], ["upArrow", "Up arrow"], ["downArrow", "Down arrow"], ["leftRightArrow", "Two-way arrow"], ["star4", "4-point star"], ["star6", "6-point star"], ["star8", "8-point star"], ["wedgeRectCallout", "Speech box"],
+  ["wedgeRoundRectCallout", "Rounded speech box"], ["wedgeEllipseCallout", "Speech bubble"], ["flowChartTerminator", "Flowchart: start or end"], ["flowChartInputOutput", "Flowchart: input or output"], ["flowChartDocument", "Flowchart: document"],
+];
 const HANDLES = [[0, 0], [0.5, 0], [1, 0], [1, 0.5], [1, 1], [0.5, 1], [0, 1], [0, 0.5]] as const;
 const CURSORS = ["nwse", "ns", "nesw", "ew", "nwse", "ns", "nesw", "ew"];
 const SNAP = 6;
@@ -69,7 +81,19 @@ function Studio({ deck, start, onDone, onChange, status, notice }: { deck: DeckS
   const [notes, setNotes] = useState({ text: "", canEdit: false });
   const [version, setVersion] = useState(0);
   const [picked, setPicked] = useState<string[]>([]);
-  const [typing, setTyping] = useState<{ id: string; text: string } | null>(null);
+  const [typing, setTyping] = useState<({ id: string } & RichText) | null>(null);
+  const [look, setLook] = useState<LiveLook | null>(null);
+  const [chart, setChart] = useState<{ id: string | null; spec: ChartSpec } | null>(null);
+  const [crop, setCrop] = useState<{ id: string; blob: Blob; crop: { l: number; t: number; r: number; b: number } } | null>(null);
+  const [motion, setMotion] = useState<Motion | null>(null);
+  const [moving, setMoving] = useState(false);
+  const [finding, setFinding] = useState(false);
+  const [query, setQuery] = useState("");
+  const [options, setOptions] = useState<FindOptions>(NO_OPTIONS);
+  const [swap, setSwap] = useState("");
+  const [found, setFound] = useState<FoundText[]>([]);
+  const [hit, setHit] = useState(0);
+  const box = useRef<TextBoxHandle>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [live, setLive] = useState<Record<string, Box>>({});
   const [guides, setGuides] = useState<{ x: number | null; y: number | null }>({ x: null, y: null });
@@ -129,11 +153,12 @@ function Studio({ deck, start, onDone, onChange, status, notice }: { deck: DeckS
   useEffect(() => {
     if (!part) return;
     let off = false;
-    void Promise.all([deck.objects(part), deck.notes(part), typingId ? deck.preview([part], typingId).then((h) => h[0] ?? "") : draw(part)]).then(
-      ([o, n, h]) => {
+    void Promise.all([deck.objects(part), deck.notes(part), typingId ? deck.preview([part], typingId).then((h) => h[0] ?? "") : draw(part), deck.motion(part)]).then(
+      ([o, n, h, m]) => {
         if (off) return;
         setObjects(o);
         setNotes(n);
+        setMotion(m);
         setHtml(h);
         setLive({});
       },
@@ -157,9 +182,13 @@ function Studio({ deck, start, onDone, onChange, status, notice }: { deck: DeckS
   /** Puts typed words into the deck. */
   const commit = (close = true) => {
     if (!typing || !part) return;
-    const { id, text } = typing;
-    if (close) setTyping(null);
-    if (text !== objects.find((o) => o.id === id)?.text) void run(() => deck.setText(part, id, text));
+    const { id, source } = typing;
+    const paras = box.current?.read() ?? null;
+    if (close) {
+      setTyping(null);
+      setLook(null);
+    }
+    if (paras) void run(() => deck.setRich(part, id, paras, source));
   };
   const goTo = (i: number) => {
     commit();
@@ -168,15 +197,65 @@ function Studio({ deck, start, onDone, onChange, status, notice }: { deck: DeckS
   };
   const style = (c: StyleChange) => {
     if (!part || !picked.length) return;
-    commit(false);
+    if (typing) {
+      // Words belong to the open box; the rest is the shape's own.
+      const { anchor, fill, line, lineWidth, ...words } = c;
+      const shape = Object.fromEntries(Object.entries({ anchor, fill, line, lineWidth }).filter(([, v]) => v !== undefined)) as StyleChange;
+      if (Object.keys(words).length) box.current?.apply(words);
+      if (Object.keys(shape).length) void run(() => deck.style(part, picked, shape));
+      return;
+    }
     void run(() => deck.style(part, picked, c));
   };
+  // Closing a menu puts you back in the words you were typing, not on the menu's button.
+  const backToText = (e: Event) => {
+    if (!typing) return;
+    e.preventDefault();
+    box.current?.focus();
+  };
+  const openText = (id: string) => void queue.current.then(() => deck.rich(part!, id)).then((r) => setTyping({ id, ...r }));
   const type = (o: SlideObject) => {
     if (o.kind === "table") return void deck.tableCells(part!, o.id).then((cells) => setTable({ id: o.id, cells }));
+    if (o.kind === "chart")
+      return void deck.chart(part!, o.id).then((spec) => (spec ? setChart({ id: o.id, spec }) : toast.show({ message: "This kind of chart can be moved and resized here, but its numbers can only be changed in PowerPoint." })));
+    if (o.kind === "picture") return void openCrop(o.id);
     if (o.kind === "group") return void run(() => deck.ungroup(part!, [o.id]), (ids) => (setPicked(ids), toast.show({ message: "Group opened. Each part can now be edited; Undo puts it back." })));
     if (o.text === null) return;
     setPicked([o.id]);
-    setTyping({ id: o.id, text: o.text });
+    openText(o.id);
+  };
+  const openCrop = async (id: string) => {
+    const p = await deck.picture(part!, id);
+    if (p) setCrop({ id, ...p });
+    else toast.show({ message: "This picture can't be cropped here. It isn't stored in the deck." });
+  };
+  const re = useMemo(() => (finding ? findPattern(query, options) : null), [finding, query, options]);
+  useEffect(() => {
+    let off = false;
+    void (re ? deck.find(re) : Promise.resolve([])).then((f) => !off && setFound(f));
+    return () => {
+      off = true;
+    };
+  }, [deck, re, version]);
+  const show = (i: number, list = found) => {
+    const f = list[i];
+    setHit(i);
+    if (!f) return;
+    commit();
+    setCurrent(f.slide);
+    setPicked([f.object]);
+  };
+  const at = Math.min(hit, Math.max(0, found.length - 1));
+  const search = (q: string, o: FindOptions) => {
+    setQuery(q);
+    setOptions(o);
+    const p = findPattern(q, o);
+    void (p ? deck.find(p) : Promise.resolve([])).then((f) => (setFound(f), show(0, f)));
+  };
+  const swapWords = (only: number | null) => {
+    if (!re) return;
+    commit();
+    void run(() => deck.replace(re, swap, only), (n) => only === null && toast.show({ message: `Replaced ${n} ${n === 1 ? "match" : "matches"}.` }));
   };
   const added = (id: string) => setPicked([id]);
   const centre = (w: number, h: number) => ({ x: (size!.width - w) / 2, y: (size!.height - h) / 2, w, h });
@@ -187,6 +266,7 @@ function Studio({ deck, start, onDone, onChange, status, notice }: { deck: DeckS
   };
   const undo = () => {
     setTyping(null);
+    setLook(null);
     void run(async () => deck.undo());
   };
   const redo = () => void run(async () => deck.redo());
@@ -320,6 +400,7 @@ function Studio({ deck, start, onDone, onChange, status, notice }: { deck: DeckS
     const nudge = { arrowleft: [-step, 0], arrowright: [step, 0], arrowup: [0, -step], arrowdown: [0, step] }[k];
     if (mod && k === "z") (e.shiftKey ? redo : undo)();
     else if (mod && k === "y") redo();
+    else if (mod && k === "f") setFinding(true);
     else if (mod && k === "a") setPicked(objects.map((o) => o.id));
     else if (mod && k === "d" && picked.length) void run(() => deck.duplicate(part, picked), setPicked);
     else if (mod && (k === "c" || k === "x") && picked.length) {
@@ -335,7 +416,7 @@ function Studio({ deck, start, onDone, onChange, status, notice }: { deck: DeckS
     else if (mod && k === "i") style({ italic: !lead?.style?.italic });
     else if (mod && k === "u") style({ underline: !lead?.style?.underline });
     else if (mod) return;
-    else if (nudge && picked.length) void run(() => deck.setBoxes(part, Object.fromEntries(chosen.map((o) => [o.id, { x: o.x + nudge[0]!, y: o.y + nudge[1]!, w: o.w, h: o.h, rot: o.rot }]))));
+    else if (nudge && picked.length) void run(() => deck.nudge(part, picked, nudge[0]!, nudge[1]!));
     else if (k === "arrowdown" || k === "arrowright" || k === "pagedown") goTo(current + 1);
     else if (k === "arrowup" || k === "arrowleft" || k === "pageup") goTo(current - 1);
     else if ((k === "delete" || k === "backspace") && picked.length) remove();
@@ -362,13 +443,23 @@ function Studio({ deck, start, onDone, onChange, status, notice }: { deck: DeckS
     if (text.trim() && size) void run(() => deck.addText(part, centre(size.width * 0.6, 40)).then(async (id) => (await deck.setText(part, id, text.trim()), id)), added);
   };
 
-  const s = lead?.style;
+  const s = lead?.style && typing && look ? { ...lead.style, ...look } : lead?.style;
   const many = picked.length > 0;
   const tool = "!h-7 !px-1.5";
   const select = "h-7 rounded-sm border border-line bg-surface px-1 text-xs text-ink outline-none focus-visible:shadow-focus disabled:opacity-50";
   const ungroup = () => void run(() => deck.ungroup(part!, chosen.filter((o) => o.kind === "group").map((o) => o.id)), setPicked);
   const arrange = (
     <>
+      {chosen.length === 1 && chosen[0]!.kind === "picture" ? (
+        <MenuItem icon={<Crop size={14} aria-hidden />} onSelect={() => void openCrop(chosen[0]!.id)}>
+          Crop
+        </MenuItem>
+      ) : null}
+      {chosen.length === 1 && chosen[0]!.kind === "chart" ? (
+        <MenuItem icon={<ChartColumn size={14} aria-hidden />} onSelect={() => type(chosen[0]!)}>
+          Edit chart
+        </MenuItem>
+      ) : null}
       {chosen.some((o) => o.kind === "group") ? (
         <MenuItem icon={<Ungroup size={14} aria-hidden />} onSelect={ungroup}>
           Ungroup
@@ -398,6 +489,24 @@ function Studio({ deck, start, onDone, onChange, status, notice }: { deck: DeckS
 
   return (
     <ViewerFrame
+      onFind={() => setFinding(true)}
+      finder={
+        finding ? (
+          <FindBar
+            label="Find in slides"
+            query={query}
+            onQuery={(q) => search(q, options)}
+            options={options}
+            onOptions={(o) => search(query, o)}
+            count={found.length}
+            index={at}
+            onNext={() => found.length && show((at + 1) % found.length)}
+            onPrev={() => found.length && show((at - 1 + found.length) % found.length)}
+            onClose={() => setFinding(false)}
+            replace={{ value: swap, onChange: setSwap, onOne: () => swapWords(at), onAll: () => swapWords(null) }}
+          />
+        ) : null
+      }
       toolbar={
         <>
           <Button size="sm" variant="primary" icon={<Check size={14} aria-hidden />} onClick={() => (commit(), void queue.current.then(() => onDone(current)))}>
@@ -424,7 +533,7 @@ function Studio({ deck, start, onDone, onChange, status, notice }: { deck: DeckS
               ))}
             </MenuContent>
           </Menu>
-          <Button size="sm" variant="ghost" className={tool} icon={<Type size={14} aria-hidden />} disabled={!part} onClick={() => void run(() => deck.addText(part!, centre(size!.width * 0.5, 48)), (id) => (added(id), setTyping({ id, text: "" })))}>
+          <Button size="sm" variant="ghost" className={tool} icon={<Type size={14} aria-hidden />} disabled={!part} onClick={() => void run(() => deck.addText(part!, centre(size!.width * 0.5, 48)), (id) => (added(id), openText(id)))}>
             Text
           </Button>
           <Menu>
@@ -433,7 +542,7 @@ function Studio({ deck, start, onDone, onChange, status, notice }: { deck: DeckS
                 Shape <ChevronDown size={12} aria-hidden />
               </Button>
             </MenuTrigger>
-            <MenuContent label="Shape">
+            <MenuContent label="Shape" className="max-h-[70vh] overflow-auto">
               {SHAPES.map(([id, label, Icon]) => (
                 <MenuItem key={id} icon={<Icon size={14} aria-hidden />} onSelect={() => void run(() => deck.addShape(part!, id, centre(["rect", "roundRect", "rightArrow"].includes(id) ? 240 : 160, 160)), added)}>
                   {label}
@@ -446,6 +555,12 @@ function Studio({ deck, start, onDone, onChange, status, notice }: { deck: DeckS
               <MenuItem icon={<MoveRight size={14} aria-hidden />} onSelect={() => void run(() => deck.addLine(part!, centre(300, 0), true), added)}>
                 Arrow
               </MenuItem>
+              <MenuSeparator />
+              {MORE_SHAPES.map(([id, label]) => (
+                <MenuItem key={id} icon={<ShapeIcon id={id} />} onSelect={() => void run(() => deck.addShape(part!, id, centre(/Arrow$|Plate|chevron|Callout|flowChart|gram|zoid|cloud/.test(id) && !/^(up|down)/.test(id) ? 220 : 160, /flowChart|Callout|homePlate|chevron|leftA|leftR/.test(id) ? 120 : 160)), added)}>
+                  {label}
+                </MenuItem>
+              ))}
             </MenuContent>
           </Menu>
           <Button size="sm" variant="ghost" className={tool} icon={<ImageIcon size={14} aria-hidden />} disabled={!part} onClick={() => picture.current?.click()}>
@@ -476,6 +591,12 @@ function Studio({ deck, start, onDone, onChange, status, notice }: { deck: DeckS
               ))}
             </MenuContent>
           </Menu>
+          <Button size="sm" variant="ghost" className={tool} icon={<ChartColumn size={14} aria-hidden />} disabled={!part} onClick={() => (commit(), setChart({ id: null, spec: NEW_CHART }))}>
+            Chart
+          </Button>
+          <Button size="sm" variant="ghost" className={cx(tool, moving && "bg-accent/15 text-accent")} aria-pressed={moving} icon={<Sparkles size={14} aria-hidden />} disabled={!part} onClick={() => setMoving(!moving)}>
+            Motion
+          </Button>
           <Menu>
             <MenuTrigger asChild>
               <Button size="sm" variant="ghost" className={tool} icon={<Palette size={14} aria-hidden />}>
@@ -535,7 +656,7 @@ function Studio({ deck, start, onDone, onChange, status, notice }: { deck: DeckS
           <Tool label="Underline (⌘U)" on={s?.underline ?? false} disabled={!s} onClick={() => style({ underline: !s?.underline })}>
             <Underline size={14} aria-hidden />
           </Tool>
-          <ColorMenu label="Text colour" icon={<Baseline size={14} aria-hidden />} disabled={!s} value={s?.color ?? null} onPick={(c) => c && style({ color: c })} />
+          <ColorMenu label="Text colour" onClosed={backToText} icon={<Baseline size={14} aria-hidden />} disabled={!s} value={s?.color ?? null} onPick={(c) => c && style({ color: c })} />
           <Sep />
           {(
             [
@@ -566,8 +687,8 @@ function Studio({ deck, start, onDone, onChange, status, notice }: { deck: DeckS
             <ListOrdered size={14} aria-hidden />
           </Tool>
           <Sep />
-          <ColorMenu label="Fill" icon={<PaintBucket size={14} aria-hidden />} disabled={!chosen.some((o) => o.kind === "shape" || o.kind === "text")} value={lead?.fill ?? null} clear="No fill" onPick={(c) => style({ fill: c })} />
-          <ColorMenu label="Outline" icon={<PenLine size={14} aria-hidden />} disabled={!chosen.some((o) => ["shape", "text", "line", "picture"].includes(o.kind))} clear="No outline" onPick={(c) => style({ line: c })} />
+          <ColorMenu label="Fill" onClosed={backToText} icon={<PaintBucket size={14} aria-hidden />} disabled={!chosen.some((o) => o.kind === "shape" || o.kind === "text")} value={lead?.fill ?? null} clear="No fill" onPick={(c) => style({ fill: c })} />
+          <ColorMenu label="Outline" onClosed={backToText} icon={<PenLine size={14} aria-hidden />} disabled={!chosen.some((o) => ["shape", "text", "line", "picture"].includes(o.kind))} clear="No outline" onPick={(c) => style({ line: c })} />
           <Menu>
             <MenuTrigger asChild>
               <Button size="sm" variant="ghost" icon={<Layers size={14} aria-hidden />} disabled={!many}>
@@ -581,7 +702,7 @@ function Studio({ deck, start, onDone, onChange, status, notice }: { deck: DeckS
           </Tool>
         </div>
 
-        <div className="flex min-h-0 flex-1">
+        <div className="relative flex min-h-0 flex-1">
           <nav ref={setRail} aria-label="Slides" className="hidden w-[184px] shrink-0 overflow-y-auto border-r border-line-subtle bg-app p-2 md:block">
             <ol className="space-y-2">
               {slides.map((r, i) => (
@@ -637,7 +758,7 @@ function Studio({ deck, start, onDone, onChange, status, notice }: { deck: DeckS
                         style={{ left: b.x * scale - pad, top: b.y * scale - pad, width: b.w * scale + pad * 2, height: b.h * scale + pad * 2, transform: b.rot ? `rotate(${b.rot}deg)` : undefined }}
                       >
                         {typing?.id === o.id ? (
-                          <TypeBox object={o} scale={scale} value={typing.text} onChange={(text) => setTyping({ id: o.id, text })} onClose={() => (commit(), canvas.current?.focus({ preventScroll: true }))} onStyle={style} />
+                          <TextBox ref={box} object={o} scale={scale} paras={typing.paras} shrink={typing.shrink} onLook={setLook} onClose={() => (commit(), canvas.current?.focus({ preventScroll: true }))} />
                         ) : o.hint !== null ? (
                           <span className="pointer-events-none grid size-full place-items-center overflow-hidden text-center text-[#777]" style={{ fontSize: Math.max(10, Math.min(20, (o.style?.size ?? 18) * 0.8) * scale) }}>
                             {o.hint}
@@ -658,6 +779,18 @@ function Studio({ deck, start, onDone, onChange, status, notice }: { deck: DeckS
             </div>
             <Notes key={part} value={notes.text} canEdit={notes.canEdit} onSave={(t) => part && void run(() => deck.setNotes(part, t))} />
           </div>
+          {moving && motion && part ? (
+            <MotionPanel
+              key={part}
+              motion={motion}
+              objects={objects}
+              picked={picked}
+              onPick={(id) => (commit(), setPicked([id]))}
+              onTransition={(t, every) => void run(() => deck.setTransition(every ? slides.map((x) => x.part) : [part], t), () => every && toast.show({ message: "Every slide now arrives this way." }))}
+              onAnimations={(a) => void run(() => deck.setAnimations(part, a))}
+              onClose={() => setMoving(false)}
+            />
+          ) : null}
         </div>
       </div>
       <Menu open={menu !== null} onOpenChange={(o) => !o && setMenu(null)}>
@@ -666,6 +799,20 @@ function Studio({ deck, start, onDone, onChange, status, notice }: { deck: DeckS
         </MenuTrigger>
         <MenuContent label="Object">{arrange}</MenuContent>
       </Menu>
+      {chart ? (
+        <ChartDialog
+          spec={chart.spec}
+          fresh={chart.id === null}
+          onClose={() => setChart(null)}
+          onSave={(spec) => {
+            const { id } = chart;
+            setChart(null);
+            if (id === null) void run(() => deck.addChart(part!, spec, centre(size!.width * 0.6, size!.height * 0.6)), added);
+            else void run(() => deck.setChart(part!, id, spec));
+          }}
+        />
+      ) : null}
+      {crop ? <CropDialog blob={crop.blob} crop={crop.crop} onClose={() => setCrop(null)} onSave={(c) => (setCrop(null), void run(() => deck.setCrop(part!, crop.id, c)))} /> : null}
       {table ? <TableDialog cells={table.cells} onClose={() => setTable(null)} onSave={(cells) => (setTable(null), void run(() => deck.setTableCells(part!, table.id, cells)))} /> : null}
     </ViewerFrame>
   );
@@ -676,6 +823,14 @@ function Tool({ label, on = false, onClick, disabled, children }: { label: strin
     <IconButton label={label} size="sm" aria-pressed={on} disabled={disabled} className={cx(on && "bg-accent/15 text-accent")} onMouseDown={(e) => e.preventDefault()} onClick={onClick}>
       {children}
     </IconButton>
+  );
+}
+
+function ShapeIcon({ id }: { id: string }) {
+  return (
+    <svg aria-hidden width={14} height={14} viewBox="-4 -4 108 108" fill="none" stroke="currentColor" strokeWidth={8} strokeLinejoin="round">
+      <polygon points={outlineOf(id) ?? "100,25 30,25 30,0 0,50 30,100 30,75 100,75"} />
+    </svg>
   );
 }
 
@@ -692,56 +847,6 @@ function Handles({ box, scale, line, onGrab }: { box: Box; scale: number; line: 
       <span className="pointer-events-auto absolute left-1/2 grid size-5 -translate-x-1/2 cursor-grab place-items-center rounded-full border border-[var(--accent)] bg-white text-[#222]" style={{ top: -30 }} onPointerDown={(e) => onGrab(e, "turn")}>
         <RotateCw size={11} />
       </span>
-    </div>
-  );
-}
-
-/** Typing straight onto the slide, in the box's own font, size and colour. */
-function TypeBox({ object: o, scale, value, onChange, onClose, onStyle }: { object: SlideObject; scale: number; value: string; onChange: (v: string) => void; onClose: () => void; onStyle: (c: StyleChange) => void }) {
-  const ref = useRef<HTMLTextAreaElement>(null);
-  const s = o.style;
-  useEffect(() => {
-    const el = ref.current;
-    el?.focus({ preventScroll: true });
-    el?.setSelectionRange(el.value.length, el.value.length);
-  }, []);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.height = "0";
-    el.style.height = `${el.scrollHeight}px`;
-  }, [value, scale, s?.size, s?.font, s?.bold]);
-  return (
-    <div className="flex size-full flex-col" style={{ justifyContent: s?.anchor === "ctr" ? "center" : s?.anchor === "b" ? "flex-end" : "flex-start", padding: `${4.8 * scale}px ${9.6 * scale}px` }} onPointerDown={(e) => e.stopPropagation()}>
-      <textarea
-        ref={ref}
-        aria-label={`Text of ${o.name}`}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onBlur={onClose}
-        onKeyDown={(e) => {
-          e.stopPropagation();
-          const mod = e.metaKey || e.ctrlKey;
-          const k = e.key.toLowerCase();
-          if (k === "escape" || (mod && k === "enter")) onClose();
-          else if (mod && k === "b") onStyle({ bold: !s?.bold });
-          else if (mod && k === "i") onStyle({ italic: !s?.italic });
-          else if (mod && k === "u") onStyle({ underline: !s?.underline });
-          else return;
-          e.preventDefault();
-        }}
-        className="w-full shrink-0 resize-none select-text overflow-hidden border-0 bg-transparent p-0 outline-none"
-        style={{
-          fontFamily: `${s?.font ? `"${s.font}", ` : ""}sans-serif`,
-          fontSize: `${(s?.size ?? 18) * scale}pt`,
-          lineHeight: 1.2,
-          fontWeight: s?.bold ? 700 : 400,
-          fontStyle: s?.italic ? "italic" : undefined,
-          textDecoration: s?.underline ? "underline" : undefined,
-          color: s?.color ?? "#000",
-          textAlign: s?.align === "ctr" ? "center" : s?.align === "r" ? "right" : s?.align === "just" ? "justify" : "left",
-        }}
-      />
     </div>
   );
 }
@@ -841,7 +946,7 @@ function Thumb({ slide, index, count, size, root, version, draw, current, onOpen
   );
 }
 
-function ColorMenu({ label, icon, value = null, clear, disabled, onPick, extra }: { label: string; icon: ReactNode; value?: string | null; clear?: string; disabled?: boolean; onPick: (c: string | null) => void; extra?: (c: string | null) => { label: string; run: () => void } }) {
+function ColorMenu({ label, icon, value = null, clear, disabled, onPick, extra, onClosed }: { label: string; icon: ReactNode; value?: string | null; clear?: string; disabled?: boolean; onPick: (c: string | null) => void; extra?: (c: string | null) => { label: string; run: () => void }; onClosed?: (e: Event) => void }) {
   const [open, setOpen] = useState(false);
   const [last, setLast] = useState<string | null>(null);
   const [custom, setCustom] = useState("#2f6fed");
@@ -858,7 +963,7 @@ function ColorMenu({ label, icon, value = null, clear, disabled, onPick, extra }
           <ChevronDown size={12} aria-hidden />
         </Button>
       </MenuTrigger>
-      <MenuContent label={label}>
+      <MenuContent label={label} {...(onClosed ? { onCloseAutoFocus: onClosed } : {})}>
         <div role="group" aria-label={label} className="grid grid-cols-5 gap-1.5 p-1.5">
           {PALETTE.map((c) => (
             <button key={c} type="button" aria-label={`Colour ${c}`} aria-pressed={value?.toLowerCase() === c.toLowerCase()} onClick={() => pick(c)} className="size-6 rounded-sm border border-line outline-none hover:scale-110 focus-visible:shadow-focus aria-pressed:shadow-focus" style={{ background: c }} />

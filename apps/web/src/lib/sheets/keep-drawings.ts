@@ -40,7 +40,7 @@ const xesc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").repla
 const colName = (c: number): string => (c < 26 ? String.fromCharCode(65 + c) : colName(Math.floor(c / 26) - 1) + String.fromCharCode(65 + (c % 26)));
 
 /** An Excel chart part for a chart made in Crate. */
-function chartXml(ch: NewChart, sheet: string): string {
+export function chartXml(ch: NewChart, sheet: string): string {
   const ref = (c: number, r1: number, r2 = r1) => xesc(`'${sheet.replace(/'/g, "''")}'!$${colName(c)}$${r1 + 1}${r2 !== r1 ? `:$${colName(c)}$${r2 + 1}` : ""}`);
   const n = ch.r2 - ch.r1 + 1;
   const pie = ch.kind === "pie" || ch.kind === "doughnut";

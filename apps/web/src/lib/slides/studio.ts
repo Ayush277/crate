@@ -6,14 +6,12 @@
  */
 import JSZip from "jszip";
 import { DeckError, resolvePart } from "./outline";
+import { matchesIn } from "@/lib/find";
+import { chartBook, makeChart, readChart, updateChart, type ChartSpec } from "./charts";
+import { pictureCrop, readMotion, writeAnimations, writeCrop, writeTransition, type Animation, type Motion, type Transition } from "./motion";
+import { drawOutlines, outlineOf, STAND_IN } from "./shapes";
+import { A, P, R, CT, PR, DECL, EMU, parse, print, kids, kid, all, relsOf, ridOf, hex, emu, fragment, esc, xfrm } from "./xml";
 
-const A = "http://schemas.openxmlformats.org/drawingml/2006/main";
-const P = "http://schemas.openxmlformats.org/presentationml/2006/main";
-const R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
-const CT = "http://schemas.openxmlformats.org/package/2006/content-types";
-const PR = "http://schemas.openxmlformats.org/package/2006/relationships";
-const DECL = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n';
-const EMU = 9525;
 const PRES = "ppt/presentation.xml";
 const TYPES = "[Content_Types].xml";
 export const PPTX_MIME = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
@@ -69,6 +67,41 @@ export interface StyleChange {
   line?: string | null;
   lineWidth?: number;
 }
+/** How a stretch of text looks once everything it inherits is counted in. */
+export type RunLook = Pick<TextStyle, "size" | "bold" | "italic" | "underline" | "color" | "font">;
+export interface RichRun {
+  text: string;
+  /** Which run of the slide this came from, so whatever Crate doesn't show (links, language, effects) stays. */
+  src: number | null;
+  look: RunLook;
+  change?: StyleChange;
+}
+export interface RichPara {
+  /** Which paragraph of the box this came from. */
+  src: number;
+  runs: RichRun[];
+  align: TextStyle["align"];
+  bullets: TextStyle["bullets"];
+  level: number;
+  /** Pixels from the left for the text, and for the bullet relative to it. */
+  left: number;
+  hang: number;
+  /** Set when alignment, bullets or level were changed. */
+  change?: Pick<StyleChange, "align" | "bullets"> & { level?: number };
+  /** The look new words get in an empty paragraph. */
+  look: RunLook;
+}
+export interface RichText {
+  paras: RichPara[];
+  /** How far PowerPoint has shrunk the words to fit their box. */
+  shrink: number;
+  /** The words as they were when opened, which every `src` counts from however often they're saved since. */
+  source: Element | null;
+}
+export interface FoundText {
+  slide: number;
+  object: string;
+}
 export interface SlideRef {
   part: string;
   hidden: boolean;
@@ -94,26 +127,6 @@ export const THEMES: readonly DeckTheme[] = [
   { id: "ocean", name: "Ocean", colors: ["0B2540", "FFFFFF", "0F4C75", "E3F0F8", "1677B8", "14A3A8", "F2A541", "E4576B", "6C63C7", "5B7C99"], heading: "Verdana", body: "Verdana" },
   { id: "berry", name: "Berry", colors: ["2D1230", "FFFFFF", "6A1B5D", "F7E8F3", "B0277E", "5B3FA8", "E9724C", "F0B429", "2A9D8F", "8D6E97"], heading: "Georgia", body: "Verdana" },
 ];
-
-function parse(text: string): Document {
-  const doc = new DOMParser().parseFromString(text, "application/xml");
-  if (doc.getElementsByTagName("parsererror").length) throw new DeckError("This presentation couldn't be edited", "Part of it isn't valid XML.");
-  return doc;
-}
-const print = (doc: Document) => DECL + new XMLSerializer().serializeToString(doc).replace(/^<\?xml[^>]*\?>\s*/, "");
-const kids = (el: Element, ...names: string[]) => Array.from(el.children).filter((c) => names.includes(c.localName));
-const kid = (el: Element | null | undefined, name: string) => (el ? (Array.from(el.children).find((c) => c.localName === name) ?? null) : null);
-const all = (el: Element | Document, name: string) => Array.from(el.getElementsByTagNameNS("*", name));
-const relsOf = (part: string) => `${part.split("/").slice(0, -1).join("/")}/_rels/${part.split("/").at(-1)}.rels`;
-const ridOf = (el: Element, name = "id") => el.getAttributeNS(R, name) ?? el.getAttribute(`r:${name}`) ?? "";
-const hex = (v: string) => v.replace("#", "").toUpperCase();
-const emu = (px: number) => Math.round(px * EMU);
-
-/** Reads a fragment written with the usual prefixes into `doc`. */
-function fragment(doc: Document, xml: string): Element {
-  const el = parse(`<x xmlns:a="${A}" xmlns:p="${P}" xmlns:r="${R}">${xml}</x>`).documentElement.firstElementChild!;
-  return doc.importNode(el, true) as Element;
-}
 
 const OBJECTS = new Set(["sp", "pic", "cxnSp", "graphicFrame", "grpSp"]);
 const treeOf = (doc: Document) => {
@@ -226,6 +239,16 @@ function writeBox(doc: Document, el: Element, b: Box) {
 // Text
 
 const bodyOf = (el: Element) => (el.localName === "sp" ? kid(el, "txBody") : null);
+
+/** A shape's text body, made when it has none. */
+function textBody(doc: Document, el: Element): Element {
+  const body = bodyOf(el);
+  if (body) return body;
+  const made = fragment(doc, '<p:txBody><a:bodyPr wrap="square" rtlCol="0" anchor="ctr"/><a:lstStyle/><a:p><a:pPr algn="ctr"/></a:p></p:txBody>');
+  el.insertBefore(made, kid(el, "extLst"));
+  return made;
+}
+const paragraphs = (el: Element) => all(el, "p").filter((e) => e.namespaceURI === A);
 
 function paraText(p: Element): string {
   let s = "";
@@ -343,6 +366,34 @@ function setRunLook(doc: Document, r: Element, c: StyleChange, size: number) {
 
 const RUN_KEYS = ["size", "sizeBy", "bold", "italic", "underline", "color", "font"] as const;
 
+function setParaLook(doc: Document, p: Element, c: Pick<StyleChange, "align" | "bullets">) {
+  if (c.align === undefined && c.bullets === undefined) return;
+  let pPr = kid(p, "pPr");
+  if (!pPr) {
+    pPr = doc.createElementNS(A, "a:pPr");
+    p.insertBefore(pPr, p.firstChild);
+  }
+  if (c.align !== undefined) pPr.setAttribute("algn", c.align);
+  if (c.bullets !== undefined) {
+    Array.from(pPr.children)
+      .filter((e) => e.localName.startsWith("bu"))
+      .forEach((e) => e.remove());
+    const next = kids(pPr, "tabLst", "defRPr", "extLst")[0] ?? null;
+    const add = (xml: string) => pPr!.insertBefore(fragment(doc, xml), next);
+    const level = Number(pPr.getAttribute("lvl")) || 0;
+    if (c.bullets === "none") {
+      add("<a:buNone/>");
+      pPr.setAttribute("marL", String(level * 457200));
+      pPr.setAttribute("indent", "0");
+    } else {
+      add(c.bullets === "disc" ? '<a:buFont typeface="Arial"/>' : '<a:buFont typeface="+mj-lt"/>');
+      add(c.bullets === "disc" ? '<a:buChar char="•"/>' : '<a:buAutoNum type="arabicPeriod"/>');
+      pPr.setAttribute("marL", String(342900 + level * 457200));
+      pPr.setAttribute("indent", "-342900");
+    }
+  }
+}
+
 function setTextLook(doc: Document, el: Element, c: StyleChange, size: number) {
   for (const p of all(el, "p").filter((e) => e.namespaceURI === A)) {
     if (RUN_KEYS.some((k) => c[k] !== undefined)) {
@@ -363,31 +414,7 @@ function setTextLook(doc: Document, el: Element, c: StyleChange, size: number) {
       }
       setRunLook(doc, end, c, size);
     }
-    if (c.align === undefined && c.bullets === undefined) continue;
-    let pPr = kid(p, "pPr");
-    if (!pPr) {
-      pPr = doc.createElementNS(A, "a:pPr");
-      p.insertBefore(pPr, p.firstChild);
-    }
-    if (c.align !== undefined) pPr.setAttribute("algn", c.align);
-    if (c.bullets !== undefined) {
-      Array.from(pPr.children)
-        .filter((e) => e.localName.startsWith("bu"))
-        .forEach((e) => e.remove());
-      const next = kids(pPr, "tabLst", "defRPr", "extLst")[0] ?? null;
-      const add = (xml: string) => pPr!.insertBefore(fragment(doc, xml), next);
-      const level = Number(pPr.getAttribute("lvl")) || 0;
-      if (c.bullets === "none") {
-        add("<a:buNone/>");
-        pPr.setAttribute("marL", String(level * 457200));
-        pPr.setAttribute("indent", "0");
-      } else {
-        add(c.bullets === "disc" ? '<a:buFont typeface="Arial"/>' : '<a:buFont typeface="+mj-lt"/>');
-        add(c.bullets === "disc" ? '<a:buChar char="•"/>' : '<a:buAutoNum type="arabicPeriod"/>');
-        pPr.setAttribute("marL", String(342900 + level * 457200));
-        pPr.setAttribute("indent", "-342900");
-      }
-    }
+    setParaLook(doc, p, c);
   }
   if (c.anchor !== undefined) for (const b of all(el, "bodyPr")) b.setAttribute("anchor", c.anchor);
 }
@@ -512,8 +539,6 @@ function styleOf(el: Element, around: Around): TextStyle | null {
   const r = kid(p ? kids(p, "r", "fld")[0] : null, "rPr") ?? kid(p, "endParaRPr");
   const attr = (n: string) => r?.getAttribute(n) ?? def?.getAttribute(n) ?? null;
   const bp = mergedBodyPr(el.ownerDocument, el, around);
-  const bullet = (e: Element | null) => (!e ? null : kid(e, "buNone") ? "none" : kid(e, "buAutoNum") ? "number" : kid(e, "buChar") ? "disc" : null);
-  const algn = pPr?.getAttribute("algn") ?? level?.getAttribute("algn") ?? "l";
   const anchor = bp.getAttribute("anchor");
   return {
     size: (Number(attr("sz")) || 1800) / 100,
@@ -522,10 +547,130 @@ function styleOf(el: Element, around: Around): TextStyle | null {
     underline: (attr("u") ?? "none") !== "none",
     color: colorIn(kid(r, "solidFill") ?? kid(def, "solidFill"), around) ?? colorIn(all(kid(el, "style") ?? el.ownerDocument.createElement("x"), "fontRef")[0], around) ?? around.theme.colors.dk1 ?? null,
     font: realFont(kid(r, "latin")?.getAttribute("typeface") ?? kid(def, "latin")?.getAttribute("typeface"), around) ?? around.theme.body,
-    align: algn === "ctr" || algn === "r" ? algn : algn.startsWith("just") ? "just" : "l",
+    align: alignOf(pPr?.getAttribute("algn") ?? level?.getAttribute("algn") ?? null),
     anchor: anchor === "ctr" || anchor === "b" ? anchor : "t",
-    bullets: bullet(pPr) ?? bullet(level) ?? "none",
+    bullets: bulletOf(pPr) ?? bulletOf(level) ?? "none",
   };
+}
+
+const bulletOf = (e: Element | null) => (!e ? null : kid(e, "buNone") ? "none" : kid(e, "buAutoNum") ? "number" : kid(e, "buChar") ? "disc" : null);
+const alignOf = (v: string | null): TextStyle["align"] => (v === "ctr" || v === "r" ? v : v?.startsWith("just") ? "just" : "l");
+
+/** A box's text with the look of every run, for typing and formatting right on the slide. */
+function readRich(el: Element, around: Around): RichText | null {
+  const body = bodyOf(el);
+  if (!body) return null;
+  const levels = mergedLevels(el.ownerDocument, el, around);
+  const shapeColor = colorIn(all(kid(el, "style") ?? el.ownerDocument.createElement("x"), "fontRef")[0], around);
+  let n = 0;
+  const paras = kids(body, "p").map((p, src): RichPara => {
+    const pPr = kid(p, "pPr");
+    const level = Math.min(8, Number(pPr?.getAttribute("lvl")) || 0);
+    const lv = kid(levels, LEVELS[level]!);
+    const def = kid(lv, "defRPr");
+    const look = (r: Element | null): RunLook => {
+      const at = (k: string) => r?.getAttribute(k) ?? def?.getAttribute(k) ?? null;
+      return {
+        size: (Number(at("sz")) || 1800) / 100,
+        bold: isOn(at("b")),
+        italic: isOn(at("i")),
+        underline: (at("u") ?? "none") !== "none",
+        color: colorIn(kid(r, "solidFill") ?? kid(def, "solidFill"), around) ?? shapeColor ?? around.theme.colors.dk1 ?? null,
+        font: realFont(kid(r, "latin")?.getAttribute("typeface") ?? kid(def, "latin")?.getAttribute("typeface"), around) ?? around.theme.body,
+      };
+    };
+    const runs = kids(p, "r", "br", "fld").map((r): RichRun => ({ text: r.localName === "br" ? "\n" : (kid(r, "t")?.textContent ?? ""), src: n++, look: look(kid(r, "rPr")) }));
+    const px = (k: string) => (Number(pPr?.getAttribute(k) ?? lv?.getAttribute(k)) || 0) / EMU;
+    return { src, runs, align: alignOf(pPr?.getAttribute("algn") ?? lv?.getAttribute("algn") ?? null), bullets: bulletOf(pPr) ?? bulletOf(lv) ?? "none", level, left: px("marL"), hang: px("indent"), look: runs.at(-1)?.look ?? look(kid(p, "endParaRPr")) };
+  });
+  return { source: body, paras, shrink: (Number(kid(mergedBodyPr(el.ownerDocument, el, around), "normAutofit")?.getAttribute("fontScale")) || 100000) / 100000 };
+}
+
+function writeRich(doc: Document, body: Element, paras: RichPara[], source: Element) {
+  const olds = kids(source, "p").map((p) => doc.importNode(p, true));
+  const runs = olds.flatMap((p) => kids(p, "r", "br", "fld"));
+  const firstOf = olds.map((p) => runs.indexOf(kids(p, "r", "br", "fld")[0]!));
+  const made = paras.map((q) => {
+    const old = olds[q.src] ?? olds.at(-1) ?? null;
+    const p = doc.createElementNS(A, "a:p");
+    const pPr = kid(old, "pPr");
+    if (pPr) p.appendChild(pPr.cloneNode(true));
+    if (q.change) {
+      if (q.change.level !== undefined) {
+        const own = kid(p, "pPr") ?? p.insertBefore(doc.createElementNS(A, "a:pPr"), p.firstChild);
+        // The new level brings its own indent.
+        for (const k of ["marL", "indent"]) own.removeAttribute(k);
+        if (q.level) own.setAttribute("lvl", String(q.level));
+        else own.removeAttribute("lvl");
+      }
+      setParaLook(doc, p, q.change);
+    }
+    /** The run's own properties, from where it came from or else from a neighbour. */
+    const rPr = (r: { src: number | null; look: RunLook; change?: StyleChange }, name = "a:rPr") => {
+      const e = doc.createElementNS(A, name);
+      const near = r.src !== null ? runs[r.src] : runs[firstOf[q.src] ?? -1];
+      const from = kid(near ?? null, "rPr") ?? (near ? null : kid(old, "endParaRPr"));
+      for (const at of Array.from(from?.attributes ?? [])) if (at.name !== "err") e.setAttribute(at.name, at.value);
+      for (const c of Array.from(from?.children ?? [])) if (r.src !== null || c.localName !== "hlinkClick") e.appendChild(c.cloneNode(true));
+      if (!e.hasAttribute("lang")) e.setAttribute("lang", "en-US");
+      if (r.change) setRunLook(doc, e, r.change, r.look.size);
+      return e;
+    };
+    for (const r of q.runs) {
+      const was = r.src === null ? null : runs[r.src];
+      if (was?.localName === "fld" && kid(was, "t")?.textContent === r.text) {
+        const f = was.cloneNode(true) as Element;
+        if (r.change) {
+          kid(f, "rPr")?.remove();
+          f.insertBefore(rPr(r), f.firstChild);
+        }
+        p.appendChild(f);
+        continue;
+      }
+      r.text.split("\n").forEach((line, i) => {
+        if (i) {
+          const br = doc.createElementNS(A, "a:br");
+          br.appendChild(rPr(r));
+          p.appendChild(br);
+        }
+        if (!line) return;
+        const e = doc.createElementNS(A, "a:r");
+        const t = doc.createElementNS(A, "a:t");
+        t.textContent = line;
+        e.append(rPr(r), t);
+        p.appendChild(e);
+      });
+    }
+    const last = q.runs.at(-1);
+    const end = kid(old, "endParaRPr");
+    // An emptied paragraph remembers its look, so typing again later matches.
+    if (!q.runs.some((r) => r.text)) p.appendChild(rPr(last ?? { src: null, look: q.look }, "a:endParaRPr"));
+    else if (end) p.appendChild(end.cloneNode(true));
+    return p;
+  });
+  kids(body, "p").forEach((p) => p.remove());
+  body.append(...(made.length ? made : [doc.createElementNS(A, "a:p")]));
+}
+
+/** Replaces matches inside one paragraph; each takes the look of the words it starts in. Returns how many. */
+function replaceIn(p: Element, re: RegExp, to: string, only: number | null): number {
+  const cells = kids(p, "r", "br", "fld").map((r) => ({ t: r.localName === "br" ? null : kid(r, "t"), text: r.localName === "br" ? "\n" : (kid(r, "t")?.textContent ?? "") }));
+  const found = matchesIn(cells.map((c) => c.text).join(""), re);
+  const pick = only === null ? found : found.slice(only, only + 1);
+  for (const [a, b] of [...pick].reverse()) {
+    let at = 0;
+    let put = false;
+    for (const c of cells) {
+      const from = Math.max(a - at, 0);
+      const end = Math.min(b - at, c.text.length);
+      at += c.text.length;
+      if (from >= end || !c.t) continue;
+      c.text = c.text.slice(0, from) + (put ? "" : to) + c.text.slice(end);
+      put = true;
+      c.t.textContent = c.text;
+    }
+  }
+  return found.length;
 }
 
 /**
@@ -533,7 +678,16 @@ function styleOf(el: Element, around: Around): TextStyle | null {
  * underlines. This writes the inherited look into a throwaway copy of the slide, and marks
  * slanted and underlined runs in their font name for `finishHtml` to turn into CSS.
  */
-function bake(doc: Document, around: Around) {
+function bake(doc: Document, around: Around): Baked {
+  const outlines: string[] = [];
+  const rows = all(doc, "tr").map((r) => Math.round((Number(r.getAttribute("h")) || 0) / EMU));
+  for (const el of all(doc, "sp")) {
+    const g = kid(kid(el, "spPr"), "prstGeom");
+    const points = g ? outlineOf(g.getAttribute("prst") ?? "") : null;
+    if (!g || !points) continue;
+    g.setAttribute("prst", STAND_IN);
+    outlines.push(points);
+  }
   for (const sp of all(doc, "sp")) {
     const body = bodyOf(sp);
     if (!body) continue;
@@ -572,10 +726,24 @@ function bake(doc: Document, around: Around) {
       }
     }
   }
+  return { outlines, rows };
 }
 
-function finishHtml(html: string): string {
-  return html.replace(/font-family:([^;"]*)/g, (whole, names: string) => {
+interface Baked {
+  outlines: string[];
+  /** Heights of every table row on the slide, in order. */
+  rows: number[];
+}
+
+function finishHtml(html: string, { outlines, rows }: Baked): string {
+  let row = 0;
+  // Shapes fill their box whatever its proportions, rows keep their heights, and long chart labels aren't cut off.
+  const drawn = drawOutlines(html, outlines)
+    .replaceAll('<svg viewBox="0 0 100 100"', '<svg preserveAspectRatio="none" viewBox="0 0 100 100"')
+    .replace(/<tr(?=[ >])/g, () => `<tr height="${rows[row++] || 1}"`)
+    .replaceAll("></td>", ">&nbsp;</td>")
+    .replace(/<svg width=/g, '<svg overflow="visible" width=');
+  return drawn.replace(/font-family:([^;"]*)/g, (whole, names: string) => {
     if (!/Crate(Slant|Line)/.test(names)) return whole;
     return `font-family:${names.replace(/ Crate(Slant|Line)/g, "")}${names.includes("CrateSlant") ? ";font-style:italic" : ""}${names.includes("CrateLine") ? ";text-decoration:underline" : ""}`;
   });
@@ -585,6 +753,7 @@ function finishHtml(html: string): string {
 
 const HINTS: Record<string, string> = { title: "Add a title", ctrTitle: "Add a title", subTitle: "Add a subtitle", pic: "Picture area", tbl: "Table area", chart: "Chart area" };
 const HISTORY = 100;
+const CHART = "http://schemas.openxmlformats.org/drawingml/2006/chart";
 const PIC_TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpeg", "image/gif": "gif" };
 
 export interface Clipping {
@@ -750,12 +919,12 @@ export class DeckStudio {
 
   /** What a slide's picture depends on; it only needs drawing again when one of these changes. */
   drawnFrom(part: string): unknown[] {
-    const shared = Object.keys(this.patch).filter((k) => /^ppt\/(theme|slideMasters|slideLayouts)\//.test(k)).sort();
+    const shared = Object.keys(this.patch).filter((k) => /^ppt\/(theme|slideMasters|slideLayouts|charts)\//.test(k)).sort();
     return [this.patch[part], this.patch[relsOf(part)], ...shared.map((k) => this.patch[k])];
   }
 
-  /** Each slide as HTML for the sandboxed preview frame. `hideText` leaves out the words of a box being typed in. */
-  async preview(parts: string[], hideText?: string): Promise<string[]> {
+  /** Each slide as HTML for the sandboxed preview frame. `hideText` leaves out the words of a box being typed in, and `without` whole objects. */
+  async preview(parts: string[], hideText?: string, without: string[] = []): Promise<string[]> {
     const { pptxToHtml } = await import("@jvmr/pptx-to-html");
     const out = new JSZip();
     const add = (part: string) => {
@@ -778,10 +947,12 @@ export class DeckStudio {
       add(relsOf(part));
       for (const r of await this.rels(part)) if (!/\/(slide|notesSlide|package|oleObject|video|audio|media|comments)$/.test(r.type) && !(r.type.endsWith("/slideLayout") && part.includes("/slideMasters/"))) queue.push(r.target);
     }
+    const baked: Baked[] = [];
     for (const part of parts) {
       const doc = await this.doc(part);
+      if (without.length) for (const el of objectsIn(treeOf(doc))) if (without.includes(cNvPr(el)?.getAttribute("id") ?? "")) el.remove();
       const typing = hideText === undefined ? undefined : identified(treeOf(doc)).get(hideText);
-      bake(doc, await this.surroundings(part));
+      baked.push(bake(doc, await this.surroundings(part)));
       if (typing) bodyOf(typing)?.remove();
       out.file(part, print(doc), { createFolders: false });
     }
@@ -795,12 +966,18 @@ export class DeckStudio {
     out.file(PRES, `<p:presentation xmlns:p="${P}" xmlns:r="${R}"><p:sldIdLst>${parts.map((_, i) => `<p:sldId id="${256 + i}" r:id="s${i}"/>`).join("")}</p:sldIdLst><p:sldSz cx="${emu(width)}" cy="${emu(height)}"/></p:presentation>`, { createFolders: false });
     out.file(relsOf(PRES), `<Relationships xmlns="${PR}">${parts.map((p, i) => `<Relationship Id="s${i}" Type="${R}/slide" Target="/${p}"/>`).join("")}</Relationships>`, { createFolders: false });
     const html = await pptxToHtml(await out.generateAsync({ type: "arraybuffer", compression: "DEFLATE", compressionOptions: { level: 1 } }), { width, height });
-    return html.map(finishHtml);
+    return html.map((h, i) => finishHtml(h, baked[i] ?? { outlines: [], rows: [] }));
   }
 
   // --- what's on a slide
 
   /** Moves, resizes or turns objects. */
+  /** Moves objects from wherever they are now, so fast key presses add up. */
+  async nudge(slide: string, ids: string[], dx: number, dy: number) {
+    const now = (await this.objects(slide)).filter((o) => ids.includes(o.id));
+    return this.setBoxes(slide, Object.fromEntries(now.map((o) => [o.id, { x: o.x + dx, y: o.y + dy, w: o.w, h: o.h, rot: o.rot }])));
+  }
+
   setBoxes(slide: string, boxes: Record<string, Box>) {
     return this.edit(slide, (doc, tree) => {
       const map = identified(tree);
@@ -815,12 +992,58 @@ export class DeckStudio {
     return this.edit(slide, (doc, tree) => {
       const el = identified(tree).get(id);
       if (el?.localName !== "sp") return;
-      let body = bodyOf(el);
-      if (!body) {
-        body = fragment(doc, '<p:txBody><a:bodyPr wrap="square" rtlCol="0" anchor="ctr"/><a:lstStyle/><a:p><a:pPr algn="ctr"/></a:p></p:txBody>');
-        el.insertBefore(body, kid(el, "extLst"));
+      writeBody(doc, textBody(doc, el), text);
+    });
+  }
+
+  /** The box's words with their formatting, for typing on the slide. */
+  async rich(slide: string, id: string): Promise<RichText> {
+    const doc = await this.doc(slide);
+    const el = identified(treeOf(doc)).get(id);
+    const out = el ? readRich(el, await this.surroundings(slide)) : null;
+    if (out?.paras.length) return out;
+    const s = el ? styleOf(el, await this.surroundings(slide)) : null;
+    const look: RunLook = { size: s?.size ?? 18, bold: s?.bold ?? false, italic: s?.italic ?? false, underline: s?.underline ?? false, color: s?.color ?? null, font: s?.font ?? null };
+    return { paras: [{ src: 0, runs: [], align: s ? s.align : "ctr", bullets: "none", level: 0, left: 0, hang: 0, look }], shrink: 1, source: null };
+  }
+
+  setRich(slide: string, id: string, paras: RichPara[], source: Element | null) {
+    return this.edit(slide, (doc, tree) => {
+      const el = identified(tree).get(id);
+      if (el?.localName !== "sp") return;
+      const body = textBody(doc, el);
+      writeRich(doc, body, paras, source ?? body);
+    });
+  }
+
+  /** Where the words appear in the deck, slide by slide, tables and groups included. */
+  async find(re: RegExp): Promise<FoundText[]> {
+    const out: FoundText[] = [];
+    for (const [slide, { part }] of (await this.slides()).entries())
+      for (const [object, el] of identified(treeOf(await this.doc(part))))
+        for (const p of paragraphs(el)) for (let n = matchesIn(paraText(p), re).length; n > 0; n--) out.push({ slide, object });
+    return out;
+  }
+
+  /** Replaces every match, or only number `only` of the list `find` gives. Returns how many. */
+  replace(re: RegExp, to: string, only: number | null = null): Promise<number> {
+    return this.step(async ({ put }) => {
+      let seen = 0;
+      let done = 0;
+      for (const { part } of await this.slides()) {
+        const doc = await this.doc(part);
+        const before = done;
+        for (const [, el] of identified(treeOf(doc)))
+          for (const p of paragraphs(el)) {
+            const at = only === null ? null : only - seen;
+            const n = at !== null && at < 0 ? 0 : replaceIn(p, re, to, at);
+            done += at === null ? n : at >= 0 && at < n ? 1 : 0;
+            seen += n;
+          }
+        if (done !== before) put(part, doc);
+        if (only !== null && done) break;
       }
-      writeBody(doc, body, text);
+      return done;
     });
   }
 
@@ -866,7 +1089,9 @@ export class DeckStudio {
         el.remove();
       }
       // PowerPoint calls a slide damaged when an animation points at something that isn't there.
-      if (all(doc, "timing").some((t) => all(t, "spTgt").some((s) => gone.has(s.getAttribute("spid") ?? "")))) all(doc, "timing").forEach((t) => t.remove());
+      if (!all(doc, "timing").some((t) => all(t, "spTgt").some((x) => gone.has(x.getAttribute("spid") ?? "")))) return;
+      const m = readMotion(doc);
+      writeAnimations(doc, m.kept ? [] : m.animations.filter((x) => !gone.has(x.id)));
     });
   }
 
@@ -1104,6 +1329,157 @@ export class DeckStudio {
     });
   }
 
+  // --- charts
+
+  private async chartOf(slide: string, id: string) {
+    const el = identified(treeOf(await this.doc(slide))).get(id);
+    const rid = el && all(el, "chart")[0] ? ridOf(all(el, "chart")[0]!) : null;
+    return rid ? { rid, part: (await this.rels(slide)).find((r) => r.id === rid)?.target ?? null } : null;
+  }
+
+  /** A chart's numbers; null when it's a kind Crate shows but can't edit. */
+  async chart(slide: string, id: string): Promise<ChartSpec | null> {
+    const doc = await this.docOr((await this.chartOf(slide, id))?.part);
+    return doc && readChart(doc);
+  }
+
+  private async declare(put: (part: string, v: Document) => void, part: string, type: string, ext = false) {
+    const ct = await this.doc(TYPES);
+    const [name, key, value] = ext ? ["Default", "Extension", part] : ["Override", "PartName", `/${part}`];
+    if (all(ct, name).some((d) => d.getAttribute(key)?.toLowerCase() === value.toLowerCase())) return;
+    const e = ct.createElementNS(CT, name);
+    e.setAttribute(key, value);
+    e.setAttribute("ContentType", type);
+    ct.documentElement.insertBefore(e, ext ? ct.documentElement.firstChild : null);
+    put(TYPES, ct);
+  }
+
+  /** Writes a chart part with its workbook. */
+  private async putChart(put: (part: string, v: Document | string | Uint8Array) => void, part: string, xml: Document | string, spec: ChartSpec) {
+    const doc = typeof xml === "string" ? parse(xml) : xml;
+    const old = (await this.rels(part)).find((r) => r.type.endsWith("/package"));
+    const book = old && /\.xlsx$/i.test(old.target) && (await this.usedBy(old.target)) < 2 ? old.target : this.free("ppt/embeddings", "Microsoft_Excel_Sheet", "xlsx");
+    put(book, await chartBook(spec));
+    await this.declare(put, "xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", true);
+    const rid = await this.relate(put, part, `${R}/package`, book);
+    let ext = kid(doc.documentElement, "externalData");
+    if (!ext) {
+      ext = doc.createElementNS(doc.documentElement.namespaceURI, "c:externalData");
+      doc.documentElement.insertBefore(ext, kids(doc.documentElement, "printSettings", "userShapes", "extLst")[0] ?? null);
+    }
+    ext.setAttributeNS(R, "r:id", rid);
+    put(part, doc);
+  }
+
+  private async usedBy(part: string) {
+    let n = 0;
+    const names = new Set([...Object.keys(this.zip.files), ...Object.keys(this.patch)]);
+    for (const name of names) if (name.endsWith(".rels") && this.has(name) && ((await this.text(name)) ?? "").includes(part.split("/").at(-1)!)) n++;
+    return n;
+  }
+
+  addChart(slide: string, spec: ChartSpec, b: Omit<Box, "rot">): Promise<string> {
+    return this.step(async ({ put }) => {
+      const part = this.free("ppt/charts", "chart", "xml");
+      await this.putChart(put, part, makeChart(spec), spec);
+      await this.declare(put, part, "application/vnd.openxmlformats-officedocument.drawingml.chart+xml");
+      const rid = await this.relate(put, slide, `${R}/chart`, part);
+      const doc = await this.doc(slide);
+      const tree = treeOf(doc);
+      const id = nextId(tree);
+      append(tree, fragment(doc, `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Chart ${id}"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="${emu(b.x)}" y="${emu(b.y)}"/><a:ext cx="${emu(b.w)}" cy="${emu(b.h)}"/></p:xfrm><a:graphic><a:graphicData uri="${CHART}"><c:chart xmlns:c="${CHART}" r:id="${rid}"/></a:graphicData></a:graphic></p:graphicFrame>`));
+      put(slide, doc);
+      return String(id);
+    });
+  }
+
+  /** Changes a chart's numbers, names or kind. The same kind keeps its look; a new kind takes the theme's. */
+  setChart(slide: string, id: string, spec: ChartSpec) {
+    return this.step(async ({ put }) => {
+      const at = await this.chartOf(slide, id);
+      const doc = await this.docOr(at?.part);
+      const was = doc && readChart(doc);
+      if (!at?.part || !doc || !was) throw new DeckError("This chart can't be edited", "It's a kind Crate can only show.");
+      let xml: Document | string = doc;
+      if (was.kind === spec.kind) updateChart(doc, spec);
+      else xml = makeChart(spec);
+      let part = at.part;
+      // A duplicated slide shares its charts; changing one mustn't change the other.
+      const slideDoc = await this.doc(slide);
+      const twice = all(slideDoc, "chart").filter((c) => ridOf(c) === at.rid).length > 1;
+      if (twice || (await this.usedBy(part)) > 1) {
+        const from = part;
+        part = this.free("ppt/charts", "chart", "xml");
+        await this.declare(put, part, "application/vnd.openxmlformats-officedocument.drawingml.chart+xml");
+        const rels = await this.docOr(relsOf(from));
+        if (rels && was.kind === spec.kind) put(relsOf(part), rels);
+        const rid = await this.relate(put, slide, `${R}/chart`, part);
+        const el = identified(treeOf(slideDoc)).get(id)!;
+        all(el, "chart")[0]!.setAttributeNS(R, "r:id", rid);
+        put(slide, slideDoc);
+      } else if (was.kind !== spec.kind) {
+        // Style parts of the old kind don't fit the new one.
+        const rels = await this.docOr(relsOf(part));
+        if (rels) {
+          all(rels, "Relationship").filter((r) => !(r.getAttribute("Type") ?? "").endsWith("/package")).forEach((r) => r.remove());
+          put(relsOf(part), rels);
+        }
+      }
+      await this.putChart(put, part, xml, spec);
+    });
+  }
+
+  // --- pictures and motion
+
+  async picture(slide: string, id: string): Promise<{ blob: Blob; crop: ReturnType<typeof pictureCrop> } | null> {
+    const el = identified(treeOf(await this.doc(slide))).get(id);
+    const blip = el?.localName === "pic" ? all(el, "blip")[0] : null;
+    const part = blip && (await this.rels(slide)).find((r) => r.id === ridOf(blip, "embed"))?.target;
+    if (!el || !part || !this.has(part)) return null;
+    const own = this.patch[part];
+    const bytes = own instanceof Uint8Array ? own : await this.zip.file(part)!.async("uint8array");
+    const ext = part.split(".").at(-1)!.toLowerCase();
+    return { blob: new Blob([bytes as Uint8Array<ArrayBuffer>], { type: ext === "svg" ? "image/svg+xml" : `image/${ext === "jpg" ? "jpeg" : ext}` }), crop: pictureCrop(el) };
+  }
+
+  /** Shows only part of a picture. What's left keeps its size and place on the slide. */
+  setCrop(slide: string, id: string, c: { l: number; t: number; r: number; b: number }) {
+    return this.edit(slide, (doc, tree) => {
+      const el = identified(tree).get(id);
+      const box = el && boxOf(xfrmOf(el));
+      if (!el || el.localName !== "pic") return;
+      const was = pictureCrop(el);
+      writeCrop(doc, el, c);
+      if (!box) return;
+      const fw = box.w / Math.max(0.01, 1 - was.l - was.r);
+      const fh = box.h / Math.max(0.01, 1 - was.t - was.b);
+      const w = fw * (1 - c.l - c.r);
+      const h = fh * (1 - c.t - c.b);
+      const dx = (c.l - was.l) * fw + (w - box.w) / 2;
+      const dy = (c.t - was.t) * fh + (h - box.h) / 2;
+      const a = (box.rot * Math.PI) / 180;
+      writeBox(doc, el, { x: box.x + box.w / 2 + dx * Math.cos(a) - dy * Math.sin(a) - w / 2, y: box.y + box.h / 2 + dx * Math.sin(a) + dy * Math.cos(a) - h / 2, w, h, rot: box.rot });
+    });
+  }
+
+  async motion(slide: string): Promise<Motion> {
+    return readMotion(await this.doc(slide));
+  }
+
+  setTransition(slides: string[], t: Transition) {
+    return this.step(async ({ put }) => {
+      for (const s of slides) {
+        const doc = await this.doc(s);
+        writeTransition(doc, t);
+        put(s, doc);
+      }
+    });
+  }
+
+  setAnimations(slide: string, list: Animation[]) {
+    return this.edit(slide, (doc) => writeAnimations(doc, list));
+  }
+
   /** A plain colour behind a slide; null goes back to the layout's own background. */
   setBackground(slides: string[], color: string | null) {
     return this.step(async ({ put }) => {
@@ -1327,9 +1703,6 @@ export class DeckStudio {
     return buildDeck(this.zip, this.patch);
   }
 }
-
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const xfrm = (b: Omit<Box, "rot">) => `<a:xfrm><a:off x="${emu(b.x)}" y="${emu(b.y)}"/><a:ext cx="${emu(b.w)}" cy="${emu(b.h)}"/></a:xfrm>`;
 
 async function buildDeck(zip: JSZip, patch: DeckPatch): Promise<Uint8Array<ArrayBuffer>> {
   const out = new JSZip();
