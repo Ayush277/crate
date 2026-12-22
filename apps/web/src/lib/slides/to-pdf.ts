@@ -25,10 +25,11 @@ export const PDF_COPY_LIMITS = [
 
 /** Draws one slide's HTML into a PNG through an SVG foreignObject. Throws where the browser won't allow it. */
 async function rasterize(html: string, width: number, height: number, scale = 2): Promise<Uint8Array> {
-  // foreignObject needs well-formed XHTML.
+  // foreignObject needs well-formed XHTML. As in the on-screen preview, each slide keeps its background
+  // layer (z-index: -1) in front of its own white.
   const doc = new DOMParser().parseFromString(`<!doctype html><html><body>${html}</body></html>`, "text/html");
   const body = new XMLSerializer().serializeToString(doc.body).replace(/^<body[^>]*>|<\/body>$/g, "");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" style="width:${width}px;height:${height}px;overflow:hidden;background:#fff;isolation:isolate">${body}</div></foreignObject></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" style="width:${width}px;height:${height}px;overflow:hidden;background:#fff;isolation:isolate"><style>.slide{isolation:isolate}</style>${body}</div></foreignObject></svg>`;
   // Chrome lets a drawing be read back only when it comes from a data: address, not a blob: one.
   const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   const img = new Image();
