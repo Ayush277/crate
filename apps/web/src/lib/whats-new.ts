@@ -10,6 +10,15 @@ export interface Release {
 
 export const WHATS_NEW: readonly Release[] = [
   {
+    id: "2026-12-24-d",
+    title: "Crate for Mac 0.3",
+    items: [
+      { title: "Copy history", note: "Press ⌃⌥V to see the text and pictures you copied today and use one again. Off until you switch it on; kept in memory only.", href: "/app/settings/mac/" },
+      { title: "Widgets on the desktop", note: "A glass panel with today's tasks, a note and recent files, under your windows. Switch it on in Settings, Menu bar.", href: "/app/settings/mac/" },
+      { title: "How to get it", note: "Mac app only, as a new download: quit Crate, then drag the new copy over the old one. Your files stay.", href: "/download/" },
+    ],
+  },
+  {
     id: "2026-12-24-c",
     title: "From your phone, and from friends",
     items: [

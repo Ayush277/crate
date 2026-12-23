@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BellRing, FilePlus2, FolderOpen, HardDrive, Inbox, MousePointerClick, PanelTop, Save, Search, ShieldCheck } from "lucide-react";
+import { BellRing, ClipboardList, FilePlus2, FolderOpen, HardDrive, Inbox, LayoutGrid, MousePointerClick, PanelTop, Save, Search, ShieldCheck } from "lucide-react";
 import { InstallApp } from "@/components/marketing/install-app";
 import { MacDownload } from "@/components/marketing/mac-download";
 import { MacInstaller } from "@/components/marketing/mac-installer";
@@ -23,13 +23,16 @@ const PERKS = [
   { icon: Search, title: "Search from any app", body: "Press ⌥ Space, type a name and the file opens. Change the keys in Settings." },
   { icon: Inbox, title: "A shelf for files", body: "Drag a file and a shelf shows at the edge of the screen. Drop it there to keep a copy in Crate." },
   { icon: FilePlus2, title: "In Finder's menu", body: "Right-click files to add them to Crate, join PDFs into one, or turn them into a PDF." },
+  { icon: ClipboardList, title: "Copy history", body: "Press ⌃⌥V to see what you copied today and use it again. Off until you switch it on, and never written to disk." },
+  { icon: LayoutGrid, title: "Widgets on the desktop", body: "A glass panel with today's tasks, a note and recent files, under your windows. Switch it on in Settings." },
 ];
 
 const QUESTIONS = [
   { q: "Why does macOS warn me the first time?", a: "Apple checks apps from makers in its paid developer programme, and Crate isn't in it yet, so macOS can't say who made it. You allow it once, in System Settings. Only do that for a copy you downloaded from this page or from Crate's GitHub." },
   { q: "Will it run on my Mac?", a: `It needs an ${MAC_NEEDS}. Not sure? Choose Apple menu → About This Mac: the chip should say Apple M1, M2 or newer. On an Intel Mac, install Crate from your browser instead.` },
   { q: "I have an older copy. How do I get the new one?", a: "Quit Crate, download it again from this page and drag it onto Applications, choosing Replace. Your files stay where they are. macOS may ask you to allow it once more." },
-  { q: "Does it keep running when I close the window?", a: "Yes, so the menu bar, search and shelf work. To stop it, choose Quit Crate. If you switch all three off in Settings, Menu bar, closing the window quits it." },
+  { q: "Does it keep running when I close the window?", a: "Yes, so the menu bar, search and shelf work. To stop it, choose Quit Crate. If you switch everything off in Settings, Menu bar, closing the window quits it." },
+  { q: "Does copy history keep my passwords?", a: "It skips what password managers mark as secret, and anything copied while one of the well-known ones is in front. A password copied from somewhere else, such as a web page, looks like any other text, so it would be kept until you clear it, quit Crate or a day passes." },
   { q: "How do I remove it?", a: "Quit Crate and drag it from Applications to the Trash. Files you saved to their original place stay there. Crate's own library stays in your Library folder until you delete it." },
 ];
 
@@ -55,7 +58,7 @@ export default function DownloadPage() {
 
       <Frame label="What the Mac app adds">
         <Head tag="Why the app" title="Everything on the website," dim="plus your Mac." />
-        <ul className="grid gap-4 px-6 pb-12 sm:grid-cols-2 md:px-12 md:pb-16 lg:grid-cols-4">
+        <ul className="grid gap-4 px-6 pb-12 sm:grid-cols-2 md:px-12 md:pb-16 lg:grid-cols-5">
           {PERKS.map((p) => (
             <li key={p.title} className="rounded-[18px] border crate-pane p-5 crate-lift">
               <span className="grid size-11 place-items-center rounded-[13px] bg-white text-[#0A0A0A]">

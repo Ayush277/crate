@@ -1,6 +1,6 @@
 {
   "name": "@crate/file-core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Crate file format registry, detection, naming rules and shared file contracts. No DOM or storage dependencies.",
   "type": "module",

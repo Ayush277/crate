@@ -70,7 +70,7 @@ export function LighterSection() {
               A whole office in a fraction of the memory
             </h2>
             <p className="mt-4 max-w-[46ch] text-[16px] leading-[1.5] text-white/70">
-              Office suites ask for gigabytes before you open a file. Crate runs in a browser tab you already have (or a 15 MB Mac app) and opens documents, sheets, slides and PDFs in one window.
+              Office suites ask for gigabytes before you open a file. Crate runs in a browser tab you already have (or a 19 MB Mac app) and opens documents, sheets, slides and PDFs in one window.
             </p>
           </div>
           <dl className="grid grid-cols-3 gap-3 text-center">

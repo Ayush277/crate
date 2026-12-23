@@ -515,7 +515,7 @@ export default function HomePage() {
                 [<Printer key="pr" size={18} />, "Print or save as PDF", "From documents, notes and spreadsheets, through your browser's own print dialog."],
                 [<Languages key="la" size={18} />, "Your language", "Menus and settings in English, Hindi, Spanish or French."],
                 [<SpellCheck key="sc" size={18} />, "Spell check", "Underlines typos in documents, notes and cells, never in code or formulas."],
-                [<Laptop key="l" size={18} />, "Web and Mac", "Use Crate in your browser, or download the 15 MB Mac app."],
+                [<Laptop key="l" size={18} />, "Web and Mac", "Use Crate in your browser, or download the 19 MB Mac app."],
                 [<Link2 key="sl" size={18} />, "Short share links", "A 60-character link for chat and email. The file is encrypted before it's stored; the key is only in the link."],
                 [<UserRound key="pr" size={18} />, "Your profile", "Sign up with Google: your picture (GIFs too), role and organisation, beside your cursor and feedback."],
                 [<Star key="st" size={18} />, "Rate what you like", "Stars and the features you love, in about ten seconds. Shown on this page."],

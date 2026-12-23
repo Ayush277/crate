@@ -26,6 +26,10 @@ export default function PrivacyPage() {
           <p>
             Crate opens your files on your own device. It doesn&apos;t upload them, and the account service never receives them. Signing in doesn&apos;t change this.
           </p>
+          <p>
+            In the Mac app, copy history is off until you switch it on. What you copy is then kept in memory on your Mac, for a day at most. It&apos;s never written to disk or sent
+            anywhere.
+          </p>
           <p>Files leave your device only when you choose one of these:</p>
           <ul>
             <li>
@@ -86,7 +90,7 @@ export default function PrivacyPage() {
         <Section title="Analytics and cookies">
           <p>
             The website counts page visits with Vercel Web Analytics, which uses no cookies. Only the page&apos;s path (such as /app/library/) is sent: never the rest of the
-            address, and never anything about your files. The Mac app, when it arrives, sends no analytics.
+            address, and never anything about your files. The Mac app sends no analytics.
           </p>
           <p>Crate sets no advertising or tracking cookies. When you sign in, your session is kept in your browser&apos;s storage so you stay signed in.</p>
         </Section>
