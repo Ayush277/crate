@@ -421,6 +421,17 @@ function Appearance() {
           />
         </div>
       </Row>
+      <Row label="On a phone, files open" hint="Full screen shows only the file, and one small button that brings the tools back.">
+        <Segmented<"full" | "tools">
+          label="On a phone, files open"
+          value={prefs.phoneRead ? "full" : "tools"}
+          onValueChange={(v) => setPrefs({ phoneRead: v === "full" })}
+          options={[
+            { value: "full", label: "Full screen" },
+            { value: "tools", label: "With tools" },
+          ]}
+        />
+      </Row>
       <div className="mt-4">
         <div className="mb-2 text-2xs font-medium text-ink-3">Preview</div>
         <ul className="overflow-hidden rounded-md shadow-0" aria-label="Density preview">

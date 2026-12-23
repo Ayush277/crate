@@ -12,6 +12,7 @@ import { useShell } from "@/components/shell/shell-context";
 import { AddDialog } from "./add-dialog";
 import { useLibrary } from "./library-context";
 import { listenDesktop, onDesktop, pickFiles as pickNative, placeWords, readSelection, useOnDesktop, type NativeSelection } from "@/lib/desktop/native";
+import { useHandheld } from "@/lib/handheld";
 import { describeError } from "@/lib/library/import";
 
 // The PDF tools bring pdf-lib and PDF.js, so they load only when opened.
@@ -616,11 +617,15 @@ function ConfirmDialog({ title, body, confirm, onConfirm, onClose }: { title: st
 /** Progress and per-file results for the current import, bottom right. */
 function ImportTray() {
   const { job, dismissJob, cancelImport } = useLibrary();
+  const { reading } = useShell();
+  const handheld = useHandheld();
   if (!job) return null;
   const { progress, results } = job;
   const running = results === null;
   const added = results?.filter((r) => r.status === "added").length ?? 0;
   const problems = results?.filter((r) => r.status !== "added" || r.note) ?? [];
+  // The new file is already filling a phone's screen, so there's nothing to tell.
+  if (reading && handheld && !running && !problems.length) return null;
   const pct = progress.total ? Math.round((progress.done / progress.total) * 100) : 0;
 
   return (

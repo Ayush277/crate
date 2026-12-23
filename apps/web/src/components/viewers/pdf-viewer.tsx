@@ -138,13 +138,15 @@ export default function PdfViewer({ file, blob, editing = false, room = null }: 
   const base = load.state === "ready" ? load.base : null;
   // Two pages side by side, in read mode on a screen wide enough for them.
   const spread = reading && prefs.pdfSpread && space.w >= 900;
-  const byWidth = base && space.w ? Math.max(0.25, (space.w - GAP * (spread ? 3 : 2)) / (base.w * (spread ? 2 : 1))) : 1;
+  // Read on a phone, a page runs from edge to edge.
+  const edge = reading && space.w < 640 ? 0 : GAP;
+  const byWidth = base && space.w ? Math.max(0.25, (space.w - (edge ? GAP * (spread ? 3 : 2) : 0)) / (base.w * (spread ? 2 : 1))) : 1;
   const byHeight = base && space.h ? Math.max(0.25, (space.h - GAP * 2) / base.h) : 1;
   // On a phone the whole page is already as wide as the screen; shrinking it further to fit the height is unreadable.
   const whole = space.w < 640 ? byWidth : Math.min(byWidth, byHeight);
   // Tall pages open as wide as a sheet of paper on screen, so the words can be read; wide ones (slides) open whole.
   const comfortable = base && base.h > base.w && !spread ? Math.min(byWidth, Math.max(whole, PAPER_W / base.w)) : whole;
-  const scale = zoom === "auto" ? comfortable : zoom === "page" ? whole : zoom === "width" ? byWidth : zoom;
+  const scale = !edge && pinched === null ? byWidth : zoom === "auto" ? comfortable : zoom === "page" ? whole : zoom === "width" ? byWidth : zoom;
   const pages = load.state === "ready" ? load.doc.numPages : 0;
 
   // The page number, over the pages, while they scroll.
@@ -436,7 +438,7 @@ export default function PdfViewer({ file, blob, editing = false, room = null }: 
           }}
           className="crate-pdf-canvas min-h-0 flex-1 overflow-auto outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]"
         >
-          <div ref={sheets} className={spread ? "mx-auto grid w-max grid-cols-[auto_auto] items-start" : "mx-auto flex w-max min-w-full flex-col items-center"} style={{ gap: GAP, padding: GAP }}>
+          <div ref={sheets} className={spread ? "mx-auto grid w-max grid-cols-[auto_auto] items-start" : "mx-auto flex w-max min-w-full flex-col items-center"} style={{ gap: edge || 8, padding: edge }}>
             {Array.from({ length: pages }, (_, i) => (
               <PdfPage
                 key={`${load.doc.fingerprints[0]}:${load.serial}:${i}`}
@@ -455,7 +457,7 @@ export default function PdfViewer({ file, blob, editing = false, room = null }: 
           </div>
         </div>
         {pages > 1 ? (
-          <div aria-hidden className={cx("pointer-events-none absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-black/75 px-3.5 py-1.5 text-[13px] font-medium tabular-nums text-white shadow-2 transition-opacity duration-300", moving ? "opacity-100" : "opacity-0")}>
+          <div aria-hidden className={cx("crate-page-count pointer-events-none absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-black/75 px-3.5 py-1.5 text-[13px] font-medium tabular-nums text-white shadow-2 transition-opacity duration-300", moving ? "opacity-100" : "opacity-0")}>
             {page} of {pages}
           </div>
         ) : null}

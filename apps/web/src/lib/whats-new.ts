@@ -10,9 +10,10 @@ export interface Release {
 
 export const WHATS_NEW: readonly Release[] = [
   {
-    id: "2026-12-23-e",
+    id: "2026-12-23-f",
     title: "Open a file in one step",
     items: [
+      { title: "Phones: just the file", note: "A file you open to read fills the screen with nothing around it. A small button brings the tools back." },
       { title: "Drop a file on the website", note: "Every page for a kind of file, and the home page, opens your file straight into its own tab." },
       { title: "No account to start", note: "Your first two files and the everyday tools need no account." },
       { title: "A calmer start", note: "Someone new sees one place to put a file. Phones no longer show keyboard shortcuts." },

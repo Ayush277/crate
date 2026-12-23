@@ -338,7 +338,7 @@ export default function SlidesViewer({ file, blob, editable = false, note, onEdi
         ) : (
           <div className="flex min-h-0 flex-1 max-md:flex-col">
             {/* Down the side; along the bottom on a phone. */}
-            <nav ref={setRail} aria-label="Slides" className="shrink-0 overflow-auto border-line-subtle bg-app p-2 [scrollbar-width:thin] max-md:order-last max-md:border-t md:w-[184px] md:border-r">
+            <nav ref={setRail} data-reader-hide aria-label="Slides" className="shrink-0 overflow-auto border-line-subtle bg-app p-2 [scrollbar-width:thin] max-md:order-last max-md:border-t md:w-[184px] md:border-r">
               <ol className="max-md:flex max-md:gap-1 md:space-y-1.5">
                 {deck.slides.map((s, i) => (
                   <li key={s.n}>
@@ -440,7 +440,7 @@ export default function SlidesViewer({ file, blob, editable = false, note, onEdi
                   <SlideText slide={slide} />
                 </section>
               ) : null}
-              <div className="flex h-11 shrink-0 items-center gap-1 border-t border-line-subtle bg-raised px-2 text-xs">
+              <div data-reader-hide className="flex h-11 shrink-0 items-center gap-1 border-t border-line-subtle bg-raised px-2 text-xs">
                 <div className="flex min-w-0 flex-1 items-center gap-2">
                   {html ? (
                     <ToolbarToggle pressed={textOpen} onClick={() => setTextOpen(!textOpen)} label="Notes and text">

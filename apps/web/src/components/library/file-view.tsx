@@ -6,8 +6,9 @@ import { guestMayOpen } from "@/lib/account/guest";
 import { formatBytes, getFormat, isAvailable, type FileRecord } from "@crate/file-core";
 import { Button, cx, EmptyState, FileTypeIcon, IconButton, Kbd, Menu, MenuContent, MenuItem, MenuTrigger, Segmented, Tooltip } from "@crate/ui";
 import { canAnnotate, canToggleEdit, canView, FileViewer, viewOnly } from "@/components/viewers/viewer";
-import { Reader, readerKind, type Neighbours } from "@/components/reader/reader";
+import { QuietView, Reader, readerKind, type Neighbours } from "@/components/reader/reader";
 import { ArrowRightLeft, BookOpen, ChevronDown, ChevronRight, ChevronUp, Columns2, Download, Expand, Eye, FileQuestion, Highlighter, Layers, Loader2, Maximize2, Link2, MessagesSquare, MessageSquareText, Minimize2, MoreHorizontal, PanelRight, Pencil, RotateCcw, Star, Radio, Waypoints } from "lucide-react";
+import { useHandheld } from "@/lib/handheld";
 import { canFullscreen, isFullscreen, leaveFullscreen, toggleFullscreen } from "@/lib/fullscreen";
 import { extractable } from "@/lib/search/extract";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
@@ -37,6 +38,12 @@ import { LayoutToggle, parseWith, SplitPane, SplitPicker, splitHref } from "./sp
 
 /** Formats that open straight into their editor, like a writing app. */
 const TYPE_FIRST = new Set(["txt", "md", "log", "canvas"]);
+
+/** Files you work in rather than read, and sound: on a phone these open with their tools as usual. */
+const HANDS_ON = new Set(["canvas", "plan", "cratelock", "zip", "mp3", "wav", "ogg", "m4a", "weba"]);
+
+/** Files whose tools were brought back on this visit; they stay that way until Full screen is pressed. */
+const withTools = new Set<string>();
 
 const wideQuery = "(min-width: 768px)";
 const onWide = (fn: () => void) => {
@@ -69,13 +76,34 @@ export function FileView() {
   // Edit mode belongs to one file. Text and Markdown open ready to type; other files open to view until
   // you choose Edit, and then open in Edit again next time.
   const [modeFor, setModeFor] = useState<{ id: string; mode: "view" | "edit" } | null>(null);
+  const startsEditing = useRef<string | null>(null);
   useEffect(() => {
     if (!id) return;
     // A new file opens to type in; any other opens the way it was left.
-    const left = takeFresh(id) ? true : readLeft(id).edit;
+    const fresh = takeFresh(id);
+    const before = readLeft(id);
+    const left = fresh ? true : before.edit;
+    startsEditing.current = fresh || before.edit || before.editor ? id : null;
     if (left !== undefined) setModeFor({ id, mode: left ? "edit" : "view" }); // eslint-disable-line react-hooks/set-state-in-effect
   }, [id]);
   const editingId = file && (modeFor?.id === file.id ? modeFor.mode === "edit" : TYPE_FIRST.has(file.formatId)) ? file.id : null;
+
+  // On a phone a file opens as just the file, filling the screen; its button brings the tools back.
+  const handheld = useHandheld();
+  const settled = useRef<string | null>(null);
+  const read = useRef<string | null>(null);
+  useEffect(() => {
+    if (!file || status.state === "loading" || settled.current === file.id) return;
+    settled.current = file.id;
+    if (!handheld || !prefs.phoneRead) return;
+    const tools = withTools.has(file.id) || startsEditing.current === file.id || HANDS_ON.has(file.formatId) || !canView(file) || file.trashedAt !== null || !!liveRec || parseWith(hrefParam(href, "with")).length > 0 || (guest && !guestMayOpen(file.id));
+    setReading(!tools);
+  }, [file, status.state, handheld, prefs.phoneRead, liveRec, href, guest, setReading]);
+  useEffect(() => {
+    if (id && reading) withTools.delete(id);
+    else if (id && read.current === id) withTools.add(id);
+    read.current = reading ? (id ?? null) : null;
+  }, [reading, id]);
 
   // Files beside this one that read mode can show, for "next" and "previous".
   const neighbours = useMemo<Neighbours>(() => {
@@ -91,12 +119,13 @@ export function FileView() {
 
   // Files read mode can't show (sheets, slides, sound) fill the screen with their own tools instead.
   const plainRead = reading && !!file && readerKind(file) === null;
+  const quiet = plainRead && handheld;
   useEffect(() => {
-    if (!plainRead) return;
+    if (!plainRead || handheld) return;
     setReading(false);
     setFocus(true);
     if (canFullscreen() && !isFullscreen()) void toggleFullscreen().catch(() => undefined);
-  }, [plainRead, setReading, setFocus]);
+  }, [plainRead, handheld, setReading, setFocus]);
   // Leaving focus gives the browser window back.
   const wasFocus = useRef(false);
   useEffect(() => {
@@ -160,29 +189,31 @@ export function FileView() {
   // The top section can be folded away for every file; a slim bar keeps the name and a way back.
   // Focus mode and a hidden file bar both leave one slim line, and the file runs edge to edge.
   const inReader = reading && viewable && readerKind(file) !== null;
-  const header = !inReader && ((prefs.fileHeader && !focus) || !viewable);
+  const bare = inReader || (quiet && viewable);
+  const header = !bare && ((prefs.fileHeader && !focus) || !viewable);
   const readButton = !viewable ? null : readerKind(file) ? (
     <Tooltip content="Fill the screen with just the page: read aloud, page colour, text size" shortcut={shortcutKeys(getShortcut("readMode"), mac)}>
       <Button size="sm" variant="ghost" icon={<BookOpen size={14} aria-hidden />} onClick={() => setReading(true)}>
-        {readerKind(file) === "image" ? "Full screen" : "Read"}
+        {readerKind(file) === "image" || handheld ? "Full screen" : "Read"}
       </Button>
     </Tooltip>
-  ) : canFullscreen() && !focus ? (
+  ) : (canFullscreen() || handheld) && !focus ? (
     <Tooltip content="Fill the screen with this file" shortcut={shortcutKeys(getShortcut("readMode"), mac)}>
       <Button size="sm" variant="ghost" icon={<Expand size={14} aria-hidden />} onClick={() => setReading(true)}>
         Full screen
       </Button>
     </Tooltip>
   ) : null;
+  const setMode = (mode: "view" | "edit") => {
+    setModeFor({ id: file.id, mode });
+    saveLeft(file.id, { edit: mode === "edit" });
+  };
   const modeToggle = (
     <Segmented
       label="Mode"
       tone="accent"
       value={editingId === file.id ? "edit" : "view"}
-      onValueChange={(v) => {
-        setModeFor({ id: file.id, mode: v === "edit" ? "edit" : "view" });
-        saveLeft(file.id, { edit: v === "edit" });
-      }}
+      onValueChange={(v) => setMode(v === "edit" ? "edit" : "view")}
       options={[
         { value: "view", label: "View", icon: <Eye size={14} aria-hidden /> },
         canAnnotate(file) ? { value: "edit", label: "Annotate", icon: <Highlighter size={14} aria-hidden /> } : { value: "edit", label: "Edit", icon: <Pencil size={14} aria-hidden /> },
@@ -193,7 +224,7 @@ export function FileView() {
   return (
     <div className="flex h-full min-h-0">
       <div className="flex min-w-0 flex-1 flex-col overflow-auto">
-        {header || inReader ? null : (
+        {header || bare ? null : (
           <div className="flex min-h-10 shrink-0 items-center gap-2 border-b border-line-subtle bg-app px-2 py-1">
             <Tooltip content={focus ? "Leave focus and show the file bar" : "Show the file bar (name, location and actions)"}>
               <button
@@ -412,16 +443,17 @@ export function FileView() {
           </div>
         ) : null}
         {viewable ? (
-          <div className={cx("crate-solid flex min-h-0 flex-1", beside.length > 0 && !inReader && "gap-px bg-line-subtle", header && viewable && "border-t border-line-subtle", layout === "rows" || beside.length === 0 || inReader ? "flex-col" : "max-md:flex-col")}>
-            <section aria-label="Preview" className="crate-viewer flex min-h-[420px] min-w-0 flex-1 flex-col overflow-hidden bg-surface">
-              {liveRec && room && !inReader ? <LiveBar rec={liveRec} room={room} onInvite={() => ui.openLive(file)} /> : null}
+          <div className={cx("crate-solid flex min-h-0 flex-1", beside.length > 0 && !bare && "gap-px bg-line-subtle", header && viewable && "border-t border-line-subtle", layout === "rows" || beside.length === 0 || bare ? "flex-col" : "max-md:flex-col")}>
+            <section aria-label="Preview" data-quiet={bare && handheld ? "" : undefined} className={cx("crate-viewer relative flex min-w-0 flex-1 flex-col overflow-hidden bg-surface", bare ? "min-h-0" : "min-h-[420px]")}>
+              {liveRec && room && !bare ? <LiveBar rec={liveRec} room={room} onInvite={() => ui.openLive(file)} /> : null}
               <SaveSlot.Provider value={wide ? saveSlot : null}>
-                <Reader file={file} kind={readerKind(file)} neighbours={neighbours}>
-                  <FileViewer key={`${file.id}:${file.storage}`} file={file} editing={editingId === file.id && !inReader} live={live && !inReader} room={room} />
+                <Reader file={file} kind={readerKind(file)} neighbours={neighbours} onEdit={live && canToggleEdit(file) ? () => (setMode("edit"), setReading(false)) : undefined}>
+                  <FileViewer key={`${file.id}:${file.storage}`} file={file} editing={editingId === file.id && !bare} live={live && !inReader} room={room} />
                 </Reader>
+                {quiet ? <QuietView /> : null}
               </SaveSlot.Provider>
             </section>
-            {(inReader ? [] : beside).map((f, i) => (
+            {(bare ? [] : beside).map((f, i) => (
               <SplitPane
                 key={f.id}
                 index={i}
@@ -435,8 +467,8 @@ export function FileView() {
         ) : null}
         <SplitPicker open={picking} onOpenChange={setPicking} main={file} files={snapshot.files} chosen={withIds} onApply={setBeside} />
       </div>
-      {prefs.assistant && viewable && !inReader ? <AssistantPane file={file} onClose={() => setPrefs({ assistant: false })} /> : null}
-      {prefs.inspector && !focus && !inReader && !(prefs.assistant && viewable) ? (
+      {prefs.assistant && viewable && !bare ? <AssistantPane file={file} onClose={() => setPrefs({ assistant: false })} /> : null}
+      {prefs.inspector && !focus && !bare && !(prefs.assistant && viewable) ? (
         <div className="w-[300px] shrink-0 overflow-auto border-l border-line-subtle bg-surface max-lg:hidden" data-testid="inspector">
           <Inspector items={[item]} context={live ? "other" : "trash"} />
         </div>

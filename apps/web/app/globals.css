@@ -687,6 +687,8 @@ a, button, summary, [role="button"], [role="tab"] { -webkit-tap-highlight-color:
 .crate-reader[data-reading] [data-testid="marks-note"],
 .crate-reader[data-reading] div[role="note"],
 .crate-reader[data-reading] [data-reader-hide] { display: none; }
+/* Any file filling a phone's screen: only the file, and the button that brings the rest back. */
+.crate-viewer[data-quiet] :is(.crate-toolbar, .crate-tools, [role="toolbar"], div[role="note"], [data-reader-hide], .crate-sheet-tabs, .crate-page-count):not(.crate-read-bar *) { display: none; }
 .crate-reader[data-reading] [data-reader-scroll] { background-color: var(--bg-surface); background-image: none; color: var(--text); outline: none; box-shadow: none; scrollbar-width: thin; scrollbar-color: var(--border) transparent; transition: background-color 250ms ease, color 250ms ease; }
 .crate-reader[data-reading] [data-reader-scroll="pdf"] { background-color: color-mix(in oklab, var(--bg-sunken) 94%, #000); }
 .crate-reader[data-reading] :is(.crate-md, [data-reader-text]) { font-family: var(--read-face); font-size: calc(17px * var(--read-size)); line-height: var(--read-line); max-width: var(--read-width); padding-block: 9vh 28vh; text-wrap: pretty; hanging-punctuation: first; }

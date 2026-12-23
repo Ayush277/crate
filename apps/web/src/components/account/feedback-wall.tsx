@@ -10,7 +10,7 @@ import { useSiteMe } from "./site-account";
 
 /**
  * The website's feedback section: real numbers and comments from signed-in people with a profile
- * picture. Nothing is made up, and the section stays away until a few people have written.
+ * picture. Nothing is made up: until a few people have written, it only invites them to.
  */
 const SHOW_FROM = 3;
 
@@ -23,7 +23,26 @@ function Wall() {
   const { rows, summary, error } = useFeedback({ limit: 30 });
   const me = useSiteMe();
   const ready = !!me?.avatar_url && !!me.display_name.trim();
-  if (error || !rows || !summary || summary.count < SHOW_FROM) return null;
+  if (error || !rows || !summary) return null;
+  const link = (
+    <Link href={ready ? "/app/account/?feedback=1" : me ? "/app/account/" : "/login/"} className="inline-flex h-11 items-center rounded-[12px] bg-white px-5 text-[15px] font-medium text-[#0A0A0A] hover:bg-white/85">
+      {ready ? "Give feedback" : me ? "Add a picture to give feedback" : "Sign in to give feedback"}
+    </Link>
+  );
+  if (summary.count < SHOW_FROM)
+    return (
+      <section id="feedback" aria-labelledby="feedback-title" className="px-5 py-10 md:px-8">
+        <div className="crate-pane mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-6 rounded-[24px] border p-7 md:p-9">
+          <div className="min-w-0">
+            <h2 id="feedback-title" className="text-[clamp(24px,2.6vw,32px)] font-semibold leading-[1.1] tracking-[-0.03em] text-white">
+              Using Crate? Tell us how it goes.
+            </h2>
+            <p className="mt-2 max-w-[52ch] text-[16px] text-white/70">Stars and a line or two is plenty. Reviews appear here with the name and picture of the person who wrote them.</p>
+          </div>
+          {link}
+        </div>
+      </section>
+    );
   const comments = rows.filter((r) => r.comment.trim()).slice(0, 9);
   const likes = FEATURES.map((f) => ({ ...f, n: summary.features[f.id] ?? 0 })).sort((a, b) => b.n - a.n);
   const top = Math.max(1, ...likes.map((l) => l.n));
@@ -45,9 +64,7 @@ function Wall() {
             ) : (
               <p className="mt-4 max-w-[36ch] text-[16px] text-white/70">No feedback yet. Be the first: it takes about ten seconds.</p>
             )}
-            <Link href={ready ? "/app/account/?feedback=1" : me ? "/app/account/" : "/login/"} className="mt-6 inline-flex h-11 items-center rounded-[12px] bg-white px-5 text-[15px] font-medium text-[#0A0A0A] hover:bg-white/85">
-              {ready ? "Give feedback" : me ? "Add a picture to give feedback" : "Sign in to give feedback"}
-            </Link>
+            <div className="mt-6">{link}</div>
             {summary.count ? (
               <ul aria-label="Features people like" className="mt-8 grid gap-2">
                 {likes.map((l) => (

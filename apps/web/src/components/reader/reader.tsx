@@ -1,11 +1,12 @@
 "use client";
 
 import type { FileRecord } from "@crate/file-core";
-import { cx, IconButton, Segmented, Tooltip } from "@crate/ui";
-import { ALargeSmall, ArrowDownToLine, ChevronLeft, ChevronRight, Minus, Pause, Plus, Volume2, X } from "lucide-react";
+import { Button, cx, IconButton, Segmented, Tooltip } from "@crate/ui";
+import { ALargeSmall, ArrowDownToLine, ChevronLeft, ChevronRight, Minus, PanelTop, Pause, Pencil, Plus, SlidersHorizontal, Volume2, X } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useShell } from "@/components/shell/shell-context";
 import { enterFullscreen, isFullscreen, leaveFullscreen } from "@/lib/fullscreen";
+import { useHandheld } from "@/lib/handheld";
 import type { Prefs } from "@/lib/prefs";
 import { minutesLeft, type Place } from "@/lib/reading";
 import { canListen, useListen, useVoices } from "./use-listen";
@@ -42,10 +43,12 @@ export interface Neighbours {
 
 /**
  * Around every open file: keeps your place in it. In read mode it also fills the screen, sets the
- * page's colour and text the way you like, and shows controls that fade while you read.
+ * page's colour and text the way you like, and shows controls that fade while you read. On a phone
+ * nothing shows but a small button, and the controls wait behind it.
  */
-export function Reader({ file, kind, neighbours, children }: { file: FileRecord; kind: ReaderKind | null; neighbours: Neighbours; children: ReactNode }) {
+export function Reader({ file, kind, neighbours, onEdit, children }: { file: FileRecord; kind: ReaderKind | null; neighbours: Neighbours; /** Leaves reading and starts editing, for files that can. */ onEdit?: (() => void) | undefined; children: ReactNode }) {
   const { prefs, reading } = useShell();
+  const quiet = useHandheld();
   const host = useRef<HTMLDivElement>(null);
   const scroller = useScroller(host);
   const on = reading && kind !== null;
@@ -60,7 +63,7 @@ export function Reader({ file, kind, neighbours, children }: { file: FileRecord;
       style={on ? ({ "--read-size": prefs.readSize, "--read-line": SPACING[prefs.readSpacing], "--read-width": WIDTH[prefs.readWidth], "--read-face": FACE[prefs.readFace] } as CSSProperties) : undefined}
     >
       {children}
-      {on ? <Controls file={file} kind={kind} scroller={scroller} place={place} neighbours={neighbours} /> : null}
+      {on ? <Controls file={file} kind={kind} scroller={scroller} place={place} neighbours={neighbours} quiet={quiet} onEdit={onEdit} /> : null}
     </div>
   );
 }
@@ -90,6 +93,66 @@ function useAwake() {
   }, []);
 }
 
+/**
+ * Fills the screen while someone reads. Leaving full screen (the browser's own Escape, or a phone's back
+ * gesture) leaves reading too. Browsers allow it only just after a tap, so on a phone a file that opened
+ * without one fills the screen at the first tap on the page.
+ */
+function useFill(quiet: boolean) {
+  const { setReading } = useShell();
+  useEffect(() => {
+    let ours = false;
+    let gone = false;
+    const fill = () =>
+      void enterFullscreen().then((did) => {
+        if (!did) return;
+        ours = true;
+        if (gone) void leaveFullscreen();
+      });
+    const tap = (e: PointerEvent) => {
+      if (!isFullscreen() && !(e.target instanceof Element && e.target.closest(".crate-read-bar"))) fill();
+    };
+    const change = () => {
+      if (!ours || isFullscreen()) return;
+      ours = false;
+      // Switching to another app ends full screen on some phones; the page stays as it was.
+      if (!(quiet && document.visibilityState === "hidden")) setReading(false);
+    };
+    fill();
+    document.addEventListener("fullscreenchange", change);
+    if (quiet) window.addEventListener("pointerup", tap);
+    return () => {
+      gone = true;
+      document.removeEventListener("fullscreenchange", change);
+      window.removeEventListener("pointerup", tap);
+      if (ours) void leaveFullscreen();
+    };
+  }, [setReading, quiet]);
+}
+
+/** The one thing on a phone's screen besides the file. */
+function ShowButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      data-find-skip
+      aria-label={label}
+      onClick={onClick}
+      className="crate-read-bar absolute bottom-[max(14px,env(safe-area-inset-bottom))] right-3.5 z-20 grid size-11 place-items-center rounded-full border border-white/20 bg-black/50 text-white opacity-60 outline-none transition-opacity active:opacity-100 focus-visible:opacity-100 focus-visible:shadow-focus"
+    >
+      <SlidersHorizontal size={17} aria-hidden />
+    </button>
+  );
+}
+
+/** Around a sheet, slides or a video filling a phone's screen: a button that brings everything back. */
+export function QuietView() {
+  const { setReading } = useShell();
+  useAwake();
+  useFill(true);
+  return <ShowButton label="Show tools" onClick={() => setReading(false)} />;
+}
+
 /** Scrolls by itself at a steady pace; scrolling by hand moves it along, and it stops at the end. */
 function useAutoScroll(scroller: HTMLElement | null, speed: number) {
   const [on, setOn] = useState(false);
@@ -112,10 +175,11 @@ function useAutoScroll(scroller: HTMLElement | null, speed: number) {
   return { on: on && !!scroller, toggle: () => setOn((v) => !v) };
 }
 
-function Controls({ file, kind, scroller, place, neighbours }: { file: FileRecord; kind: ReaderKind; scroller: HTMLElement | null; place: Place | null; neighbours: Neighbours }) {
+function Controls({ file, kind, scroller, place, neighbours, quiet, onEdit }: { file: FileRecord; kind: ReaderKind; scroller: HTMLElement | null; place: Place | null; neighbours: Neighbours; /** On a phone: nothing shows until its button is pressed. */ quiet: boolean; onEdit?: (() => void) | undefined }) {
   const { prefs, setPrefs, setReading, overlay } = useShell();
   const [awake, setAwake] = useState(true);
   const [panel, setPanel] = useState(false);
+  const [open, setOpen] = useState(false);
   const [held, setHeld] = useState(false);
   const [words, setWords] = useState(0);
   const voices = useVoices();
@@ -124,27 +188,7 @@ function Controls({ file, kind, scroller, place, neighbours }: { file: FileRecor
   const goTo = useGoTo(scroller);
   useAwake();
 
-  // Fill the screen; leaving full screen (the browser's own Escape) leaves read mode too.
-  useEffect(() => {
-    let ours = false;
-    let gone = false;
-    void enterFullscreen().then((did) => {
-      ours = did;
-      if (gone && did) void leaveFullscreen();
-    });
-    const change = () => {
-      if (ours && !isFullscreen()) {
-        ours = false;
-        setReading(false);
-      }
-    };
-    document.addEventListener("fullscreenchange", change);
-    return () => {
-      gone = true;
-      document.removeEventListener("fullscreenchange", change);
-      if (ours) void leaveFullscreen();
-    };
-  }, [setReading]);
+  useFill(quiet);
 
   // The page takes the keyboard, so Space and the arrow keys scroll it.
   useEffect(() => scroller?.focus({ preventScroll: true }), [scroller]);
@@ -159,8 +203,21 @@ function Controls({ file, kind, scroller, place, neighbours }: { file: FileRecor
     return () => window.clearTimeout(t);
   }, [scroller, kind, file.id]);
 
-  // The controls show when the pointer moves or the screen is tapped, and fade while you read.
+  // On a phone, touching the page puts the controls away again.
   useEffect(() => {
+    if (!quiet || !open) return;
+    const away = (e: PointerEvent) => {
+      if (e.target instanceof Element && e.target.closest(".crate-read-bar")) return;
+      setOpen(false);
+      setPanel(false);
+    };
+    window.addEventListener("pointerdown", away);
+    return () => window.removeEventListener("pointerdown", away);
+  }, [quiet, open]);
+
+  // Elsewhere they show when the pointer moves or the screen is tapped, and fade while you read.
+  useEffect(() => {
+    if (quiet) return;
     let timer = 0;
     let x = -1;
     let y = -1;
@@ -187,7 +244,7 @@ function Controls({ file, kind, scroller, place, neighbours }: { file: FileRecor
       window.removeEventListener("pointerdown", wake);
       window.removeEventListener("keydown", key);
     };
-  }, []);
+  }, [quiet]);
 
   const pageStep = kind === "pdf" && prefs.pdfSpread && (scroller?.clientWidth ?? 0) >= 900 ? 2 : 1;
   const turn = (dir: 1 | -1) => {
@@ -230,21 +287,23 @@ function Controls({ file, kind, scroller, place, neighbours }: { file: FileRecor
 
   const progress = place?.p ?? 0;
   const done = progress >= 1 && kind !== "image" && !listen.on;
-  const shown = awake || panel || held || (done && !!neighbours.next);
+  const shown = quiet ? open : awake || panel || held || (done && !!neighbours.next);
   const left = kind === "text" ? minutesLeft(words, progress) : null;
   const where = kind === "image" ? file.name : place ? (place.pages ? `${place.i + 1} / ${place.n}` : `${Math.round(progress * 100)}%${left ? ` · ${left} min left` : ""}`) : "";
 
   return (
     <>
       {shown ? null : <style>{`.crate-reader[data-reading], .crate-reader[data-reading] * { cursor: none !important; }`}</style>}
-      {kind === "image" ? null : (
+      {quiet && !shown ? <ShowButton label="Show reading controls" onClick={() => setOpen(true)} /> : null}
+      {kind === "image" || (quiet && !shown) ? null : (
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[3px]">
           <div className="h-full origin-left bg-accent transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${progress})` }} />
         </div>
       )}
       <div
         data-find-skip
-        className={cx("absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2 px-3 pb-[max(16px,env(safe-area-inset-bottom))] transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none", shown ? "opacity-100" : "translate-y-3 opacity-0", "pointer-events-none [&>*]:pointer-events-auto", !shown && "[&>*]:!pointer-events-none")}
+        inert={quiet && !shown}
+        className={cx("crate-read-bar absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2 px-3 pb-[max(16px,env(safe-area-inset-bottom))] transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none", shown ? "opacity-100" : "translate-y-3 opacity-0", "pointer-events-none [&>*]:pointer-events-auto", !shown && "[&>*]:!pointer-events-none")}
         onFocusCapture={(e) => e.target.matches(":focus-visible") && setHeld(true)}
         onBlurCapture={() => setHeld(false)}
         onPointerEnter={(e) => e.pointerType === "mouse" && setHeld(true)}
@@ -252,11 +311,24 @@ function Controls({ file, kind, scroller, place, neighbours }: { file: FileRecor
       >
         {panel ? <ReadingSettings kind={kind} voices={voices} /> : null}
         <div role="toolbar" aria-label="Reading" className="flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-raised p-1.5 text-ink shadow-3 [scrollbar-width:none] [&>*]:shrink-0">
-          <Tip content="Leave read mode" keys={["Esc"]}>
-            <IconButton label="Leave read mode" size="sm" onClick={() => setReading(false)}>
-              <X size={16} aria-hidden />
-            </IconButton>
-          </Tip>
+          {quiet ? (
+            <>
+              <Button size="sm" variant="ghost" icon={<PanelTop size={15} aria-hidden />} onClick={() => setReading(false)}>
+                All tools
+              </Button>
+              {onEdit ? (
+                <Button size="sm" variant="ghost" icon={<Pencil size={14} aria-hidden />} onClick={onEdit}>
+                  {kind === "pdf" ? "Annotate" : "Edit"}
+                </Button>
+              ) : null}
+            </>
+          ) : (
+            <Tip content="Leave read mode" keys={["Esc"]}>
+              <IconButton label="Leave read mode" size="sm" onClick={() => setReading(false)}>
+                <X size={16} aria-hidden />
+              </IconButton>
+            </Tip>
+          )}
           <Divider />
           {kind === "text" ? null : (
             <IconButton label={kind === "pdf" ? "Previous page" : "Previous picture"} size="sm" disabled={kind === "pdf" ? !place || place.i === 0 : !neighbours.prev} onClick={() => turn(-1)}>

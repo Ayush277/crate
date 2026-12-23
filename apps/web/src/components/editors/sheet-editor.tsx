@@ -1278,7 +1278,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
           />
         ) : null}
         {/* On a phone the typing box is at the bottom (SheetPhoneBar); this row stays for links, notes and filters. */}
-        <div className={cx("flex h-9 shrink-0 items-center gap-2 border-b border-line-subtle bg-surface px-2 font-mono text-xs", phone && editable && !activeLink && !activeNote && !filtering && "hidden")}>
+        <div data-reader-hide className={cx("flex h-9 shrink-0 items-center gap-2 border-b border-line-subtle bg-surface px-2 font-mono text-xs", phone && editable && !activeLink && !activeNote && !filtering && "hidden")}>
           <span className="grid h-6 min-w-14 shrink-0 place-items-center rounded-[6px] border border-line-subtle bg-sunken px-1.5 font-semibold text-ink" aria-label="Selected cell">
             {address}
           </span>

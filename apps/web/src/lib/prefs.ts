@@ -30,6 +30,8 @@ export const prefsSchema = z.object({
   fileHeader: z.boolean().catch(true),
   /** Grey notes above files (what saving keeps, how formulas work). Warnings always show. */
   fileTips: z.boolean().catch(true),
+  /** On a phone, an opened file fills the screen with nothing around it. */
+  phoneRead: z.boolean().catch(true),
   assistantWidth: z.number().int().min(300).max(900).catch(400),
   /** Files and folders pinned to the sidebar, by id, in order. */
   pinned: z.array(z.string().min(1).max(64)).max(20).catch([]),
@@ -102,6 +104,7 @@ export const defaultPrefs: Prefs = {
   assistant: false,
   fileHeader: true,
   fileTips: true,
+  phoneRead: true,
   assistantWidth: 400,
   pinned: [],
   folderColours: {},
