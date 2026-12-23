@@ -618,14 +618,17 @@ function ConfirmDialog({ title, body, confirm, onConfirm, onClose }: { title: st
 function ImportTray() {
   const { job, dismissJob, cancelImport } = useLibrary();
   const { reading } = useShell();
+  // A new file already filling a phone's screen: there's nothing to tell.
   const handheld = useHandheld();
-  if (!job) return null;
+  const plain = reading && handheld && !!job?.results?.every((r) => r.status === "added" && !r.note);
+  useEffect(() => {
+    if (plain) dismissJob();
+  }, [plain, dismissJob]);
+  if (!job || plain) return null;
   const { progress, results } = job;
   const running = results === null;
   const added = results?.filter((r) => r.status === "added").length ?? 0;
   const problems = results?.filter((r) => r.status !== "added" || r.note) ?? [];
-  // The new file is already filling a phone's screen, so there's nothing to tell.
-  if (reading && handheld && !running && !problems.length) return null;
   const pct = progress.total ? Math.round((progress.done / progress.total) * 100) : 0;
 
   return (
