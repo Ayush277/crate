@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   title: { default: SITE_TITLE, template: "%s · Crate" },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
-  keywords: ["open excel online", "xlsx viewer", "edit word document online", "docx viewer", "pdf editor online free", "pptx viewer", "csv viewer", "markdown editor", "json viewer", "online notepad", "daily planner", "file workspace", "local-first"],
+  keywords: ["open excel online", "xlsx viewer", "edit word document online", "docx viewer", "pdf editor online free", "pptx viewer", "csv viewer", "markdown editor", "json viewer", "online notepad", "daily planner", "file workspace", "all files in one app"],
   openGraph: { type: "website", siteName: SITE_NAME, title: SITE_TITLE, description: SITE_DESCRIPTION, url: "/", locale: "en_US" },
   twitter: { card: "summary_large_image", title: SITE_TITLE, description: SITE_DESCRIPTION },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },

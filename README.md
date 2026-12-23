@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/crate-banner.svg" alt="Crate: everything in one workspace. Local-first, for web and macOS." width="880">
+  <img src="docs/assets/crate-banner.svg" alt="Crate: all your files in one app, for web and macOS." width="880">
 </p>
 
 <p align="center">
@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="Local-first" src="https://img.shields.io/badge/local--first-no%20uploads-2747D9?style=flat-square">
+  <img alt="Files stay on your device" src="https://img.shields.io/badge/files%20stay-on%20your%20device-2747D9?style=flat-square">
   <img alt="Account optional, Google sign-in" src="https://img.shields.io/badge/account-optional%20(Google)-111113?style=flat-square">
   <img alt="Web and macOS" src="https://img.shields.io/badge/web%20%2B%20macOS-Next.js%20%C2%B7%20Tauri-111113?style=flat-square">
   <img alt="Live editing, end-to-end encrypted" src="https://img.shields.io/badge/live%20editing-end--to--end%20encrypted-2747D9?style=flat-square">
@@ -81,7 +81,7 @@ Your files then open in Crate with a double-click, **Save to original** (⌥⌘S
 
 ## Calm by design
 
-- **Local-first.** Files live in your browser (IndexedDB and OPFS) or, in the Mac app, on disk. Crate sends nothing unless you choose to: Ask with Claude sends passages to Anthropic, and a live file sends its encrypted changes to the relay you picked.
+- **Your files stay on your device.** They live in your browser (IndexedDB and OPFS) or, in the Mac app, on disk. Crate sends nothing unless you choose to: Ask with Claude sends passages to Anthropic, and a live file sends its encrypted changes to the relay you picked.
 - **Files are untrusted.** Nothing inside a file is ever run: no scripts in PDFs or SVGs, no macros, no remote images.
 - **Honest labels.** Each format is tested before it's marked available, the notes say where that was only on sample files, and anything that isn't kept is listed.
 - **Made for focus.** Tabs you can pin and group, side-by-side files, an Archive for old files, focus mode, a command palette (⌘K), keyboard shortcuts for everything, light and dark themes, and names on every tool when you hover.

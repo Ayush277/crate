@@ -23,6 +23,20 @@ function workbook(): Uint8Array {
   return new Uint8Array(XLSX.write(wb, { type: "array", bookType: "xlsx" }) as ArrayBuffer);
 }
 
+describe("formulas saved without results", () => {
+  it("works them out on opening, and leaves results the file carries", () => {
+    const ws = XLSX.utils.aoa_to_sheet([[4, 6]]);
+    ws["C1"] = { t: "n", f: "A1+B1" };
+    ws["D1"] = { t: "n", f: "C1*2" };
+    ws["E1"] = { t: "n", f: "A1", v: 99 };
+    ws["!ref"] = "A1:E1";
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "S");
+    const { model } = readBook(new Uint8Array(XLSX.write(wb, { type: "array", bookType: "xlsx" }) as ArrayBuffer), "xlsx");
+    expect(model.sheets[0]!.rows[0]!.map((c) => c?.v)).toEqual([4, 6, 10, 20, 99]);
+  });
+});
+
 describe("CSV books", () => {
   it("round-trips text exactly, keeping the delimiter", () => {
     const { model } = readBook(enc("a;b\n1;x y\n"), "csv");

@@ -1,7 +1,7 @@
 {
   "name": "crate",
   "private": true,
-  "description": "Crate: everything in one workspace. Local-first file workspace for web and macOS.",
+  "description": "Crate: open all your files in one app, each in its own tab. For web and macOS.",
   "workspaces": [
     "apps/*",
     "packages/*"

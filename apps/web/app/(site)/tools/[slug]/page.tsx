@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Btn, Frame, INK, INK2, OPEN_HREF, SitePageLight } from "@/components/marketing/site/ui";
+import { OpenHere } from "@/components/marketing/open-here";
 import { everydayTools, fileTools, SITE_URL, TOOLS, toolBySlug } from "@/lib/seo";
 
 export const dynamicParams = false;
@@ -59,14 +60,27 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
   ];
 
   return (
-    <SitePageLight tag={t.tag} title={t.title.replace(/ KB/g, "\u00a0KB")} lead={t.lead}>
+    <SitePageLight
+      tag={t.tag}
+      title={t.title.replace(/ KB/g, "\u00a0KB")}
+      lead={t.lead}
+      action={
+        t.drop ? (
+          <OpenHere what={t.drop} accept={t.drop.includes("photo") ? "image/*,.heic,.heif" : undefined} className="max-w-[560px]" />
+        ) : (
+          <div className="flex flex-wrap items-center gap-3">
+            <Btn href={t.href ?? OPEN_HREF}>{t.cta ?? "Open Crate"}</Btn>
+            <span className="text-[13px] text-white/65">No account needed. Nothing is uploaded.</span>
+          </div>
+        )
+      }
+      picture={
+        <div className="site-lens rounded-[22px] border p-2">
+          <img src={`/shots/${t.slug}.webp`} alt={`${t.name} in Crate`} width={1120} height={760} fetchPriority="low" className="block h-auto w-full rounded-[15px]" />
+        </div>
+      }
+    >
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
-      <div className="mx-auto -mt-4 flex max-w-[1180px] flex-wrap gap-3 px-5 pb-10 md:px-8">
-        <Btn href={t.href ?? OPEN_HREF}>{t.cta ?? "Open Crate, it's free"}</Btn>
-        <Btn href="/tools/" tone="ghost">
-          See every tool
-        </Btn>
-      </div>
       <Frame label={`What you can do with the ${t.name}`}>
         <div className="grid gap-10 p-6 md:grid-cols-2 md:p-10">
           <section>

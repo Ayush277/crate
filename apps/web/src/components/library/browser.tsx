@@ -459,25 +459,33 @@ export function AddButtons({ folderId, showFolder = true }: { folderId: string |
 }
 
 /** Big drop target shown when the library (or a folder) is empty. */
-export function DropZone({ folderId, title, children }: { folderId: string | null; title: string; children?: ReactNode }) {
+export function DropZone({ folderId, title, big = false, actions, children }: { folderId: string | null; title: string; /** The first thing someone new sees. */ big?: boolean; actions?: ReactNode; children?: ReactNode }) {
   const where = placeWords(useOnDesktop());
   const ui = useLibraryUI();
   const { mac } = useShell();
   return (
-    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-line-strong bg-app px-6 py-12 text-center">
+    <div className={cx("flex flex-col items-center gap-3 rounded-lg border border-dashed border-line-strong bg-app px-6 text-center", big ? "py-16 md:py-20" : "py-12")}>
       <div className="grid size-10 place-items-center rounded-md bg-sunken text-ink-2">
         <Upload size={18} aria-hidden />
       </div>
       <div>
-        <h3 className="text-md font-semibold text-ink">{title}</h3>
+        <h3 className={cx("font-semibold text-ink", big ? "text-xl tracking-[-0.02em]" : "text-md")}>{title}</h3>
         <p className="mx-auto mt-1 max-w-[52ch] text-sm text-ink-2">
-          {children ?? `Drop files anywhere in Crate, paste them, or choose them from your computer. They stay in ${where.place}; nothing is uploaded.`}
+          {children ?? (
+            <>
+              <span className="pointer-coarse:hidden">Drop files anywhere in Crate, paste them, or choose them from your computer.</span>
+              <span className="hidden pointer-coarse:inline">Choose files from this device.</span> They stay in {where.place}; nothing is uploaded.
+            </>
+          )}
         </p>
       </div>
-      <Button variant="primary" icon={<Upload size={14} aria-hidden />} onClick={() => ui.openAdd(folderId)}>
-        Choose files
-      </Button>
-      <p className="text-xs text-ink-3">
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button variant="primary" size={big ? "lg" : "md"} icon={<Upload size={big ? 16 : 14} aria-hidden />} onClick={() => (big ? ui.pickFiles(folderId) : ui.openAdd(folderId))}>
+          Choose files
+        </Button>
+        {actions}
+      </div>
+      <p className="crate-keys text-xs text-ink-3">
         Shortcut {shortcutKeys(getShortcut("addFiles"), mac).join(" ")} · Paste with {mac ? "⌘V" : "Ctrl+V"}
       </p>
     </div>

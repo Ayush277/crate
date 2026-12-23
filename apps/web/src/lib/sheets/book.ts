@@ -104,7 +104,7 @@ export function readBook(bytes: Uint8Array, source: BookSource): LoadedBook {
   }
   const wb = XLSX.read(bytes, { type: "array", cellNF: true, cellStyles: true, bookFiles: source === "xlsx", dense: false });
   let formulas = 0;
-  const sheets: SheetModel[] = wb.SheetNames.map((name) => {
+  const read: SheetModel[] = wb.SheetNames.map((name) => {
     const ws = wb.Sheets[name]!;
     const rows: Row[] = [];
     if (ws["!ref"]) {
@@ -122,6 +122,7 @@ export function readBook(bytes: Uint8Array, source: BookSource): LoadedBook {
     }
     return { name, rows, merges: ws["!merges"]?.length ?? 0 };
   });
+  const sheets = formulas ? fillResults(read, source) : read;
   if (source !== "xlsx") return { model: { source, sheets }, base: wb, fidelity: { lost: scan(wb, source), formulas } };
   ORIGINALS.set(wb, bytes);
   const extras = readExtras(bytes);
@@ -136,6 +137,22 @@ export function readBook(bytes: Uint8Array, source: BookSource): LoadedBook {
   const own = styled.filter((s) => !unseen.includes(s.name)).map((s) => ({ ...s, src }));
   OPENED.set(wb, { src, sheets: own });
   return { model: { source, sheets: own }, base: wb, fidelity: { lost: [], rewrite, fixed: fixedSheets(files), unseen, formulas } };
+}
+
+/** A formula saved without its result. */
+const unsolved = (c: Cell | null | undefined) => !!c?.f && (c.v === null || (typeof c.v === "number" && Number.isNaN(c.v)));
+
+/**
+ * Billing apps, exports and scripts often save formulas without results and leave the sums to Excel.
+ * Those cells are worked out here, or they'd look empty. Results the file does carry are left alone.
+ */
+function fillResults(sheets: SheetModel[], source: BookSource): SheetModel[] {
+  const open = sheets.flatMap((s, i) => (s.rows.some((r) => r.some(unsolved)) ? [i] : []));
+  if (!open.length) return sheets;
+  // Unsolved cells read as empty while the others are worked out.
+  const clean = sheets.map((s, i) => (open.includes(i) ? { ...s, rows: s.rows.map((r) => (r.some(unsolved) ? r.map((c) => (unsolved(c) ? { ...c!, v: null } : c)) : r)) } : s));
+  const solved = open.reduce((b, i) => recalcBook(b, i), { source, sheets: clean } as BookModel);
+  return sheets.map((s, i) => (open.includes(i) ? { ...s, rows: s.rows.map((r, y) => (r.some(unsolved) ? r.map((c, x) => (unsolved(c) ? solved.sheets[i]!.rows[y]![x]! : c)) : r)) } : s));
 }
 
 function toCell(c: XLSX.CellObject): Cell | null {

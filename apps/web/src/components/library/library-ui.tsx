@@ -91,6 +91,7 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
   const where = placeWords(useOnDesktop());
   const lib = useLibrary();
   const { href, overlay, prefs } = useShell();
+  const router = useRouter();
   const { requireAccount } = useAccount();
   const [dialog, setDialogState] = useState<DialogState>(null);
   // Dialogs opened from the keyboard have no trigger button; return focus to where the user was.
@@ -135,6 +136,16 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       }
     },
     [lib, notice],
+  );
+
+  /** Adds files. Someone's very first file also opens, so they see it rather than a list with one row. */
+  const addFiles = useCallback(
+    async (files: File[], folderId: string | null) => {
+      const first = files.length === 1 && lib.status.state === "ready" && lib.snapshot.files.length === 0;
+      const [r] = await lib.importFiles(files, folderId);
+      if (first && r?.status === "added") router.push(fileHref(r.record.id));
+    },
+    [lib, router],
   );
 
   const pickFiles = useCallback(
@@ -191,7 +202,7 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       depth.current = 0;
       setDragging(false);
       const files = [...(e.dataTransfer?.files ?? [])].filter((f) => f.size > 0 || f.type !== "");
-      void lib.importFiles(files.length ? files : [...(e.dataTransfer?.files ?? [])], dropTarget());
+      void addFiles(files.length ? files : [...(e.dataTransfer?.files ?? [])], dropTarget());
     };
     window.addEventListener("dragenter", enter);
     window.addEventListener("dragover", over);
@@ -203,7 +214,7 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("dragleave", leave);
       window.removeEventListener("drop", drop);
     };
-  }, [lib, dropTarget]);
+  }, [addFiles, dropTarget]);
 
   // Mac app: Finder drops arrive as native events with the dropped files already granted.
   useEffect(
@@ -275,7 +286,7 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
         onChange={(e) => {
           const files = [...(e.currentTarget.files ?? [])];
           e.currentTarget.value = "";
-          void lib.importFiles(files, pickTarget.current);
+          void addFiles(files, pickTarget.current);
         }}
       />
       {dragging ? (

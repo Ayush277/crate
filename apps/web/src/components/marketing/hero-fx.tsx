@@ -2,14 +2,13 @@ import { FileTypeIcon } from "@crate/ui";
 import type { FileFamily } from "@crate/design-system";
 import Link from "next/link";
 import { OPEN_HREF } from "./site/ui";
-import { WHATS_NEW } from "@/lib/whats-new";
 
-/** The "New" pill above the headline: the latest entry from What's new. */
+/** The pill above the headline: what a first visitor wants to know. News about updates is inside Crate. */
 export function NewsPill() {
   return (
     <Link href={OPEN_HREF} className="site-lens inline-flex items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-[13px] text-white/80 outline-none transition-colors hover:text-white focus-visible:shadow-focus">
-      <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-[#0A0A0A]">NEW</span>
-      {WHATS_NEW[0]!.title}
+      <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-[#0A0A0A]">FREE</span>
+      Start without an account
     </Link>
   );
 }

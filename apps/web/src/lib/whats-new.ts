@@ -10,6 +10,16 @@ export interface Release {
 
 export const WHATS_NEW: readonly Release[] = [
   {
+    id: "2026-12-23-e",
+    title: "Open a file in one step",
+    items: [
+      { title: "Drop a file on the website", note: "Every page for a kind of file, and the home page, opens your file straight into its own tab." },
+      { title: "No account to start", note: "Your first two files and the everyday tools need no account." },
+      { title: "A calmer start", note: "Someone new sees one place to put a file. Phones no longer show keyboard shortcuts." },
+      { title: "Totals show straight away", note: "Excel files from billing apps and exports no longer open with empty formula cells." },
+    ],
+  },
+  {
     id: "2026-12-23-d",
     title: "A new website, and a livelier Home",
     items: [
@@ -79,7 +89,7 @@ const write = (k: string) => {
   }
 };
 
-/** Whether the newest entry hasn't been opened yet, and whether its label has already slid out once. */
-export const newsState = () => ({ unread: read(SEEN) !== WHATS_NEW[0]!.id, told: read(TOLD) === WHATS_NEW[0]!.id });
+/** Whether the newest entry hasn't been opened yet, whether its label has already slid out once, and whether this browser has never seen any. */
+export const newsState = () => ({ unread: read(SEEN) !== WHATS_NEW[0]!.id, told: read(TOLD) === WHATS_NEW[0]!.id, first: read(SEEN) === null && read(TOLD) === null });
 export const markSeen = () => write(SEEN);
 export const markTold = () => write(TOLD);

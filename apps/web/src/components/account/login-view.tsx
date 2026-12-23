@@ -12,9 +12,9 @@ import { isSignedInHere } from "@/lib/account/session-hint";
 import { GoogleMark } from "./google-mark";
 
 /**
- * Where the website's "Open Crate" leads. Signed in already: straight to Home. Signed out:
- * one Google button, which makes the account the first time and comes back to the profile. Copies of
- * Crate without accounts, and the Mac app, go straight into the app.
+ * Signing in. Signed in already: straight to Home. Signed out: one Google button, which makes the
+ * account the first time and comes back to the profile, or carry on as a guest. Copies of Crate without
+ * accounts, and the Mac app, go straight into the app.
  */
 const TRUST = [
   { icon: HardDrive, text: "Your files stay on your device. Signing in uploads none of them." },
@@ -54,50 +54,53 @@ export function LoginView() {
   };
 
   return (
-    <main className="relative flex min-h-dvh flex-col items-center px-6 py-8">
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-0 bg-[#2747D9]" />
-      </div>
-
-      <Link href="/" className="relative inline-flex items-center gap-1.5 self-start text-[13px] text-white/70 outline-none hover:text-white focus-visible:shadow-focus">
+    <main className="relative flex min-h-dvh flex-col items-center px-5 py-7">
+      <Link href="/" className="relative inline-flex items-center gap-1.5 self-start rounded-sm text-[13px] text-white/70 outline-none hover:text-white focus-visible:shadow-focus">
         <ArrowLeft size={14} aria-hidden /> Crate
       </Link>
 
-      <div className="relative my-auto w-full max-w-[380px] py-12 text-center">
+      <div className="site-lens relative my-auto w-full max-sm:mt-5 max-w-[440px] rounded-[28px] border px-6 pb-7 pt-9 text-center sm:px-10">
         <span className="cs-rise inline-block">
-          <CrateScene size={118} onBlue />
+          <CrateScene size={96} />
         </span>
-        <h1 className="cs-rise mt-6 text-[30px] font-semibold leading-[1.1] tracking-[-0.035em] text-white" style={{ "--t": "100ms" } as CSSProperties}>
+        <h1 className="cs-rise mt-5 text-[28px] font-semibold leading-[1.1] tracking-[-0.035em] text-white" style={{ "--t": "100ms" } as CSSProperties}>
           Welcome to Crate
         </h1>
         <p className="cs-rise mt-2 text-[15px] text-white/75" style={{ "--t": "180ms" } as CSSProperties}>
-          Sign in or create your account. It&apos;s one step.
+          One free account opens every file and every tool.
         </p>
 
-        <div className="cs-rise mt-8" style={{ "--t": "260ms" } as CSSProperties}>
+        <div className="cs-rise mt-7 grid gap-2.5" style={{ "--t": "260ms" } as CSSProperties}>
           <button
             type="button"
             onClick={() => void google()}
             disabled={state !== "signed-out"}
             aria-busy={state === "leaving"}
-            className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-[12px] bg-white text-[15px] font-medium text-[#0A0A0A] shadow-[0_12px_30px_-10px_rgb(0_0_30/0.55)] outline-none transition-[background-color,transform] duration-200 hover:bg-[#EEF1FF] active:scale-[0.99] focus-visible:shadow-focus disabled:opacity-80"
+            className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-[14px] bg-white text-[15px] font-semibold text-[#0A0A0A] outline-none transition-[background-color,scale] duration-200 hover:bg-white/85 active:scale-[0.98] focus-visible:shadow-focus disabled:opacity-85"
           >
             <span className="grid size-6 place-items-center">
               <GoogleMark />
             </span>
             {state === "leaving" ? "Opening Google…" : "Continue with Google"}
           </button>
+          <Link
+            href="/app/"
+            className="inline-flex h-12 w-full items-center justify-center rounded-[14px] border border-white/15 bg-white/[0.06] text-[15px] font-medium text-white outline-none transition-[background-color,scale] duration-200 hover:bg-white/[0.14] active:scale-[0.98] focus-visible:shadow-focus"
+          >
+            Continue without an account
+          </Link>
           {error ? (
-            <p role="alert" className="mt-3 text-[14px] text-[#FFD2D4]">
+            <p role="alert" className="text-[14px] text-[#FFB4B4]">
               {error}
             </p>
           ) : null}
+          <p className="mt-1 text-[13px] text-white/65">Without one, you can open two files of your own and use the everyday tools.</p>
         </div>
 
-        <ul className="cs-rise mt-8 grid gap-2.5 text-left text-[13.5px] text-white/85" style={{ "--t": "340ms" } as CSSProperties}>
+        <ul className="cs-rise mt-6 grid gap-2.5 border-t border-white/10 pt-6 text-left text-[13.5px] text-white/80" style={{ "--t": "340ms" } as CSSProperties}>
           {TRUST.map(({ icon: Icon, text }) => (
             <li key={text} className="flex items-center gap-3">
-              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white/15 text-white">
+              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white/10 text-white">
                 <Icon size={14} aria-hidden />
               </span>
               {text}
@@ -106,17 +109,12 @@ export function LoginView() {
         </ul>
       </div>
 
-      <div className="relative w-full max-w-[520px] text-center">
-        <p className="text-[14px] leading-relaxed text-white/75">
-          <span className="font-medium text-white">Where we&apos;re going:</span> a world where your work isn&apos;t scattered across apps and clouds. One calm place for everything you make, that stays yours.
-        </p>
-        <p className="mt-5 text-[12px] text-white/55">
-          Google shares your name, email and picture with Crate. Your email is never shown to anyone.{" "}
-          <Link href="/privacy/" className="underline underline-offset-2 hover:text-white">
-            Privacy
-          </Link>
-        </p>
-      </div>
+      <p className="relative mt-6 max-w-[52ch] text-center text-[12px] text-white/65">
+        Google shares your name, email and picture with Crate. Your email is never shown to anyone.{" "}
+        <Link href="/privacy/" className="underline underline-offset-2 hover:text-white">
+          Privacy
+        </Link>
+      </p>
     </main>
   );
 }

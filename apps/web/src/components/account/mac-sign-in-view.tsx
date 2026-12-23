@@ -19,9 +19,8 @@ export function MacSignInView() {
 
   return (
     <main className="relative flex min-h-dvh flex-col items-center justify-center px-6 py-8 text-center">
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[#2747D9]" />
-      <div className="relative w-full max-w-[400px]">
-        <CrateScene size={118} onBlue />
+      <div className="site-lens relative w-full max-w-[440px] rounded-[28px] border px-6 py-10 sm:px-10">
+        <CrateScene size={118} />
         <h1 className="mt-6 text-[28px] font-semibold leading-[1.15] tracking-[-0.03em]">
           {back === null ? "Start from the Mac app" : back && !back.ok ? "You're not signed in" : "Almost there"}
         </h1>
@@ -35,7 +34,7 @@ export function MacSignInView() {
         {back ? (
           <a
             href={back.link}
-            className="mt-8 inline-flex h-12 w-full items-center justify-center rounded-[12px] bg-white text-[15px] font-medium text-[#0A0A0A] outline-none hover:bg-[#EEF1FF] focus-visible:shadow-focus"
+            className="mt-8 inline-flex h-12 w-full items-center justify-center rounded-[12px] bg-white text-[15px] font-medium text-[#0A0A0A] outline-none hover:bg-white/85 focus-visible:shadow-focus"
           >
             Open Crate
           </a>

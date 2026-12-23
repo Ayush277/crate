@@ -4,6 +4,7 @@ import { HASH_LIMIT_BYTES, sha256Hex } from "@crate/file-core";
 import { useToast } from "@crate/ui";
 import { useCallback, useEffect, useRef } from "react";
 import { useLibrary } from "@/components/library/library-context";
+import { useLibraryUI } from "@/components/library/library-ui";
 import { linkOrigin, listenDesktop, onDesktop, takeOpened, type OpenedFile } from "@/lib/desktop/native";
 import { fileHref } from "@/lib/places";
 import { readyServiceWorker, takeShared } from "@/lib/share-target";
@@ -28,13 +29,14 @@ type Launched = Pick<OpenedFile, "file"> & Partial<OpenedFile>;
 export function LaunchFiles() {
   const lib = useLibrary();
   const { navigate, tabs, dispatchTabs } = useShell();
+  const ui = useLibraryUI();
   const toast = useToast();
-  const live = useRef({ lib, navigate, tabs, dispatchTabs, toast });
+  const live = useRef({ lib, navigate, tabs, dispatchTabs, toast, ui });
   const waiting = useRef<Launched[]>([]);
   const running = useRef(false);
 
   useEffect(() => {
-    live.current = { lib, navigate, tabs, dispatchTabs, toast };
+    live.current = { lib, navigate, tabs, dispatchTabs, toast, ui };
   });
 
   const drain = useCallback(async () => {
@@ -134,6 +136,16 @@ export function LaunchFiles() {
   useEffect(() => {
     if (ready) void drain();
   }, [ready, drain]);
+
+  // "Start a note" and the like on the website: /app/?new=text opens the box for a new file.
+  useEffect(() => {
+    if (!ready) return;
+    const kind = new URLSearchParams(window.location.search).get("new");
+    if (!kind) return;
+    window.history.replaceState(window.history.state, "", window.location.pathname);
+    if (kind === "lock") live.current.ui.openLock();
+    else if (kind === "text" || kind === "markdown" || kind === "organizer") live.current.ui.createNew(kind, null);
+  }, [ready]);
 
   return null;
 }

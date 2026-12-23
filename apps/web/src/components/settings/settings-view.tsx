@@ -394,9 +394,9 @@ function Appearance() {
           ]}
         />
       </Row>
-      <Row label="Welcome note" hint="The short note with tips on how to begin, shown on your first visit.">
+      <Row label="Welcome note" hint="A short note with tips on how to begin.">
         <Button size="sm" onClick={showWelcome}>
-          Show it again
+          Show it
         </Button>
       </Row>
       <Row label="Files open with" hint="Hide parts you don't need while working, so the file gets more of the screen.">

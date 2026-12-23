@@ -7,12 +7,10 @@ import { useCallback, useEffect, useState } from "react";
 import { CrateScene } from "../crate-scene";
 
 /**
- * A small welcome note for someone's first visit, in the corner where it never covers their work.
- * The logo builds itself, three tips show how to begin, and one click (or Escape) puts it away for
- * good. Settings can show it again (the "crate:welcome" event).
+ * A small note with three tips on how to begin, in the corner where it never covers anyone's work.
+ * It opens from Settings (the "crate:welcome" event), never by itself.
  */
 
-export const WELCOME_KEY = "crate.welcome.v1";
 export const showWelcome = () => window.dispatchEvent(new Event("crate:welcome"));
 
 const TIPS = [
@@ -31,28 +29,13 @@ export function Welcome() {
       setOpen(false);
       setLeaving(false);
     }, 220);
-    try {
-      localStorage.setItem(WELCOME_KEY, "1");
-    } catch {
-      /* private mode */
-    }
   }, []);
 
-  // First visit only, once the app has drawn. Not in automated browsers, so it never sits over tests.
+  // Only when asked for in Settings: on a first visit Home itself says how to begin.
   useEffect(() => {
-    let seen = true;
-    try {
-      seen = localStorage.getItem(WELCOME_KEY) === "1";
-    } catch {
-      /* private mode: don't nag */
-    }
-    const t = !seen && !navigator.webdriver ? window.setTimeout(() => setOpen(true), 700) : undefined;
     const again = () => setOpen(true);
     window.addEventListener("crate:welcome", again);
-    return () => {
-      window.clearTimeout(t);
-      window.removeEventListener("crate:welcome", again);
-    };
+    return () => window.removeEventListener("crate:welcome", again);
   }, []);
 
   useEffect(() => {

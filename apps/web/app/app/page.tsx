@@ -2,7 +2,7 @@
 
 import { formatBytes, getFormat, type FileRecord } from "@crate/file-core";
 import { Button, cx, FileTypeIcon, FormatGlyph } from "@crate/ui";
-import { CalendarCheck, Keyboard, LayoutTemplate, Library, Palette, ScanLine, Upload } from "lucide-react";
+import { CalendarCheck, LayoutTemplate, Library, ScanLine, Upload } from "lucide-react";
 import Link from "next/link";
 import { SCAN_HREF } from "@/lib/tools/scan-inbox";
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
@@ -11,6 +11,7 @@ import { BackupBanner } from "@/components/backup/backup-context";
 import { CrateAlive } from "@/components/crate-alive";
 import { YourDay } from "@/components/planner/your-day";
 import { FirstSteps } from "@/components/onboarding/checklist";
+import { useSample } from "@/components/onboarding/sample";
 import { FilePreview } from "@/components/library/file-preview";
 import { glyphExt } from "@/components/library/file-list";
 import { fileHref } from "@/lib/places";
@@ -104,7 +105,7 @@ function ago(t: number, now: number): string {
 }
 
 /** The top of Home: a greeting beside the crate filling up, what's in the library, and where to start. */
-function HomeHero({ files, bytes, starred }: { files: number; bytes: number; starred: number }) {
+function HomeHero({ files, bytes, starred, empty }: { files: number; bytes: number; starred: number; empty: boolean }) {
   const { navigate } = useShell();
   const { profile } = useAccount();
   const ui = useLibraryUI();
@@ -123,7 +124,7 @@ function HomeHero({ files, bytes, starred }: { files: number; bytes: number; sta
           {now === null ? "Welcome back" : greetingFor(new Date(now).getHours())}
           {first ? <span className="text-accent">, {first}</span> : null}
         </h2>
-        <p className="mt-1.5 max-w-[52ch] text-sm text-ink-2">Every file you own, in one calm place. Pick up where you left off, or start something new.</p>
+        <p className="mt-1.5 max-w-[52ch] text-sm text-ink-2">{empty ? "Open a file to begin. Each one gets its own tab, so you can switch between them." : "Every file you own, in one calm place. Pick up where you left off, or start something new."}</p>
         {files ? (
           <dl className="mt-5 flex flex-wrap gap-2 text-xs">
             {[
@@ -141,15 +142,38 @@ function HomeHero({ files, bytes, starred }: { files: number; bytes: number; sta
         ) : null}
         <div className="mt-5 flex flex-wrap gap-2">
           <NewMenu />
-          <Button icon={<Upload size={14} aria-hidden />} onClick={() => ui.openAdd()}>
-            Add files
-          </Button>
-          <Button icon={<Library size={14} aria-hidden />} onClick={() => navigate("/app/library/")}>
-            Open Library
-          </Button>
+          {empty ? null : (
+            <>
+              <Button icon={<Upload size={14} aria-hidden />} onClick={() => ui.openAdd()}>
+                Add files
+              </Button>
+              <Button icon={<Library size={14} aria-hidden />} onClick={() => navigate("/app/library/")}>
+                Open Library
+              </Button>
+            </>
+          )}
         </div>
       </div>
     </section>
+  );
+}
+
+/** The one thing on Home before there are any files. */
+function FirstFile() {
+  const sample = useSample();
+  return (
+    <div className="mt-6">
+      <DropZone
+        big
+        folderId={null}
+        title="Open your first file"
+        actions={
+          <Button size="lg" disabled={sample.busy} onClick={() => void sample.open()}>
+            {sample.busy ? "Making it…" : "Try sample files"}
+          </Button>
+        }
+      />
+    </div>
   );
 }
 
@@ -216,7 +240,6 @@ function ContinueRow({ files, className }: { files: FileRecord[]; className?: st
 }
 
 export default function HomePage() {
-  const { setOverlay, navigate } = useShell();
   const { snapshot, status } = useLibrary();
   const recent = useMemo(() => asItems(recentFiles(snapshot, 6)), [snapshot]);
   const added = useMemo(() => asItems(recentlyAdded(snapshot, 6)), [snapshot]);
@@ -238,15 +261,15 @@ export default function HomePage() {
 
   return (
     <AppPage title="Home" heading={null}>
-      <HomeHero {...totals} />
+      <HomeHero {...totals} empty={empty} />
       {empty ? null : (
         <div className="mt-6">
           <StartNew />
         </div>
       )}
       <BackupBanner className="mt-6" />
-      <FirstSteps />
-      {empty ? <DropZone folderId={null} title="Add your first files" /> : null}
+      {/* Someone new sees one thing to do; the rest of Home arrives with their first file. */}
+      {empty ? <FirstFile /> : <FirstSteps />}
       {/* What you were doing, beside what's on for today. */}
       {empty ? null : (
         <div className={cx("mt-10 grid items-start gap-x-8 gap-y-10", continueFiles.length > 0 && "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]")}>
@@ -254,45 +277,12 @@ export default function HomePage() {
           <YourDay />
         </div>
       )}
-      {empty ? (
-        <div className="mt-8">
-          <StartNew />
-        </div>
-      ) : null}
       <div className="mt-6">
         <SelectionBar items={chosen} context="home" onClear={() => setSelected(new Set())} />
       </div>
       <Section id="edited" title="Recently edited" extra={<ViewSwitch />} href="/app/library/" items={edited} context="library" selected={selected} onSelect={setSelected} />
       <Section id="added" title="Recently added" href="/app/library/" items={added} context="home" selected={selected} onSelect={setSelected} />
 
-      {empty ? (
-        <>
-          <h3 className="mb-2 mt-8 text-2xs font-medium text-ink-3">Make it yours</h3>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-lg bg-surface p-4 shadow-1">
-              <Palette size={16} aria-hidden className="text-ink-2" />
-              <h4 className="mt-2 text-sm font-semibold">Theme and density</h4>
-              <p className="mt-1 text-sm text-ink-2">Light, dark or match your system; compact to comfortable rows.</p>
-              <Button size="sm" className="mt-3" onClick={() => navigate("/app/settings/appearance/")}>
-                Open appearance settings
-              </Button>
-            </div>
-            <div className="rounded-lg bg-surface p-4 shadow-1">
-              <Keyboard size={16} aria-hidden className="text-ink-2" />
-              <h4 className="mt-2 text-sm font-semibold">Keyboard first</h4>
-              <p className="mt-1 text-sm text-ink-2">Everything in Crate is reachable from the command palette.</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Button size="sm" variant="primary" onClick={() => setOverlay("palette")}>
-                  Open command palette
-                </Button>
-                <Button size="sm" onClick={() => setOverlay("shortcuts")}>
-                  View shortcuts
-                </Button>
-              </div>
-            </div>
-          </div>
-        </>
-      ) : null}
     </AppPage>
   );
 }

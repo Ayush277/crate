@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, MessageSquareHeart, Star, UserRound } from "lucide-react";
+import { Check, MessageSquareHeart, UserRound } from "lucide-react";
 import Link from "next/link";
 import { StarRepo } from "@/components/account/star-repo";
 
@@ -16,7 +16,7 @@ export function AccountSection() {
               One free account. Everything unlocked.
             </h2>
             <p className="mt-4 max-w-[46ch] text-[16px] leading-[1.5] text-white/60">
-              One Google button makes your account. Your files still stay on your device: the account adds your profile, every tool and your feedback, and never uploads a file.
+              Your first two files need no account. When you want more, one Google button makes it. Your files still stay on your device: the account adds your profile, every tool and your feedback, and never uploads a file.
             </p>
             <div className="mt-8 grid max-w-[420px] gap-3">
               <div className="rounded-[16px] border border-white/30 bg-white/15 p-5">
@@ -54,17 +54,9 @@ export function AccountSection() {
               </div>
               <p className="mt-4 px-2 text-[18px] font-semibold">Asha Rao</p>
               <p className="px-2 text-[13px] text-white/55">Product designer at Northwind Studio</p>
-              <div className="mt-5 rounded-[14px] border border-white/10 bg-white/[0.03] p-4">
-                <p className="flex items-center gap-1 text-[#F5A524]">
-                  {[0, 1, 2, 3, 4].map((i) => (
-                    <Star key={i} size={14} fill="currentColor" style={{ animationDelay: `${300 + i * 120}ms` }} />
-                  ))}
-                </p>
-                <p className="mt-2 text-[13px] leading-[1.45] text-white/75">Search found a receipt inside a scanned PDF. Lovely.</p>
-                <p className="mt-3 flex items-center gap-1.5 text-[11px] text-white/55">
-                  <MessageSquareHeart size={12} /> Feedback in about ten seconds
-                </p>
-              </div>
+              <p className="mt-5 flex items-center gap-2 rounded-[14px] border border-white/10 bg-white/[0.03] p-4 text-[13px] text-white/75">
+                <MessageSquareHeart size={14} className="shrink-0" /> Your name and picture appear beside your cursor when you edit together, and on feedback you leave.
+              </p>
             </div>
             <p className="mt-3 text-center text-[11px] text-white/55">An example profile.</p>
           </div>

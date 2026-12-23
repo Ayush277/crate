@@ -4,7 +4,7 @@ import { CustomOr } from "@/components/library/custom-icon";
 import { cx, FileTypeIcon, Kbd, Tooltip } from "@crate/ui";
 import { ChevronDown, FolderSync, HardDrive, LifeBuoy, Search, X } from "lucide-react";
 import Link from "next/link";
-import type { MouseEvent, ReactNode } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
 import { hrefParam, NAV_GROUPS, normalizePath, places, placeForPath, type PlaceId } from "@/lib/places";
 import { connectedHref } from "@/lib/connections/connections";
 import { useConnections } from "@/components/connections/connections-context";
@@ -33,10 +33,11 @@ const rowClass = (rail: boolean, variant: Variant, active = false) =>
   );
 
 /** A named group that folds away. In the narrow rail it's a line and the icons, always open. */
-function Group({ id, label, beta, rail, variant, hasCurrent, children }: { id: string; label: string; beta?: boolean | undefined; rail: boolean; variant: Variant; hasCurrent?: boolean; children: ReactNode }) {
+function Group({ id, label, beta, rail, variant, hasCurrent, folded = false, children }: { /** Starts closed, whatever was chosen before: for someone with no files yet. */ folded?: boolean; id: string; label: string; beta?: boolean | undefined; rail: boolean; variant: Variant; hasCurrent?: boolean; children: ReactNode }) {
   const t = useT();
   const { prefs, setPrefs } = useShell();
-  const closed = prefs.navClosed.includes(id) && !hasCurrent;
+  const [peek, setPeek] = useState(false);
+  const closed = (folded ? !peek : prefs.navClosed.includes(id)) && !hasCurrent;
   const heading = cx(rail && "hidden", variant === "auto" && !rail && "max-lg:hidden");
   return (
     <section aria-label={t(label)}>
@@ -44,7 +45,7 @@ function Group({ id, label, beta, rail, variant, hasCurrent, children }: { id: s
       <button
         type="button"
         aria-expanded={!closed}
-        onClick={() => setPrefs({ navClosed: closed ? prefs.navClosed.filter((x) => x !== id) : [...prefs.navClosed.filter((x) => x !== id), id] })}
+        onClick={() => (folded ? setPeek(!peek) : setPrefs({ navClosed: closed ? prefs.navClosed.filter((x) => x !== id) : [...prefs.navClosed.filter((x) => x !== id), id] }))}
         className={cx("group/head mt-5 flex h-6 w-full items-center gap-1.5 rounded-sm px-2.5 text-2xs font-medium text-ink-3 outline-none hover:text-ink-2 focus-visible:shadow-focus", heading)}
       >
         {t(label)}
@@ -66,6 +67,7 @@ export function Sidebar({ variant }: { variant: Variant }) {
   const place = placeForPath(path);
   const current = place === "archive" ? "library" : place;
   const desktop = useOnDesktop();
+  const newcomer = useNewcomer();
   const rail = variant === "auto" && prefs.sidebarCollapsed;
   const hidden = wordsHidden(rail, variant);
 
@@ -115,7 +117,7 @@ export function Sidebar({ variant }: { variant: Variant }) {
       <div className="-mx-1 mt-1.5 min-h-0 flex-1 overflow-y-auto px-1 pb-3 pt-1">
         <ul className="flex flex-col gap-px">{item("home")}</ul>
         {NAV_GROUPS.map((g) => (
-          <Group key={g.id} id={g.id} label={g.label} beta={g.beta} rail={rail} variant={variant} hasCurrent={g.places.some((id) => id === current)}>
+          <Group key={g.id} id={g.id} label={g.label} beta={g.beta} rail={rail} variant={variant} hasCurrent={g.places.some((id) => id === current)} folded={newcomer && g.id !== "files"}>
             {g.places.map(item)}
           </Group>
         ))}
@@ -153,6 +155,12 @@ export function Sidebar({ variant }: { variant: Variant }) {
   );
 }
 
+/** True while there isn't a single file in Crate yet. */
+function useNewcomer(): boolean {
+  const { snapshot, status } = useLibrary();
+  return status.state === "ready" && snapshot.files.length === 0;
+}
+
 /** Files, words inside them, and every command. */
 function SearchButton({ rail, variant }: { rail: boolean; variant: Variant }) {
   const t = useT();
@@ -161,7 +169,7 @@ function SearchButton({ rail, variant }: { rail: boolean; variant: Variant }) {
     <button type="button" aria-label={t("Search files and commands")} onClick={() => setOverlay("palette")} className={rowClass(rail, variant)}>
       <Search size={16} aria-hidden className="shrink-0" />
       <span className={wordsHidden(rail, variant)}>{t("Search")}</span>
-      <Kbd keys={shortcutKeys(getShortcut("palette"), mac)} className={cx("ml-auto", rail ? "hidden" : variant === "auto" && "max-lg:hidden")} />
+      {rail ? null : <Kbd keys={shortcutKeys(getShortcut("palette"), mac)} className={cx("ml-auto", variant === "auto" && "max-lg:hidden")} />}
     </button>
   );
 }
@@ -171,6 +179,7 @@ function ConnectedLinks({ rail, variant }: { rail: boolean; variant: Variant }) 
   const t = useT();
   const { path, href, navigate } = useShell();
   const { connections, backend } = useConnections();
+  const newcomer = useNewcomer() && !connections.length;
   if (backend?.unsupported && !connections.length) return null;
   const onConnected = normalizePath(path) === "/app/connected/";
   const active = hrefParam(href, "c");
@@ -181,7 +190,7 @@ function ConnectedLinks({ rail, variant }: { rail: boolean; variant: Variant }) 
   };
   const hide = wordsHidden(rail, variant);
   return (
-    <Group id="connected" label="Connected folders" rail={rail} variant={variant} hasCurrent={onConnected}>
+    <Group id="connected" label="Connected folders" rail={rail} variant={variant} hasCurrent={onConnected} folded={newcomer}>
       <li>
         <Link href="/app/connected/" onClick={go("/app/connected/")} aria-current={onConnected && !active ? "page" : undefined} className={rowClass(rail, variant, onConnected && !active)}>
           <FolderSync size={16} aria-hidden className="shrink-0" />

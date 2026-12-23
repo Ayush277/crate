@@ -67,6 +67,12 @@ export function WhatsNewBell() {
 
   useEffect(() => {
     const s = newsState();
+    // Nothing is "new" to someone on their first visit.
+    if (s.first) {
+      markSeen();
+      markTold();
+      return;
+    }
     setUnread(s.unread); // eslint-disable-line react-hooks/set-state-in-effect -- read from this browser once
     if (!s.unread || s.told) return;
     const show = window.setTimeout(() => {

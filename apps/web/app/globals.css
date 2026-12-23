@@ -101,6 +101,10 @@
   .crate-float { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
+/* Keyboard hints and the Mac download mean nothing on a phone or tablet. */
+@media (pointer: coarse) { .crate-keys, .mouse-only, .mouse-only-block { display: none !important; } }
+@media (max-width: 639px) { .mouse-only, .mouse-only-block { display: none !important; } }
+
 /* ---------- The website ----------
  * White on black, and clear glass. No colour of its own: that comes from the file icons, which also
  * drift behind the panels so the glass has something to show through. No gradients.
@@ -141,6 +145,9 @@ html:has(.site-desk) { background: #000; color-scheme: dark; }
 /* Cards you can press rise a little and light up. */
 .crate-lift { transition: translate 260ms cubic-bezier(.2,.8,.2,1), background-color 200ms, border-color 200ms; }
 .crate-lift:hover { translate: 0 -3px; background-color: rgb(255 255 255 / 0.1); border-color: rgb(255 255 255 / 0.26); }
+/* Where a file is dropped on the website: a dashed edge that lights up while one is held over the page. */
+.site-drop { border: 1.5px dashed rgb(255 255 255 / 0.26); background-color: rgb(0 0 0 / 0.28); transition: border-color 200ms, background-color 200ms, scale 260ms cubic-bezier(.2,.8,.2,1); }
+.site-drop[data-over] { border-color: #fff; background-color: rgb(255 255 255 / 0.12); scale: 1.012; }
 /* File icons adrift. */
 .site-float { rotate: var(--turn); animation: site-float calc(9s + var(--i) * 1.3s) ease-in-out calc(var(--i) * -2.1s) infinite alternate; }
 @keyframes site-float { from { translate: 0 -10px; } to { translate: 0 14px; rotate: calc(var(--turn) * 0.45); } }

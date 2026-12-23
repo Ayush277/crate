@@ -1,1 +1,1 @@
-Crate: open Excel, Word, PDF and PowerPoint files, free in your browser
+Crate: open all your files in one app, and switch between them in tabs

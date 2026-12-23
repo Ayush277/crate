@@ -4,9 +4,9 @@
  */
 export const SITE_URL = "https://cratefiles.vercel.app";
 export const SITE_NAME = "Crate";
-export const SITE_TITLE = "Crate: open Excel, Word, PDF and PowerPoint files, free in your browser";
+export const SITE_TITLE = "Crate: open Excel, Word, PDF and PowerPoint files in one app, free";
 export const SITE_DESCRIPTION =
-  "Open, edit, convert and organise Excel, Word, PDF, PowerPoint, CSV, Markdown and text files in your browser, with everyday tools beside them. Free, no install, and your files stay on your device.";
+  "Open all your files in one app and switch between them in tabs: Excel, Word, PDF, PowerPoint, CSV, Markdown and more. Free, in your browser, no install, and your files stay on your device.";
 
 export interface Tool {
   slug: string;
@@ -28,12 +28,14 @@ export interface Tool {
   href?: string;
   /** The button's words. */
   cta?: string;
+  /** What to call the file this page is for ("Excel file"). Set on pages that open one right there. */
+  drop?: string;
   /** Limits to say plainly, before any notes from `formats`. */
   limits?: string[];
 }
 
 const PRIVATE = "No. Files open in your browser and are stored on your device. Nothing is uploaded to a server unless you choose to share or edit live, and live editing is end-to-end encrypted.";
-const FREE = "Yes, Crate is free. Try it with two files as a guest; a free account (sign in with Google) opens everything else, PDF tools, converting and share links included. Nothing you save gets a watermark.";
+const FREE = "Yes, Crate is free. Open two files without an account; a free account (sign in with Google) opens everything else, PDF tools, converting and share links included. Nothing you save gets a watermark.";
 
 const LOCAL = "No. It's done in your browser, on your device. Nothing is uploaded.";
 const OPEN = "Yes. This tool is free and works without signing in. Results have no watermark.";
@@ -41,6 +43,7 @@ const OPEN = "Yes. This tool is free and works without signing in. Results have 
 export const TOOLS: Tool[] = [
   {
     slug: "open-excel-online",
+    drop: "Excel file",
     title: "Open and edit Excel files online, free",
     name: "Excel viewer and editor",
     tag: "Excel · XLSX · XLS · ODS",
@@ -48,7 +51,7 @@ export const TOOLS: Tool[] = [
     lead: "Drop in an .xlsx, .xls or .ods file and it opens as a real spreadsheet: formulas, formatting, filters, charts and more. Save it back as Excel.",
     formats: ["xlsx", "xls", "ods"],
     can: ["Edit cells with formulas, number formats, fonts, colours and borders", "Sort, filter, freeze panes and find and replace", "Drop-down lists, checkboxes and conditional formatting", "Eleven chart types, pivot summaries and a dashboard view", "Over 200 functions, from XLOOKUP to IRR", "Save back to the same .xlsx with its pivot tables and charts kept, or export to CSV or PDF"],
-    steps: ["Open Crate in your browser", "Drag your Excel file in, or click Add files", "Edit, then download it as .xlsx"],
+    steps: ["Choose your Excel file at the top of this page, or drop it in", "It opens in Crate, in its own tab", "Edit, then download it as .xlsx"],
     faq: [
       { q: "Do I need Microsoft Excel?", a: "No. Crate reads and writes .xlsx itself, in your browser." },
       { q: "Is my spreadsheet uploaded?", a: PRIVATE },
@@ -57,6 +60,7 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "open-word-online",
+    drop: "Word file",
     title: "Open and edit Word documents online, free",
     name: "Word document viewer and editor",
     tag: "Word · DOCX",
@@ -64,7 +68,7 @@ export const TOOLS: Tool[] = [
     lead: "Open a .docx straight in the browser, read it as it looks, and edit it in place or as a Crate document. Save it back as Word.",
     formats: ["docx"],
     can: ["Read Word files with headings, lists, tables and pictures", "Edit text, fonts, colours, alignment and lists", "Headers, footers, page numbers and footnotes", "Accept or reject tracked changes one by one", "Mail merge from a spreadsheet, to Word or PDF", "Export to Word, PDF, Markdown or plain text"],
-    steps: ["Open Crate in your browser", "Drag your .docx in", "Read or edit it, then download"],
+    steps: ["Choose your Word file at the top of this page, or drop it in", "It opens in Crate, in its own tab", "Read or edit it, then download"],
     faq: [
       { q: "Do I need Microsoft Word?", a: "No. Crate opens .docx files itself, in your browser." },
       { q: "Is my document uploaded?", a: PRIVATE },
@@ -73,6 +77,7 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "pdf-editor-online",
+    drop: "PDF",
     title: "Free online PDF viewer and editor",
     name: "PDF viewer and editor",
     tag: "PDF",
@@ -80,7 +85,7 @@ export const TOOLS: Tool[] = [
     lead: "Open any PDF, mark it up with a pen, highlighter, shapes, text and notes, sign it, and rearrange, split or merge pages.",
     formats: ["pdf"],
     can: ["Highlight, underline, draw and add text or notes", "Add a signature", "Rearrange, rotate, remove, extract and split pages", "Merge several PDFs into one", "Edit a line of text, add a watermark or page numbers, set or remove a password", "Select and copy text, password-protected PDFs included"],
-    steps: ["Open Crate in your browser", "Drag your PDF in", "Mark it up or use PDF tools, then save"],
+    steps: ["Choose your PDF at the top of this page, or drop it in", "It opens in Crate, in its own tab", "Mark it up or use PDF tools, then save"],
     faq: [
       { q: "Is my PDF uploaded?", a: PRIVATE },
       { q: "Can I sign a PDF?", a: "Yes, as an image of your signature placed on the page. It isn't a certificate-based digital signature." },
@@ -89,6 +94,7 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "open-powerpoint-online",
+    drop: "PowerPoint file",
     title: "Open PowerPoint files online, free",
     name: "PowerPoint viewer",
     tag: "PowerPoint · PPTX",
@@ -96,7 +102,7 @@ export const TOOLS: Tool[] = [
     lead: "Open a .pptx deck in the browser, flip through the slides, present full screen, and edit right on the slide: move things, change text, add pictures and new slides.",
     formats: ["pptx"],
     can: ["See every slide, with an outline and speaker notes", "Present full screen", "Move, resize and format text, pictures, shapes and tables", "Add, reorder, duplicate and delete slides", "Charts, animations and transitions", "Change the theme and speaker notes", "Turn the deck into a PDF", "Save the outline as Markdown"],
-    steps: ["Open Crate in your browser", "Drag your .pptx in", "Present it, or edit and download"],
+    steps: ["Choose your PowerPoint file at the top of this page, or drop it in", "It opens in Crate, in its own tab", "Present it, or edit and download"],
     faq: [
       { q: "Do I need PowerPoint?", a: "No. Crate opens .pptx files itself, in your browser." },
       { q: "Will it look exactly like PowerPoint?", a: "Close, not exact: text, shapes, tables, pictures and common charts are drawn; some fonts, animations and SmartArt can differ." },
@@ -105,6 +111,7 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "csv-viewer-online",
+    drop: "CSV file",
     title: "Free online CSV viewer and editor",
     name: "CSV viewer and editor",
     tag: "CSV · TSV",
@@ -112,7 +119,7 @@ export const TOOLS: Tool[] = [
     lead: "CSV files open as a clean table: the delimiter and encoding are detected for you. Edit it like a spreadsheet and save it as CSV or Excel.",
     formats: ["csv", "tsv"],
     can: ["Detects commas, semicolons, tabs and encodings", "Sort, filter and edit like a spreadsheet", "Save as CSV, or export to Excel (.xlsx)"],
-    steps: ["Open Crate in your browser", "Drag your CSV in", "Edit it, then download as CSV or Excel"],
+    steps: ["Choose your CSV file at the top of this page, or drop it in", "It opens in Crate, in its own tab", "Edit it, then download as CSV or Excel"],
     faq: [
       { q: "Is my data uploaded?", a: PRIVATE },
       { q: "Is it free?", a: FREE },
@@ -120,6 +127,8 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "markdown-editor-online",
+    href: "/app/?new=markdown",
+    cta: "Start writing",
     title: "Free online Markdown editor with live preview",
     name: "Markdown editor",
     tag: "Markdown · MD",
@@ -127,7 +136,7 @@ export const TOOLS: Tool[] = [
     lead: "Write Markdown with a live preview beside it, jump around with the outline, and connect notes to each other.",
     formats: ["md"],
     can: ["Write, Split and Preview views", "Toolbar for headings, lists, tables and checklists", "Outline, word count and reading time", "Link notes with [[File name]] and see them on the Graph"],
-    steps: ["Open Crate in your browser", "Click New, then Markdown note", "Write; it saves as you go"],
+    steps: ["Click Start writing and name your note", "Type on the left; the preview follows on the right", "Write; it saves as you go"],
     faq: [
       { q: "Where are my notes saved?", a: "On your device, in your browser's storage. Download them as .md files any time." },
       { q: "Is it free?", a: FREE },
@@ -135,6 +144,7 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "json-viewer-online",
+    drop: "JSON file",
     title: "Free online JSON viewer and formatter",
     name: "JSON viewer and formatter",
     tag: "JSON",
@@ -142,7 +152,7 @@ export const TOOLS: Tool[] = [
     lead: "Open a JSON file to see it as a tree, find errors by line, and format, minify or sort its keys in one click.",
     formats: ["json"],
     can: ["Tree and text views", "Shows the line of any syntax error", "Format, minify and sort keys"],
-    steps: ["Open Crate in your browser", "Drag your .json in", "Read, fix or format it"],
+    steps: ["Choose your JSON file at the top of this page, or drop it in", "It opens in Crate, in its own tab", "Read, fix or format it"],
     faq: [
       { q: "Is my JSON uploaded?", a: PRIVATE },
       { q: "Is it free?", a: FREE },
@@ -150,6 +160,8 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "online-notepad",
+    href: "/app/?new=text",
+    cta: "Start a note",
     title: "Free online notepad with checklists",
     name: "Online notepad",
     tag: "Text · TXT",
@@ -157,7 +169,7 @@ export const TOOLS: Tool[] = [
     lead: "Plain text, made pleasant: a title and banner on top, [ ] checkboxes you can tick, and tools to sort, tidy and change case.",
     formats: ["txt"],
     can: ["Clickable [ ] checkboxes with a progress bar", "Find and replace, insert the date or a to-do list", "Sort lines, remove duplicates, change case", "Fonts, sizes and lined or grid paper"],
-    steps: ["Open Crate in your browser", "Click New, then Text note", "Write; it saves as you go"],
+    steps: ["Click Start a note and name it", "Add checkboxes, a banner or a date", "Write; it saves as you go"],
     faq: [
       { q: "Do my notes stay private?", a: PRIVATE },
       { q: "Is it free?", a: FREE },
@@ -165,6 +177,8 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "daily-planner-online",
+    href: "/app/?new=organizer",
+    cta: "Start a plan",
     title: "Free online daily planner and organizer",
     name: "Daily planner",
     tag: "Organizer",
@@ -172,7 +186,7 @@ export const TOOLS: Tool[] = [
     lead: "An organizer page with a banner and title, colour-coded to-do lists, a calendar to mark important days, and one-click links to Google Calendar.",
     formats: ["plan"],
     can: ["Several to-do lists on one page, each with progress", "Mark days on a month calendar, with times and colours", "Add any item or day to Google Calendar", "Export an .ics calendar, or import one"],
-    steps: ["Open Crate in your browser", "Click New, then Organizer", "Add lists, tick things off, mark days"],
+    steps: ["Click Start a plan and name it", "Add lists, tick things off, mark days"],
     faq: [
       { q: "Does it sync with Google Calendar?", a: "Each item has a link that opens Google Calendar with the event filled in, and you can export or import .ics files. It doesn't sync automatically." },
       { q: "Is it free?", a: FREE },
@@ -300,6 +314,7 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "heic-to-jpg",
+    drop: "HEIC photo",
     title: "Open HEIC photos and convert them to JPG, free",
     name: "HEIC viewer and converter",
     tag: "HEIC · JPG · PNG",
@@ -307,16 +322,16 @@ export const TOOLS: Tool[] = [
     lead: "iPhone photos often don't open on other computers. Crate opens .heic files in the browser and saves them as JPG, PNG, WebP or PDF.",
     formats: ["heic"],
     can: ["View .heic and .heif photos, full screen too", "Convert to JPG, PNG, WebP or PDF", "Turn and flip a photo", "Copy the printed words out of a photo"],
-    steps: ["Open Crate and add your HEIC photo", "Open it, or right-click and choose Convert", "Pick JPG"],
+    steps: ["Choose your HEIC photo at the top of this page, or drop it in", "It opens in Crate; right-click it and choose Convert", "Pick JPG"],
     faq: [
       { q: "Are my photos uploaded?", a: LOCAL },
       { q: "Is it free?", a: FREE },
     ],
     everyday: true,
-    cta: "Open a HEIC photo",
   },
   {
     slug: "image-to-text",
+    drop: "photo",
     title: "Copy text from a photo, free online",
     name: "Image to text",
     tag: "Photo · OCR",
@@ -324,14 +339,13 @@ export const TOOLS: Tool[] = [
     lead: "Open a photo of a page, a sign or a screenshot, choose Copy text, and the words are ready to copy or keep as a note.",
     formats: [],
     can: ["Reads printed text in JPG, PNG, WebP and HEIC pictures", "Correct the text before you copy it", "Save it as a text file beside the photo"],
-    steps: ["Open Crate and add the photo", "Open it and choose Copy text", "Check it, then copy or save"],
+    steps: ["Choose your photo at the top of this page, or drop it in", "It opens in Crate; choose Copy text", "Check it, then copy or save"],
     limits: ["Reads printed English. Handwriting and other scripts, Hindi included, aren't read reliably.", "Blurred or slanted photos give more mistakes, so check the result."],
     faq: [
       { q: "Is my photo uploaded?", a: LOCAL },
       { q: "Is it free?", a: FREE },
     ],
     everyday: true,
-    cta: "Copy text from a photo",
   },
   {
     slug: "flashcard-maker",
@@ -393,6 +407,7 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "epub-reader-online",
+    drop: "EPUB book",
     title: "Free online EPUB reader",
     name: "EPUB reader",
     tag: "Books · EPUB",
@@ -400,17 +415,17 @@ export const TOOLS: Tool[] = [
     lead: "Open an .epub and read it full screen, with the page colour, font and text size you like. Crate remembers where you stopped.",
     formats: ["epub"],
     can: ["Full-screen Read mode with page colours and text sizes", "Jump to a chapter", "Read aloud with your device's own voices", "Scrolls by itself at the speed you choose", "Opens again where you stopped"],
-    steps: ["Open Crate and add your .epub", "Open it and choose Read", "Set the colour and text size"],
+    steps: ["Choose your EPUB book at the top of this page, or drop it in", "It opens in Crate; choose Read", "Set the colour and text size"],
     faq: [
       { q: "Is my book uploaded?", a: LOCAL },
       { q: "Can it open Kindle books?", a: "No. Kindle files and books with copy protection (DRM) can't be opened. Plain .epub files can." },
       { q: "Is it free?", a: FREE },
     ],
     everyday: true,
-    cta: "Open a book",
   },
   {
     slug: "open-doc-and-ppt-files",
+    drop: "old Word or PowerPoint file",
     title: "Open old .doc and .ppt files online, free",
     name: "Old Word and PowerPoint viewer",
     tag: "Word 97–2003 · PPT",
@@ -418,7 +433,7 @@ export const TOOLS: Tool[] = [
     lead: "Files from Word and PowerPoint 97–2003 open in the browser. To change one, Crate makes a modern copy and leaves the original alone.",
     formats: ["doc", "ppt"],
     can: ["Read .doc files with headings, lists, tables and links", "See and present .ppt slides", "Make a .docx or .pptx copy to edit", "Search the words inside them"],
-    steps: ["Open Crate and add the old file", "Read it, or choose to edit a copy", "Download the new .docx or .pptx"],
+    steps: ["Choose your old Word or PowerPoint file at the top of this page, or drop it in", "Read it, or choose to edit a copy", "Download the new .docx or .pptx"],
     faq: [
       { q: "Do I need Microsoft Office?", a: "No. Crate reads the files itself, in your browser." },
       { q: "Is my file uploaded?", a: PRIVATE },
@@ -427,6 +442,8 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "password-protect-files",
+    href: "/app/?new=lock",
+    cta: "Make a locked folder",
     title: "Lock files with a password, free online",
     name: "Locked folder",
     tag: "Private · AES-256",
@@ -434,14 +451,13 @@ export const TOOLS: Tool[] = [
     lead: "Choose files and a password. They go into one encrypted file that you can keep in Crate or anywhere else.",
     formats: ["cratelock"],
     can: ["Lock any kind of file, several together", "Names are hidden too, not only the contents", "View files inside without taking them out", "Locks itself after 10 minutes without use", "Change the password later"],
-    steps: ["Open Crate and select your files", "Right-click and choose Lock with a password", "Keep the password somewhere safe"],
+    steps: ["Make a locked folder and choose its password", "Put files in it, or right-click files in Crate and choose Lock with a password", "Keep the password somewhere safe"],
     limits: ["If you forget the password, nobody can open the files, Crate included.", "The originals stay in your library unless you choose to delete them.", "It opens only in Crate."],
     faq: [
       { q: "Can Crate open my locked folder?", a: "No. The password never leaves your device and isn't stored, so there's no way to reset it." },
       { q: "Is it free?", a: FREE },
     ],
     everyday: true,
-    cta: "Lock files",
   },
 ];
 

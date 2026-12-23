@@ -113,12 +113,14 @@ export function FinalCta() {
         <div className="relative mx-auto max-w-[1180px] px-5 py-24 md:px-8">
           <CrateAlive size={112} />
           <h2 className="mx-auto mt-5 max-w-[16ch] text-[clamp(34px,4.6vw,56px)] font-semibold leading-[1] tracking-[-0.04em]">Open your first file in seconds</h2>
-          <p className="mx-auto mt-4 max-w-[44ch] text-[17px] text-white/55">Continue with Google in your browser, or get the app for your Mac.</p>
+          <p className="mx-auto mt-4 max-w-[44ch] text-[17px] text-white/55">In your browser, without an account. Or get the app for your Mac.</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Btn href={OPEN_HREF} tone="light">
               Open Crate
             </Btn>
-            <DownloadButton />
+            <span className="mouse-only">
+              <DownloadButton />
+            </span>
             <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center rounded-[14px] border border-white/15 px-5 text-[15px] font-medium text-white hover:bg-white/10">
               Star on GitHub
             </a>

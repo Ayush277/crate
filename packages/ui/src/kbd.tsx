@@ -9,7 +9,7 @@ export interface KbdProps {
 /** Keyboard shortcut hint. Screen readers get the keys as plain text. */
 export function Kbd({ keys, className }: KbdProps) {
   return (
-    <span className={cx("inline-flex items-center gap-0.5", className)}>
+    <span className={cx("crate-keys inline-flex items-center gap-0.5", className)}>
       {keys.map((k, i) => (
         <kbd
           key={`${k}-${i}`}

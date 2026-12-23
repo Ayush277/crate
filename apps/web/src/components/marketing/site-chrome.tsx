@@ -22,7 +22,7 @@ const nav: { href: string; label: string }[] = [
 ];
 
 /** In the phone menu only: the bar keeps to the five people look for, and has its own Download button. */
-const menu: typeof nav = [...nav, { href: "/guide/#faq", label: "FAQ" }, { href: "/open-source/", label: "Open source" }, { href: "/download/", label: "Download for Mac" }];
+const menu: typeof nav = [...nav, { href: "/guide/#faq", label: "FAQ" }, { href: "/open-source/", label: "Open source" }, { href: "/download/", label: "Get the app" }];
 
 /** Thin strip above the header: who made Crate, with every social link. */
 function CreatorBar() {
@@ -51,8 +51,7 @@ export function SiteHeader() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
   const router = useRouter();
-  // Every "Open Crate" link leads to sign-in; someone already signed in on this device skips it
-  // and lands on Home straight away.
+  // Someone already signed in on this device skips the sign-in page and lands on Home straight away.
   useEffect(() => {
     if (!isSignedInHere()) return;
     router.prefetch("/app/");
@@ -130,13 +129,13 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-[1180px] flex-wrap items-start justify-between gap-10 px-5 pt-16 text-sm md:px-8">
         <div>
           <Wordmark className="!text-white" />
-          <p className="mt-3 max-w-[36ch] text-[13px] text-white/55">A local-first workspace for your files. Free to use, and your files stay on your device.</p>
+          <p className="mt-3 max-w-[36ch] text-[13px] text-white/55">All your files in one app, each in its own tab. Free to use, and your files stay on your device.</p>
         </div>
         <nav aria-label="Footer" className="flex flex-wrap gap-10 md:gap-14">
           <ul className="space-y-2">
             <li className="pb-1 text-[12px] font-medium uppercase tracking-wider text-white/55">Product</li>
             <li><Link className="hover:text-white" href={OPEN_HREF}>Open Crate</Link></li>
-            <li><Link className="hover:text-white" href="/download/">Download for Mac</Link></li>
+            <li><Link className="hover:text-white" href="/download/">Get the app</Link></li>
             <li><Link className="hover:text-white" href="/features/">Features</Link></li>
             <li><Link className="hover:text-white" href="/formats/">Supported files</Link></li>
             <li><Link className="hover:text-white" href="/tools/">Free tools</Link></li>

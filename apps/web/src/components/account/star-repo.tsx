@@ -10,6 +10,9 @@ export const REPO_URL = `https://github.com/${REPO}`;
 
 let cached: number | null = null;
 
+/** A small number says less than none, so the count waits until there are this many. */
+const SHOW_FROM = 25;
+
 /** The repository's star count from GitHub's public API, or null while unknown (it's never made up). */
 export function useStars(): number | null {
   const [stars, setStars] = useState<number | null>(cached);
@@ -53,7 +56,7 @@ export function StarRepo({ className, compact = false, dark = false, label = "St
       <span>{clicked ? "Thanks!" : label}</span>
       <span className={cx("inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 font-mono text-xs", dark ? "bg-white/10" : "bg-sunken text-ink-2")}>
         <Star size={12} aria-hidden className={cx("transition-transform duration-300", clicked ? "fill-[#F5A524] text-[#F5A524]" : "")} />
-        {stars === null ? "★" : stars.toLocaleString()}
+        {stars !== null && stars >= SHOW_FROM ? stars.toLocaleString() : null}
       </span>
     </a>
   );

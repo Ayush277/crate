@@ -10,7 +10,7 @@ import { REPO_URL } from "@/lib/creator";
 export const metadata: Metadata = { title: "How to use Crate", description: "Get started with Crate in a minute: add files, edit, plan, connect and share. Tips for every studio, shortcuts and answers.", alternates: { canonical: "/guide/" } };
 
 const START: { title: string; body: ReactNode }[] = [
-  { title: "Open Crate", body: <>Click Open Crate on this site and continue with Google. It's free, and the first time makes your account.</> },
+  { title: "Open Crate", body: <>Drop a file on this site's home page, or click Open Crate. Your first two files need no account; after that, a free one with Google opens everything.</> },
   { title: "Add your files", body: <>Drop files or a whole folder anywhere in Crate, paste them, or use Add files, which also brings in a Google Drive download. They&apos;re stored on this device, not uploaded.</> },
   { title: "Open and edit", body: <>Click a file to open it in a tab. Each kind of file gets its own studio, and everything saves as you type.</> },
   { title: "Find anything", body: <>Press <Kbd keys={["⌘", "K"]} /> (or <Kbd keys={["Ctrl", "K"]} />) to search file names, the words inside files and every command.</> },

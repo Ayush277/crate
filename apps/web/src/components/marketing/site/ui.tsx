@@ -8,8 +8,8 @@ import type { ReactNode } from "react";
  * panels and white buttons.
  */
 
-/** Where "Open Crate" goes: the sign-in page, which sends signed-in people to their profile. */
-export const OPEN_HREF = "/login/";
+/** Where "Open Crate" goes: straight in. Crate asks for a free account at the third file, not at the door. */
+export const OPEN_HREF = "/app/";
 
 export const INK = "text-white";
 export const INK2 = "text-white/70";
@@ -82,16 +82,17 @@ export function Btn({ href, children, tone = "dark", className, arrow = true }: 
 }
 
 /** A website page: a heading in the site's style, then panels. */
-export function SitePageLight({ tag, title, dim, lead, children }: { tag: string; title: ReactNode; dim?: ReactNode; lead?: ReactNode; children: ReactNode }) {
+export function SitePageLight({ tag, title, dim, lead, action, picture, children }: { tag: string; title: ReactNode; dim?: ReactNode; lead?: ReactNode; /** Under the lead: what to do on this page. */ action?: ReactNode; /** Beside the heading on wide screens, under it on phones. */ picture?: ReactNode; children: ReactNode }) {
   return (
     <main id="main" className="relative pb-4">
       <div className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-[520px] overflow-hidden" aria-hidden>
       </div>
-      <div className="relative mx-auto max-w-[1180px] px-5 pb-10 pt-16 md:px-8 md:pt-24">
+      <div className={cx("relative mx-auto max-w-[1180px] px-5 pb-10 pt-16 md:px-8 md:pt-24", picture ? "grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:items-center" : null)}>
+        <div className="min-w-0">
         <span className="inline-block">
           <Tag>{tag}</Tag>
         </span>
-        <h1 className={`mt-5 max-w-[20ch] text-balance text-[clamp(38px,5.4vw,64px)] font-semibold leading-[1.02] tracking-[-0.045em] ${INK}`}>
+        <h1 className={`mt-5 max-w-[20ch] text-balance font-semibold leading-[1.02] tracking-[-0.045em] ${picture ? "text-[clamp(36px,4.4vw,54px)]" : "text-[clamp(38px,5.4vw,64px)]"} ${INK}`}>
           {title}
           {dim ? <span className="text-white/55"> {dim}</span> : null}
         </h1>
@@ -100,6 +101,9 @@ export function SitePageLight({ tag, title, dim, lead, children }: { tag: string
             {lead}
           </p>
         ) : null}
+        {action ? <div className="mt-8">{action}</div> : null}
+        </div>
+        {picture}
       </div>
       <div className="site-rise relative">{children}</div>
     </main>

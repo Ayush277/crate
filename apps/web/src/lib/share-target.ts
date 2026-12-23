@@ -23,10 +23,33 @@ export interface Shared {
   link: { url: string; title: string } | null;
 }
 
+/** Files on their way from the website when the browser has no cache to put them in (private windows). */
+let carried: File[] = [];
+
+/**
+ * Passes files chosen on the website to Crate, which opens them at /app/?shared=1. They wait in the
+ * browser's own cache on this device, so they arrive even if the page reloads on the way.
+ */
+export async function handToCrate(files: File[]): Promise<void> {
+  // Read the first byte, so something that can't be read says so here instead of inside Crate.
+  await Promise.all(files.map((f) => f.slice(0, 1).arrayBuffer()));
+  try {
+    const box = await caches.open(BOX);
+    const stamp = Date.now();
+    for (const [i, f] of files.entries())
+      await box.put(`/app/share-target/${stamp}-${i}`, new Response(f, { headers: { "content-type": f.type || "application/octet-stream", "x-name": encodeURIComponent(f.name) } }));
+  } catch {
+    carried = files;
+  }
+}
+
 /** Takes what was shared to Crate since last time. */
 export async function takeShared(): Promise<Shared> {
-  const box = await caches.open(BOX);
-  const out: Shared = { files: [], link: null };
+  const out: Shared = { files: carried, link: null };
+  carried = [];
+  // No cache here (some private windows): only what was carried over can have arrived.
+  const box = typeof caches === "undefined" ? null : await caches.open(BOX).catch(() => null);
+  if (!box) return out;
   for (const req of await box.keys()) {
     const res = await box.match(req);
     if (res?.headers.get("x-text")) {

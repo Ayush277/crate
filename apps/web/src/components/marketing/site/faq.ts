@@ -3,7 +3,7 @@ import { defaultRelay } from "@/lib/live/default-relay";
 
 /** Questions people ask about Crate, answered plainly. Shared by the home page and the guide. */
 export const faq = [
-  { q: "Is Crate free?", a: "Yes, while it's in beta: no subscription or paid service. You continue with Google to start, and the account is free." },
+  { q: "Is Crate free?", a: "Yes, while it's in beta: no subscription or paid service. You can open your first two files without an account. After that a free account (sign in with Google) opens everything." },
   { q: "Do I need an account?", a: "Yes, a free one. One Google button makes it and unlocks everything: every file, live editing, share links, PDF tools, convert, Ask, Extract and Team, plus a profile (name, what you do, organisation, a picture or GIF) and feedback. Your files are never uploaded to your account, and AI keys stay on each device. You can delete the account any time." },
   { q: "How much memory does Crate use?", a: "Little. Crate runs in a browser tab; the Mac app is a 15 MB download and used about 0.2 GB right after launch on a MacBook Air. Microsoft 365 lists 4 GB of memory as its minimum, WPS Office and ONLYOFFICE 2 GB, LibreOffice 512 MB. Like any app, Crate uses more with big files open." },
   { q: "Where are my files stored?", a: "In your browser's own storage on this device. Nothing is uploaded. Clearing this site's data in your browser deletes what Crate stored." },

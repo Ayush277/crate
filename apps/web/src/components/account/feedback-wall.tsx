@@ -10,8 +10,10 @@ import { useSiteMe } from "./site-account";
 
 /**
  * The website's feedback section: real numbers and comments from signed-in people with a profile
- * picture. Nothing is shown until there is a service to read from, and nothing is made up.
+ * picture. Nothing is made up, and the section stays away until a few people have written.
  */
+const SHOW_FROM = 3;
+
 export function FeedbackWall() {
   if (!accountsEnabled) return null;
   return <Wall />;
@@ -21,7 +23,7 @@ function Wall() {
   const { rows, summary, error } = useFeedback({ limit: 30 });
   const me = useSiteMe();
   const ready = !!me?.avatar_url && !!me.display_name.trim();
-  if (error || !rows || !summary) return null;
+  if (error || !rows || !summary || summary.count < SHOW_FROM) return null;
   const comments = rows.filter((r) => r.comment.trim()).slice(0, 9);
   const likes = FEATURES.map((f) => ({ ...f, n: summary.features[f.id] ?? 0 })).sort((a, b) => b.n - a.n);
   const top = Math.max(1, ...likes.map((l) => l.n));

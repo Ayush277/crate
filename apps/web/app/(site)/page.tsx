@@ -41,6 +41,7 @@ import { FirstVisit } from "@/components/marketing/first-visit";
 import { InstallSection } from "@/components/marketing/install-app";
 import { LighterSection } from "@/components/marketing/lighter";
 import { AccountSection } from "@/components/marketing/account-section";
+import { OpenHere } from "@/components/marketing/open-here";
 import { LivePreview } from "@/components/marketing/live-preview";
 import { FeedbackWall } from "@/components/account/feedback-wall";
 import { StarRepo } from "@/components/account/star-repo";
@@ -362,25 +363,28 @@ export default function HomePage() {
           <div aria-hidden className="absolute inset-0 overflow-x-clip">
             <Floats className="mx-auto max-w-[1320px]" items={HERO_FLOATS} />
           </div>
-          <section id="home" className="relative mx-auto max-w-[1180px] px-5 pb-16 pt-14 text-center md:px-8 md:pt-24">
+          <section id="home" className="relative mx-auto max-w-[1180px] px-5 pb-16 pt-12 text-center md:px-8 md:pt-16">
             <NewsPill />
-            <h1 className="mx-auto mt-7 max-w-[17ch] text-[clamp(38px,5.8vw,74px)] font-semibold leading-[1] tracking-[-0.05em] text-white">
-              <span className="block text-balance">Open Excel, Word, PDF and PowerPoint files,</span>
-              <span className="block text-balance text-white/55">free in your browser.</span>
+            <h1 className="mx-auto mt-6 max-w-[17ch] text-[clamp(38px,5.2vw,68px)] font-semibold leading-[1.02] md:max-w-none tracking-[-0.05em] text-white">
+              <span className="block text-balance">Open all your files in one app.</span>
+              <span className="block text-balance text-white/55">Switch between them in tabs.</span>
             </h1>
-            <p className="mx-auto mt-6 max-w-[52ch] text-[clamp(17px,1.6vw,20px)] leading-[1.45] text-white/75">
-              Spreadsheets, documents, slides, PDFs and data files in one calm workspace. Local-first: your files stay on your device unless you choose to send them.
+            <p className="mx-auto mt-5 max-w-[58ch] text-[clamp(17px,1.5vw,19px)] leading-[1.45] text-white/75">
+              Excel, Word, PDF, PowerPoint and more, each in its own tab. Go from a sheet to a PDF to a document in one click, without opening another app.
             </p>
-            <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-              <Link href={OPEN_HREF} className="inline-flex h-12 items-center gap-2 rounded-[14px] bg-white px-6 text-[15px] font-semibold text-[#0A0A0A] outline-none transition-[background-color,scale] hover:bg-white/85 focus-visible:shadow-focus active:scale-[0.97]">
+            <OpenHere sample className="mx-auto mt-8 max-w-[620px]" />
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <Link href={OPEN_HREF} className="inline-flex h-12 items-center gap-2 rounded-[14px] border border-white/20 bg-white/10 px-6 text-[15px] font-semibold text-white outline-none transition-[background-color,scale] hover:bg-white/20 focus-visible:shadow-focus active:scale-[0.97]">
                 Open Crate <ArrowRight size={15} aria-hidden />
               </Link>
-              <DownloadButton />
+              <span className="mouse-only">
+                <DownloadButton />
+              </span>
               <Link href="#tour" className="inline-flex h-12 items-center gap-2 rounded-[14px] px-4 text-[15px] font-medium text-white/80 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:shadow-focus">
                 <Play size={14} aria-hidden /> Watch the 1-minute tour
               </Link>
             </div>
-            <p className="mt-5 text-[13px] text-white/65">Free during the beta · Continue with Google · Your files stay on your device</p>
+            <p className="mt-5 text-[13px] text-white/65">Free during the beta · Your files stay on your device</p>
           </section>
 
           <section aria-label="A working preview of Crate" className="relative mx-auto max-w-[1220px] px-3 md:px-6">
@@ -477,10 +481,10 @@ export default function HomePage() {
               <Bento title="Spreadsheets that calculate" body="A formula bar with 200+ functions including VLOOKUP, XLOOKUP and SUMIFS, and references across sheets, recalculated as you type. Charts, fill down and cell notes.">
                 <FormulaFragment />
               </Bento>
-              <Bento tone="accent" title="Local-first by default" body="Crate is a workspace on your device, not a cloud drive.">
+              <Bento tone="accent" title="Your files stay on your device" body="Crate opens them right here. It isn't a cloud drive.">
                 <ul className="mt-5 grid gap-2 text-[13px]">
                   {[
-                    [<ShieldCheck key="a" size={14} />, "Free account, one click"],
+                    [<ShieldCheck key="a" size={14} />, "No account to start"],
                     [<HardDrive key="b" size={14} />, "Nothing uploaded"],
                     [<WifiOff key="c" size={14} />, "Works offline"],
                   ].map(([icon, text]) => (

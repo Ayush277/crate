@@ -2,6 +2,14 @@
 
 ## Unreleased (upgrades)
 
+- Drop a file on the website and it opens in Crate, in its own tab: on the home page and on every page about a kind of file. Nothing is uploaded, and the first two files need no account.
+- A new headline: open all your files in one app, and switch between them in tabs. Plain words instead of “local-first”.
+- The sign-in page matches the website, and has a way to carry on without an account.
+- Someone new sees one place to put a file, or sample files to try. The rest of Home, and the Create and Plan groups in the sidebar, open up after the first file, which opens by itself.
+- Phones no longer show keyboard shortcuts or the Mac download.
+- Pages about tools show a picture of the tool at work.
+- Update news stays away on a first visit, and reviews and the star count wait until there are enough of them.
+- Fixed: formulas in Excel files saved without their results (by billing apps, exports and scripts) showed as empty cells until something was edited. They're worked out on opening.
 - Home greets you again beside the animated crate, with New, Add files and Open Library under it. New is no longer in the sidebar.
 - A new website: white on black with clear glass panels and file icons drifting behind them, a top bar that shrinks into a pill as you scroll, sections that rise in, and a download button with a light running round it.
 - A new look for the app and the website: see-through panels on one flat colour, frosted menus and dialogs, and no gradients. Each theme tints it with its own colour, and small text stays readable in all of them. Open files stay on solid paper. Systems set to reduce transparency get solid panels.
