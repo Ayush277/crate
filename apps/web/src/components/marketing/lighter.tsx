@@ -14,7 +14,7 @@ interface Entry {
 }
 
 const ENTRIES: Entry[] = [
-  { name: "Crate", ram: 0.2, ramLabel: "≈0.2 GB in use", disk: 0.017, diskLabel: "17 MB app · 0 in a browser", crate: true },
+  { name: "Crate", ram: 0.2, ramLabel: "≈0.2 GB in use", disk: 0.022, diskLabel: "22 MB app · 0 in a browser", crate: true },
   { name: "LibreOffice", ram: 0.5, ramLabel: "512 MB minimum", disk: 1.55, diskLabel: "up to 1.55 GB" },
   { name: "WPS Office", ram: 2, ramLabel: "2 GB minimum", disk: 2, diskLabel: "2 GB" },
   { name: "ONLYOFFICE", ram: 2, ramLabel: "2 GB minimum", disk: 2, diskLabel: "2 GB" },
