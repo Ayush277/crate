@@ -1,6 +1,6 @@
 {
   "name": "@crate/relay",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Crate's live collaboration relay: passes end-to-end encrypted edits between people in a room. It can't read them.",
   "type": "module",

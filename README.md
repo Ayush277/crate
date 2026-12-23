@@ -71,7 +71,7 @@ Every studio says what it can't keep before you save or export. The full list is
 
 ## Get the Mac app
 
-**[Download Crate for Mac](https://cratefiles.vercel.app/download/)**: free, 15 MB, for Apple silicon Macs (M1 or newer) on macOS 13 or later. The page has a working model of the install, so you can try the steps first.
+**[Download Crate for Mac](https://cratefiles.vercel.app/download/)**: free, 19 MB, for Apple silicon Macs (M1 or newer) on macOS 13 or later. The page has a working model of the install, so you can try the steps first.
 
 1. Open the downloaded file and drag **Crate** onto **Applications**.
 2. Open Crate. macOS stops it the first time, because Crate isn't in Apple's paid developer programme yet: click **Done**, then **System Settings → Privacy & Security → Open Anyway**.

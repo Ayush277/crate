@@ -10,6 +10,16 @@ export interface Release {
 
 export const WHATS_NEW: readonly Release[] = [
   {
+    id: "2026-12-24-b",
+    title: "Crate for Mac 0.2",
+    items: [
+      { title: "In the menu bar", note: "Search, recent files, today's tasks, a quick note and Snip, from the top of the screen. ⌥ Space searches from any app.", href: "/download/" },
+      { title: "Keep files as you go", note: "Drop them on the shelf that shows while you drag, or right-click them in Finder to add, join or turn into a PDF." },
+      { title: "Sync and backups on the Mac", note: "Google Drive sync and automatic backups work in the Mac app too." },
+      { title: "How to get it", note: "Mac app only, as a new download: quit Crate, then drag the new copy over the old one. Your files stay.", href: "/download/" },
+    ],
+  },
+  {
     id: "2026-12-24-a",
     title: "Look faster, lose nothing",
     items: [
