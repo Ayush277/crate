@@ -10,7 +10,8 @@ import { readAccountConfig } from "@/lib/account/config";
 import { driveSyncSetUp } from "@/lib/sync/drive";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/seo";
 
-const GOOGLE_VERIFICATION = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
+/** Proves to Google Search Console that this site is ours. It is public by design, and must stay for the site to stay verified. */
+const GOOGLE_VERIFICATION = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || "MqFBMlJyfpY5cpE4VH1Z9wqDCrxVQg1HPsdW7NWsyio";
 const BING_VERIFICATION = process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION;
 
 export const metadata: Metadata = {
