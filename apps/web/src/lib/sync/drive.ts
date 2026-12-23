@@ -6,10 +6,10 @@
  * The token lasts about an hour and is kept in this tab's memory only. It's renewed quietly when Google
  * allows it, otherwise the person clicks Reconnect.
  *
- * Needs NEXT_PUBLIC_GOOGLE_CLIENT_ID: the web client ID from Google Cloud (public, not a secret), with
- * the Drive API on and `<site>/drive-auth/` as an authorised redirect address.
+ * Uses the same web client ID as Crate's Google sign-in (public, not a secret) unless
+ * NEXT_PUBLIC_GOOGLE_CLIENT_ID names another. Its Google Cloud project needs the Drive API on and `<site>/drive-auth/` as an authorised redirect address.
  */
-export const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
+export const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "1037182807660-s975pj9oeak9l2h4cisq6em45o1lsdcl.apps.googleusercontent.com";
 export const driveSyncSetUp = GOOGLE_CLIENT_ID.length > 0;
 
 const SCOPE = "https://www.googleapis.com/auth/drive.file";
