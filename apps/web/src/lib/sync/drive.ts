@@ -3,7 +3,7 @@
  *
  * Access uses Google's browser sign-in (OAuth, token in the address fragment) with the `drive.file`
  * permission, so Crate can only see files it created itself: the "Crate" folder in the person's Drive.
- * The token lasts about an hour and is kept in this tab's memory only. It's renewed quietly when Google
+ * The token lasts about an hour and is kept in this tab only (its session storage, so a refresh doesn't lose it). It's renewed quietly when Google
  * allows it, otherwise the person clicks Reconnect.
  *
  * Uses the same web client ID as Crate's Google sign-in (public, not a secret) unless
@@ -27,14 +27,54 @@ export interface DriveToken {
   expiresAt: number;
 }
 
+const TOKEN_KEY = "crate.drive.token";
+const RETURN_KEY = "crate.drive.return";
+
 let token: DriveToken | null = null;
 
+function keepToken(t: DriveToken | null) {
+  token = t;
+  try {
+    if (t) sessionStorage.setItem(TOKEN_KEY, JSON.stringify(t));
+    else sessionStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // Storage blocked: it lasts until the page is refreshed.
+  }
+}
+
 export function currentToken(): DriveToken | null {
+  if (!token) {
+    try {
+      const t = JSON.parse(sessionStorage.getItem(TOKEN_KEY) ?? "null") as DriveToken | null;
+      if (t && typeof t.access === "string" && typeof t.expiresAt === "number") token = t;
+    } catch {
+      // Unreadable: ask Google again.
+    }
+  }
   return token && token.expiresAt > Date.now() + 60_000 ? token : null;
 }
 
 export function forgetToken() {
-  token = null;
+  keepToken(null);
+}
+
+/**
+ * On a phone, and in Crate installed as an app, a second window can't always answer the first one, so
+ * Google opens in this same window and comes back to the page it left.
+ */
+const sameWindow = () => matchMedia("(display-mode: standalone), (pointer: coarse) and (max-width: 767px), (pointer: coarse) and (max-height: 500px)").matches;
+
+/** Back from Google in the same window: keeps the access and says which page to return to. */
+export function finishInSameWindow(state: string, access: string | null, expiresIn: number): string | null {
+  try {
+    const back = JSON.parse(sessionStorage.getItem(RETURN_KEY) ?? "null") as { state: string; path: string } | null;
+    if (!back || back.state !== state || !back.path.startsWith("/app/")) return null;
+    sessionStorage.removeItem(RETURN_KEY);
+    if (access) keepToken({ access, expiresAt: Date.now() + expiresIn * 1000 });
+    return back.path;
+  } catch {
+    return null;
+  }
 }
 
 function authUrl(state: string, hint: string | null, silent: boolean) {
@@ -77,9 +117,9 @@ function waitForReply(state: string, ms: number, cleanup: () => void): Promise<D
       if (d?.type !== AUTH_MESSAGE || d.state !== state) return;
       if (d.access && d.expiresIn) {
         const t = { access: d.access, expiresAt: Date.now() + d.expiresIn * 1000 };
-        token = t;
+        keepToken(t);
         done(() => resolve(t));
-      } else done(() => reject(new DriveAuthError(d.error === "access_denied" ? "Google Drive access wasn't allowed." : "Couldn't connect to Google Drive.")));
+      } else done(() => reject(new DriveAuthError(d.error === "access_denied" ? "Google Drive access wasn't allowed. Press Reconnect, and tick the Google Drive box if there is one." : "Couldn't connect to Google Drive.")));
     };
     const timer = setTimeout(() => done(() => reject(new DriveAuthError("Google didn't answer in time."))), ms);
   });
@@ -92,6 +132,11 @@ function waitForReply(state: string, ms: number, cleanup: () => void): Promise<D
 export async function connectDrive({ interactive, hint }: { interactive: boolean; hint: string | null }): Promise<DriveToken> {
   if (!driveSyncSetUp) throw new DriveAuthError("Google Drive sync isn't set up on this copy of Crate.");
   const state = crypto.randomUUID();
+  if (interactive && sameWindow()) {
+    sessionStorage.setItem(RETURN_KEY, JSON.stringify({ state, path: location.pathname + location.search }));
+    location.assign(authUrl(state, hint, false));
+    return new Promise(() => {}); // This page is going away.
+  }
   if (interactive) {
     const w = 520;
     const h = 640;
@@ -137,7 +182,7 @@ async function list(q: string): Promise<DriveFile[]> {
   const out: DriveFile[] = [];
   let page: string | undefined;
   do {
-    const params = new URLSearchParams({ q, fields: "nextPageToken,files(id,name,appProperties)", pageSize: "1000", spaces: "drive" });
+    const params = new URLSearchParams({ q, fields: "nextPageToken,files(id,name,appProperties)", orderBy: "createdTime", pageSize: "1000", spaces: "drive" });
     if (page) params.set("pageToken", page);
     const res = (await (await call(`/files?${params}`)).json()) as { files: DriveFile[]; nextPageToken?: string };
     out.push(...res.files);
@@ -146,16 +191,26 @@ async function list(q: string): Promise<DriveFile[]> {
   return out;
 }
 
-/** The "Crate" folder in My Drive, made on first use. */
+/** The "Crate" folder in Google Drive, made on first use. The oldest, if there are two, so every device picks the same one. */
 export async function ensureFolder(): Promise<string> {
-  const found = await list(`name='${esc(FOLDER_NAME)}' and mimeType='${FOLDER_MIME}' and trashed=false and 'root' in parents`);
+  const found = await list(`name='${esc(FOLDER_NAME)}' and mimeType='${FOLDER_MIME}' and trashed=false`);
   if (found[0]) return found[0].id;
   const res = await call("/files?fields=id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: FOLDER_NAME, mimeType: FOLDER_MIME, parents: ["root"] }) });
   return ((await res.json()) as { id: string }).id;
 }
 
-export async function findByName(folderId: string, name: string): Promise<DriveFile | null> {
-  return (await list(`name='${esc(name)}' and '${folderId}' in parents and trashed=false`))[0] ?? null;
+/** Everything in Crate's folder, oldest first. */
+export async function listFolder(folderId: string): Promise<DriveFile[]> {
+  return list(`'${esc(folderId)}' in parents and trashed=false`);
+}
+
+/** The email of the Google account in use, so two devices on different accounts can be told apart. */
+export async function driveAccount(): Promise<string | null> {
+  try {
+    return ((await (await call("/about?fields=user(emailAddress)")).json()) as { user?: { emailAddress?: string } }).user?.emailAddress ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export async function download(id: string): Promise<Blob> {

@@ -2,6 +2,7 @@
 
 ## Unreleased (upgrades)
 
+- Google Drive sync: a first sync that was cut short left other devices saying "Synced" with no files. The list of files is now saved as files are sent, an interrupted sync carries on without second copies, a refresh no longer disconnects Google, phones sign in to Google in the same window, and Profile → Sync shows how many files are in Drive and which Google account is in use.
 - On a phone, a file you open to read fills the whole screen: no bars, no tools, no page numbers, with PDF pages from edge to edge. One small button brings the controls back, and touching the page puts them away. Settings → Appearance can open files with their tools instead.
 - Drop a file on the website and it opens in Crate, in its own tab: on the home page and on every page about a kind of file. Nothing is uploaded, and the first two files need no account.
 - A new headline: open all your files in one app, and switch between them in tabs. Plain words instead of “local-first”.

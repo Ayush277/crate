@@ -22,6 +22,8 @@ interface SyncValue {
   /** From a click: asks Google for access, then syncs. */
   turnOnDrive: () => Promise<void>;
   turnOffDrive: () => void;
+  /** What Google Drive held after the last sync, and whose Drive it is. */
+  cloud: { files: number; account: string | null } | null;
   syncNow: () => Promise<void>;
 }
 
@@ -61,7 +63,7 @@ function save(userId: string, s: Saved) {
 /**
  * Google Drive sync, per Crate account: on/off, when it runs, and what it says. It syncs when Crate
  * opens, a few seconds after the library changes, when the window comes back into focus, and every
- * few minutes. When Google's access runs out it tries to renew it quietly, then asks to Reconnect.
+ * minute while it's on screen. When Google's access runs out it tries to renew it quietly, then asks to Reconnect.
  */
 export function SyncProvider({ children }: { children: ReactNode }) {
   const account = useAccount();
@@ -176,18 +178,25 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(t);
   }, [saved?.on, sig, sync]);
 
-  // Every few minutes, and on coming back to the window, for changes made on other computers.
+  // Every minute, and on coming back to the window, for changes made on other computers.
   useEffect(() => {
     if (!saved?.on) return;
-    const every = setInterval(() => void sync(false), 4 * 60_000);
+    // After Google's access runs out, only a click can bring it back: no point asking every minute.
+    const look = () => {
+      if (document.visibilityState === "visible" && currentToken()) void sync(false);
+    };
+    const every = setInterval(look, 60_000);
     const onFocus = () => {
+      if (document.visibilityState !== "visible") return;
       const last = savedRef.current?.memory.lastSyncedAt ?? 0;
-      if (Date.now() - last > 60_000) void sync(false);
+      if (Date.now() - last > 15_000) void sync(false);
     };
     addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
     return () => {
       clearInterval(every);
       removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
     };
   }, [saved?.on, sync]);
 
@@ -218,6 +227,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       driveOn: !!saved?.on,
       state,
       lastSyncedAt: saved?.memory.lastSyncedAt ?? null,
+      cloud: saved?.memory.cloud ?? null,
       progress,
       message,
       turnOnDrive,

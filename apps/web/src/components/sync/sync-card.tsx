@@ -30,8 +30,8 @@ export function SyncCard() {
     if (!sync.driveSetUp) return desktop ? "Works on the website for now, not in the Mac app." : "Not set up on this copy of Crate yet.";
     if (!sync.driveOn) return "Off";
     if (sync.state === "connecting") return "Connecting to Google Drive…";
-    if (sync.state === "syncing") return sync.progress && sync.progress.total ? `Syncing ${sync.progress.done} of ${sync.progress.total}…` : "Syncing…";
-    if (sync.state === "reconnect") return "Paused: Google Drive needs reconnecting.";
+    if (sync.state === "syncing") return sync.progress && sync.progress.total ? `Syncing ${sync.progress.done} of ${sync.progress.total}. Keep Crate open…` : "Syncing…";
+    if (sync.state === "reconnect") return "Not syncing. Press Reconnect to carry on.";
     if (sync.state === "error") return sync.message ?? "Sync didn't finish.";
     return sync.lastSyncedAt ? `Synced ${ago(sync.lastSyncedAt, now)}` : "On";
   })();
@@ -45,7 +45,7 @@ export function SyncCard() {
         </span>
         Sync
       </h2>
-      <p className="mb-4 text-sm text-ink-3">Keep your library the same on every computer you sign in on. Use one, or both.</p>
+      <p className="mb-4 text-sm text-ink-3">Keep your library the same on every computer and phone you sign in on. Use one, or both.</p>
       <div className="grid gap-3 md:grid-cols-2">
         <div className={`flex flex-col rounded-lg border p-4 ${sync.driveOn ? "border-accent/50 bg-accent/[0.04]" : "border-line-subtle"}`}>
           <div className="flex items-start gap-3">
@@ -64,6 +64,12 @@ export function SyncCard() {
             {busy ? <Loader2 size={13} className="animate-spin" aria-hidden /> : sync.driveOn && sync.state === "synced" ? <Check size={13} className="text-[#16A34A]" aria-hidden /> : null}
             {status}
           </p>
+          {sync.driveOn && sync.cloud ? (
+            <p className="mt-1 text-[13px] text-ink-3">
+              {sync.cloud.files === 0 ? "No files in this Google Drive yet. Turn sync on where your files are, and keep Crate open there until it says Synced." : `${sync.cloud.files} ${sync.cloud.files === 1 ? "file" : "files"} in Google Drive.`}
+              {sync.cloud.account ? <span className="block break-words">Google account: {sync.cloud.account}. Use the same one on every device.</span> : null}
+            </p>
+          ) : null}
           <div className="mt-3 flex flex-wrap gap-2">
             {!sync.driveOn ? (
               <Button variant="primary" disabled={!sync.driveSetUp} onClick={() => void sync.turnOnDrive()}>
@@ -105,7 +111,7 @@ export function SyncCard() {
           </div>
         </div>
       </div>
-      <p className="mt-3 text-[12.5px] text-ink-3">Sync copies your files, folders, stars, trash and archive. Drafts, version history and PDF notes stay on each computer.</p>
+      <p className="mt-3 text-[12.5px] text-ink-3">Sync copies your files, folders, stars, trash and archive. Drafts, version history and PDF notes stay on each device.</p>
     </section>
   );
 }

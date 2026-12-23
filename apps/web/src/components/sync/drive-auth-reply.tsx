@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AUTH_MESSAGE } from "@/lib/sync/drive";
+import { AUTH_MESSAGE, finishInSameWindow } from "@/lib/sync/drive";
 
 export function DriveAuthReply() {
   const [text, setText] = useState("Connecting Google Drive…");
@@ -9,11 +9,14 @@ export function DriveAuthReply() {
     const p = new URLSearchParams(location.hash.slice(1));
     // The token never stays in the address bar or history.
     history.replaceState(null, "", location.pathname);
-    const access = p.get("access_token");
+    // Without the Drive box ticked, Google still answers, but with access that can't be used.
+    const access = (p.get("scope") ?? "drive.file").includes("drive.file") ? p.get("access_token") : null;
+    const back = finishInSameWindow(p.get("state") ?? "", access, Number(p.get("expires_in") ?? "3600"));
+    if (back) return location.replace(back);
     const reply = {
       type: AUTH_MESSAGE,
       state: p.get("state") ?? "",
-      ...(access ? { access, expiresIn: Number(p.get("expires_in") ?? "3600") } : { error: p.get("error") ?? "failed" }),
+      ...(access ? { access, expiresIn: Number(p.get("expires_in") ?? "3600") } : { error: p.get("error") ?? (p.get("access_token") ? "access_denied" : "failed") }),
     };
     const ch = new BroadcastChannel(AUTH_MESSAGE);
     ch.postMessage(reply);

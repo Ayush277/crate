@@ -1,14 +1,18 @@
-import { fileRecordSchema, folderSchema, type FileRecord } from "@crate/file-core";
+import { fileRecordSchema, folderSchema, type FileRecord, type Folder } from "@crate/file-core";
 import type { LibraryBackend } from "@/lib/library/store";
-import { download, DriveAuthError, ensureFolder, findByName, rename, trash, upload } from "./drive";
-import { emptyBase, emptyManifest, fileFingerprint, folderFingerprint, librarySignature, planSync, syncedFile, type Base, type Manifest } from "./plan";
+import { download, DriveAuthError, driveAccount, ensureFolder, listFolder, rename, trash, upload } from "./drive";
+import { emptyBase, emptyManifest, fileFingerprint, folderFingerprint, librarySignature, planSync, syncedFile, type Base, type Manifest, type RemoteFile } from "./plan";
 
 const MANIFEST_NAME = "crate-library.json";
+/** While files are being sent, the list in Drive is brought up to date this often. */
+const SAVE_EVERY = 5000;
 
 /** What this computer remembers between syncs, per Crate account. */
 export interface SyncMemory {
   base: Base;
   lastSyncedAt: number | null;
+  /** How many files Google Drive held after the last sync, and whose Drive it is. */
+  cloud?: { files: number; account: string | null };
 }
 
 export interface SyncResult {
@@ -31,8 +35,9 @@ function parseManifest(raw: unknown): Manifest {
 
 /**
  * One sync with Google Drive: reads the library list there, works out what changed on each side
- * (planSync), sends and fetches files, then saves the updated list. A file that fails is reported and
- * left for next time; losing Drive access stops the sync.
+ * (planSync), then sends and fetches files. The list is saved as it goes, so a sync that's cut short
+ * still leaves other devices everything sent so far, and the next one carries on. A file that fails is
+ * reported and left for next time; losing Drive access stops the sync.
  */
 export async function runSync(
   withBackend: <T>(fn: (store: LibraryBackend) => Promise<T>) => Promise<T>,
@@ -40,27 +45,59 @@ export async function runSync(
   onProgress?: (p: SyncProgress) => void,
 ): Promise<{ result: SyncResult; memory: SyncMemory; signature: string }> {
   const folderId = await ensureFolder();
-  const manifestFile = await findByName(folderId, MANIFEST_NAME);
-  const remote = manifestFile ? parseManifest(JSON.parse(await (await download(manifestFile.id)).text())) : emptyManifest();
+  const [inDrive, account] = await Promise.all([listFolder(folderId), driveAccount()]);
+  let listId = inDrive.find((f) => f.name === MANIFEST_NAME && !f.appProperties?.crateId)?.id;
+  const readList = async (id: string) => parseManifest(JSON.parse(await (await download(id)).text()));
+  const remote = listId ? await readList(listId) : emptyManifest();
+  // Files sent by a sync that never got to list them: used again instead of making a second copy.
+  const sentBefore = new Map<string, { id: string; sha?: string | undefined }>();
+  for (const f of inDrive) if (f.appProperties?.crateId && !sentBefore.has(f.appProperties.crateId)) sentBefore.set(f.appProperties.crateId, { id: f.id, sha: f.appProperties.sha });
   const result: SyncResult = { sent: 0, received: 0, removed: 0, failed: [] };
-  let changedRemote = !manifestFile;
+
+  // What this device changed since the list was last saved; null means deleted.
+  const files = new Map<string, RemoteFile | null>();
+  const folders = new Map<string, Folder | null>();
+  let savedAt = 0;
+  let shownAt = 0;
+  let total = 0;
+  /** Adds this device's changes to the list as it is in Drive now, so another device's aren't lost. */
+  const saveList = async () => {
+    if (listId && !files.size && !folders.size) return;
+    const now = listId ? await readList(listId) : emptyManifest();
+    const put = <T,>(into: Record<string, T>, id: string, v: T | null) => {
+      if (v) {
+        into[id] = v;
+        delete now.deleted[id];
+      } else {
+        delete into[id];
+        now.deleted[id] = Date.now();
+      }
+    };
+    for (const [id, v] of files) put(now.files, id, v);
+    for (const [id, v] of folders) put(now.folders, id, v);
+    now.updatedAt = Date.now();
+    listId = await upload(new Blob([JSON.stringify(now)], { type: "application/json" }), { ...(listId ? { id: listId } : {}), name: MANIFEST_NAME, mime: "application/json", folderId });
+    files.clear();
+    folders.clear();
+    savedAt = Date.now();
+    total = Object.keys(now.files).length;
+  };
 
   const { base, signature } = await withBackend(async (store) => {
     const local = await store.snapshot();
     const plan = planSync(local, remote, memory.base);
     const hereFiles = new Map(local.files.map((f) => [f.id, f]));
     const hereFolders = new Map(local.folders.map((f) => [f.id, f]));
-    const total = plan.files.length + plan.folders.length;
+    const steps = plan.files.length + plan.folders.length;
     let done = 0;
-    const tick = () => onProgress?.({ done: ++done, total });
-    onProgress?.({ done, total });
+    const tick = () => onProgress?.({ done: ++done, total: steps });
+    onProgress?.({ done, total: steps });
 
     // Folders first, so files arriving here have somewhere to go.
     for (const a of plan.folders.filter((x) => x.kind !== "delete-here")) {
       if (a.kind === "upload") {
         remote.folders[a.id] = hereFolders.get(a.id)!;
-        delete remote.deleted[a.id];
-        changedRemote = true;
+        folders.set(a.id, remote.folders[a.id]!);
       } else if (a.kind === "download") {
         const f = folderSchema.safeParse(remote.folders[a.id]);
         if (f.success) {
@@ -69,8 +106,7 @@ export async function runSync(
         }
       } else {
         delete remote.folders[a.id];
-        remote.deleted[a.id] = Date.now();
-        changedRemote = true;
+        folders.set(a.id, null);
       }
       tick();
     }
@@ -81,16 +117,17 @@ export async function runSync(
       const name = here?.name ?? there?.meta.name ?? "A file";
       try {
         if (a.kind === "upload" && here) {
-          let driveId = there?.driveId;
-          const props = { crateId: here.id };
-          if (a.content || !driveId) {
+          const before = there ? undefined : sentBefore.get(here.id);
+          let driveId = there?.driveId ?? before?.id;
+          const props = { crateId: here.id, ...(here.sha256 ? { sha: here.sha256 } : {}) };
+          const alreadyThere = !!before?.sha && before.sha === here.sha256;
+          if (!driveId || (a.content && !alreadyThere)) {
             const bytes = await store.getBytes(here);
             if (!bytes) throw new Error("Its contents are missing on this computer.");
             driveId = await upload(bytes, { ...(driveId ? { id: driveId } : {}), name: here.name, mime: here.mime, folderId, appProperties: props });
           } else if (there && there.meta.name !== here.name) await rename(driveId, here.name);
           remote.files[a.id] = { meta: syncedFile(here), driveId };
-          delete remote.deleted[a.id];
-          changedRemote = true;
+          files.set(a.id, remote.files[a.id]!);
           result.sent++;
         } else if (a.kind === "download" && there) {
           const parsed = fileRecordSchema.safeParse({ ...there.meta, storage: here?.storage ?? store.bytes.kind, openedAt: here?.openedAt ?? null });
@@ -102,16 +139,23 @@ export async function runSync(
             await store.putFiles([record]);
           }
           result.received++;
+          // Files show up as they arrive, not all at the end.
+          if (Date.now() - shownAt > SAVE_EVERY) {
+            shownAt = Date.now();
+            const ch = new BroadcastChannel("crate.library");
+            ch.postMessage("changed");
+            ch.close();
+          }
         } else if (a.kind === "delete-here" && here) {
           await store.deleteForever([here], []);
           result.removed++;
         } else if (a.kind === "delete-there" && there) {
           await trash(there.driveId);
           delete remote.files[a.id];
-          remote.deleted[a.id] = Date.now();
-          changedRemote = true;
+          files.set(a.id, null);
           result.removed++;
         }
+        if (files.size && Date.now() - savedAt > SAVE_EVERY) await saveList();
       } catch (e) {
         if (e instanceof DriveAuthError) throw e;
         result.failed.push({ name, reason: e instanceof Error ? e.message : "Something went wrong." });
@@ -144,9 +188,6 @@ export async function runSync(
     return { base: next, signature: librarySignature(after) };
   });
 
-  if (changedRemote) {
-    remote.updatedAt = Date.now();
-    await upload(new Blob([JSON.stringify(remote)], { type: "application/json" }), { ...(manifestFile ? { id: manifestFile.id } : {}), name: MANIFEST_NAME, mime: "application/json", folderId });
-  }
-  return { result, memory: { base, lastSyncedAt: Date.now() }, signature };
+  await saveList();
+  return { result, memory: { base, lastSyncedAt: Date.now(), cloud: { files: total || Object.keys(remote.files).length, account } }, signature };
 }
