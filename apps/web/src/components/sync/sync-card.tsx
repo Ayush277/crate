@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@crate/ui";
+import { Button, IconChip } from "@crate/ui";
 import { Check, Cloud, HardDrive, Loader2, RefreshCw, Server } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useOnDesktop } from "@/lib/desktop/native";
@@ -38,30 +38,30 @@ export function SyncCard() {
   const busy = sync.state === "connecting" || sync.state === "syncing";
 
   return (
-    <section className="rounded-lg border border-line-subtle bg-raised p-5" aria-labelledby="sync-title">
-      <h2 id="sync-title" className="mb-1 flex items-center gap-2 text-sm font-semibold">
-        <span className="text-ink-3">
+    <section className="rounded-[20px] bg-surface p-5 shadow-1" aria-labelledby="sync-title">
+      <h2 id="sync-title" className="mb-2 flex items-center gap-2.5 text-md font-semibold tracking-[-0.01em]">
+        <IconChip tone="accent" size="md">
           <RefreshCw size={15} />
-        </span>
+        </IconChip>
         Sync
       </h2>
       <p className="mb-4 text-sm text-ink-3">Keep your library the same on every computer and phone you sign in on. Use one, or both.</p>
       <div className="grid gap-3 md:grid-cols-2">
-        <div className={`flex flex-col rounded-lg border p-4 ${sync.driveOn ? "border-accent/50 bg-accent/[0.04]" : "border-line-subtle"}`}>
+        <div className={`flex flex-col rounded-[15px] bg-surface p-4 shadow-0 ${sync.driveOn ? "ring-1 ring-accent/50" : ""}`}>
           <div className="flex items-start gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-md bg-[#E8F0FE] text-[#1A73E8]" aria-hidden>
-              <HardDrive size={17} />
-            </span>
+            <IconChip size="lg" tone="accent">
+              <HardDrive size={18} />
+            </IconChip>
             <div className="min-w-0">
               <h3 className="flex items-center gap-2 text-sm font-semibold">
                 Google Drive
-                <span className="rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[11px] font-medium text-[#166534]">Free</span>
+                <span className="rounded-full bg-ok/12 px-2 py-0.5 text-[11px] font-medium text-ok">Free</span>
               </h3>
               <p className="mt-0.5 text-[13px] text-ink-3">Saved in a “Crate” folder in your own Google Drive. Crate can only see that folder.</p>
             </div>
           </div>
           <p className="mt-3 flex items-center gap-1.5 text-[13px] text-ink-2" role="status">
-            {busy ? <Loader2 size={13} className="animate-spin" aria-hidden /> : sync.driveOn && sync.state === "synced" ? <Check size={13} className="text-[#16A34A]" aria-hidden /> : null}
+            {busy ? <Loader2 size={13} className="animate-spin" aria-hidden /> : sync.driveOn && sync.state === "synced" ? <Check size={13} className="text-ok" aria-hidden /> : null}
             {status}
           </p>
           {sync.driveOn && sync.cloud ? (
@@ -88,15 +88,15 @@ export function SyncCard() {
           </div>
         </div>
 
-        <div className="flex flex-col rounded-lg border border-line-subtle p-4">
+        <div className="flex flex-col rounded-[15px] bg-surface p-4 shadow-0">
           <div className="flex items-start gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-md bg-[#EEF1FD] text-[#2747D9]" aria-hidden>
-              <Server size={17} />
-            </span>
+            <IconChip size="lg">
+              <Server size={18} />
+            </IconChip>
             <div className="min-w-0">
               <h3 className="flex items-center gap-2 text-sm font-semibold">
                 Crate Server
-                <span className="rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-medium text-[#92400E]">Coming soon</span>
+                <span className="rounded-full bg-warn/12 px-2 py-0.5 text-[11px] font-medium text-warn">Coming soon</span>
               </h3>
               <p className="mt-0.5 text-[13px] text-ink-3">Encrypted so only you can read your files, with 30 days of version history. No Google account needed.</p>
             </div>

@@ -1,7 +1,8 @@
 "use client";
 
+import { useSync } from "@/components/sync/sync-context";
 import { formatBytes } from "@crate/file-core";
-import { Button, Dialog, useToast } from "@crate/ui";
+import { Button, Dialog, IconChip, useToast } from "@crate/ui";
 import { CheckCircle2, CircleAlert, DatabaseBackup, Loader2 } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLibrary } from "@/components/library/library-context";
@@ -243,13 +244,18 @@ function RestoreSummary({ result: r, onClose }: { result: RestoreResult; onClose
 export function BackupBanner({ className = "" }: { className?: string }) {
   const { health, later, kept, busy, remindLater, backUp, last } = useBackup();
   const { own } = useSample();
+  // With Drive sync working there is already a second copy, so "only in this browser" would be wrong.
+  const sync = useSync();
+  if (sync.driveOn && sync.lastSyncedAt && sync.state !== "reconnect" && sync.state !== "error") return null;
   if (!own || later || (health.state !== "never" && health.state !== "stale")) return null;
   const n = health.files;
   const files = `${n} ${n === 1 ? "file" : "files"}`;
   const place = onDesktop() ? "this Mac" : "this browser";
   return (
-    <section role="region" aria-label="Backup" className={`flex flex-wrap items-center gap-x-3.5 gap-y-3 rounded-lg bg-warn/8 px-4 py-3 ${className}`}>
-      <DatabaseBackup size={18} aria-hidden className="shrink-0 text-warn max-sm:hidden" />
+    <section role="region" aria-label="Backup" className={`flex flex-wrap items-center gap-x-3.5 gap-y-3 rounded-xl bg-surface px-4 shadow-1 py-3 ${className}`}>
+      <IconChip size="lg" tone="warn" className="max-sm:hidden">
+        <DatabaseBackup size={18} />
+      </IconChip>
       <div className="min-w-[200px] flex-1">
         <p className="text-sm font-medium text-ink">{health.state === "never" ? `${n === 1 ? "Your file lives" : `Your ${files} live`} only in ${place}` : `${files} changed since your last backup`}</p>
         <p className="mt-0.5 text-pretty text-xs text-ink-2">

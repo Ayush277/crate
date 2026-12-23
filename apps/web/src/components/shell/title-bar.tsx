@@ -31,7 +31,7 @@ function Offline() {
 }
 
 /**
- * One bar above the page: the sidebar button and history, the open tabs, then the bell, theme and
+ * One bar of glass above the page: the sidebar button and history, the open tabs, then the bell, theme and
  * account. On a phone the tabs drop to a second row, and only when there's more than one.
  */
 export function TitleBar() {
@@ -41,7 +41,7 @@ export function TitleBar() {
   const ThemeIcon = themeIcon[prefs.theme];
 
   return (
-    <header className="flex shrink-0 flex-wrap items-center gap-x-1 px-2 md:h-[var(--titlebar-h)] md:flex-nowrap md:pl-1 md:pr-3">
+    <header className="relative z-[var(--z-overlay)] flex shrink-0 flex-wrap items-center gap-x-1 rounded-xl bg-surface px-1.5 shadow-1 max-md:mx-2 md:h-[var(--titlebar-h)] md:flex-nowrap md:px-2">
       <IconButton label={t("Open navigation")} className="md:hidden" onClick={() => setOverlay("drawer")}>
         <MenuIcon size={18} aria-hidden />
       </IconButton>
@@ -53,7 +53,7 @@ export function TitleBar() {
             aria-pressed={!prefs.sidebarCollapsed}
             onClick={() => setPrefs({ sidebarCollapsed: !prefs.sidebarCollapsed })}
           >
-            <PanelLeft size={16} aria-hidden />
+            <PanelLeft size={16} aria-hidden className="crate-duo" />
           </IconButton>
         </Tooltip>
         <Tooltip content={t("Back")}>
@@ -73,7 +73,7 @@ export function TitleBar() {
       </h1>
       <TabStrip className={cx("max-md:order-last max-md:basis-full max-md:pb-1.5 md:ml-1 md:flex-1", tabs.tabs.length < 2 && "max-md:hidden")} />
 
-      <div className="flex shrink-0 items-center gap-0.5">
+      <div className="flex shrink-0 items-center gap-0.5 md:ml-1 md:border-l md:border-line-subtle md:pl-2">
         <Offline />
         <IconButton label={t("Search files and commands")} className="md:hidden" onClick={() => setOverlay("palette")}>
           <Search size={17} aria-hidden />
@@ -83,7 +83,7 @@ export function TitleBar() {
           <Tooltip content={t("Theme")}>
             <MenuTrigger asChild>
               <Button variant="ghost" size="sm" className="w-7 px-0" aria-label={`Theme: ${prefs.theme}`}>
-                <ThemeIcon size={16} aria-hidden />
+                <ThemeIcon size={16} aria-hidden className="crate-duo" />
               </Button>
             </MenuTrigger>
           </Tooltip>

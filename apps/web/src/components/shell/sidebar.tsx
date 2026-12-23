@@ -1,7 +1,7 @@
 "use client";
 
 import { CustomOr } from "@/components/library/custom-icon";
-import { cx, FileTypeIcon, Kbd, Tooltip } from "@crate/ui";
+import { cx, FileTypeIcon, IconChip, Kbd, Tooltip } from "@crate/ui";
 import { ChevronDown, FolderSync, HardDrive, LifeBuoy, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useState, type MouseEvent, type ReactNode } from "react";
@@ -27,7 +27,7 @@ const wordsHidden = (rail: boolean, variant: Variant) => cx(rail && "sr-only", v
 
 const rowClass = (rail: boolean, variant: Variant, active = false) =>
   cx(
-    "group flex h-8 w-full items-center gap-2.5 rounded-sm px-2.5 text-sm outline-none transition-colors duration-[var(--motion-fast)] focus-visible:shadow-focus",
+    "group flex h-[34px] w-full items-center gap-2.5 rounded-md px-1.5 text-sm outline-none transition-colors duration-[var(--motion-fast)] focus-visible:shadow-focus",
     active ? "bg-surface font-medium text-ink shadow-1" : "text-ink-2 hover:bg-hover hover:text-ink",
     rail ? "justify-center px-0" : variant === "auto" && "max-lg:justify-center max-lg:px-0",
   );
@@ -46,7 +46,7 @@ function Group({ id, label, beta, rail, variant, hasCurrent, folded = false, chi
         type="button"
         aria-expanded={!closed}
         onClick={() => (folded ? setPeek(!peek) : setPrefs({ navClosed: closed ? prefs.navClosed.filter((x) => x !== id) : [...prefs.navClosed.filter((x) => x !== id), id] }))}
-        className={cx("group/head mt-5 flex h-6 w-full items-center gap-1.5 rounded-sm px-2.5 text-2xs font-medium text-ink-3 outline-none hover:text-ink-2 focus-visible:shadow-focus", heading)}
+        className={cx("group/head mt-4 flex h-6 w-full items-center gap-1.5 rounded-sm px-2.5 text-2xs font-medium text-ink-3 outline-none hover:text-ink-2 focus-visible:shadow-focus", heading)}
       >
         {t(label)}
         {beta ? <span className="rounded-full bg-hover px-1.5 text-2xs font-normal text-ink-2">{t("Beta")}</span> : null}
@@ -86,7 +86,9 @@ export function Sidebar({ variant }: { variant: Variant }) {
         aria-current={active ? "page" : undefined}
         className={rowClass(rail, variant, active)}
       >
-        <Icon size={16} aria-hidden className={cx("shrink-0", active && "text-accent")} />
+        <IconChip active={active}>
+          <Icon size={14} />
+        </IconChip>
         <span className={cx("truncate", hidden)}>{t(p.label)}</span>
       </Link>
     );
@@ -102,7 +104,7 @@ export function Sidebar({ variant }: { variant: Variant }) {
       </li>
     );
   };
-  const foot = cx("flex h-8 min-w-0 items-center gap-2.5 rounded-sm px-2.5 text-xs text-ink-3 outline-none hover:bg-hover hover:text-ink-2 focus-visible:shadow-focus", rail ? "justify-center px-0" : variant === "auto" && "max-lg:justify-center max-lg:px-0");
+  const foot = cx("flex h-8 min-w-0 items-center gap-2.5 rounded-md px-2.5 text-xs text-ink-3 outline-none hover:bg-hover hover:text-ink-2 focus-visible:shadow-focus", rail ? "justify-center px-0" : variant === "auto" && "max-lg:justify-center max-lg:px-0");
 
   return (
     <nav aria-label={t("Workspace")} className="flex h-full flex-col px-2.5 pb-2.5">
@@ -142,11 +144,11 @@ export function Sidebar({ variant }: { variant: Variant }) {
             }}
             className={cx(foot, "flex-1")}
           >
-            <HardDrive size={14} aria-hidden className="shrink-0" />
+            <HardDrive size={14} aria-hidden className="crate-duo shrink-0" />
             <span className={cx("truncate", hidden)}>{desktop ? "Local · this Mac" : "Local · this browser"}</span>
           </Link>
           <Link href="/welcome/" target="_blank" title={t("Help & website")} className={foot}>
-            <LifeBuoy size={14} aria-hidden />
+            <LifeBuoy size={14} aria-hidden className="crate-duo" />
             <span className="sr-only">{t("Help & website")}</span>
           </Link>
         </div>
@@ -167,7 +169,9 @@ function SearchButton({ rail, variant }: { rail: boolean; variant: Variant }) {
   const { mac, setOverlay } = useShell();
   return (
     <button type="button" aria-label={t("Search files and commands")} onClick={() => setOverlay("palette")} className={rowClass(rail, variant)}>
-      <Search size={16} aria-hidden className="shrink-0" />
+      <IconChip>
+        <Search size={14} />
+      </IconChip>
       <span className={wordsHidden(rail, variant)}>{t("Search")}</span>
       {rail ? null : <Kbd keys={shortcutKeys(getShortcut("palette"), mac)} className={cx("ml-auto", variant === "auto" && "max-lg:hidden")} />}
     </button>
@@ -193,7 +197,9 @@ function ConnectedLinks({ rail, variant }: { rail: boolean; variant: Variant }) 
     <Group id="connected" label="Connected folders" rail={rail} variant={variant} hasCurrent={onConnected} folded={newcomer}>
       <li>
         <Link href="/app/connected/" onClick={go("/app/connected/")} aria-current={onConnected && !active ? "page" : undefined} className={rowClass(rail, variant, onConnected && !active)}>
-          <FolderSync size={16} aria-hidden className="shrink-0" />
+          <IconChip active={onConnected && !active}>
+            <FolderSync size={14} />
+          </IconChip>
           <span className={hide}>{connections.length ? t("All connected") : t("Connect a folder")}</span>
         </Link>
       </li>
@@ -204,7 +210,7 @@ function ConnectedLinks({ rail, variant }: { rail: boolean; variant: Variant }) 
             const on = onConnected && active === c.id;
             return (
               <li key={c.id} className={variant === "auto" ? "max-lg:hidden" : undefined}>
-                <Link href={to} onClick={go(to)} aria-current={on ? "page" : undefined} className={cx(rowClass(rail, variant, on), "pl-8")} title={`${c.name} · ${c.source}`}>
+                <Link href={to} onClick={go(to)} aria-current={on ? "page" : undefined} className={cx(rowClass(rail, variant, on), "pl-10")} title={`${c.name} · ${c.source}`}>
                   <span className="truncate">{c.name}</span>
                 </Link>
               </li>
@@ -245,7 +251,7 @@ function PinnedLinks({ rail, variant }: { rail: boolean; variant: Variant }) {
               title={p.name}
               className={cx("group/pin", rowClass(rail, variant, on))}
             >
-              {glyph}
+              <span className="grid size-6 shrink-0 place-items-center">{glyph}</span>
               <span className={cx("min-w-0 flex-1 truncate", rail && "sr-only", variant === "auto" && !rail && "max-lg:sr-only")}>{p.name}</span>
               {rail ? null : (
                 <button

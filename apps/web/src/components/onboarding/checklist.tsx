@@ -41,7 +41,7 @@ export function FirstSteps() {
     );
 
   return (
-    <section aria-labelledby="steps-heading" className="mt-8 rounded-lg bg-app p-1.5">
+    <section aria-labelledby="steps-heading" className="mt-8 rounded-xl bg-app p-1.5 shadow-0">
       <div className="flex items-center gap-3 py-2 pl-3.5 pr-1.5">
         <h3 id="steps-heading" className="text-sm font-semibold text-ink">
           Three first steps
@@ -90,7 +90,7 @@ export function FirstSteps() {
 
 function Step({ done, icon, title, note, children }: { done: boolean; icon: ReactNode; title: string; note: string; children: ReactNode }) {
   return (
-    <li className="flex flex-col gap-2 rounded-md bg-surface p-4">
+    <li className="flex flex-col gap-2 rounded-[13px] bg-surface p-4 shadow-0">
       <div className="flex items-center gap-2.5">
         <span className={cx("grid size-7 shrink-0 place-items-center rounded-full transition-colors", done ? "bg-ok/15 text-ok" : "bg-accent/12 text-accent")}>{done ? <Check size={15} aria-hidden /> : icon}</span>
         <h4 className={cx("text-sm font-semibold", done ? "text-ink-2" : "text-ink")}>

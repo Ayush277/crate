@@ -82,7 +82,7 @@ export const scalars = {
   "ease-in-out": "cubic-bezier(.4,0,.2,1)",
   "sidebar-w": "244px",
   "sidebar-rail-w": "60px",
-  "titlebar-h": "50px",
+  "titlebar-h": "48px",
   "tabstrip-h": "40px",
   "toolbar-h": "40px",
   "z-sticky": "10",

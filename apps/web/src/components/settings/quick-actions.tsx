@@ -1,6 +1,6 @@
 "use client";
 
-import { cx, useToast } from "@crate/ui";
+import { IconChip, useToast } from "@crate/ui";
 import { AppWindowMac, ArrowDownToLine, DatabaseBackup, Eye, EyeOff, Keyboard, Moon, RefreshCw, Rows3, Search, SpellCheck, Sun } from "lucide-react";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { useBackup } from "@/components/backup/backup-context";
@@ -41,7 +41,7 @@ export function QuickActions() {
   };
 
   return (
-    <section aria-label={t("Quick actions")} className="relative mb-6 overflow-hidden rounded-[20px] bg-raised p-4 shadow-1 md:p-5">
+    <section aria-label={t("Quick actions")} className="mb-6 rounded-[24px] bg-surface p-4 shadow-1 md:p-5">
       <div className="relative flex items-center gap-6">
         <span className="px-5 max-md:hidden">
           <CrateScene size={68} />
@@ -71,10 +71,12 @@ export function QuickActions() {
 }
 
 function Quick({ icon, label, value, onClick, href, pressed }: { icon: ReactNode; label: string; value: string; onClick?: () => void; href?: string; pressed?: boolean }) {
-  const cls = "flex min-w-0 items-center gap-3 rounded-[13px] border border-line-subtle bg-surface px-3 py-2.5 text-left outline-none hover:border-accent/40 hover:shadow-2 focus-visible:shadow-focus";
+  const cls = "crate-tile flex min-w-0 items-center gap-3 rounded-[15px] bg-surface px-3 py-2.5 text-left shadow-0 outline-none";
   const body = (
     <>
-      <span className={cx("grid size-9 shrink-0 place-items-center rounded-[10px]", pressed === false ? "bg-sunken text-ink-3" : "bg-accent/12 text-accent")}>{icon}</span>
+      <IconChip size="lg" active={pressed === true} tone={pressed === false ? "plain" : "accent"}>
+        {icon}
+      </IconChip>
       <span className="min-w-0">
         <span className="block truncate text-sm font-medium text-ink">{label}</span>
         <span className="block truncate text-xs text-ink-2">{value}</span>

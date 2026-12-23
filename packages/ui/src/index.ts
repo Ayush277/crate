@@ -1,3 +1,4 @@
+export { IconChip } from "./icon-chip.tsx";
 export { cx } from "./cx.ts";
 export { Button, IconButton, type ButtonProps, type ButtonSize, type ButtonVariant, type IconButtonProps } from "./button.tsx";
 export { Kbd } from "./kbd.tsx";

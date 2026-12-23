@@ -1,8 +1,8 @@
 "use client";
 
 import { formatBytes, getFormat, type FileRecord } from "@crate/file-core";
-import { Button, cx, FileTypeIcon, FormatGlyph } from "@crate/ui";
-import { CalendarCheck, LayoutTemplate, Library, ScanLine, Upload } from "lucide-react";
+import { Button, cx, FileTypeIcon, FormatGlyph, IconChip } from "@crate/ui";
+import { CalendarCheck, Files, HardDrive, LayoutTemplate, Library, ScanLine, Star, Upload } from "lucide-react";
 import Link from "next/link";
 import { SCAN_HREF } from "@/lib/tools/scan-inbox";
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
@@ -51,15 +51,24 @@ function Section({ id, title, href, extra, items, context, selected, onSelect }:
 
 /** Each wears the icon its file will have in the library. */
 const STARTERS = [
-  { kind: "document", label: "Document", hint: "Write with headings and lists", ext: "docx", family: "doc" },
-  { kind: "spreadsheet", label: "Spreadsheet", hint: "Formulas, formatting, charts", ext: "xlsx", family: "sheet" },
-  { kind: "presentation", label: "Presentation", hint: "PowerPoint slides", ext: "pptx", family: "slide" },
-  { kind: "organizer", label: "Organizer", hint: "Plan the day: lists, calendar", ext: "plan", family: "other" },
-  { kind: "markdown", label: "Markdown", hint: "Write with a live preview", ext: "md", family: "code" },
-  { kind: "text", label: "Text note", hint: "Checkboxes, banner, tools", ext: "txt", family: "other" },
+  { kind: "document", label: "Document", hint: "Write with headings and lists", ext: "docx", family: "doc", colour: "var(--ff-doc)" },
+  { kind: "spreadsheet", label: "Spreadsheet", hint: "Formulas, formatting, charts", ext: "xlsx", family: "sheet", colour: "var(--ff-sheet)" },
+  { kind: "presentation", label: "Presentation", hint: "PowerPoint slides", ext: "pptx", family: "slide", colour: "var(--ff-slide)" },
+  { kind: "organizer", label: "Organizer", hint: "Plan the day: lists, calendar", ext: "plan", family: "other", colour: "#0e9384" },
+  { kind: "markdown", label: "Markdown", hint: "Write with a live preview", ext: "md", family: "code", colour: "var(--ff-other)" },
+  { kind: "text", label: "Text note", hint: "Checkboxes, banner, tools", ext: "txt", family: "other", colour: "var(--ff-other)" },
 ] as const;
 
-const tile = "flex h-full w-full flex-col items-start gap-3 rounded-lg bg-surface p-3.5 text-left text-sm font-medium text-ink shadow-0 outline-none transition-shadow duration-200 hover:shadow-2 focus-visible:shadow-focus";
+const tile = "crate-tile crate-arrive flex h-full w-full flex-col items-start gap-3 rounded-xl bg-surface p-3 text-left text-sm font-medium text-ink shadow-1 outline-none";
+
+/** The icon's own pane, tinted with the icon's colour. */
+function TileIcon({ colour, children }: { colour: string; children: ReactNode }) {
+  return (
+    <span aria-hidden className="grid size-11 place-items-center rounded-[13px] shadow-0" style={{ background: `color-mix(in srgb, ${colour} 13%, transparent)` }}>
+      {children}
+    </span>
+  );
+}
 
 /** A new, empty file of a common kind in two clicks: pick the kind, then name it. */
 function StartNew() {
@@ -67,23 +76,27 @@ function StartNew() {
   return (
     <section aria-label="Start something new">
       <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-8">
-        {STARTERS.map(({ kind, label, hint, ext, family }) => (
+        {STARTERS.map(({ kind, label, hint, ext, family, colour }, i) => (
           <li key={kind}>
-            <button type="button" title={hint} onClick={() => ui.createNew(kind, null)} className={tile}>
-              {kind === "organizer" ? <CalendarCheck size={26} aria-hidden className="text-[#0e9384]" /> : <FileTypeIcon ext={ext} family={family} size={26} />}
+            <button type="button" title={hint} onClick={() => ui.createNew(kind, null)} className={tile} style={{ "--i": i + 1 } as CSSProperties}>
+              <TileIcon colour={colour}>{kind === "organizer" ? <CalendarCheck size={24} aria-hidden className="crate-duo text-[#0e9384]" /> : <FileTypeIcon ext={ext} family={family} size={26} />}</TileIcon>
               {label}
             </button>
           </li>
         ))}
         <li>
-          <Link href={SCAN_HREF} title="From photos of paper pages" className={tile}>
-            <ScanLine size={26} aria-hidden className="text-[#d32f2f]" />
+          <Link href={SCAN_HREF} title="From photos of paper pages" className={tile} style={{ "--i": 7 } as CSSProperties}>
+            <TileIcon colour="#d32f2f">
+              <ScanLine size={24} aria-hidden className="text-[#d32f2f]" />
+            </TileIcon>
             Scan to PDF
           </Link>
         </li>
         <li>
-          <Link href="/app/templates/" title="Start from a ready-made file" className={tile}>
-            <LayoutTemplate size={26} aria-hidden className="text-ink-3" />
+          <Link href="/app/templates/" title="Start from a ready-made file" className={tile} style={{ "--i": 8 } as CSSProperties}>
+            <TileIcon colour="var(--accent)">
+              <LayoutTemplate size={24} aria-hidden className="crate-duo text-accent" />
+            </TileIcon>
             Templates
           </Link>
         </li>
@@ -114,7 +127,7 @@ function HomeHero({ files, bytes, starred, empty }: { files: number; bytes: numb
   useEffect(() => setNow(Date.now()), []); // eslint-disable-line react-hooks/set-state-in-effect
   const first = profile?.display_name?.trim().split(/\s+/)[0];
   return (
-    <section aria-labelledby="home-hello" className="relative isolate overflow-hidden rounded-xl bg-surface p-6 shadow-1 md:p-8">
+    <section aria-labelledby="home-hello" className="crate-arrive relative isolate overflow-hidden rounded-[24px] bg-surface p-6 shadow-1 md:p-8">
       <span aria-hidden className="absolute right-20 top-1/2 -translate-y-1/2 max-md:hidden">
         <CrateAlive size={112} />
       </span>
@@ -128,11 +141,14 @@ function HomeHero({ files, bytes, starred, empty }: { files: number; bytes: numb
         {files ? (
           <dl className="mt-5 flex flex-wrap gap-2 text-xs">
             {[
-              [String(files), files === 1 ? "file" : "files"],
-              [formatBytes(bytes), "on this device"],
-              [String(starred), "starred"],
-            ].map(([n, l]) => (
-              <div key={l} className="flex items-baseline gap-1.5 rounded-full border border-line-subtle bg-sunken px-3 py-1">
+              { n: String(files), l: files === 1 ? "file" : "files", Icon: Files },
+              { n: formatBytes(bytes), l: "on this device", Icon: HardDrive },
+              { n: String(starred), l: "starred", Icon: Star },
+            ].map(({ n, l, Icon }) => (
+              <div key={l} className="flex items-center gap-1.5 rounded-full bg-surface py-1 pl-1 pr-3 shadow-0 max-sm:px-2.5">
+                <IconChip tone="accent" className="!rounded-full max-sm:!hidden">
+                  <Icon size={13} />
+                </IconChip>
                 <dt className="sr-only">{l}</dt>
                 <dd className="font-semibold tabular-nums text-ink">{n}</dd>
                 <span className="text-ink-2">{l}</span>
@@ -210,7 +226,7 @@ function ContinueRow({ files, className }: { files: FileRecord[]; className?: st
               <button
                 type="button"
                 onClick={() => navigate(fileHref(f.id))}
-                className="group flex w-full flex-col overflow-hidden rounded-lg bg-surface text-left shadow-0 outline-none transition-shadow duration-200 hover:shadow-2 focus-visible:shadow-focus"
+                className="crate-tile group flex w-full flex-col rounded-xl bg-surface text-left shadow-1 outline-none"
               >
                 <span className="relative block h-32 bg-sunken">
                   <FilePreview file={f} fallback={<span className="transition-transform duration-300">{glyph}</span>} />
@@ -282,7 +298,6 @@ export default function HomePage() {
       </div>
       <Section id="edited" title="Recently edited" extra={<ViewSwitch />} href="/app/library/" items={edited} context="library" selected={selected} onSelect={setSelected} />
       <Section id="added" title="Recently added" href="/app/library/" items={added} context="home" selected={selected} onSelect={setSelected} />
-
     </AppPage>
   );
 }

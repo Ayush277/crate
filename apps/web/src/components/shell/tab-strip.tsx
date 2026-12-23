@@ -4,7 +4,7 @@ import { CustomOr } from "@/components/library/custom-icon";
 import { getFormat } from "@crate/file-core";
 import { useLibrary } from "@/components/library/library-context";
 import { cx, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Tooltip, FileTypeIcon } from "@crate/ui";
-import { FileText, Folder, Plus, SquareX, X } from "lucide-react";
+import { FileText, Folder, Plus, SquareX, UserRound, X } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { hrefParam, normalizePath, placeForPath } from "@/lib/places";
 import { colourHex, FOLDER_COLOURS } from "@/lib/pins";
@@ -89,7 +89,7 @@ export function TabStrip({ className }: { className?: string }) {
     const place = placeForPath(tab.href);
     const isFile = normalizePath(tab.href) === "/app/file/";
     const isFolder = place === "library" && hrefParam(tab.href, "folder") !== null;
-    const Icon = isFile ? FileText : isFolder ? Folder : place ? placeIcons[place] : FileText;
+    const Icon = isFile ? FileText : isFolder ? Folder : place ? placeIcons[place] : tab.href.startsWith("/app/account/") ? UserRound : FileText;
     const title = titleFor(tab.href);
     const tabFile = isFile ? (snapshot.files.find((f) => f.id === hrefParam(tab.href, "id")) ?? null) : null;
     return (
@@ -101,7 +101,7 @@ export function TabStrip({ className }: { className?: string }) {
         style={drag ? (drag.id === tab.id ? { transform: `translateX(${drag.dx}px)`, zIndex: 5, background: "var(--bg-surface)" } : { transform: `translateX(${drag.shift[tab.id] ?? 0}px)`, transition: "transform 160ms var(--ease-out)" }) : undefined}
         className={cx(
           drag?.id === tab.id && "shadow-2",
-          "group relative flex h-8 shrink-0 items-center rounded-sm text-sm transition-colors duration-[var(--motion-fast)]",
+          "group relative flex h-8 shrink-0 items-center rounded-md text-sm transition-colors duration-[var(--motion-fast)]",
           pinned ? "w-9 justify-center" : "min-w-[92px] max-w-[210px]",
           active ? "bg-surface font-medium text-ink shadow-1" : "text-ink-2 hover:bg-hover hover:text-ink",
         )}

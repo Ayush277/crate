@@ -2,9 +2,12 @@
 
 import { GoogleMark } from "./google-mark";
 import { SyncCard } from "@/components/sync/sync-card";
-import { Button, Dialog, EmptyState, TextField, useToast } from "@crate/ui";
-import { Building2, Code2, Globe, HardDrive, ImagePlus, KeyRound, LogOut, MessageSquareHeart, ShieldCheck, Trash2, UserRound } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Button, Dialog, EmptyState, IconChip, TextField, useToast } from "@crate/ui";
+import { formatBytes } from "@crate/file-core";
+import { Building2, Code2, Files, Globe, HardDrive, ImagePlus, KeyRound, LogOut, MessageSquareHeart, ShieldCheck, Star, Trash2, UserRound } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useLibrary } from "@/components/library/library-context";
+import { fileActive, folderMap } from "@/lib/library/ops";
 import { AppPage } from "@/components/shell/page";
 import { useShell } from "@/components/shell/shell-context";
 import { getClaudeKey, providerLabel } from "@/lib/ai/ai";
@@ -194,15 +197,12 @@ function ProfilePage({ profile }: { profile: Profile }) {
         </Button>
       }
     >
-      <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
-        <ProfileCard profile={profile} editable />
+      <div className="grid gap-5">
+        <ProfileHero profile={profile} />
+        <SyncCard />
 
-        <div className="grid gap-6">
-          <Card title="Picture and banner" icon={<ImagePlus size={15} />}>
-            <PictureControls profile={profile} />
-            <ProfileBannerControls />
-          </Card>
-
+        <div className="grid items-start gap-5 lg:grid-cols-2">
+          <div className="grid gap-5">
           <Card title="About you" icon={<UserRound size={15} />}>
             <form
               className="grid gap-3"
@@ -224,7 +224,7 @@ function ProfilePage({ profile }: { profile: Profile }) {
                   rows={3}
                   placeholder="A line or two about you"
                   onChange={(e) => setEdit((p) => ({ ...p, bio: e.target.value }))}
-                  className="w-full resize-none rounded-sm border border-line bg-sunken px-2.5 py-2 text-sm text-ink outline-none placeholder:text-ink-3 hover:border-line-strong focus-visible:border-accent focus-visible:shadow-focus"
+                  className="w-full resize-none rounded-sm border border-line bg-surface px-2.5 py-2 text-sm text-ink outline-none placeholder:text-ink-3 hover:border-line-strong focus-visible:border-accent focus-visible:shadow-focus"
                 />
                 <span className="text-right text-xs text-ink-3">
                   {edit.bio.length}/{LIMITS.bio}
@@ -248,30 +248,6 @@ function ProfilePage({ profile }: { profile: Profile }) {
               </div>
             </form>
           </Card>
-
-          <SyncCard />
-          <Card title={t("Give feedback")} icon={<MessageSquareHeart size={15} />}>
-            {canGiveFeedback ? (
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-ink-2">Star what you like and say what would make Crate better. It&apos;s public, with your name and picture.</p>
-                <Button variant="primary" onClick={openFeedback} icon={<MessageSquareHeart size={14} aria-hidden />}>
-                  {t("Give feedback")}
-                </Button>
-              </div>
-            ) : (
-              <p className="text-sm text-ink-2">Add a picture above to give feedback. Feedback is public, so it&apos;s open to people with a name and a picture.</p>
-            )}
-          </Card>
-
-          <AiKeys />
-
-          {isAdmin ? (
-            <Card title="Moderate feedback" icon={<MessageSquareHeart size={15} />}>
-              <p className="mb-3 text-sm text-ink-2">You&apos;re an admin. Hidden feedback leaves the website and the counts; its author still sees it.</p>
-              <FeedbackList moderate />
-            </Card>
-          ) : null}
-
           <Card title="Account" icon={<KeyRound size={15} />}>
             <dl className="grid gap-1 text-sm">
               <div className="flex gap-2">
@@ -293,7 +269,33 @@ function ProfilePage({ profile }: { profile: Profile }) {
               </Button>
             </div>
           </Card>
+          </div>
+          <div className="grid gap-5">
+          <Card title="Picture and banner" icon={<ImagePlus size={15} />}>
+            <PictureControls profile={profile} />
+            <ProfileBannerControls />
+          </Card>
+          <Card title={t("Give feedback")} icon={<MessageSquareHeart size={15} />}>
+            {canGiveFeedback ? (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-ink-2">Star what you like and say what would make Crate better. It&apos;s public, with your name and picture.</p>
+                <Button variant="primary" onClick={openFeedback} icon={<MessageSquareHeart size={14} aria-hidden />}>
+                  {t("Give feedback")}
+                </Button>
+              </div>
+            ) : (
+              <p className="text-sm text-ink-2">Add a picture above to give feedback. Feedback is public, so it&apos;s open to people with a name and a picture.</p>
+            )}
+          </Card>
+          <AiKeys />
+          </div>
         </div>
+          {isAdmin ? (
+            <Card title="Moderate feedback" icon={<MessageSquareHeart size={15} />}>
+              <p className="mb-3 text-sm text-ink-2">You&apos;re an admin. Hidden feedback leaves the website and the counts; its author still sees it.</p>
+              <FeedbackList moderate />
+            </Card>
+          ) : null}
       </div>
       {confirmDelete ? <DeleteAccount onClose={() => setConfirmDelete(false)} /> : null}
     </AppPage>
@@ -377,9 +379,11 @@ const pick = (p: Profile): ProfileEdit => ({ display_name: p.display_name, role:
 
 function Card({ title, icon, children }: { title: string; icon: ReactNode; children: ReactNode }) {
   return (
-    <section className="rounded-lg border border-line-subtle bg-raised p-5" aria-label={title}>
-      <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">
-        <span className="text-ink-3">{icon}</span>
+    <section className="rounded-[20px] bg-surface p-5 shadow-1" aria-label={title}>
+      <h2 className="mb-4 flex items-center gap-2.5 text-md font-semibold tracking-[-0.01em]">
+        <IconChip tone="accent" size="md">
+          {icon}
+        </IconChip>
         {title}
       </h2>
       {children}
@@ -387,42 +391,67 @@ function Card({ title, icon, children }: { title: string; icon: ReactNode; child
   );
 }
 
-/** How others see you: the card shown beside feedback, with the picture large enough for a GIF to play. */
-export function ProfileCard({ profile, editable = false }: { profile: Profile; editable?: boolean }) {
+/** The top of the profile: banner, picture, who you are as others see it, and what's in your library. */
+function ProfileHero({ profile }: { profile: Profile }) {
   const banner = useBanner("profile");
   const [picking, setPicking] = useState(false);
+  const { snapshot } = useLibrary();
+  const stats = useMemo(() => {
+    const fm = folderMap(snapshot.folders);
+    const live = snapshot.files.filter((f) => fileActive(fm, f));
+    return { files: live.length, bytes: live.reduce((n, f) => n + f.size, 0), starred: live.filter((f) => f.starred).length };
+  }, [snapshot]);
   const note = "A plain colour or your own picture. Kept on this device.";
   return (
-    <section aria-label="How others see you" className="self-start overflow-hidden rounded-lg border border-line-subtle bg-raised lg:sticky lg:top-4">
+    <section aria-label="How others see you" className="crate-arrive relative isolate overflow-hidden rounded-[24px] bg-surface shadow-1">
       {banner ? (
-        <BannerStrip banner={banner} onChange={(b) => setBanner("profile", b)} editable={editable} note={note} className="h-28" />
+        <BannerStrip banner={banner} onChange={(b) => setBanner("profile", b)} editable note={note} className="h-36 md:h-44" />
       ) : (
-        <div className="group/banner relative h-28 bg-[#2747D9]">
-          {editable ? (
-            <Button size="xs" icon={<ImagePlus size={12} aria-hidden />} className="absolute bottom-2 right-2 bg-surface/90 opacity-0 transition-opacity group-hover/banner:opacity-100 focus-visible:opacity-100" onClick={() => setPicking(true)}>
-              Add banner
-            </Button>
-          ) : null}
+        <div className="relative h-36 overflow-hidden bg-accent md:h-44">
+          <Button size="sm" icon={<ImagePlus size={13} aria-hidden />} className="absolute bottom-3 right-3" onClick={() => setPicking(true)}>
+            Add banner
+          </Button>
           <BannerPicker open={picking} onClose={() => setPicking(false)} onPick={(b) => setBanner("profile", b)} note={note} />
         </div>
       )}
-      <div className="px-5 pb-5">
-        <Avatar name={profile.display_name} url={profile.avatar_url} size={96} className="relative -mt-12 ring-4 ring-raised" />
-        <h2 className="mt-3 text-lg font-semibold tracking-[-0.01em]">{profile.display_name || "Your name"}</h2>
-        {profile.role || profile.organization ? (
-          <p className="mt-0.5 flex items-center gap-1.5 text-sm text-ink-2">
-            <Building2 size={13} aria-hidden className="text-ink-3" />
-            {[profile.role, profile.organization].filter(Boolean).join(" at ")}
-          </p>
-        ) : null}
-        {profile.bio ? <p className="mt-3 whitespace-pre-line text-sm text-ink-2">{profile.bio}</p> : null}
-        {profile.website ? (
-          <a href={profile.website} target="_blank" rel="noopener noreferrer nofollow ugc" className="mt-3 inline-flex items-center gap-1.5 text-sm text-accent underline-offset-2 hover:underline">
-            <Globe size={13} aria-hidden />
-            {profile.website.replace(/^https:\/\//, "")}
-          </a>
-        ) : null}
-        <p className="mt-4 text-xs text-ink-3">This is how people see you beside your feedback and when you edit together.</p>
+      <div className="flex flex-wrap items-end gap-x-5 gap-y-4 px-5 pb-6 md:px-7">
+        <Avatar name={profile.display_name} url={profile.avatar_url} size={108} className="relative -mt-14 shadow-2 ring-4 ring-raised" />
+        <div className="min-w-0 flex-1 basis-56 pt-4">
+          <h2 className="truncate text-2xl font-semibold tracking-[-0.025em] text-ink">{profile.display_name || "Your name"}</h2>
+          <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-2">
+            {profile.role || profile.organization ? (
+              <span className="flex items-center gap-1.5">
+                <Building2 size={14} aria-hidden className="crate-duo text-ink-3" />
+                {[profile.role, profile.organization].filter(Boolean).join(" at ")}
+              </span>
+            ) : null}
+            {profile.website ? (
+              <a href={profile.website} target="_blank" rel="noopener noreferrer nofollow ugc" className="flex items-center gap-1.5 text-accent underline-offset-2 hover:underline">
+                <Globe size={14} aria-hidden />
+                {profile.website.replace(/^https:\/\//, "")}
+              </a>
+            ) : null}
+            <span className="text-ink-3">This is how people see you.</span>
+          </div>
+        </div>
+        <dl className="grid grid-cols-3 gap-2 text-xs max-sm:w-full">
+          {[
+            { n: String(stats.files), l: stats.files === 1 ? "file" : "files", Icon: Files },
+            { n: formatBytes(stats.bytes), l: "on this device", Icon: HardDrive },
+            { n: String(stats.starred), l: "starred", Icon: Star },
+          ].map(({ n, l, Icon }) => (
+            <div key={l} className="flex items-center gap-2.5 rounded-[14px] bg-surface py-2 pl-2 pr-3.5 shadow-0 max-sm:flex-col max-sm:items-start max-sm:gap-2 max-sm:p-2.5">
+              <IconChip tone="accent" size="md">
+                <Icon size={15} />
+              </IconChip>
+              <div>
+                <dd className="text-sm font-semibold tabular-nums text-ink">{n}</dd>
+                <dt className="text-ink-2">{l}</dt>
+              </div>
+            </div>
+          ))}
+        </dl>
+        {profile.bio ? <p className="basis-full whitespace-pre-line text-sm text-ink-2">{profile.bio}</p> : null}
       </div>
     </section>
   );
@@ -433,7 +462,7 @@ function ProfileBannerControls() {
   const [picking, setPicking] = useState(false);
   return (
     <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line-subtle pt-4">
-      <span aria-hidden className="h-10 w-24 shrink-0 rounded-md shadow-1" style={{ background: banner ? bannerCss(banner) : "#2747D9" }} />
+      <span aria-hidden className="h-10 w-24 shrink-0 rounded-md shadow-1" style={{ background: banner ? bannerCss(banner) : "var(--accent)" }} />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium">Banner</p>
         <p className="text-xs text-ink-3">Across the top of your profile card. Kept on this device.</p>

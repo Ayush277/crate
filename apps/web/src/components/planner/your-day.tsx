@@ -110,7 +110,7 @@ export function YourDay({ className }: { className?: string }) {
           {t("Open Planner")}
         </Link>
       </div>
-      <div className="flex flex-col rounded-lg bg-surface p-4 shadow-0">
+      <div className="flex flex-col rounded-xl bg-surface p-4 shadow-1">
         {rows.length ? (
           <ul>{rows.slice(0, SHOWN).map((r) => row(r.x, r.day))}</ul>
         ) : (

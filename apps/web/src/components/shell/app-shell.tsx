@@ -96,7 +96,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
 
   const bare = focus || reading;
   return (
-    <div className="crate-desk crate-glass flex h-dvh overflow-hidden text-ink">
+    <div className={cx("crate-desk crate-glass flex h-dvh overflow-hidden text-ink", !bare && "md:gap-2 md:p-2")}>
       <HoverNames />
       <LaunchFiles />
       <DefaultAppPrompt />
@@ -112,7 +112,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
       </a>
       <aside
         className={cx(
-          "hidden shrink-0 md:block",
+          "hidden shrink-0 rounded-xl bg-surface shadow-1 md:block",
           bare && "!hidden",
           "w-[var(--sidebar-rail-w)] transition-[width] duration-[var(--motion-slow)] ease-in-out",
           !prefs.sidebarCollapsed && "lg:w-[var(--sidebar-w)]",
@@ -123,7 +123,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
         <Sidebar variant="auto" />
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className={cx("flex min-w-0 flex-1 flex-col", !bare && "gap-2 max-md:pt-2")}>
         {bare ? null : <TitleBar />}
         <main
           ref={mainRef}
@@ -134,7 +134,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
           className={cx(
             "min-h-0 flex-1 overflow-auto outline-none", bare ? "crate-solid bg-surface" : "crate-sheet",
             // The page is a sheet of glass over the desk. Reading and focus fill the screen instead.
-            !bare && "max-md:border-t max-md:border-line-subtle md:mb-2.5 md:mr-2.5 md:rounded-xl",
+            !bare && "rounded-t-xl md:rounded-xl",
           )}
         >
           {/* h-full, not min-h-full: file viewers fill this with h-full and scroll inside themselves,

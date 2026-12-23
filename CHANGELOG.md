@@ -2,6 +2,7 @@
 
 ## Unreleased (upgrades)
 
+- A new look inside the app: the sidebar and top bar are floating panels of clear glass on one plain colour, icons are two-tone in small glass chips, tiles rise and catch the light under the pointer, and the profile, account menu and settings are redesigned. No gradients and no pictures behind the panels. The "only in this browser" note no longer shows while Google Drive sync is keeping a copy.
 - Google Drive sync: a first sync that was cut short left other devices saying "Synced" with no files. The list of files is now saved as files are sent, an interrupted sync carries on without second copies, a refresh no longer disconnects Google, phones sign in to Google in the same window, and Profile → Sync shows how many files are in Drive and which Google account is in use.
 - On a phone, a file you open to read fills the whole screen: no bars, no tools, no page numbers, with PDF pages from edge to edge. One small button brings the controls back, and touching the page puts them away. Settings → Appearance can open files with their tools instead.
 - Drop a file on the website and it opens in Crate, in its own tab: on the home page and on every page about a kind of file. Nothing is uploaded, and the first two files need no account.

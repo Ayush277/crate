@@ -4,7 +4,7 @@ import { ActivityLog } from "./activity-log";
 import { QuickActions } from "./quick-actions";
 import { SearchAndAi } from "./search-ai";
 import { CreatorCard } from "@/components/creator-card";
-import { Button, cx, Dialog, FormatGlyph, Segmented, useToast } from "@crate/ui";
+import { Button, cx, Dialog, FormatGlyph, IconChip, Segmented, useToast } from "@crate/ui";
 import { CircleUserRound, Check, FileType2, HardDrive, Info, Keyboard, Monitor, Moon, Palette, Plug, Sparkles, Sun, X, type LucideIcon } from "lucide-react";
 import { BASE, isHex, presetById, readableAccent, THEME_PRESETS } from "@/lib/themes";
 import { resolveTheme } from "@/lib/prefs";
@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AppPage } from "@/components/shell/page";
 import { ShortcutTable } from "@/components/shell/app-shell";
+import { useSync } from "@/components/sync/sync-context";
 import { useShell } from "@/components/shell/shell-context";
 import { capabilityLabels, CURRENT_PHASE, formatPlan, statusLabel, type Capability } from "@/lib/format-plan";
 import { APP_VERSION } from "@/lib/version";
@@ -61,8 +62,8 @@ export function SettingsView({ section }: { section: SettingsSectionId }) {
     <AppPage title={t("Settings")}>
       <QuickActions />
       <div className="grid gap-6 md:grid-cols-[196px_minmax(0,1fr)] md:gap-6">
-        <nav aria-label="Settings sections" className="max-md:-mx-4 max-md:overflow-x-auto max-md:px-4">
-          <ul className="flex gap-1 md:flex-col">
+        <nav aria-label="Settings sections" className="self-start rounded-[20px] bg-surface p-1.5 shadow-1 max-md:overflow-x-auto max-md:[scrollbar-width:none] md:sticky md:top-4">
+          <ul className="flex gap-1 max-md:w-max md:flex-col">
             {settingsSections.map((s) => {
               const href = `/app/settings/${s.id}/`;
               const active = s.id === section;
@@ -78,13 +79,13 @@ export function SettingsView({ section }: { section: SettingsSectionId }) {
                       navigate(href);
                     }}
                     className={cx(
-                      "group flex h-9 items-center gap-2.5 whitespace-nowrap rounded-[10px] px-2 text-sm outline-none transition-colors focus-visible:shadow-focus",
-                      active ? "bg-selected font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink",
+                      "group flex h-10 items-center gap-2.5 whitespace-nowrap rounded-[14px] px-2 text-sm outline-none transition-colors focus-visible:shadow-focus",
+                      active ? "bg-surface font-medium text-ink shadow-1" : "text-ink-2 hover:bg-hover hover:text-ink",
                     )}
                   >
-                    <span className={cx("grid size-6 shrink-0 place-items-center rounded-[7px] transition-[transform,background-color] duration-200", active ? "bg-accent text-accent-ink" : "bg-sunken text-ink-2")}>
-                      <Icon size={14} aria-hidden />
-                    </span>
+                    <IconChip active={active}>
+                      <Icon size={14} />
+                    </IconChip>
                     {t(s.label)}
                   </Link>
                 </li>
@@ -92,7 +93,7 @@ export function SettingsView({ section }: { section: SettingsSectionId }) {
             })}
           </ul>
         </nav>
-        <div key={section} className="min-w-0 rounded-[20px] bg-raised p-5 shadow-1 md:p-6">{body[section]}</div>
+        <div key={section} className="crate-arrive min-w-0 rounded-[24px] bg-surface p-5 shadow-1 md:p-7">{body[section]}</div>
       </div>
     </AppPage>
   );
@@ -115,7 +116,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   const t = useT();
   return (
     <section aria-label={t(title)}>
-      <h3 className="mb-4 text-md font-semibold text-ink">{t(title)}</h3>
+      <h3 className="mb-5 text-lg font-semibold tracking-[-0.015em] text-ink">{t(title)}</h3>
       {children}
     </section>
   );
@@ -832,12 +833,7 @@ function Account() {
   return (
     <Section title="Account & sync">
       <AccountRow />
-      <Row
-        label="Sync and cloud backup"
-        hint="Not available. Syncing between devices needs a server, and none has been approved yet; a plan with costs is written. If sync is added, it will be optional, and nothing will be uploaded until you turn it on for specific files."
-      >
-        <span className="text-xs text-ink-3">Not available</span>
-      </Row>
+      <SyncRow />
       <Row
         label="Working together"
         hint="Live editing works without an account: share an edit or view-only link to a document, Markdown or text file. Changes are encrypted on each device and passed on by a relay your team runs. Choose it in Team."
@@ -890,12 +886,31 @@ function AccountRow() {
   );
 }
 
+/** Sync as it stands on this device; turning it on and off happens on the profile page. */
+function SyncRow() {
+  const sync = useSync();
+  if (!sync.driveSetUp) {
+    return (
+      <Row label="Sync and cloud backup" hint="Google Drive sync works in the browser version of Crate. It is not in this app yet.">
+        <span className="text-xs text-ink-3">Not available here</span>
+      </Row>
+    );
+  }
+  return (
+    <Row label="Sync and cloud backup" hint="Keep the same files on every computer and phone, through a Crate folder in your own Google Drive. Off until you turn it on.">
+      <Link href="/app/account/" className="inline-flex h-8 items-center rounded-md border border-line px-3 text-sm text-ink outline-none hover:bg-hover focus-visible:shadow-focus">
+        {sync.driveOn ? "On, see details" : "Set up"}
+      </Link>
+    </Row>
+  );
+}
+
 function StoredWhere() {
   const desktop = useOnDesktop();
   const place = placeWords(desktop);
   return (
     <>
-      Files, folders, annotations and unsaved changes are kept in {place.storage}. Settings, assistant sessions and any AI key you add are kept in this {desktop ? "app" : "browser"}&apos;s local storage. Crate never sends your files, their names or contents anywhere by itself. They leave only when you choose: Ask and Extract with Claude send passages or file text to Anthropic (Settings → Search & AI), a share link carries the file to whoever you give it to, and a file you make live sends its changes, encrypted on this device, to the relay you chose. The keys for live files are kept in local storage. The text Crate reads from files for search is kept in this {desktop ? "app" : "browser"} too.
+      Files, folders, annotations and unsaved changes are kept in {place.storage}. Settings, assistant sessions and any AI key you add are kept in this {desktop ? "app" : "browser"}&apos;s local storage. Crate never sends your files, their names or contents anywhere by itself. They leave only when you choose: Google Drive sync copies them to your own Drive, Ask and Extract with Claude send passages or file text to Anthropic (Settings → Search & AI), a share link carries the file to whoever you give it to, and a file you make live sends its changes, encrypted on this device, to the relay you chose. The keys for live files are kept in local storage. The text Crate reads from files for search is kept in this {desktop ? "app" : "browser"} too.
       {desktop ? null : " The website counts page visits with Vercel Web Analytics: no cookies, and only the page's path (such as /app/library/), never a file's details."}
     </>
   );
