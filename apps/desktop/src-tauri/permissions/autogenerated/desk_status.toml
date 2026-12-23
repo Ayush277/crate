@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-desk-status"
+description = "Enables the desk_status command without any pre-configured scope."
+commands.allow = ["desk_status"]
+
+[[permission]]
+identifier = "deny-desk-status"
+description = "Denies the desk_status command without any pre-configured scope."
+commands.deny = ["desk_status"]

@@ -5,7 +5,7 @@ import { QuickActions } from "./quick-actions";
 import { SearchAndAi } from "./search-ai";
 import { CreatorCard } from "@/components/creator-card";
 import { Button, cx, Dialog, FormatGlyph, IconChip, Segmented, useToast } from "@crate/ui";
-import { CircleUserRound, Check, FileType2, HardDrive, Info, Keyboard, Monitor, Moon, Palette, Plug, Sparkles, Sun, X, type LucideIcon } from "lucide-react";
+import { AppWindowMac, CircleUserRound, Check, FileType2, HardDrive, Info, Keyboard, Monitor, Moon, Palette, Plug, Sparkles, Sun, X, type LucideIcon } from "lucide-react";
 import { BASE, isHex, presetById, readableAccent, THEME_PRESETS } from "@/lib/themes";
 import { resolveTheme } from "@/lib/prefs";
 import { APP_FONTS, CODE_FONTS, DOC_FONTS, type FontChoice, type TextSize } from "@/lib/fonts";
@@ -33,12 +33,15 @@ import { AutoBackupControls, autoBackupHint, BackupStatus, useBackup } from "@/c
 import { useAccount } from "@/components/account/account-context";
 import { Avatar } from "@/components/account/avatar";
 import { DefaultAppsSetting } from "@/components/desktop/default-apps";
+import { MenuBarSettings } from "@/components/desktop/menu-bar-settings";
+import { useHasDesk } from "@/lib/desktop/desk";
 
 const SECTION_ICONS: Record<SettingsSectionId, LucideIcon> = {
   appearance: Palette,
   ai: Sparkles,
   storage: HardDrive,
   shortcuts: Keyboard,
+  mac: AppWindowMac,
   formats: FileType2,
   connections: Plug,
   account: CircleUserRound,
@@ -48,11 +51,13 @@ const SECTION_ICONS: Record<SettingsSectionId, LucideIcon> = {
 export function SettingsView({ section }: { section: SettingsSectionId }) {
   const t = useT();
   const { navigate } = useShell();
+  const menuBar = useHasDesk(); // Only in the Mac app, from the version that has it.
   const body: Record<SettingsSectionId, ReactNode> = {
     appearance: <Appearance />,
     ai: <SearchAndAi />,
     storage: <Storage />,
     shortcuts: <Shortcuts />,
+    mac: <MenuBar />,
     formats: <Formats />,
     connections: <Connections />,
     account: <Account />,
@@ -64,7 +69,7 @@ export function SettingsView({ section }: { section: SettingsSectionId }) {
       <div className="grid gap-6 md:grid-cols-[196px_minmax(0,1fr)] md:gap-6">
         <nav aria-label="Settings sections" className="self-start rounded-[20px] bg-surface p-1.5 shadow-1 max-md:overflow-x-auto max-md:[scrollbar-width:none] md:sticky md:top-4">
           <ul className="flex gap-1 max-md:w-max md:flex-col">
-            {settingsSections.map((s) => {
+            {settingsSections.filter((s) => s.id !== "mac" || menuBar || section === "mac").map((s) => {
               const href = `/app/settings/${s.id}/`;
               const active = s.id === section;
               const Icon = SECTION_ICONS[s.id];
@@ -670,6 +675,14 @@ function Storage() {
         }
       />
       <ActivityLog />
+    </Section>
+  );
+}
+
+function MenuBar() {
+  return (
+    <Section title="Menu bar and shortcuts">
+      <MenuBarSettings />
     </Section>
   );
 }

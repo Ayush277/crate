@@ -13,7 +13,7 @@ const BOX = "crate-shared";
 const PAGES = "crate-offline-pages";
 const CODE = "crate-offline-code";
 /** Every page under /app/. scripts/build-info.mjs stops the build if one is missing here. */
-const ROUTES = ["", "account/", "archive/", "ask/", "connected/", "file/", "graph/", "library/", "live/", "planner/", "recent/", "settings/", "settings/about/", "settings/account/", "settings/ai/", "settings/appearance/", "settings/connections/", "settings/formats/", "settings/shortcuts/", "settings/storage/", "shared/", "starred/", "team/", "templates/", "tools/", "trash/"];
+const ROUTES = ["", "account/", "archive/", "ask/", "connected/", "file/", "graph/", "library/", "live/", "planner/", "recent/", "settings/", "settings/about/", "settings/account/", "settings/ai/", "settings/appearance/", "settings/connections/", "settings/formats/", "settings/mac/", "settings/shortcuts/", "settings/storage/", "shared/", "starred/", "team/", "templates/", "tools/", "trash/"];
 /** Code that isn't in the build's own hashed files, but that opening a PDF needs. */
 const EXTRA = ["/vendor/pdfjs/pdf.worker.min.mjs"];
 const LISTS = "/app/offline-lists";

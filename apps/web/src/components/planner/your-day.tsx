@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useT } from "@/lib/i18n";
 import { dayKey, isDone, newTask, overdue, parseDay, parseQuickAdd, tasksOn, toggleDone, type Task } from "@/lib/planner/model";
-import { plannerStore } from "@/lib/planner/store";
+import { PLANNER_CHANGED, plannerStore } from "@/lib/planner/store";
 
 const SHOWN = 6;
 const clock = (t: string) => {
@@ -40,10 +40,12 @@ export function YourDay({ className }: { className?: string }) {
     read();
     document.addEventListener("visibilitychange", read);
     window.addEventListener("focus", read);
+    window.addEventListener(PLANNER_CHANGED, read);
     return () => {
       live = false;
       document.removeEventListener("visibilitychange", read);
       window.removeEventListener("focus", read);
+      window.removeEventListener(PLANNER_CHANGED, read);
     };
   }, []);
 

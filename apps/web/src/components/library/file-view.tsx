@@ -31,7 +31,7 @@ import { AssistantPane } from "@/components/assistant/assistant-pane";
 import { canConvert } from "@/lib/convert/convert";
 import { OriginalButton } from "@/components/desktop/original-button";
 import { placeWords, useOnDesktop } from "@/lib/desktop/native";
-import { glyphExt } from "./file-list";
+import { glyphExt } from "@/lib/library/glyph";
 import { LayoutToggle, parseWith, SplitPane, SplitPicker, splitHref } from "./split-view";
 
 /** A file's own page: the viewer for formats that have one, otherwise an honest placeholder, plus details. */

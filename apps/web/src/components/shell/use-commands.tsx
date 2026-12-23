@@ -56,6 +56,7 @@ import { useLibrary } from "@/components/library/library-context";
 import { PaletteFilePreview } from "@/components/library/file-preview";
 import { useLibraryUI } from "@/components/library/library-ui";
 import { useHrefTitle } from "@/components/library/use-href-title";
+import { useHasDesk } from "@/lib/desktop/desk";
 import { listenDesktop } from "@/lib/desktop/native";
 import { createMatcher, getShortcut, shortcutKeys, shortcuts, type ShortcutId } from "@/lib/shortcuts";
 import { activeTab, HOME } from "@/lib/tabs";
@@ -173,6 +174,7 @@ export function usePaletteItems(): PaletteItem[] {
   const account = useAccount();
   const { backUp, pickRestore } = useBackup();
   const { open: openSample } = useSample();
+  const menuBar = useHasDesk();
   return useMemo(() => {
     const keys = (id: ShortcutId) => shortcutKeys(getShortcut(id), mac);
     const fm = folderMap(snapshot.folders);
@@ -237,6 +239,7 @@ export function usePaletteItems(): PaletteItem[] {
       }),
     ];
     for (const s of settingsSections) {
+      if (s.id === "mac" && !menuBar) continue;
       items.push({
         id: `settings-${s.id}`,
         group: "Settings",
@@ -305,7 +308,7 @@ export function usePaletteItems(): PaletteItem[] {
     if (account.canGiveFeedback)
       items.push({ id: "feedback", group: "Help", label: translate(prefs.language, "Give feedback"), keywords: ["review", "stars", "rate", "comment"], icon: <MessageSquareHeart size={16} aria-hidden />, run: account.openFeedback });
     return [...items, ...folderItems, ...fileItems];
-  }, [mac, prefs.theme, prefs.density, prefs.language, prefs.blurPreviews, backUp, pickRestore, openSample, setPrefs, navigate, tabs, dispatchTabs, path, actions, snapshot, titleFor, ui, account.status, account.canGiveFeedback, account.openFeedback]);
+  }, [mac, prefs.theme, prefs.density, prefs.language, prefs.blurPreviews, backUp, pickRestore, openSample, setPrefs, navigate, tabs, dispatchTabs, path, actions, snapshot, titleFor, ui, account.status, account.canGiveFeedback, account.openFeedback, menuBar]);
 }
 
 /** ⌘K results for words found inside files, with where they were found. */

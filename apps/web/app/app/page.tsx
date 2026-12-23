@@ -13,7 +13,7 @@ import { YourDay } from "@/components/planner/your-day";
 import { FirstSteps } from "@/components/onboarding/checklist";
 import { useSample } from "@/components/onboarding/sample";
 import { FilePreview } from "@/components/library/file-preview";
-import { glyphExt } from "@/components/library/file-list";
+import { glyphExt } from "@/lib/library/glyph";
 import { fileHref } from "@/lib/places";
 import { placeLabel, readPlaces, type Place } from "@/lib/reading";
 import { DropZone, SelectionBar, ViewSwitch } from "@/components/library/browser";

@@ -43,6 +43,7 @@ export const settingsSections = [
   { id: "ai", label: "Search & AI" },
   { id: "storage", label: "Storage" },
   { id: "shortcuts", label: "Shortcuts" },
+  { id: "mac", label: "Menu bar" },
   { id: "formats", label: "Formats" },
   { id: "connections", label: "Connections" },
   { id: "account", label: "Account & sync" },

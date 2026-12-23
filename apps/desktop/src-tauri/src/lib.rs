@@ -6,13 +6,20 @@ pub mod ai;
 pub mod backups;
 pub mod connections;
 pub mod defaults;
+pub mod desk;
 pub mod grants;
 pub mod originals;
 pub mod signin;
 pub mod store;
 pub mod updates;
+#[cfg(target_os = "macos")]
+mod mac;
+#[cfg(not(target_os = "macos"))]
+#[path = "elsewhere.rs"]
+mod mac;
 
 use backups::Backups;
+use desk::Desk;
 use grants::{Grants, Selection};
 use originals::{Opened, OpenedSelection, OriginStatus};
 use serde_json::Value;
@@ -326,6 +333,72 @@ async fn backup_reveal(backups: State<'_, Backups>) -> CmdResult<()> {
     Ok(())
 }
 
+// ---- Menu bar, search from anywhere, drop shelf, Snip and Finder's menu (desk.rs) --------------
+
+#[tauri::command]
+async fn desk_status<R: Runtime>(app: AppHandle<R>) -> CmdResult<desk::Status> {
+    Ok(desk::status(&app))
+}
+
+#[tauri::command]
+async fn desk_set<R: Runtime>(app: AppHandle<R>, choices: desk::Choices, at_login: bool) -> CmdResult<desk::Status> {
+    tauri::async_runtime::spawn_blocking(move || desk::set(&app, choices, at_login).map(|()| desk::status(&app)))
+        .await
+        .map_err(|e| failed(e.to_string()))?
+        .map_err(failed)
+}
+
+/// Opens the page of System Settings for the Finder menu or for pictures of the screen.
+#[tauri::command]
+async fn desk_system(page: String) -> CmdResult<()> {
+    let address = match page.as_str() {
+        "services" => "x-apple.systempreferences:com.apple.Keyboard-Settings.extension",
+        "screen" => "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
+        _ => return Err(failed("Crate doesn't know that page.".into())),
+    };
+    std::process::Command::new("/usr/bin/open").arg(address).spawn().map_err(|e| failed(format!("Couldn't open System Settings: {e}")))?;
+    Ok(())
+}
+
+/// What the menu bar panel, the shelf and Finder want done, once each. The page asks when it's ready, and again on "crate:ask".
+#[tauri::command]
+async fn take_asks(desk: State<'_, Desk>) -> CmdResult<Vec<desk::Ask>> {
+    Ok(desk.take_asks())
+}
+
+#[tauri::command]
+async fn mini_tell<R: Runtime>(app: AppHandle<R>, said: desk::Said) -> CmdResult<()> {
+    desk::tell(&app, said);
+    Ok(())
+}
+
+#[tauri::command]
+async fn mini_state<R: Runtime>(app: AppHandle<R>) -> CmdResult<Option<desk::View>> {
+    Ok(desk::state(&app))
+}
+
+#[tauri::command]
+async fn mini_show<R: Runtime>(app: AppHandle<R>, turn: u32, width: f64, height: f64, dark: Option<bool>) -> CmdResult<()> {
+    desk::show(&app, turn, width, height, dark);
+    Ok(())
+}
+
+#[tauri::command]
+async fn mini_hide<R: Runtime>(app: AppHandle<R>) -> CmdResult<()> {
+    desk::hide(&app);
+    Ok(())
+}
+
+#[tauri::command]
+async fn mini_ask<R: Runtime>(app: AppHandle<R>, ask: desk::MiniAsk) -> CmdResult<()> {
+    desk::from_mini(&app, ask).map_err(failed)
+}
+
+#[tauri::command]
+async fn mini_snip<R: Runtime>(app: AppHandle<R>, name: String) -> CmdResult<bool> {
+    tauri::async_runtime::spawn_blocking(move || desk::snip(&app, &name)).await.map_err(|e| failed(e.to_string()))?.map_err(failed)
+}
+
 async fn off_thread<T: Send + 'static>(updates: &Arc<Updates>, f: impl FnOnce(&Updates) -> Result<T, String> + Send + 'static) -> CmdResult<T> {
     let updates = updates.clone();
     tauri::async_runtime::spawn_blocking(move || f(&updates)).await.map_err(|e| failed(e.to_string()))?.map_err(failed)
@@ -472,6 +545,7 @@ pub fn run() {
     context.set_assets(Box::new(updates::Pages { built_in, updates: updates.clone() }));
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(Grants::default())
         .manage(Opened::default())
         .manage(SignIn::default())
@@ -479,9 +553,36 @@ pub fn run() {
         .manage(updates.clone())
         .menu(menu)
         .on_menu_event(|app, event| {
+            if desk::menu_event(app, event.id().as_ref()) {
+                return;
+            }
+            desk::show_main(app);
             let _ = app.emit("crate:menu", event.id().as_ref());
         })
         .on_window_event(|window, event| {
+            let app = window.app_handle();
+            if window.label() == desk::MINI {
+                match event {
+                    WindowEvent::Focused(false) => desk::blurred(app),
+                    WindowEvent::DragDrop(DragDropEvent::Enter { .. }) => drop(app.emit_to(desk::MINI, "crate:mini-over", true)),
+                    WindowEvent::DragDrop(DragDropEvent::Leave) => drop(app.emit_to(desk::MINI, "crate:mini-over", false)),
+                    WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) => {
+                        let _ = app.emit_to(desk::MINI, "crate:mini-adding", ());
+                        desk::dropped(app, paths.clone());
+                    }
+                    _ => {}
+                }
+                return;
+            }
+            match event {
+                // Closing the window leaves the menu bar icon, search and shelf working; the page stays loaded for them.
+                WindowEvent::CloseRequested { api, .. } if app.state::<Desk>().keeps_running() => {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+                WindowEvent::Destroyed => app.exit(0), // The small window alone shouldn't keep Crate running.
+                _ => {}
+            }
             if let WindowEvent::DragDrop(drop) = event {
                 match drop {
                     DragDropEvent::Enter { .. } => {
@@ -507,11 +608,15 @@ pub fn run() {
             let store = Store::open(&root).map_err(|e| format!("{e:?}"))?;
             app.manage(store);
             app.manage(Backups::new(&data));
+            app.manage(Desk::new(&data));
+            // Opened by macOS at login, Crate waits in the menu bar.
+            let quiet = mac::started_at_login() && app.state::<Desk>().keeps_running();
 
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("app/".into()))
                 .title("Crate")
                 .inner_size(1280.0, 820.0)
                 .min_inner_size(720.0, 520.0)
+                .visible(!quiet)
                 .on_navigation(|url| {
                     if is_internal(url) {
                         return true;
@@ -524,6 +629,7 @@ pub fn run() {
                     NewWindowResponse::Deny
                 })
                 .build()?;
+            desk::start(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -575,6 +681,16 @@ pub fn run() {
             backup_write,
             backup_remove,
             backup_reveal,
+            desk_status,
+            desk_set,
+            desk_system,
+            take_asks,
+            mini_tell,
+            mini_state,
+            mini_show,
+            mini_hide,
+            mini_ask,
+            mini_snip,
             update_check,
             update_install,
             update_confirm
@@ -597,10 +713,9 @@ pub fn run() {
                 }
                 app.state::<Opened>().push(urls.iter().filter_map(|u| u.to_file_path().ok()));
                 let _ = app.emit("crate:opened", ());
-                if let Some(window) = app.get_webview_window("main") {
-                    let _ = window.unminimize();
-                    let _ = window.set_focus();
-                }
+                desk::show_main(app);
+            } else if let RunEvent::Reopen { .. } = event {
+                desk::show_main(app); // A press on the Dock icon.
             }
             #[cfg(not(target_os = "macos"))]
             let _ = (app, event);
@@ -611,21 +726,25 @@ pub fn run() {
 mod tests {
     use super::*;
 
-    /// Every command must be granted to the window, or calls fail with "not allowed" at run time.
+    /// Every command must be granted to the window that uses it, or calls fail with "not allowed" at run time.
     #[test]
-    fn every_command_is_granted_to_the_main_window() {
+    fn every_command_is_granted_to_one_window() {
         let build = include_str!("../build.rs");
-        let caps = include_str!("../capabilities/default.json");
+        let main = include_str!("../capabilities/default.json");
+        let mini = include_str!("../capabilities/mini.json");
         let list = &build[build.find("COMMANDS").unwrap()..build.find("];").unwrap()];
         let commands: Vec<&str> = list.split('"').skip(1).step_by(2).collect();
         // Removed or changed a command, or made the pages depend on a new one? Raise shell.json, so older apps
-        // aren't given pages that need it. The six for Drive sync and backups are asked for first
-        // (web: desktop/native.ts, newerApp), so older apps keep getting updates without those two features.
-        assert_eq!((commands.len(), updates::shell()), (51, 1));
+        // aren't given pages that need it. The ones for Drive sync, backups and the menu bar are asked for first
+        // (web: desktop/native.ts, newerApp), so older apps keep getting updates without those features.
+        assert_eq!((commands.len(), updates::shell()), (61, 1));
         for c in commands {
             let permission = format!("\"allow-{}\"", c.replace('_', "-"));
-            assert!(caps.contains(&permission), "{c} isn't granted in capabilities/default.json");
+            assert!(main.contains(&permission) || mini.contains(&permission), "{c} isn't granted in capabilities/");
         }
+        // The small window only looks at the library, and passes the rest on.
+        assert_eq!(mini.matches("\"allow-").count(), 6);
+        assert!(mini.contains("\"allow-lib-snapshot\"") && !mini.contains("allow-lib-put") && !mini.contains("allow-read-granted"));
     }
 
     #[test]

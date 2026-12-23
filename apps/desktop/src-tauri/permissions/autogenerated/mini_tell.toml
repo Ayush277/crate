@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mini-tell"
+description = "Enables the mini_tell command without any pre-configured scope."
+commands.allow = ["mini_tell"]
+
+[[permission]]
+identifier = "deny-mini-tell"
+description = "Denies the mini_tell command without any pre-configured scope."
+commands.deny = ["mini_tell"]

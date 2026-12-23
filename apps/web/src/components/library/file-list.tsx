@@ -1,7 +1,7 @@
 "use client";
 
 import { CustomIconView, useCustomIcon } from "./custom-icon";
-import { formatBytes, getFormat, splitName } from "@crate/file-core";
+import { formatBytes, getFormat } from "@crate/file-core";
 import { cx, FileTypeIcon, FormatGlyph, Menu, MenuContent, MenuTrigger } from "@crate/ui";
 import { AlertTriangle, ArrowDown, ArrowUp, Check, Folder as FolderIcon, MoreHorizontal, Star } from "lucide-react";
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
@@ -12,6 +12,7 @@ import { canPreview, FilePreview } from "./file-preview";
 import { useShell } from "@/components/shell/shell-context";
 import { colourHex } from "@/lib/pins";
 import { markPage } from "@/lib/places";
+import { glyphExt } from "@/lib/library/glyph";
 import type { TextHit } from "@/lib/search/text";
 import { ActionMenuItems, useItemActions, useOpenItem, type Action, type ListContext } from "./item-actions";
 
@@ -24,15 +25,6 @@ export function formatDate(t: number, now = Date.now()): string {
 
 export function kindOf(i: Item): string {
   return i.type === "folder" ? "Folder" : getFormat(i.file.formatId).kind;
-}
-
-/** The extension label reflects what the contents are, not just what the name claims. */
-export function glyphExt(name: string, formatId: string): string {
-  if (formatId === "plan") return "plan";
-  const f = getFormat(formatId);
-  const ext = splitName(name).ext;
-  if (f.extensions.length === 0) return (ext || "file").slice(0, 5);
-  return (f.extensions.includes(ext) ? ext : f.extensions[0]!).slice(0, 5);
 }
 
 export function ItemGlyph({ item, large }: { item: Item; large?: boolean }) {

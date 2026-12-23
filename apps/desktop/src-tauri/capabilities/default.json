@@ -58,6 +58,11 @@
     "allow-backup-write",
     "allow-backup-remove",
     "allow-backup-reveal",
+    "allow-desk-status",
+    "allow-desk-set",
+    "allow-desk-system",
+    "allow-take-asks",
+    "allow-mini-tell",
     "allow-update-check",
     "allow-update-install",
     "allow-update-confirm"

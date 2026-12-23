@@ -7,6 +7,8 @@ import type { PlannerTemplate, Task } from "./model";
  */
 
 export const PLANNER_DB = "crate-planner";
+/** Sent to the window when the Planner was changed from outside this page (the Mac app's menu bar panel). */
+export const PLANNER_CHANGED = "crate:planner-changed";
 
 export interface Doodle {
   /** The day (YYYY-MM-DD) it belongs to. */

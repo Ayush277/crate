@@ -94,7 +94,7 @@ async function pdfText(blob: Blob, opts: ExtractOptions): Promise<Extracted> {
   }
 }
 
-export async function extractText(file: FileRecord, blob: Blob, opts: ExtractOptions): Promise<Extracted> {
+export async function extractText(file: Pick<FileRecord, "name" | "formatId">, blob: Blob, opts: ExtractOptions): Promise<Extracted> {
   const id = file.formatId;
   const bytes = async () => new Uint8Array(await blob.arrayBuffer());
   const one = (text: string): Extracted => ({ pages: cap([text]), ocrPages: 0, skippedPages: 0 });

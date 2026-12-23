@@ -6,7 +6,7 @@ import { Cable, FolderTree, Hand, Link2Off, Maximize, Plus, Search, Waypoints, X
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { useLibraryUI } from "@/components/library/library-ui";
-import { glyphExt } from "@/components/library/file-list";
+import { glyphExt } from "@/lib/library/glyph";
 import { useShell } from "@/components/shell/shell-context";
 import { fileActive, folderMap } from "@/lib/library/ops";
 import { fileHref, hrefParam } from "@/lib/places";

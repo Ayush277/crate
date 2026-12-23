@@ -37,7 +37,7 @@ import {
   type Status,
   type Task,
 } from "@/lib/planner/model";
-import { plannerStore } from "@/lib/planner/store";
+import { PLANNER_CHANGED, plannerStore } from "@/lib/planner/store";
 import { uniqueName } from "@crate/file-core";
 import { DoodlePad } from "./doodle-pad";
 import { ResizeGrip, useBoxSize, useSavedSize } from "@/components/resize-grip";
@@ -89,6 +89,11 @@ export function PlannerView() {
       live = false;
     };
   }, [toast]);
+  useEffect(() => {
+    const again = () => void plannerStore.allTasks().then(setTasks, () => undefined);
+    window.addEventListener(PLANNER_CHANGED, again);
+    return () => window.removeEventListener(PLANNER_CHANGED, again);
+  }, []);
 
   const save = useCallback(
     (t: Task | Task[]) => {

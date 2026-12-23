@@ -33,10 +33,13 @@ export interface Result {
 
 export class ConvertError extends Error {}
 
+/** All that is read about a file: converting works on ones outside the library too. */
+export type Source = Pick<FileRecord, "name" | "formatId">;
+
 export type Progress = (done: number, total: number) => void;
 
 const SHEETS = new Set(["csv", "tsv", "xlsx", "xls", "ods"]);
-const IMAGES = new Set(["png", "jpeg", "gif", "webp", "heic"]);
+export const IMAGES = new Set(["png", "jpeg", "gif", "webp", "heic"]);
 const DOCS = new Set(["cratedoc", "docx", "odt", "doc", "md", "txt"]);
 const DECKS = new Set(["pptx", "odp", "ppt"]);
 export const MAX_PDF_PAGES = 300;
@@ -155,7 +158,7 @@ function typed(v: string): Cell | null {
   return { v };
 }
 
-async function sheet(file: FileRecord, blob: Blob, t: Target, onProgress?: Progress): Promise<Result> {
+async function sheet(file: Source, blob: Blob, t: Target, onProgress?: Progress): Promise<Result> {
   const { readBook, writeBook, display, mimeFor } = await import("@/lib/sheets/book");
   const source = file.formatId as "csv" | "tsv" | "xlsx" | "xls" | "ods";
   const { model, base, fidelity } = readBook(new Uint8Array(await blob.arrayBuffer()), source);
@@ -202,7 +205,7 @@ export function toCsv(value: unknown): string {
   return rows.map((r) => r.map(quote).join(",")).join("\n") + "\n";
 }
 
-async function data(file: FileRecord, blob: Blob, t: Target): Promise<Result> {
+async function data(file: Source, blob: Blob, t: Target): Promise<Result> {
   const { parseJson, parseYaml } = await import("@/lib/viewers/parse");
   const name = splitName(file.name).base;
   const parsed = file.formatId === "yaml" ? parseYaml(await text(blob)) : parseJson(await text(blob));
@@ -264,7 +267,7 @@ function pdfResult(name: string, r: { pdf: Uint8Array<ArrayBuffer>; drawnLetters
   return { outputs: [{ name: `${name}.pdf`, blob: new Blob([r.pdf], { type: "application/pdf" }) }], notes };
 }
 
-async function slides(file: FileRecord, blob: Blob, t: Target): Promise<Result> {
+async function slides(file: Source, blob: Blob, t: Target): Promise<Result> {
   const name = splitName(file.name).base;
   const notes: string[] = [];
   if (file.formatId !== "pptx") {
@@ -282,7 +285,7 @@ async function slides(file: FileRecord, blob: Blob, t: Target): Promise<Result> 
   return { outputs: [{ name: `${name}.pdf`, blob: new Blob([r.pdf], { type: "application/pdf" }) }], notes: r.textOnly ? [...notes, `${r.textOnly} slide${r.textOnly === 1 ? "" : "s"} couldn't be drawn in this browser, so ${r.textOnly === 1 ? "its page has" : "their pages have"} the text and tables only.`] : notes };
 }
 
-async function doc(file: FileRecord, blob: Blob, t: Target, onProgress?: Progress): Promise<Result> {
+async function doc(file: Source, blob: Blob, t: Target, onProgress?: Progress): Promise<Result> {
   const name = splitName(file.name).base;
   const notes: string[] = [];
   // Markdown straight to HTML keeps everything Markdown has; no need to pass through a document.
@@ -401,7 +404,7 @@ export async function imagesToPdf(images: { formatId: string; blob: Blob }[], on
   return new Blob([(await pdf.save()) as BlobPart], { type: "application/pdf" });
 }
 
-async function image(file: FileRecord, blob: Blob, t: Target): Promise<Result> {
+async function image(file: Source, blob: Blob, t: Target): Promise<Result> {
   const name = splitName(file.name).base;
   if (t.id === "pdf") return { outputs: [{ name: `${name}.pdf`, blob: await imagesToPdf([{ formatId: file.formatId, blob }]) }], notes: [] };
   const bmp = await bitmap(blob);
@@ -415,7 +418,7 @@ async function image(file: FileRecord, blob: Blob, t: Target): Promise<Result> {
 
 /* ---------- PDF ---------- */
 
-async function pdfText(file: FileRecord, blob: Blob, t: Target, onProgress?: Progress): Promise<Result> {
+async function pdfText(file: Source, blob: Blob, t: Target, onProgress?: Progress): Promise<Result> {
   const name = splitName(file.name).base;
   const { extractText } = await import("@/lib/search/extract");
   let read;
@@ -445,7 +448,7 @@ async function pdfText(file: FileRecord, blob: Blob, t: Target, onProgress?: Pro
   return { outputs: [{ name: `${name}.docx`, blob: (await exportDocx(docJson, name)).blob }], notes };
 }
 
-async function pdf(file: FileRecord, blob: Blob, t: Target, onProgress?: Progress): Promise<Result> {
+async function pdf(file: Source, blob: Blob, t: Target, onProgress?: Progress): Promise<Result> {
   if (t.id === "txt" || t.id === "docx" || t.id === "cratedoc") return pdfText(file, blob, t, onProgress);
   const name = splitName(file.name).base;
   const pdfjs = await import("pdfjs-dist");
@@ -486,7 +489,7 @@ async function pdf(file: FileRecord, blob: Blob, t: Target, onProgress?: Progres
 }
 
 /** Converts one file. Throws ConvertError with a message for the user; the source is never written. */
-export async function convert(file: FileRecord, blob: Blob, target: TargetId, onProgress?: Progress): Promise<Result> {
+export async function convert(file: Source, blob: Blob, target: TargetId, onProgress?: Progress): Promise<Result> {
   const t = targetsFor(file.formatId).find((x) => x.id === target);
   if (!t) throw new ConvertError("Crate can't make that from this kind of file.");
   try {

@@ -15,6 +15,74 @@
       </array>
     </dict>
   </array>
+  <!-- Finder's right-click menu. The methods are in src/mac.rs. -->
+  <key>NSServices</key>
+  <array>
+    <dict>
+      <key>NSMenuItem</key>
+      <dict>
+        <key>default</key>
+        <string>Add to Crate</string>
+      </dict>
+      <key>NSMessage</key>
+      <string>addToCrate</string>
+      <key>NSPortName</key>
+      <string>Crate</string>
+      <key>NSSendFileTypes</key>
+      <array>
+        <string>public.data</string>
+      </array>
+      <key>NSRequiredContext</key>
+      <dict/>
+    </dict>
+    <dict>
+      <key>NSMenuItem</key>
+      <dict>
+        <key>default</key>
+        <string>Join PDFs in Crate</string>
+      </dict>
+      <key>NSMessage</key>
+      <string>joinInCrate</string>
+      <key>NSPortName</key>
+      <string>Crate</string>
+      <key>NSSendFileTypes</key>
+      <array>
+        <string>com.adobe.pdf</string>
+      </array>
+      <key>NSRequiredContext</key>
+      <dict/>
+    </dict>
+    <dict>
+      <key>NSMenuItem</key>
+      <dict>
+        <key>default</key>
+        <string>Turn into PDF with Crate</string>
+      </dict>
+      <key>NSMessage</key>
+      <string>pdfInCrate</string>
+      <key>NSPortName</key>
+      <string>Crate</string>
+      <key>NSSendFileTypes</key>
+      <array>
+        <string>org.openxmlformats.wordprocessingml.document</string>
+        <string>org.openxmlformats.spreadsheetml.sheet</string>
+        <string>org.openxmlformats.presentationml.presentation</string>
+        <string>com.microsoft.word.doc</string>
+        <string>com.microsoft.excel.xls</string>
+        <string>com.microsoft.powerpoint.ppt</string>
+        <string>org.oasis-open.opendocument.text</string>
+        <string>org.oasis-open.opendocument.spreadsheet</string>
+        <string>org.oasis-open.opendocument.presentation</string>
+        <string>public.image</string>
+        <string>public.plain-text</string>
+        <string>public.comma-separated-values-text</string>
+        <string>net.daringfireball.markdown</string>
+        <string>io.github.ayush277.crate.doc</string>
+      </array>
+      <key>NSRequiredContext</key>
+      <dict/>
+    </dict>
+  </array>
   <key>NSDownloadsFolderUsageDescription</key>
   <string>Crate reads files you open from Downloads, and saves your changes back when you ask.</string>
   <key>NSDocumentsFolderUsageDescription</key>

@@ -4,7 +4,7 @@ import { detectFormat, formatBytes, getFormat, SNIFF_BYTES, type FileRecord } fr
 import { Button, Dialog, FormatGlyph, IconButton, TextField, useToast } from "@crate/ui";
 import { ArrowLeft, Download, FileOutput, KeyRound, Lock, LockOpen, Plus, Trash2, Upload } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { glyphExt } from "@/components/library/file-list";
+import { glyphExt } from "@/lib/library/glyph";
 import { useLibrary } from "@/components/library/library-context";
 import { passwordProblem } from "@/components/library/lock-dialog";
 import { PickFiles } from "@/components/library/pick-files";

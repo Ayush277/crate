@@ -16,8 +16,11 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 # "unstable" enables child webviews, used by the assistant panel (src/ai.rs).
-tauri = { version = "2", features = ["unstable"] }
+# "macos-private-api" is how a window is see-through, for the small glass one (src/desk.rs).
+tauri = { version = "2", features = ["unstable", "tray-icon", "macos-private-api"] }
 tauri-plugin-dialog = "2"
+# Search from anywhere: one key combination, chosen by the person.
+tauri-plugin-global-shortcut = "2"
 rusqlite = { version = "0.44", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -27,12 +30,14 @@ flate2 = "1"
 sha2 = "0.11"
 tar = { version = "0.4", default-features = false }
 
-# Asking macOS which app opens a file type, and making Crate that app (src/defaults.rs).
+# Asking macOS which app opens a file type, and making Crate that app (src/defaults.rs); the menu bar
+# panel, drags, the Finder menu and opening at login (src/mac.rs).
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", features = ["NSWorkspace", "block2", "objc2-uniform-type-identifiers"] }
-objc2-foundation = { version = "0.3", features = ["NSArray", "NSString", "NSURL", "NSError", "NSBundle"] }
+objc2-app-kit = { version = "0.3", features = ["NSWorkspace", "NSAppearance", "NSApplication", "NSEvent", "NSGraphics", "NSPanel", "NSPasteboard", "NSPasteboardItem", "NSResponder", "NSScreen", "NSStatusItem", "NSStatusBarButton", "NSWindow", "block2", "objc2-uniform-type-identifiers"] }
+objc2-foundation = { version = "0.3", features = ["NSAppleEventDescriptor", "NSAppleEventManager", "NSArray", "NSString", "NSURL", "NSError", "NSBundle", "NSGeometry"] }
+objc2-service-management = { version = "0.3", features = ["SMAppService"] }
 objc2-uniform-type-identifiers = "0.3"
 
 [dev-dependencies]

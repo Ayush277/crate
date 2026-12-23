@@ -8,6 +8,7 @@ import { HoverNames } from "./hover-names";
 import { DefaultAppPrompt } from "@/components/desktop/default-apps";
 import { UpdatePrompt } from "@/components/desktop/update-prompt";
 import { LaunchFiles } from "./launch-files";
+import { DeskAsks } from "@/components/desktop/desk-asks";
 import { CommandPalette, cx, Dialog, Kbd, ToastProvider, TooltipProvider } from "@crate/ui";
 import * as RD from "@radix-ui/react-dialog";
 import { useEffect, useRef, type ReactNode } from "react";
@@ -99,6 +100,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
     <div className={cx("crate-desk crate-glass flex h-dvh overflow-hidden text-ink", !bare && "md:gap-2 md:p-2")}>
       <HoverNames />
       <LaunchFiles />
+      <DeskAsks />
       <DefaultAppPrompt />
       <UpdatePrompt />
       {/* No smoothed scrolling in the app: it measured each panel once, so a page that grew after it
