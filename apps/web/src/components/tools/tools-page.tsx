@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, cx } from "@crate/ui";
-import { ArrowLeft, Bookmark, Crop, Files, GraduationCap, ImageDown, Loader2, Mic, QrCode, ReceiptText, ScanLine, WalletCards } from "lucide-react";
+import { ArrowLeft, Bookmark, CalendarCheck, CalendarRange, Crop, Files, GraduationCap, ImageDown, Inbox, Loader2, Mic, QrCode, ReceiptText, ScanLine, Smartphone, Timer, WalletCards } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { ComponentType } from "react";
@@ -12,6 +12,11 @@ import { TOOLS, toolHref, type ToolId } from "@/lib/tools/list";
 
 const loading = () => <Loader2 size={18} aria-label="Loading" className="m-8 animate-spin text-ink-3 motion-reduce:animate-none" />;
 const views: Record<ToolId, ComponentType> = {
+  phone: dynamic(() => import("./phone-tool"), { ssr: false, loading }),
+  collect: dynamic(() => import("./collect-tool"), { ssr: false, loading }),
+  focus: dynamic(() => import("./focus-tool"), { ssr: false, loading }),
+  exam: dynamic(() => import("./exam-tool"), { ssr: false, loading }),
+  week: dynamic(() => import("./week-tool"), { ssr: false, loading }),
   scan: dynamic(() => import("./scan-tool"), { ssr: false, loading }),
   photo: dynamic(() => import("./photo-tool"), { ssr: false, loading }),
   passport: dynamic(() => import("./passport-tool"), { ssr: false, loading }),
@@ -23,9 +28,9 @@ const views: Record<ToolId, ComponentType> = {
   cards: dynamic(() => import("./cards-tool"), { ssr: false, loading }),
   duplicates: dynamic(() => import("./duplicates-tool"), { ssr: false, loading }),
 };
-export const toolIcons: Record<ToolId, typeof ScanLine> = { scan: ScanLine, photo: ImageDown, passport: Crop, qr: QrCode, voice: Mic, links: Bookmark, invoice: ReceiptText, money: WalletCards, cards: GraduationCap, duplicates: Files };
+export const toolIcons: Record<ToolId, typeof ScanLine> = { phone: Smartphone, collect: Inbox, focus: Timer, exam: CalendarCheck, week: CalendarRange, scan: ScanLine, photo: ImageDown, passport: Crop, qr: QrCode, voice: Mic, links: Bookmark, invoice: ReceiptText, money: WalletCards, cards: GraduationCap, duplicates: Files };
 
-/** Small everyday jobs, each on its own page. All of them run on this device. */
+/** Small everyday jobs, each on its own page. */
 export function ToolsPage() {
   const { href, navigate } = useShell();
   const tool = TOOLS.find((t) => t.id === hrefParam(href, "t"));
@@ -46,7 +51,7 @@ export function ToolsPage() {
     );
   }
   return (
-    <AppPage title="Tools" description="Everyday jobs, done on this device. Results are saved in your library as ordinary files.">
+    <AppPage title="Tools" description="Everyday jobs, done on this device. Only Phone to computer and Collect files talk to another one. Results are saved in your library as ordinary files.">
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {TOOLS.map((t) => {
           const Icon = toolIcons[t.id];

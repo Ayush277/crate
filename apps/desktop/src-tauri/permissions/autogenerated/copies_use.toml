@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-copies-use"
+description = "Enables the copies_use command without any pre-configured scope."
+commands.allow = ["copies_use"]
+
+[[permission]]
+identifier = "deny-copies-use"
+description = "Denies the copies_use command without any pre-configured scope."
+commands.deny = ["copies_use"]

@@ -10,6 +10,17 @@ export interface Release {
 
 export const WHATS_NEW: readonly Release[] = [
   {
+    id: "2026-12-24-c",
+    title: "From your phone, and from friends",
+    items: [
+      { title: "Phone to computer", note: "Scan a code with your phone, choose files, and they land in Crate. It works the other way too. No cable or app.", href: "/app/tools/?t=phone" },
+      { title: "Collect files", note: "Send one link, and other people's files arrive in a folder of yours. They need no account.", href: "/app/tools/?t=collect" },
+      { title: "Focus with a timer", note: "One file, a small timer, and everything else out of the way.", href: "/app/tools/?t=focus" },
+      { title: "Exam plan", note: "Your syllabus and a date become a plan for each day in the Planner.", href: "/app/tools/?t=exam" },
+      { title: "Your week", note: "A card with what you got done in the last seven days, to keep or share.", href: "/app/tools/?t=week" },
+    ],
+  },
+  {
     id: "2026-12-24-b",
     title: "Crate for Mac 0.2",
     items: [

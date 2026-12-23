@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Phone to computer, in Tools: scan a code with a phone and choose files there; they land in Crate, in “From phone”. Files can go to the phone too. No app or account on the phone. On the same Wi-Fi files go straight across, up to 1 GB each; otherwise they're encrypted and pass through the relay, up to 50 MB each.
+- Collect files, in Tools: one link lets other people send files into a folder of yours. They see nothing of yours and need no account. Files arrive while Crate is open.
+- Focus has a timer. Start it from a file, or in Tools with a time. The times worked stay on the device.
+- Exam plan, in Tools: a syllabus, an exam date and hours a day become daily tasks in the Planner, with reviews and a last look over everything. Falling behind? Catch up spreads what's left.
+- Your week, in Tools: a picture with what was done in the last seven days, without file names.
+- Mac app, with the next download: copy history (⌃⌥V, off until switched on, in memory only, a day at most) and glass widgets on the desktop with today's tasks, a note and recent files.
+
 ## 0.2.0 (24 December 2026)
 
 - Quick look: press Space on a file, or choose Quick look in its menu, to see it large and read-only without opening it. Arrow keys go through the list, Enter opens it, Space or Esc closes. Space used to tick a file; Shift+Space does that now.

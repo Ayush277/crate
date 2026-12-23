@@ -4,7 +4,7 @@ import { SitePage } from "@/components/marketing/site-chrome";
 
 export const metadata: Metadata = { title: "Privacy policy", alternates: { canonical: "/privacy/" } };
 
-const UPDATED = "12 December 2026";
+const UPDATED = "24 December 2026";
 const ISSUES = "https://github.com/Ayush277/crate/issues";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -37,6 +37,11 @@ export default function PrivacyPage() {
             <li>
               <b>Live editing.</b> Changes are encrypted in your browser before they go to the relay server named in the invite, and the relay can&apos;t read them. People in the
               same live file see your name and picture.
+            </li>
+            <li>
+              <b>Phone to computer, and Collect files.</b> Files go straight between the two devices when they can reach each other, usually on the same Wi-Fi. Otherwise they pass
+              through a relay server. Either way they&apos;re encrypted on the device that sends them, the relay can&apos;t read them, and it doesn&apos;t store them. Whoever has a link for
+              collecting files can send you files until you stop it, and can&apos;t see anything of yours.
             </li>
             <li>
               <b>Ask and Extract.</b> Only if you set them up: with your own Anthropic API key, the passages shown next to your question are sent straight from your device to

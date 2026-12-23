@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { NEW_FILE_KINDS, useLibraryUI, type NewFileKind } from "@/components/library/library-ui";
 import { useShell } from "@/components/shell/shell-context";
-import { desk, hasDesk, onAsk, type Ask, type Said } from "@/lib/desktop/desk";
+import { desk, deskNote, hasDesk, onAsk, setDeskNote, type Ask, type Said } from "@/lib/desktop/desk";
 import { commandError, readSelection, type NativeSelection } from "@/lib/desktop/native";
 import { fileHref, folderHref, places } from "@/lib/places";
 import { PLANNER_CHANGED } from "@/lib/planner/store";
@@ -34,7 +34,7 @@ async function described(file: File): Promise<Pick<FileRecord, "name" | "formatI
 export function DeskAsks() {
   const lib = useLibrary();
   const ui = useLibraryUI();
-  const { navigate } = useShell();
+  const { navigate, prefs } = useShell();
   const toast = useToast();
   const live = useRef({ lib, ui, navigate, toast });
   const waiting = useRef<Ask[]>([]);
@@ -77,6 +77,43 @@ export function DeskAsks() {
   useEffect(() => {
     if (ready) void drain();
   }, [ready, drain]);
+
+  // The widgets on the desktop show the same files, tasks, note and look as here.
+  const files = lib.snapshot.files;
+  const read = useRef<string | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    let gone = false;
+    const tell = async () => {
+      if (!(await hasDesk()) || gone) return;
+      const now = await desk.status();
+      if (!now.widgets || gone) return;
+      const note = deskNote();
+      if (note && now.widgetNote) {
+        const file = files.find((f) => f.id === note.id && f.trashedAt === null);
+        const state = file ? `${file.id} ${file.modifiedAt} ${file.name}` : "gone";
+        if (!file) setDeskNote(null);
+        else if (read.current !== state) {
+          const { readDeskNote } = await import("./desk-note");
+          setDeskNote(await readDeskNote(file, live.current.lib.getBytes));
+        }
+        read.current = state;
+      }
+      if (!gone) await desk.widgetsChanged();
+    };
+    let id = 0;
+    const soon = () => {
+      window.clearTimeout(id);
+      id = window.setTimeout(() => void tell().catch(() => undefined), 800);
+    };
+    soon();
+    window.addEventListener(PLANNER_CHANGED, soon);
+    return () => {
+      gone = true;
+      window.clearTimeout(id);
+      window.removeEventListener(PLANNER_CHANGED, soon);
+    };
+  }, [ready, files, prefs]);
 
   return null;
 }

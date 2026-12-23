@@ -1,8 +1,9 @@
 //! Crate outside its own window: an icon in the menu bar, search from anywhere, the drop shelf, Snip and
-//! the Finder menu. They share one small window, "mini", which shows the web app's /mini/ page and may
+//! the Finder menu, what was copied lately, and the widgets on the desktop. All but the widgets share one small window, "mini", which shows the web app's /mini/ page and may
 //! only look at the library. Anything that changes it is passed on, as an `Ask`, to the main window,
 //! which stays loaded (hidden) after the person closes it.
 
+use crate::copies::{Copied, Copies};
 use crate::grants::{Grants, Selection};
 use crate::mac;
 use serde::{Deserialize, Serialize};
@@ -18,8 +19,13 @@ use tauri::{AppHandle, Emitter, Manager, Runtime, WebviewUrl, WebviewWindow, Web
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 pub const MINI: &str = "mini";
+pub const WIDGETS: &str = "widgets";
+const WIDGETS_WIDTH: f64 = 316.0;
 const TRAY: &str = "crate";
 pub const DEFAULT_KEYS: &str = "Alt+Space";
+pub const DEFAULT_COPY_KEYS: &str = "Control+Alt+KeyV";
+/// How often the clipboard is looked at. Only a number is compared until it changes.
+const LOOK: Duration = Duration::from_millis(800);
 pub const RADIUS: f64 = 18.0;
 
 /// What the person switched on. Kept here, not in the page, because it's needed before any page loads.
@@ -30,18 +36,25 @@ pub struct Choices {
     pub search: bool,
     pub keys: String,
     pub shelf: bool,
+    /// Keep what's copied, for a day at most. Off until asked for.
+    pub copies: bool,
+    pub copy_keys: String,
+    pub widgets: bool,
+    pub widget_today: bool,
+    pub widget_note: bool,
+    pub widget_recent: bool,
 }
 
 impl Default for Choices {
     fn default() -> Self {
-        Choices { menu_bar: true, search: true, keys: DEFAULT_KEYS.into(), shelf: true }
+        Choices { menu_bar: true, search: true, keys: DEFAULT_KEYS.into(), shelf: true, copies: false, copy_keys: DEFAULT_COPY_KEYS.into(), widgets: false, widget_today: true, widget_note: true, widget_recent: true }
     }
 }
 
 impl Choices {
     /// Whether anything needs Crate to go on running once its window is closed.
     pub fn stays(&self) -> bool {
-        self.menu_bar || self.search || self.shelf
+        self.menu_bar || self.search || self.shelf || self.copies || self.widgets
     }
 }
 
@@ -54,7 +67,10 @@ pub struct Status {
     at_login: bool,
     /// The search keys couldn't be used, usually because another app has them.
     keys_problem: Option<String>,
+    copy_keys_problem: Option<String>,
     can_snip: bool,
+    /// macOS lets Crate see what's copied.
+    can_copy: bool,
 }
 
 /// What the small window is showing.
@@ -64,6 +80,7 @@ pub enum Mode {
     Panel,
     Find,
     Shelf,
+    Copies,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -134,6 +151,11 @@ pub enum MiniAsk {
 struct Live {
     choices: Choices,
     keys_problem: Option<String>,
+    copy_keys_problem: Option<String>,
+    /// Goes up when watching the clipboard starts or stops, so an earlier watch ends.
+    watch: u32,
+    /// Goes up as the widgets are dragged, so only where they end up is remembered.
+    drags: u32,
     mode: Option<Mode>,
     turn: u32,
     said: Option<Said>,
@@ -145,6 +167,8 @@ struct Live {
 
 pub struct Desk {
     memory: PathBuf,
+    /// Where the widgets were put: their left and top edges.
+    place: PathBuf,
     live: Mutex<Live>,
     asks: Mutex<Vec<Ask>>,
 }
@@ -153,7 +177,7 @@ impl Desk {
     pub fn new(data: &std::path::Path) -> Self {
         let memory = data.join("menu-bar.json");
         let choices = fs::read(&memory).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-        Desk { memory, live: Mutex::new(Live { choices, ..Default::default() }), asks: Mutex::default() }
+        Desk { memory, place: data.join("widgets.json"), live: Mutex::new(Live { choices, ..Default::default() }), asks: Mutex::default() }
     }
 
     fn live(&self) -> std::sync::MutexGuard<'_, Live> {
@@ -293,7 +317,7 @@ fn toggle<R: Runtime>(app: &AppHandle<R>, mode: Mode) {
 
 /// The window lost the keyboard: the person went on to something else.
 pub fn blurred<R: Runtime>(app: &AppHandle<R>) {
-    if matches!(desk(app).live().mode, Some(Mode::Panel | Mode::Find)) {
+    if matches!(desk(app).live().mode, Some(Mode::Panel | Mode::Find | Mode::Copies)) {
         hide(app);
     }
 }
@@ -351,7 +375,7 @@ pub fn tell<R: Runtime>(app: &AppHandle<R>, said: Said) {
         l.mode
     };
     // Reading a panel, or with Crate itself in front, the page there says it.
-    if matches!(mode, Some(Mode::Panel | Mode::Find)) {
+    if matches!(mode, Some(Mode::Panel | Mode::Find | Mode::Copies)) {
         let _ = app.emit_to(MINI, "crate:mini-said", said);
     } else {
         open(app, Mode::Shelf, Some(said));
@@ -438,19 +462,154 @@ pub fn snip<R: Runtime>(app: &AppHandle<R>, name: &str) -> Result<bool, String> 
     Ok(true)
 }
 
+// ---- What was copied -------------------------------------------------------------------------
+
+/// Looks at the clipboard's counter now and then for as long as the switch is on.
+fn watch_copies<R: Runtime>(app: &AppHandle<R>, on: bool) {
+    let mine = {
+        let d = desk(app);
+        let mut l = d.live();
+        l.watch += 1;
+        l.watch
+    };
+    if !on {
+        app.state::<Copies>().clear();
+        return;
+    }
+    mac::skip_copy(); // What's there already was copied before the switch was on.
+    let handle = app.clone();
+    std::thread::spawn(move || loop {
+        std::thread::sleep(LOOK);
+        if desk(&handle).live().watch != mine {
+            return;
+        }
+        on_main(&handle, |app| {
+            if let Some(what) = mac::new_copy() {
+                app.state::<Copies>().add(what);
+            }
+        });
+    });
+}
+
+/// Puts something from the list back on the clipboard, ready to paste.
+pub fn use_copy<R: Runtime>(app: &AppHandle<R>, id: u32) -> Result<(), String> {
+    let what = app.state::<Copies>().get(id).ok_or("That one isn't kept any more.")?;
+    on_main(app, move |app| {
+        mac::copy(&what);
+        app.state::<Copies>().add(what);
+    });
+    hide(app);
+    Ok(())
+}
+
+pub fn picture<R: Runtime>(app: &AppHandle<R>, id: u32) -> Option<Vec<u8>> {
+    match app.state::<Copies>().get(id) {
+        Some(Copied::Picture(p)) => Some(p),
+        _ => None,
+    }
+}
+
+// ---- Widgets on the desktop ------------------------------------------------------------------
+
+/// Which parts to show.
+#[derive(Debug, Clone, Serialize)]
+pub struct Parts {
+    today: bool,
+    note: bool,
+    recent: bool,
+}
+
+pub fn parts<R: Runtime>(app: &AppHandle<R>) -> Parts {
+    let c = desk(app).choices();
+    Parts { today: c.widget_today, note: c.widget_note, recent: c.widget_recent }
+}
+
+/// Something they show has changed.
+pub fn widgets_changed<R: Runtime>(app: &AppHandle<R>) {
+    if app.get_webview_window(WIDGETS).is_some() {
+        let _ = app.emit_to(WIDGETS, "crate:widgets", ());
+    }
+}
+
+/// Main thread only. The window stays hidden until its page has said how tall it is.
+fn widgets<R: Runtime>(app: &AppHandle<R>, on: bool) -> tauri::Result<()> {
+    match (on, app.get_webview_window(WIDGETS)) {
+        (false, Some(w)) => w.destroy()?,
+        (true, Some(_)) => widgets_changed(app),
+        (true, None) => {
+            let window = WebviewWindowBuilder::new(app, WIDGETS, WebviewUrl::App("mini/".into()))
+                .title("Crate widgets")
+                .inner_size(WIDGETS_WIDTH, 200.0)
+                .decorations(false)
+                .transparent(true)
+                .resizable(false)
+                .visible(false)
+                .focused(false)
+                .skip_taskbar(true)
+                .accept_first_mouse(true)
+                .effects(WindowEffectsConfig { effects: vec![WindowEffect::Popover], state: Some(WindowEffectState::Active), radius: Some(RADIUS), ..Default::default() })
+                .on_navigation(crate::is_internal)
+                .on_new_window(|_, _| tauri::webview::NewWindowResponse::Deny)
+                .build()?;
+            mac::lay_on_desktop(&window);
+        }
+        (false, None) => {}
+    }
+    Ok(())
+}
+
+pub fn widgets_fit<R: Runtime>(app: &AppHandle<R>, height: f64, dark: Option<bool>) {
+    if !height.is_finite() {
+        return;
+    }
+    on_main(app, move |app| {
+        let d = desk(app);
+        if !d.choices().widgets {
+            return;
+        }
+        let at: Option<(f64, f64)> = fs::read(&d.place).ok().and_then(|b| serde_json::from_slice(&b).ok());
+        if let Some(w) = app.get_webview_window(WIDGETS) {
+            mac::place_widgets(&w, at, WIDGETS_WIDTH, height.clamp(60.0, 760.0), dark);
+        }
+    });
+}
+
+/// Remembers where they were dragged to, once they have stopped.
+pub fn widgets_moved<R: Runtime>(app: &AppHandle<R>) {
+    let mine = {
+        let d = desk(app);
+        let mut l = d.live();
+        l.drags += 1;
+        l.drags
+    };
+    let handle = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(700));
+        if desk(&handle).live().drags != mine {
+            return;
+        }
+        on_main(&handle, |app| {
+            let at = app.get_webview_window(WIDGETS).and_then(|w| mac::corner(&w));
+            if let Some(json) = at.and_then(|at| serde_json::to_vec(&at).ok()) {
+                let _ = fs::write(&desk(app).place, json);
+            }
+        });
+    });
+}
+
 // ---- Switches --------------------------------------------------------------------------------
 
 pub fn status<R: Runtime>(app: &AppHandle<R>) -> Status {
     let d = desk(app);
     let l = d.live();
-    Status { choices: l.choices.clone(), at_login: mac::opens_at_login(), keys_problem: l.keys_problem.clone(), can_snip: mac::can_record_screen() }
+    Status { choices: l.choices.clone(), at_login: mac::opens_at_login(), keys_problem: l.keys_problem.clone(), copy_keys_problem: l.copy_keys_problem.clone(), can_snip: mac::can_record_screen(), can_copy: mac::may_see_copies() }
 }
 
 fn tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<TrayIcon<R>> {
     let item = |id: &str, text: &str| MenuItem::with_id(app, id, text, true, None::<&str>);
     let menu = Menu::with_items(
         app,
-        &[&item("deskOpen", "Open Crate")?, &item("deskFind", "Search Your Files…")?, &PredefinedMenuItem::separator(app)?, &item("deskSettings", "Menu Bar Settings…")?, &PredefinedMenuItem::separator(app)?, &item("deskQuit", "Quit Crate")?],
+        &[&item("deskOpen", "Open Crate")?, &item("deskFind", "Search Your Files…")?, &item("deskCopies", "Copy History…")?, &PredefinedMenuItem::separator(app)?, &item("deskSettings", "Menu Bar Settings…")?, &PredefinedMenuItem::separator(app)?, &item("deskQuit", "Quit Crate")?],
     )?;
     TrayIconBuilder::with_id(TRAY)
         .icon(tauri::include_image!("icons/tray.png"))
@@ -470,7 +629,8 @@ pub fn menu_event<R: Runtime>(app: &AppHandle<R>, id: &str) -> bool {
     match id {
         "deskOpen" => show_main(app),
         "deskFind" => open(app, Mode::Find, None),
-        "deskSettings" => {
+        "deskCopies" if desk(app).choices().copies => open(app, Mode::Copies, None),
+        "deskSettings" | "deskCopies" => {
             ask(app, Ask::Go { place: "menubar".into() });
             show_main(app);
         }
@@ -483,33 +643,45 @@ pub fn menu_event<R: Runtime>(app: &AppHandle<R>, id: &str) -> bool {
     true
 }
 
-/// Puts the choices into effect. The keys are the one thing that can fail.
-fn apply<R: Runtime>(app: &AppHandle<R>, c: &Choices) -> tauri::Result<Option<String>> {
+/// Takes one combination of keys from every app. Says why when it can't.
+fn listen<R: Runtime>(app: &AppHandle<R>, keys: &str, mode: Mode) -> Option<String> {
+    let Ok(shortcut) = keys.parse::<Shortcut>() else { return Some("Crate can't use those keys. Choose others.".into()) };
+    let set = app.global_shortcut().on_shortcut(shortcut, move |app, _, event| {
+        if event.state == ShortcutState::Pressed {
+            toggle(app, mode);
+        }
+    });
+    set.err().map(|_| "Another app is using those keys. Choose others.".into())
+}
+
+/// Puts the choices into effect. The keys, for search and for what was copied, are what can fail.
+fn apply<R: Runtime>(app: &AppHandle<R>, c: &Choices) -> tauri::Result<(Option<String>, Option<String>)> {
     match (c.menu_bar, app.tray_by_id(TRAY)) {
         (true, None) => drop(tray(app)?),
         (true, Some(t)) => t.set_visible(true)?,
         (false, Some(t)) => t.set_visible(false)?,
         (false, None) => {}
     }
-    let keys = app.global_shortcut();
-    let _ = keys.unregister_all();
-    if !c.search {
-        return Ok(None);
-    }
-    let Ok(shortcut) = c.keys.parse::<Shortcut>() else { return Ok(Some("Crate can't use those keys. Choose others.".into())) };
-    let set = keys.on_shortcut(shortcut, |app, _, event| {
-        if event.state == ShortcutState::Pressed {
-            toggle(app, Mode::Find);
-        }
-    });
-    Ok(set.err().map(|_| "Another app is using those keys. Choose others.".into()))
+    widgets(app, c.widgets)?;
+    let _ = app.global_shortcut().unregister_all();
+    let search = if c.search { listen(app, &c.keys, Mode::Find) } else { None };
+    let copies = if c.copies { listen(app, &c.copy_keys, Mode::Copies) } else { None };
+    Ok((search, copies))
 }
 
 /// Main thread only.
 pub fn start<R: Runtime>(app: &AppHandle<R>) {
     let choices = desk(app).choices();
-    let problem = apply(app, &choices).unwrap_or_else(|e| Some(e.to_string()));
-    desk(app).live().keys_problem = problem;
+    let (search, copies) = apply(app, &choices).unwrap_or_else(|e| (Some(e.to_string()), None));
+    {
+        let d = desk(app);
+        let mut l = d.live();
+        l.keys_problem = search;
+        l.copy_keys_problem = copies;
+    }
+    if choices.copies {
+        watch_copies(app, true);
+    }
     if choices.stays() {
         let _ = mini(app);
     }
@@ -523,20 +695,29 @@ pub fn set<R: Runtime>(app: &AppHandle<R>, choices: Choices, at_login: bool) -> 
     if at_login != mac::opens_at_login() {
         mac::open_at_login(at_login)?;
     }
-    if choices.keys.len() > 60 {
+    if choices.keys.len() > 60 || choices.copy_keys.len() > 60 {
         return Err("Crate can't use those keys. Choose others.".into());
     }
+    let before = desk(app).choices().copies;
     desk(app).save(&choices)?;
     let (tx, rx) = std::sync::mpsc::channel();
     let wanted = choices.clone();
     on_main(app, move |app| {
         let _ = tx.send(apply(app, &wanted).map_err(|e| e.to_string()));
     });
-    let problem = rx.recv_timeout(Duration::from_secs(5)).map_err(|_| "macOS didn't answer. Try again.".to_string())??;
-    let d = desk(app);
-    let mut l = d.live();
-    l.choices = choices;
-    l.keys_problem = problem;
+    let (search, copies) = rx.recv_timeout(Duration::from_secs(5)).map_err(|_| "macOS didn't answer. Try again.".to_string())??;
+    let on = choices.copies;
+    {
+        let d = desk(app);
+        let mut l = d.live();
+        l.choices = choices;
+        l.keys_problem = search;
+        l.copy_keys_problem = copies;
+    }
+    if on != before {
+        on_main(app, move |app| watch_copies(app, on));
+    }
+    widgets_changed(app); // They ask which parts to show.
     Ok(())
 }
 
@@ -554,7 +735,7 @@ mod tests {
 
     #[test]
     fn the_first_keys_can_be_used() {
-        assert!(DEFAULT_KEYS.parse::<Shortcut>().is_ok());
+        assert!(DEFAULT_KEYS.parse::<Shortcut>().is_ok() && DEFAULT_COPY_KEYS.parse::<Shortcut>().is_ok());
     }
 
     #[test]

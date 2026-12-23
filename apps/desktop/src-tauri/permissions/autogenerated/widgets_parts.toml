@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-widgets-parts"
+description = "Enables the widgets_parts command without any pre-configured scope."
+commands.allow = ["widgets_parts"]
+
+[[permission]]
+identifier = "deny-widgets-parts"
+description = "Denies the widgets_parts command without any pre-configured scope."
+commands.deny = ["widgets_parts"]

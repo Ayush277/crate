@@ -1,18 +1,26 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "mini",
-  "description": "The small window (menu bar panel, search from anywhere, drop shelf) may look at the library, and pass on what the person asks for. It can't change the library or read a file's contents.",
+  "description": "The small window (menu bar panel, search from anywhere, drop shelf, copy history) and the desktop widgets may look at the library, and pass on what the person asks for. It can't change the library or read a file's contents.",
   "windows": [
-    "mini"
+    "mini",
+    "widgets"
   ],
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",
+    "core:window:allow-start-dragging",
     "allow-lib-snapshot",
     "allow-mini-state",
     "allow-mini-show",
     "allow-mini-hide",
     "allow-mini-ask",
-    "allow-mini-snip"
+    "allow-mini-snip",
+    "allow-copies-list",
+    "allow-copies-picture",
+    "allow-copies-use",
+    "allow-copies-clear",
+    "allow-widgets-parts",
+    "allow-widgets-fit"
   ]
 }

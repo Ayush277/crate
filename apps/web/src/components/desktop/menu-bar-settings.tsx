@@ -3,9 +3,13 @@
 import { Button, cx, useToast } from "@crate/ui";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { desk, keyNames, keysPressed, useHasDesk, type DeskStatus } from "@/lib/desktop/desk";
+import { useLibrary } from "@/components/library/library-context";
+import { PickFiles } from "@/components/library/pick-files";
+import { desk, deskNote, setDeskNote, keyNames, keysPressed, useHasDesk, type DeskStatus } from "@/lib/desktop/desk";
 import { useOnDesktop } from "@/lib/desktop/native";
 import { useT } from "@/lib/i18n";
+import { extractable } from "@/lib/search/extract";
+import { readDeskNote } from "./desk-note";
 
 function Switch({ on, label, busy, onChange }: { on: boolean; label: string; busy: boolean; onChange: (on: boolean) => void }) {
   return (
@@ -35,15 +39,15 @@ function Line({ label, hint, children }: { label: string; hint: ReactNode; child
   );
 }
 
-/** Shows the keys for search. Pressed, it waits for new ones. */
-function Keys({ keys, disabled, onChange }: { keys: string; disabled: boolean; onChange: (keys: string) => void }) {
+/** Shows a combination of keys. Pressed, it waits for new ones. */
+function Keys({ keys, label, disabled, onChange }: { keys: string; label: string; disabled: boolean; onChange: (keys: string) => void }) {
   const t = useT();
   const [waiting, setWaiting] = useState(false);
   return (
     <button
       type="button"
       disabled={disabled}
-      aria-label={waiting ? t("Press the new keys") : `${t("Change the keys for search")}: ${keyNames(keys).join(" ")}`}
+      aria-label={waiting ? t("Press the new keys") : `${label}: ${keyNames(keys).join(" ")}`}
       onClick={() => setWaiting(true)}
       onBlur={() => setWaiting(false)}
       onKeyDown={(e) => {
@@ -63,6 +67,8 @@ function Keys({ keys, disabled, onChange }: { keys: string; disabled: boolean; o
   );
 }
 
+const isText = (f: Parameters<typeof extractable>[0]) => extractable(f) === "text";
+
 /** Settings → Menu bar, in the Mac app. */
 export function MenuBarSettings() {
   const t = useT();
@@ -71,6 +77,9 @@ export function MenuBarSettings() {
   const has = useHasDesk();
   const [now, setNow] = useState<DeskStatus | null>(null);
   const [busy, setBusy] = useState(false);
+  const { getBytes } = useLibrary();
+  const [note, setNote] = useState(deskNote);
+  const [picking, setPicking] = useState(false);
 
   // Opening at login and the permission for Snip can also be changed in System Settings.
   useEffect(() => {
@@ -105,8 +114,8 @@ export function MenuBarSettings() {
       setBusy(false);
     }
   };
-  const settings = (page: "services" | "screen") => void desk.system(page).catch((e: unknown) => toast.show({ message: e instanceof Error ? e.message : t("Couldn't open System Settings."), tone: "danger" }));
-  const quits = !now.menuBar && !now.search && !now.shelf;
+  const settings = (page: "services" | "screen" | "paste") => void desk.system(page).catch((e: unknown) => toast.show({ message: e instanceof Error ? e.message : t("Couldn't open System Settings."), tone: "danger" }));
+  const quits = !now.menuBar && !now.search && !now.shelf && !now.copies && !now.widgets;
 
   return (
     <>
@@ -117,12 +126,62 @@ export function MenuBarSettings() {
         label={t("Search from anywhere")}
         hint={now.search && now.keysProblem ? <span className="text-danger">{t(now.keysProblem)}</span> : t("Press these keys in any app, type a file's name, and it opens. Click the keys to change them.")}
       >
-        <Keys keys={now.keys} disabled={busy || !now.search} onChange={(keys) => void change({ keys })} />
+        <Keys keys={now.keys} label={t("Change the keys for search")} disabled={busy || !now.search} onChange={(keys) => void change({ keys })} />
         <Switch on={now.search} label={t("Search from anywhere")} busy={busy} onChange={(search) => void change({ search })} />
       </Line>
       <Line label={t("Drop shelf")} hint={t("While you drag a file, a small shelf shows at the edge of the screen. Drop the file there to keep a copy in Crate.")}>
         <Switch on={now.shelf} label={t("Drop shelf")} busy={busy} onChange={(shelf) => void change({ shelf })} />
       </Line>
+      {now.copies === undefined ? null : (
+        <>
+          <Line
+            label={t("Copy history")}
+            hint={
+              now.copies && now.copyKeysProblem ? (
+                <span className="text-danger">{t(now.copyKeysProblem)}</span>
+              ) : (
+                t("Press these keys to see the text and pictures you copied today, and use one again. They're only kept in memory, for a day at most, and are gone when Crate quits. Passwords copied from password managers aren't kept.")
+              )
+            }
+          >
+            <Keys keys={now.copyKeys ?? ""} label={t("Change the keys for copy history")} disabled={busy || !now.copies} onChange={(copyKeys) => void change({ copyKeys })} />
+            <Switch on={now.copies} label={t("Copy history")} busy={busy} onChange={(copies) => void change({ copies })} />
+          </Line>
+          {now.copies && !now.canCopy ? (
+            <Line label={t("Allow copy history")} hint={t("macOS keeps what you copy from other apps until you allow it: Paste from Other Apps, then Crate, then Always Allow.")}>
+              <Button size="sm" onClick={() => settings("paste")}>
+                {t("Privacy settings")}
+              </Button>
+            </Line>
+          ) : null}
+          <Line label={t("Widgets on the desktop")} hint={t("A glass panel on the desktop, under your windows. Drag it by its top to move it.")}>
+            <Switch on={!!now.widgets} label={t("Widgets on the desktop")} busy={busy} onChange={(widgets) => void change({ widgets })} />
+          </Line>
+          {now.widgets ? (
+            <div className="border-b border-line-subtle pb-4 pl-4">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-4 text-sm text-ink">
+                <span className="flex items-center gap-2.5">
+                  <Switch on={!!now.widgetToday} label={t("Today's tasks")} busy={busy} onChange={(widgetToday) => void change({ widgetToday })} /> {t("Today's tasks")}
+                </span>
+                <span className="flex items-center gap-2.5">
+                  <Switch on={!!now.widgetRecent} label={t("Recent files")} busy={busy} onChange={(widgetRecent) => void change({ widgetRecent })} /> {t("Recent files")}
+                </span>
+                <span className="flex items-center gap-2.5">
+                  <Switch on={!!now.widgetNote} label={t("A note")} busy={busy} onChange={(widgetNote) => void change({ widgetNote })} /> {t("A note")}
+                </span>
+              </div>
+              {now.widgetNote ? (
+                <div className="mt-3 flex items-center gap-3 text-xs text-ink-2">
+                  <Button size="sm" onClick={() => setPicking(true)}>
+                    {note ? t("Change the note") : t("Choose a note")}
+                  </Button>
+                  <span className="min-w-0 truncate">{note?.name}</span>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </>
+      )}
       <Line label={t("Open when the Mac starts")} hint={t("Crate waits in the menu bar, without opening its window.")}>
         <Switch on={now.atLogin} label={t("Open when the Mac starts")} busy={busy} onChange={(atLogin) => void change({ atLogin })} />
       </Line>
@@ -139,8 +198,27 @@ export function MenuBarSettings() {
         </Line>
       )}
       <p className="mt-4 max-w-[60ch] text-xs text-ink-2">
-        {quits ? t("With all three switched off, Crate quits when you close its window.") : t("Crate keeps running when you close its window, so these work. To stop it, choose Quit Crate.")}
+        {quits ? t("With all of these switched off, Crate quits when you close its window.") : t("Crate keeps running when you close its window, so these work. To stop it, choose Quit Crate.")}
       </p>
+      {picking ? (
+        <PickFiles
+          title={t("Choose a note")}
+          accept={isText}
+          onClose={() => setPicking(false)}
+          onPick={(files) => {
+            const f = files[0];
+            if (!f) return;
+            void readDeskNote(f, getBytes).then(
+              (n) => {
+                setDeskNote(n);
+                setNote(n);
+                return desk.widgetsChanged();
+              },
+              () => toast.show({ message: t("That file couldn't be read."), tone: "danger" }),
+            );
+          }}
+        />
+      ) : null}
     </>
   );
 }

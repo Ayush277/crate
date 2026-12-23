@@ -5,7 +5,8 @@ import { cx, FileTypeIcon } from "@crate/ui";
 import { AppWindowMac, Calendar, Check, ChevronLeft, CircleAlert, FilePlus2, FileSpreadsheet, FileText, Folder, Inbox, NotebookPen, Presentation, Scissors, Search, Settings, Workflow, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { listenMini, mini, type MiniAsk, type MiniView, type Said } from "@/lib/desktop/desk";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { deskNote, listenMini, mini, widgets, type Copied, type MiniAsk, type MiniView, type Parts, type Said } from "@/lib/desktop/desk";
 import { call, commandError, useOnDesktop } from "@/lib/desktop/native";
 import { applyFontVars, fontVars } from "@/lib/fonts";
 import { translate, type T } from "@/lib/i18n";
@@ -17,7 +18,7 @@ import { plannerStore } from "@/lib/planner/store";
 import { defaultPrefs, loadPrefs, resolveTheme, type Prefs } from "@/lib/prefs";
 import { applyThemeVars, themeVars } from "@/lib/themes";
 
-const WIDTH = { panel: 344, find: 620, shelf: 236 } as const;
+const WIDTH = { panel: 344, find: 620, shelf: 236, copies: 480 } as const;
 /** How long the shelf says what happened before it goes. */
 const SAID_FOR = 2600;
 
@@ -41,7 +42,24 @@ async function read(): Promise<Data> {
 }
 
 export function MiniWindow() {
-  return useOnDesktop() ? <Mini /> : <OnlyInTheApp />;
+  if (!useOnDesktop()) return <OnlyInTheApp />;
+  return getCurrentWindow().label === "widgets" ? <Widgets /> : <Mini />;
+}
+
+/** The look chosen in Settings. Read again whenever the window is, as it may have changed. */
+function useLook(prefs: Prefs, turn: unknown) {
+  useLayoutEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      const mode = resolveTheme(prefs.theme, mq.matches);
+      document.documentElement.dataset.theme = mode;
+      applyThemeVars(mode, themeVars(prefs.themePreset, mode, prefs.accent));
+    };
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, [prefs.theme, prefs.themePreset, prefs.accent, turn]);
+  useEffect(() => applyFontVars(fontVars({ appFont: prefs.appFont, docFont: prefs.docFont, codeFont: prefs.codeFont, textSize: prefs.textSize })), [prefs.appFont, prefs.docFont, prefs.codeFont, prefs.textSize]);
 }
 
 /** Someone found the address in a browser. */
@@ -96,18 +114,7 @@ function Mini() {
   }, [refresh]);
 
   const prefs = data?.prefs ?? defaultPrefs;
-  useLayoutEffect(() => {
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const apply = () => {
-      const mode = resolveTheme(prefs.theme, mq.matches);
-      document.documentElement.dataset.theme = mode;
-      applyThemeVars(mode, themeVars(prefs.themePreset, mode, prefs.accent));
-    };
-    apply();
-    mq.addEventListener("change", apply);
-    return () => mq.removeEventListener("change", apply);
-  }, [prefs.theme, prefs.themePreset, prefs.accent, view?.turn]);
-  useEffect(() => applyFontVars(fontVars({ appFont: prefs.appFont, docFont: prefs.docFont, codeFont: prefs.codeFont, textSize: prefs.textSize })), [prefs.appFont, prefs.docFont, prefs.codeFont, prefs.textSize]);
+  useLook(prefs, view?.turn);
 
   // The window is as tall as what's in it. Measured as soon as it's drawn, because macOS pauses the observer
   // while the window is hidden; the observer then follows typing and turning pages.
@@ -150,6 +157,7 @@ function Mini() {
     <div ref={box} key={view.turn} data-mode={view.mode} style={{ width: WIDTH[view.mode] }} className="crate-mini crate-glass text-ink">
       {view.mode === "panel" ? <Panel data={data} t={t} said={adding ? { ok: true, text: t("Adding…") } : said} setSaid={setSaid} over={over} refresh={refresh} /> : null}
       {view.mode === "find" ? <Find data={data} t={t} /> : null}
+      {view.mode === "copies" ? <Copies t={t} /> : null}
       {view.mode === "shelf" ? <Shelf said={adding ? { ok: true, text: t("Adding…") } : view.said} over={over} t={t} /> : null}
     </div>
   );
@@ -249,6 +257,206 @@ function Find({ data, t }: { data: Data; t: T }) {
         <Results f={f} t={t} big />
       </div>
     </>
+  );
+}
+
+// ---- What was copied -------------------------------------------------------------------------
+
+function Copies({ t }: { t: T }) {
+  const [all, setAll] = useState<Copied[] | null>(null);
+  const [query, setQuery] = useState("");
+  const [at, setAt] = useState(0);
+  const chosenRow = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    void mini.copies().then(setAll, () => setAll([]));
+  }, []);
+  const q = query.trim().toLowerCase();
+  const list = (all ?? []).filter((c) => !q || c.text?.toLowerCase().includes(q));
+  const chosen = Math.min(at, Math.max(0, list.length - 1));
+  useEffect(() => chosenRow.current?.scrollIntoView({ block: "nearest" }), [chosen]);
+  const use = (c: Copied | undefined) => {
+    if (c) void mini.useCopy(c.id).catch(() => mini.copies().then(setAll, () => undefined));
+  };
+  if (!all) return <div className="h-[60px]" />;
+  return (
+    <>
+      <label className="flex h-[52px] items-center gap-2.5 px-4 text-ink-2">
+        <Search size={17} aria-hidden className="shrink-0" />
+        <input
+          autoFocus
+          aria-label={t("Search what you copied")}
+          placeholder={t("Search what you copied")}
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setAt(0);
+          }}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
+            if ((e.key === "ArrowDown" || e.key === "ArrowUp") && list.length) {
+              e.preventDefault();
+              setAt((chosen + (e.key === "ArrowDown" ? 1 : -1) + list.length) % list.length);
+            } else if (e.key === "Enter") {
+              e.preventDefault();
+              use(list[chosen]);
+            }
+          }}
+          spellCheck={false}
+          autoComplete="off"
+          className="min-w-0 flex-1 bg-transparent text-md text-ink outline-none placeholder:text-ink-3"
+        />
+      </label>
+      <div className="border-t border-line-subtle">
+        {list.length ? (
+          <ul role="listbox" aria-label={t("Copied lately")} className="max-h-[380px] overflow-y-auto p-2">
+            {list.map((c, i) => (
+              <li
+                key={c.id}
+                ref={i === chosen ? chosenRow : undefined}
+                role="option"
+                aria-selected={i === chosen}
+                onMouseMove={() => i === chosen || setAt(i)}
+                onClick={() => use(c)}
+                className={cx("flex min-h-10 cursor-default items-center gap-3 rounded-[11px] px-3 py-2", i === chosen && "bg-[color-mix(in_srgb,var(--accent)_16%,transparent)]")}
+              >
+                {c.text === null ? <Shot id={c.id} label={t("Picture")} /> : <span className="line-clamp-2 min-w-0 flex-1 whitespace-pre-wrap break-words text-sm">{c.text}</span>}
+                <span className="ml-auto shrink-0 text-xs tabular-nums text-ink-3">{new Date(c.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="px-4 py-4 text-sm text-ink-2">{q ? t("Nothing you copied has those words.") : t("Text and pictures you copy show here. If none do, allow Crate in System Settings, Privacy & Security, Paste from Other Apps.")}</p>
+        )}
+        {all.length ? (
+          <div className="flex items-center justify-between border-t border-line-subtle px-4 py-2 text-xs text-ink-2">
+            <span>{t("Press ↩, then ⌘V where you want it.")}</span>
+            <button type="button" onClick={() => void mini.clearCopies().then(() => setAll([]))} className="rounded-[8px] px-2 py-1 outline-none hover:bg-hover hover:text-ink focus-visible:shadow-focus">
+              {t("Clear all")}
+            </button>
+          </div>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+function Shot({ id, label }: { id: number; label: string }) {
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    let url: string | null = null;
+    let gone = false;
+    void mini.picture(id).then((bytes) => {
+      if (gone) return;
+      url = URL.createObjectURL(new Blob([bytes], { type: "image/png" }));
+      setSrc(url);
+    }, () => undefined);
+    return () => {
+      gone = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [id]);
+  return src ? <img src={src} alt={label} className="h-16 max-w-[300px] rounded-[8px] object-contain" /> : <span className="h-16 text-sm">{label}</span>;
+}
+
+// ---- Widgets on the desktop ------------------------------------------------------------------
+
+function Widgets() {
+  const [data, setData] = useState<Data | null>(null);
+  const [parts, setParts] = useState<Parts | null>(null);
+  const [turn, setTurn] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const refresh = useCallback(
+    () =>
+      Promise.all([read(), widgets.parts()]).then(([d, p]) => {
+        setData(d);
+        setParts(p);
+        setTurn((n) => n + 1);
+      }),
+    [],
+  );
+  useEffect(() => {
+    void refresh();
+    const off = widgets.onChange(() => void refresh());
+    // A new day brings new tasks, even if nothing else happens.
+    let day = dayKey(new Date());
+    const id = window.setInterval(() => {
+      if (dayKey(new Date()) === day) return;
+      day = dayKey(new Date());
+      void refresh();
+    }, 60_000);
+    return () => {
+      off();
+      window.clearInterval(id);
+    };
+  }, [refresh]);
+  const prefs = data?.prefs ?? defaultPrefs;
+  useLook(prefs, turn);
+  const dark = prefs.theme === "system" ? null : prefs.theme === "dark";
+  const known = data !== null && parts !== null;
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!known || !el) return;
+    let was = 0;
+    const fit = () => {
+      const height = Math.ceil(el.getBoundingClientRect().height);
+      if (height === was) return;
+      was = height;
+      void widgets.fit(height, dark);
+    };
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [known, dark]);
+
+  if (!data || !parts) return null;
+  const t: T = (text, vars) => translate(prefs.language, text, vars);
+  const today = dayKey(new Date());
+  const note = parts.note ? deskNote() : null;
+  const recent = parts.recent ? recentFiles(data.snap, 4) : [];
+  return (
+    <div ref={box} data-mode="widgets" className="crate-mini crate-glass w-full p-3 text-ink">
+      <header data-tauri-drag-region className="flex cursor-grab items-baseline justify-between px-2 pb-1 pt-0.5">
+        <h1 data-tauri-drag-region className="text-md font-semibold">
+          {new Date().toLocaleDateString(undefined, { weekday: "long" })}
+        </h1>
+        <span data-tauri-drag-region className="text-xs text-ink-2">
+          {new Date().toLocaleDateString(undefined, { day: "numeric", month: "long" })}
+        </span>
+      </header>
+      {parts.today ? (
+        tasksOn(data.tasks, today).length ? (
+          <Today key={today} data={data} t={t} refresh={refresh} fail={() => setFailed(true)} />
+        ) : (
+          <p className="mt-2 border-t border-line-subtle px-2 pb-1 pt-3 text-sm text-ink-2">{t("Nothing planned for today.")}</p>
+        )
+      ) : null}
+      {failed ? <SaidLine said={{ ok: false, text: t("That couldn't be saved on this device.") }} className="px-2 py-2" /> : null}
+      {note ? (
+        <section className="mt-2 border-t border-line-subtle pt-2">
+          <button type="button" onClick={() => ask({ kind: "open", id: note.id })} className="block w-full rounded-[10px] px-2 py-1 text-left outline-none hover:bg-hover focus-visible:shadow-focus">
+            <span className="block truncate text-xs font-medium text-ink-2">{note.name}</span>
+            <span className="mt-1 line-clamp-[8] whitespace-pre-wrap break-words text-sm leading-relaxed">{note.text || t("This note is empty.")}</span>
+          </button>
+        </section>
+      ) : null}
+      {recent.length ? (
+        <section className="mt-2 border-t border-line-subtle pt-2">
+          <Heading className="px-2 pb-1 pt-1">{t("Recent files")}</Heading>
+          <ul>
+            {recent.map((f) => (
+              <li key={idOf(f)}>
+                <button type="button" onClick={() => open(f)} className="flex h-9 w-full items-center gap-2.5 rounded-[10px] px-2 text-left outline-none hover:bg-hover focus-visible:shadow-focus">
+                  {f.kind === "file" ? <FileTypeIcon ext={glyphExt(f.file.name, f.file.formatId)} family={getFormat(f.file.formatId).family} size={20} /> : <Folder size={18} aria-hidden className="crate-duo text-accent" />}
+                  <span className="min-w-0 flex-1 truncate text-sm">{f.kind === "file" ? f.file.name : f.folder.name}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
   );
 }
 

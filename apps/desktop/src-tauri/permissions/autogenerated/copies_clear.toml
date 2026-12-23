@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-copies-clear"
+description = "Enables the copies_clear command without any pre-configured scope."
+commands.allow = ["copies_clear"]
+
+[[permission]]
+identifier = "deny-copies-clear"
+description = "Denies the copies_clear command without any pre-configured scope."
+commands.deny = ["copies_clear"]

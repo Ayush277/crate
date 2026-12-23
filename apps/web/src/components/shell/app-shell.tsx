@@ -8,6 +8,8 @@ import { HoverNames } from "./hover-names";
 import { DefaultAppPrompt } from "@/components/desktop/default-apps";
 import { UpdatePrompt } from "@/components/desktop/update-prompt";
 import { LaunchFiles } from "./launch-files";
+import dynamic from "next/dynamic";
+import { FocusTimer } from "./focus-timer";
 import { DeskAsks } from "@/components/desktop/desk-asks";
 import { CommandPalette, cx, Dialog, Kbd, ToastProvider, TooltipProvider } from "@crate/ui";
 import * as RD from "@radix-ui/react-dialog";
@@ -26,6 +28,9 @@ import { SyncProvider } from "@/components/sync/sync-context";
 import { Sidebar } from "./sidebar";
 import { TitleBar } from "./title-bar";
 import { useContentResults, useGlobalShortcuts, usePaletteItems } from "./use-commands";
+
+/** Only when someone sends files to this copy of Crate; it brings its own code. */
+const SendHosts = dynamic(() => import("@/components/send/send-hosts"), { ssr: false });
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
@@ -155,6 +160,8 @@ function ShellFrame({ children }: { children: ReactNode }) {
       <NavDrawer />
       <Welcome />
       <PlannerReminders />
+      <FocusTimer />
+      <SendHosts />
     </div>
   );
 }

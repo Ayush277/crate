@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { SaveSlot } from "@/components/editors/save-spot";
 import { fileActive, fileLive, folderMap, folderPath } from "@/lib/library/ops";
+import { startFocus } from "@/lib/focus";
 import { fileHref, folderHref, hrefParam, takeFresh } from "@/lib/places";
 import { readLeft, saveLeft } from "@/lib/left-at";
 import { useShell } from "@/components/shell/shell-context";
@@ -256,7 +257,7 @@ export function FileView() {
                 </>
               ) : (
                 <Tooltip content="Focus: hide everything but this file">
-                  <IconButton label="Focus" size="sm" onClick={() => setFocus(true)}>
+                  <IconButton label="Focus" size="sm" onClick={() => startFocus(file, null)}>
                     <Maximize2 size={14} aria-hidden />
                   </IconButton>
                 </Tooltip>
@@ -349,7 +350,7 @@ export function FileView() {
                 {viewable ? <span aria-hidden className="mx-1 h-5 w-px bg-line-subtle" /> : null}
                 {viewable ? (
                   <Tooltip content={focus ? "Leave focus mode" : "Focus: hide everything but this file"}>
-                    <IconButton label="Focus" size="sm" className="max-md:hidden" aria-pressed={focus} onClick={() => setFocus(!focus)}>
+                    <IconButton label="Focus" size="sm" className="max-md:hidden" aria-pressed={focus} onClick={() => (focus ? setFocus(false) : startFocus(file, null))}>
                       {focus ? <Minimize2 size={15} aria-hidden /> : <Maximize2 size={15} aria-hidden />}
                     </IconButton>
                   </Tooltip>
@@ -390,7 +391,7 @@ export function FileView() {
                         {file.starred ? "Remove star" : "Star"}
                       </MenuItem>
                       {viewable ? (
-                        <MenuItem className="md:hidden" icon={<Maximize2 size={14} />} onSelect={() => setFocus(!focus)}>
+                        <MenuItem className="md:hidden" icon={<Maximize2 size={14} />} onSelect={() => (focus ? setFocus(false) : startFocus(file, null))}>
                           {focus ? "Leave focus" : "Focus on this file"}
                         </MenuItem>
                       ) : null}

@@ -17,6 +17,13 @@ export interface DeskChoices {
   /** The keys for search, as "Alt+Space" or "Super+Shift+KeyK". */
   keys: string;
   shelf: boolean;
+  /** These came with 0.3: they're missing from what an older copy of the app answers. */
+  copies?: boolean;
+  copyKeys?: string;
+  widgets?: boolean;
+  widgetToday?: boolean;
+  widgetNote?: boolean;
+  widgetRecent?: boolean;
 }
 
 export interface DeskStatus extends DeskChoices {
@@ -24,6 +31,9 @@ export interface DeskStatus extends DeskChoices {
   keysProblem: string | null;
   /** macOS already lets Crate take pictures of the screen. */
   canSnip: boolean;
+  copyKeysProblem?: string | null;
+  /** macOS lets Crate see what's copied in other apps. */
+  canCopy?: boolean;
 }
 
 export type Ask =
@@ -46,18 +56,54 @@ export interface Said {
 }
 
 export interface MiniView {
-  mode: "panel" | "find" | "shelf";
+  mode: "panel" | "find" | "shelf" | "copies";
   /** Goes up each time the window is opened. */
   turn: number;
   /** Words to show on the shelf instead of its invitation. */
   said: Said | null;
 }
 
+/** Something copied lately. `text` is its start, or null for a picture. */
+export interface Copied {
+  id: number;
+  at: number;
+  text: string | null;
+}
+/** What the widgets on the desktop show. */
+export interface Parts {
+  today: boolean;
+  note: boolean;
+  recent: boolean;
+}
+
+/** The note on the desktop, as the main window last read it. The widgets only see this copy of it. */
+const NOTE = "crate.widget-note";
+export interface DeskNote {
+  id: string;
+  name: string;
+  text: string;
+}
+export function deskNote(): DeskNote | null {
+  try {
+    const n = JSON.parse(localStorage.getItem(NOTE) ?? "null") as Partial<DeskNote> | null;
+    return n && typeof n.id === "string" && typeof n.name === "string" && typeof n.text === "string" ? (n as DeskNote) : null;
+  } catch {
+    return null;
+  }
+}
+export function setDeskNote(n: DeskNote | null): void {
+  if (n) localStorage.setItem(NOTE, JSON.stringify({ ...n, text: n.text.slice(0, 1500) }));
+  else localStorage.removeItem(NOTE);
+}
+
 export const desk = {
   status: () => call<DeskStatus>("desk_status"),
-  set: ({ menuBar, search, keys, shelf, atLogin }: Omit<DeskStatus, "keysProblem" | "canSnip">) => call<DeskStatus>("desk_set", { choices: { menuBar, search, keys, shelf }, atLogin }),
-  /** Opens System Settings where macOS keeps the Finder menu, or the permission for Snip. */
-  system: (page: "services" | "screen") => call<void>("desk_system", { page }),
+  set: ({ menuBar, search, keys, shelf, copies, copyKeys, widgets, widgetToday, widgetNote, widgetRecent, atLogin }: DeskStatus) =>
+    call<DeskStatus>("desk_set", { choices: { menuBar, search, keys, shelf, copies, copyKeys, widgets, widgetToday, widgetNote, widgetRecent }, atLogin }),
+  /** The widgets on the desktop read their contents again. */
+  widgetsChanged: () => call<void>("widgets_changed"),
+  /** Opens System Settings where macOS keeps the Finder menu, or the permission for Snip or for what's copied. */
+  system: (page: "services" | "screen" | "paste") => call<void>("desk_system", { page }),
   takeAsks: () => call<Ask[]>("take_asks"),
   tell: (said: Said) => call<void>("mini_tell", { said }),
 };
@@ -71,6 +117,19 @@ export const mini = {
   ask: (ask: MiniAsk) => call<void>("mini_ask", { ask }),
   /** Resolves false when the person pressed Escape. Fails with "permission" if macOS doesn't allow it yet. */
   snip: (name: string) => call<boolean>("mini_snip", { name }),
+  copies: () => call<Copied[]>("copies_list"),
+  /** PNG. */
+  picture: (id: number) => call<ArrayBuffer>("copies_picture", { id }),
+  /** Puts it on the clipboard and closes the window. */
+  useCopy: (id: number) => call<void>("copies_use", { id }),
+  clearCopies: () => call<void>("copies_clear"),
+};
+
+/** For the page on the desktop itself. */
+export const widgets = {
+  parts: () => call<Parts>("widgets_parts"),
+  fit: (height: number, dark: boolean | null) => call<void>("widgets_fit", { height, dark }),
+  onChange: (fn: () => void) => on({ "crate:widgets": fn }),
 };
 
 function on<T>(events: Record<string, ((payload: T) => void) | undefined>): () => void {

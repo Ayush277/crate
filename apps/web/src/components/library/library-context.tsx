@@ -524,6 +524,9 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     });
     await eraseVersions();
     await import("@/lib/planner/store").then((m) => m.plannerStore.erase()).catch(() => undefined);
+    // What was kept beside the files: focus times, exam plans, links for collecting files, the desktop's note.
+    for (const key of ["crate.focus", "crate.exams", "crate.widget-note"]) localStorage.removeItem(key);
+    await import("@/lib/send/hosts").then((m) => m.endAllLinks()).catch(() => undefined);
     commit(emptySnapshot);
     announce();
   }, [commit, announce]);

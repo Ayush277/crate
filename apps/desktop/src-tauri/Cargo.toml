@@ -35,8 +35,8 @@ tar = { version = "0.4", default-features = false }
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", features = ["NSWorkspace", "NSAppearance", "NSApplication", "NSEvent", "NSGraphics", "NSPanel", "NSPasteboard", "NSPasteboardItem", "NSResponder", "NSScreen", "NSStatusItem", "NSStatusBarButton", "NSWindow", "block2", "objc2-uniform-type-identifiers"] }
-objc2-foundation = { version = "0.3", features = ["NSAppleEventDescriptor", "NSAppleEventManager", "NSArray", "NSString", "NSURL", "NSError", "NSBundle", "NSGeometry"] }
+objc2-app-kit = { version = "0.3", features = ["NSWorkspace", "NSAppearance", "NSApplication", "NSBitmapImageRep", "NSImageRep", "NSRunningApplication", "NSEvent", "NSGraphics", "NSPanel", "NSPasteboard", "NSPasteboardItem", "NSResponder", "NSScreen", "NSStatusItem", "NSStatusBarButton", "NSWindow", "block2", "objc2-uniform-type-identifiers"] }
+objc2-foundation = { version = "0.3", features = ["NSAppleEventDescriptor", "NSAppleEventManager", "NSArray", "NSData", "NSDictionary", "NSString", "NSURL", "NSError", "NSBundle", "NSGeometry"] }
 objc2-service-management = { version = "0.3", features = ["SMAppService"] }
 objc2-uniform-type-identifiers = "0.3"
 

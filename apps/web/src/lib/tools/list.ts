@@ -1,4 +1,8 @@
 export const TOOLS = [
+  { id: "phone", label: "Phone to computer", note: "Scan a code with your phone and its files land here. No cable, app or account.", words: ["transfer", "airdrop", "send", "photos", "android", "iphone", "receive", "share", "wifi"] },
+  { id: "collect", label: "Collect files", note: "Send one link, and other people's files arrive in a folder of yours.", words: ["file request", "receive", "upload", "assignment", "dropbox", "link", "share"] },
+  { id: "focus", label: "Focus", note: "One file, a timer, and everything else out of the way.", words: ["timer", "pomodoro", "concentrate", "deep work", "study", "distraction"] },
+  { id: "exam", label: "Exam plan", note: "Your syllabus and a date become a plan for each day.", words: ["study plan", "timetable", "revision", "syllabus", "schedule", "test"] },
   { id: "scan", label: "Scan to PDF", note: "Add photos of pages. Crate finds the edges, straightens them and saves one PDF.", words: ["scan a document", "scanner", "camera", "pdf", "photo"] },
   { id: "photo", label: "Photo under a size limit", note: "Get a photo below 20, 50 or 100 KB for online forms.", words: ["compress", "resize", "kb", "reduce", "form", "jpg"] },
   { id: "passport", label: "Passport photo & signature", note: "Crop to the right size, make a print sheet, clean up a signature.", words: ["visa", "pan", "id photo", "signature", "print"] },
@@ -9,6 +13,7 @@ export const TOOLS = [
   { id: "money", label: "Expenses", note: "Amount, category, done. See where each month went.", words: ["expense", "budget", "spending", "money", "tracker"] },
   { id: "cards", label: "Flashcards & quiz", note: "Turn your notes into cards and test yourself.", words: ["study", "revision", "exam", "learn", "flash cards"] },
   { id: "duplicates", label: "Find duplicates", note: "See files you have more than once and clear the spare copies.", words: ["duplicate files", "copies", "same file", "clean up", "free space", "storage"] },
+  { id: "week", label: "Your week", note: "A card with what you got done in the last seven days.", words: ["summary", "stats", "wrapped", "recap", "report", "share"] },
 ] as const;
 export type ToolId = (typeof TOOLS)[number]["id"];
 export const toolHref = (id: ToolId) => `/app/tools/?t=${id}`;

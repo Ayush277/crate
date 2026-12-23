@@ -63,6 +63,7 @@
     "allow-desk-system",
     "allow-take-asks",
     "allow-mini-tell",
+    "allow-widgets-changed",
     "allow-update-check",
     "allow-update-install",
     "allow-update-confirm"

@@ -1,16 +1,18 @@
 //! The parts of the menu bar panel, the drop shelf and the Finder menu that only macOS itself can do.
 //! Everything here is called from desk.rs; anything touching a window runs on the main thread.
 
+use crate::copies::{Copied, PICTURE_MAX, TEXT_MAX};
 use crate::desk::{Mode, Service};
 use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, NSObject};
 use objc2::{define_class, AnyThread, ClassType, MainThreadMarker, MainThreadOnly};
+use objc2_app_kit::{NSBitmapImageFileType, NSBitmapImageRep, NSPasteboardAccessBehavior, NSWorkspace};
 use objc2_app_kit::{
     NSAppearance, NSAppearanceCustomization, NSApplication, NSEvent, NSEventMask, NSEventType, NSPanel, NSPasteboard, NSPasteboardNameDrag, NSScreen, NSStatusItem, NSUpdateDynamicServices, NSWindow,
     NSWindowCollectionBehavior, NSWindowStyleMask,
 };
-use objc2_foundation::{NSAppleEventDescriptor, NSAppleEventManager, NSArray, NSPoint, NSRect, NSSize, NSString};
+use objc2_foundation::{NSAppleEventDescriptor, NSAppleEventManager, NSArray, NSData, NSDictionary, NSObjectProtocol, NSPoint, NSRect, NSSize, NSString};
 use objc2_service_management::{SMAppService, SMAppServiceStatus};
 use std::cell::Cell;
 use std::path::PathBuf;
@@ -52,18 +54,166 @@ fn ns_window<R: Runtime>(window: &WebviewWindow<R>) -> Option<&NSWindow> {
 /// Tauri makes ordinary windows, and only an NSPanel may take the keyboard while another app is in front.
 pub fn make_panel<R: Runtime>(window: &WebviewWindow<R>) {
     let Some(w) = ns_window(window) else { return };
+    if !become_panel(w) {
+        return;
+    }
+    w.setLevel(25); // NSStatusWindowLevel: over other apps' windows, under menus.
+    w.setCollectionBehavior(NSWindowCollectionBehavior::CanJoinAllSpaces | NSWindowCollectionBehavior::FullScreenAuxiliary | NSWindowCollectionBehavior::IgnoresCycle);
+}
+
+fn become_panel(w: &NSWindow) -> bool {
     let panel = MiniPanel::class();
     // Were a later tao to make its windows another size, this one would stay an ordinary window.
     if w.class().instance_size() != panel.instance_size() {
-        return;
+        return false;
     }
     // SAFETY: both classes are NSWindow followed by the same amount of room, checked above; NSPanel adds none.
-    // What tao keeps there stays where it was. The window is never closed, so neither class cleans it up.
+    // What tao keeps there stays where it was, and MiniPanel's own room holds a plain number, which needs no cleaning up.
     unsafe { AnyObject::set_class(w, panel) };
     w.setStyleMask(NSWindowStyleMask::Borderless | NSWindowStyleMask::NonactivatingPanel);
-    w.setLevel(25); // NSStatusWindowLevel: over other apps' windows, under menus.
     w.setHidesOnDeactivate(false);
-    w.setCollectionBehavior(NSWindowCollectionBehavior::CanJoinAllSpaces | NSWindowCollectionBehavior::FullScreenAuxiliary | NSWindowCollectionBehavior::IgnoresCycle);
+    true
+}
+
+// ---- Widgets on the desktop ------------------------------------------------------------------
+
+#[link(name = "CoreGraphics", kind = "framework")]
+extern "C" {
+    fn CGWindowLevelForKey(key: i32) -> i32;
+}
+const DESKTOP_ICONS: i32 = 18; // kCGDesktopIconWindowLevelKey
+
+/// Under every app's windows, just over the desktop's icons, on every space.
+pub fn lay_on_desktop<R: Runtime>(window: &WebviewWindow<R>) {
+    let Some(w) = ns_window(window) else { return };
+    become_panel(w); // So a click on it doesn't bring Crate's own window up.
+    // SAFETY: takes a number and answers with one.
+    w.setLevel(unsafe { CGWindowLevelForKey(DESKTOP_ICONS) } as isize + 1);
+    w.setCollectionBehavior(NSWindowCollectionBehavior::CanJoinAllSpaces | NSWindowCollectionBehavior::Stationary | NSWindowCollectionBehavior::IgnoresCycle);
+}
+
+/// Its left and top edges, measured from the bottom of the first screen as macOS does.
+pub fn corner<R: Runtime>(window: &WebviewWindow<R>) -> Option<(f64, f64)> {
+    let f = ns_window(window)?.frame();
+    Some((f.origin.x, f.origin.y + f.size.height))
+}
+
+/// Where it was left, or the top right corner. Kept on a screen that's still there.
+pub fn place_widgets<R: Runtime>(window: &WebviewWindow<R>, at: Option<(f64, f64)>, width: f64, height: f64, dark: Option<bool>) {
+    let (Some(w), Some(mtm)) = (ns_window(window), MainThreadMarker::new()) else { return };
+    let at = if w.isVisible() { corner(window) } else { at };
+    let screens = NSScreen::screens(mtm);
+    let on = at.and_then(|(x, top)| screens.iter().find(|s| holds(s.frame(), x + width / 2.0, top - 20.0)));
+    let known = on.is_some();
+    let Some(screen) = on.or_else(|| screens.iter().next()) else { return };
+    let v = screen.visibleFrame();
+    let (right, ceiling) = (v.origin.x + v.size.width, v.origin.y + v.size.height);
+    let (left, top) = match at {
+        Some(at) if known => at,
+        _ => (right - width - 20.0, ceiling - 20.0),
+    };
+    let left = left.clamp(v.origin.x, (right - width).max(v.origin.x));
+    let top = top.min(ceiling).max((v.origin.y + height).min(ceiling));
+    let look = dark.and_then(|d| NSAppearance::appearanceNamed(&NSString::from_str(if d { "NSAppearanceNameDarkAqua" } else { "NSAppearanceNameAqua" })));
+    w.setAppearance(look.as_deref());
+    w.setFrame_display(NSRect::new(NSPoint::new(left, top - height), NSSize::new(width, height)), true);
+    w.invalidateShadow();
+    if !w.isVisible() {
+        w.orderFrontRegardless(); // Among windows of its own level, so it stays under all others.
+    }
+}
+
+// ---- What was copied -------------------------------------------------------------------------
+
+/// The clipboard's counter when it was last looked at. Main thread only, but a static has to be safe anywhere.
+static SEEN: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(-1);
+
+/// Marks made by password managers and others for things that shouldn't be kept (nspasteboard.org), and files.
+const LEAVE: [&str; 6] = [
+    "org.nspasteboard.ConcealedType",
+    "org.nspasteboard.TransientType",
+    "org.nspasteboard.AutoGeneratedType",
+    "com.agilebits.onepassword",
+    "de.petermaurer.TransientPasteboardType",
+    "public.file-url",
+];
+/// Apps whose copies are never kept, marked or not.
+const SECRETIVE: [&str; 10] = [
+    "com.apple.Passwords",
+    "com.apple.keychainaccess",
+    "com.1password.1password",
+    "com.agilebits.onepassword7",
+    "com.bitwarden.desktop",
+    "org.keepassxc.keepassxc",
+    "com.dashlane.Dashlane",
+    "com.lastpass.LastPass",
+    "me.proton.pass.electron",
+    "com.markmcguill.strongbox.mac",
+];
+
+/// Newer versions of macOS let the person say which apps may look at the clipboard. Until they have been
+/// asked it answers "default": reading then either works, or makes macOS ask, after which this says no
+/// until they choose Always Allow. So it never asks again and again.
+pub fn may_see_copies() -> bool {
+    let board = NSPasteboard::generalPasteboard();
+    if !board.respondsToSelector(objc2::sel!(accessBehavior)) {
+        return true;
+    }
+    matches!(board.accessBehavior(), NSPasteboardAccessBehavior::Default | NSPasteboardAccessBehavior::AlwaysAllow)
+}
+
+pub fn skip_copy() {
+    SEEN.store(NSPasteboard::generalPasteboard().changeCount(), std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Something copied since the last look, if it's text or a picture and not a secret.
+pub fn new_copy() -> Option<Copied> {
+    let board = NSPasteboard::generalPasteboard();
+    let count = board.changeCount();
+    if SEEN.swap(count, std::sync::atomic::Ordering::Relaxed) == count || !may_see_copies() {
+        return None;
+    }
+    let from = NSWorkspace::sharedWorkspace().frontmostApplication().and_then(|a| a.bundleIdentifier()).map(|s| s.to_string());
+    if from.is_some_and(|f| SECRETIVE.contains(&f.as_str())) {
+        return None;
+    }
+    let kinds: Vec<String> = board.types()?.iter().map(|t| t.to_string()).collect();
+    if kinds.iter().any(|k| LEAVE.contains(&k.as_str())) {
+        return None;
+    }
+    let has = |k: &str| kinds.iter().any(|x| x == k);
+    if has("public.utf8-plain-text") {
+        let text = board.stringForType(&NSString::from_str("public.utf8-plain-text"))?.to_string();
+        if !text.trim().is_empty() {
+            return (text.len() <= TEXT_MAX).then_some(Copied::Text(text));
+        }
+    }
+    let png = if has("public.png") {
+        board.dataForType(&NSString::from_str("public.png"))
+    } else if has("public.tiff") {
+        let tiff = board.dataForType(&NSString::from_str("public.tiff"))?;
+        let rep = NSBitmapImageRep::imageRepWithData(&tiff)?;
+        // SAFETY: no properties are given, so none can be of the wrong type.
+        unsafe { rep.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new()) }
+    } else {
+        None
+    }?;
+    (png.len() <= PICTURE_MAX).then(|| Copied::Picture(png.to_vec()))
+}
+
+/// Puts something back on the clipboard.
+pub fn copy(what: &Copied) {
+    let board = NSPasteboard::generalPasteboard();
+    board.clearContents();
+    match what {
+        Copied::Text(t) => {
+            board.setString_forType(&NSString::from_str(t), &NSString::from_str("public.utf8-plain-text"));
+        }
+        Copied::Picture(p) => {
+            board.setData_forType(Some(&NSData::with_bytes(p)), &NSString::from_str("public.png"));
+        }
+    }
+    skip_copy();
 }
 
 pub fn order_out<R: Runtime>(window: &WebviewWindow<R>) {
@@ -97,7 +247,7 @@ fn spot(mode: Mode, icon: Option<Frame>, area: Frame, width: f64, height: f64) -
             let middle = icon.map_or(right - width / 2.0 - 12.0, |(x, _, w, _)| x + w / 2.0);
             ((middle - width / 2.0).clamp(left + 8.0, (right - width - 8.0).max(left + 8.0)), top - 6.0)
         }
-        Mode::Find => (left + (wide - width) / 2.0, top - tall * 0.2),
+        Mode::Find | Mode::Copies => (left + (wide - width) / 2.0, top - tall * 0.2),
         Mode::Shelf => (right - width - 10.0, bottom + (tall + height) / 2.0),
     }
 }

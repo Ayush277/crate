@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-widgets-changed"
+description = "Enables the widgets_changed command without any pre-configured scope."
+commands.allow = ["widgets_changed"]
+
+[[permission]]
+identifier = "deny-widgets-changed"
+description = "Denies the widgets_changed command without any pre-configured scope."
+commands.deny = ["widgets_changed"]

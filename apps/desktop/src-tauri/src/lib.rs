@@ -5,6 +5,7 @@
 pub mod ai;
 pub mod backups;
 pub mod connections;
+pub mod copies;
 pub mod defaults;
 pub mod desk;
 pub mod grants;
@@ -354,6 +355,7 @@ async fn desk_system(page: String) -> CmdResult<()> {
     let address = match page.as_str() {
         "services" => "x-apple.systempreferences:com.apple.Keyboard-Settings.extension",
         "screen" => "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
+        "paste" => "x-apple.systempreferences:com.apple.preference.security?Privacy_Pasteboard",
         _ => return Err(failed("Crate doesn't know that page.".into())),
     };
     std::process::Command::new("/usr/bin/open").arg(address).spawn().map_err(|e| failed(format!("Couldn't open System Settings: {e}")))?;
@@ -397,6 +399,44 @@ async fn mini_ask<R: Runtime>(app: AppHandle<R>, ask: desk::MiniAsk) -> CmdResul
 #[tauri::command]
 async fn mini_snip<R: Runtime>(app: AppHandle<R>, name: String) -> CmdResult<bool> {
     tauri::async_runtime::spawn_blocking(move || desk::snip(&app, &name)).await.map_err(|e| failed(e.to_string()))?.map_err(failed)
+}
+
+#[tauri::command]
+async fn copies_list(copies: State<'_, copies::Copies>) -> CmdResult<Vec<copies::Listed>> {
+    Ok(copies.list())
+}
+
+#[tauri::command]
+async fn copies_picture<R: Runtime>(app: AppHandle<R>, id: u32) -> CmdResult<tauri::ipc::Response> {
+    desk::picture(&app, id).map(tauri::ipc::Response::new).ok_or_else(|| failed("That picture isn't kept any more.".to_string()))
+}
+
+#[tauri::command]
+async fn copies_use<R: Runtime>(app: AppHandle<R>, id: u32) -> CmdResult<()> {
+    desk::use_copy(&app, id).map_err(failed)
+}
+
+#[tauri::command]
+async fn copies_clear(copies: State<'_, copies::Copies>) -> CmdResult<()> {
+    copies.clear();
+    Ok(())
+}
+
+#[tauri::command]
+async fn widgets_parts<R: Runtime>(app: AppHandle<R>) -> CmdResult<desk::Parts> {
+    Ok(desk::parts(&app))
+}
+
+#[tauri::command]
+async fn widgets_fit<R: Runtime>(app: AppHandle<R>, height: f64, dark: Option<bool>) -> CmdResult<()> {
+    desk::widgets_fit(&app, height, dark);
+    Ok(())
+}
+
+#[tauri::command]
+async fn widgets_changed<R: Runtime>(app: AppHandle<R>) -> CmdResult<()> {
+    desk::widgets_changed(&app);
+    Ok(())
 }
 
 async fn off_thread<T: Send + 'static>(updates: &Arc<Updates>, f: impl FnOnce(&Updates) -> Result<T, String> + Send + 'static) -> CmdResult<T> {
@@ -561,6 +601,12 @@ pub fn run() {
         })
         .on_window_event(|window, event| {
             let app = window.app_handle();
+            if window.label() == desk::WIDGETS {
+                if let WindowEvent::Moved(_) = event {
+                    desk::widgets_moved(app);
+                }
+                return;
+            }
             if window.label() == desk::MINI {
                 match event {
                     WindowEvent::Focused(false) => desk::blurred(app),
@@ -609,6 +655,7 @@ pub fn run() {
             app.manage(store);
             app.manage(Backups::new(&data));
             app.manage(Desk::new(&data));
+            app.manage(copies::Copies::default());
             // Opened by macOS at login, Crate waits in the menu bar.
             let quiet = mac::started_at_login() && app.state::<Desk>().keeps_running();
 
@@ -691,6 +738,13 @@ pub fn run() {
             mini_hide,
             mini_ask,
             mini_snip,
+            copies_list,
+            copies_picture,
+            copies_use,
+            copies_clear,
+            widgets_parts,
+            widgets_fit,
+            widgets_changed,
             update_check,
             update_install,
             update_confirm
@@ -737,13 +791,13 @@ mod tests {
         // Removed or changed a command, or made the pages depend on a new one? Raise shell.json, so older apps
         // aren't given pages that need it. The ones for Drive sync, backups and the menu bar are asked for first
         // (web: desktop/native.ts, newerApp), so older apps keep getting updates without those features.
-        assert_eq!((commands.len(), updates::shell()), (61, 1));
+        assert_eq!((commands.len(), updates::shell()), (68, 1));
         for c in commands {
             let permission = format!("\"allow-{}\"", c.replace('_', "-"));
             assert!(main.contains(&permission) || mini.contains(&permission), "{c} isn't granted in capabilities/");
         }
         // The small window only looks at the library, and passes the rest on.
-        assert_eq!(mini.matches("\"allow-").count(), 6);
+        assert_eq!(mini.matches("\"allow-").count(), 12);
         assert!(mini.contains("\"allow-lib-snapshot\"") && !mini.contains("allow-lib-put") && !mini.contains("allow-read-granted"));
     }
 
