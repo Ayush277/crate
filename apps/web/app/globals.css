@@ -107,6 +107,7 @@
  */
 html:has(.site-desk) { background: #000; color-scheme: dark; }
 .site-desk {
+  --logo: #3F5FF0;
   --accent: #FFFFFF; --accent-hover: #E4E4E7; --accent-ink: #0A0A0A;
   --lit: inset 1px 1px 0 rgb(255 255 255 / 0.16), inset -1px -1px 0 rgb(255 255 255 / 0.04);
   background: #000;
@@ -526,9 +527,9 @@ html[data-intro] body { overflow: hidden; }
 [data-theme="dark"] .crate-fill { --fill-line: #F5F5F5; --fill-face: #1B1D22; --fill-in: #2A2E3D; }
 /* The install guide is light in both themes, like the website it opens on. */
 .crate-fill[data-on-blue] { --fill-line: #FFFFFF; --fill-face: #2747D9; --fill-in: #1A2FA0; --fill-a: #B9C6FF; --fill-b: #93A7FF; }
-/* On the website the crate is white and grey; on a white card there, black and grey. */
-.site-desk .crate-fill, .crate-guide .crate-fill, .site-desk .crate-fill[data-on-blue] { --fill-line: #FFFFFF; --fill-face: #101012; --fill-in: #242428; --fill-a: #D6D7DC; --fill-b: #9B9DA6; }
-.site-desk .site-paper .crate-fill { --fill-line: #0A0A0A; --fill-face: #FFFFFF; --fill-in: #E4E4E7; --fill-a: #6B6D76; --fill-b: #3A3B41; }
+/* The website is black and white, but the crate keeps its own blue there. On a white card it has its black outline. */
+.site-desk .crate-fill, .crate-guide .crate-fill, .site-desk .crate-fill[data-on-blue] { --fill-line: #F5F5F5; --fill-face: #1B1D22; --fill-in: #2A2E3D; --fill-a: #3F5FF0; --fill-b: #2747D9; }
+.site-desk .site-paper .crate-fill { --fill-line: #0A0A0A; --fill-face: #FFFFFF; --fill-in: #E3E8FC; }
 .site-desk .crate-filling .crate-filling-file { background: none; padding: 0; }
 .crate-fill-box { width: var(--s); height: var(--s); overflow: visible; }
 .crate-fill-inside { fill: var(--fill-in); }
@@ -549,7 +550,7 @@ html[data-intro] body { overflow: hidden; }
 .crate-filling[data-on-blue] .crate-filling-file { background: #FFFFFF; border-radius: 6px; padding: 2px; }
 .crate-scene { --orbit: #2747D9; position: relative; display: inline-grid; place-items: center; cursor: pointer; isolation: isolate; }
 [data-theme="dark"] .crate-scene { --orbit: #8B9DFF; }
-.crate-scene[data-on-blue], .site-desk .crate-scene { --orbit: #FFFFFF; }
+.crate-scene[data-on-blue] { --orbit: #FFFFFF; }
 .crate-scene-float { display: block; animation: crate-scene-float 4.5s ease-in-out 3s infinite; transition: scale 320ms cubic-bezier(.2,.8,.2,1); }
 .crate-scene:hover .crate-scene-float { scale: 1.03; }
 .crate-scene:active .crate-scene-float { scale: 0.98; transition-duration: 120ms; }

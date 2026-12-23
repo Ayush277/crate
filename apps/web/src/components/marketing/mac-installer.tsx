@@ -188,7 +188,7 @@ function DragScene({ onDone, onNext }: { onDone: () => void; onNext: () => void 
             <svg aria-hidden viewBox="2 2 16 16" width={58} height={58}>
               <path d="M3 6.5 10 3l7 3.5L10 10Z" fill="#E3E8FC" />
               <path d="M3 6.5 10 10v7l-7-3.5Z" fill="#3F5FF0" />
-              <path d="M17 6.5 10 10v7l7-3.5Z" fill="#3A3B41" />
+              <path d="M17 6.5 10 10v7l7-3.5Z" fill="#2747D9" />
               <path d="M3 6.5 10 3l7 3.5v7L10 17l-7-3.5ZM3 6.5 10 10l7-3.5M10 10v7" fill="none" stroke="#0A0A0A" strokeWidth={0.8} strokeLinejoin="round" />
             </svg>
           </button>
@@ -204,7 +204,7 @@ function DragScene({ onDone, onNext }: { onDone: () => void; onNext: () => void 
               <path d="M4 16h56v28a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z" fill="#7DB6F7" />
               {inside ? (
                 <g style={{ transformOrigin: "32px 32px" }}>
-                  <path d="M22 28 32 23l10 5v10l-10 5-10-5Z" fill="#3A3B41" />
+                  <path d="M22 28 32 23l10 5v10l-10 5-10-5Z" fill="#2747D9" />
                   <path d="M22 28 32 33l10-5M32 33v10" fill="none" stroke="#fff" strokeWidth={1.6} strokeLinejoin="round" />
                 </g>
               ) : (

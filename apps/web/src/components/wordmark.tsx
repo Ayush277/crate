@@ -5,7 +5,7 @@ export function Wordmark({ compact, className, nameClassName, size = 20 }: { com
       <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden fill="none">
         <path d="M3 6.5 10 3l7 3.5v7L10 17l-7-3.5v-7Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
         <path d="M3 6.5 10 10l7-3.5M10 10v7" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-        <path d="M6.5 4.75 13.5 8.25" stroke="var(--accent)" strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M6.5 4.75 13.5 8.25" stroke="var(--logo, var(--accent))" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
       {compact ? null : <span className={`whitespace-nowrap text-md font-semibold tracking-[-0.01em] ${nameClassName ?? ""}`}>Crate</span>}
     </span>
