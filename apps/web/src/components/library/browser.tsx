@@ -70,7 +70,7 @@ export function SelectionBar({ items, context, onClear, min = 2 }: { items: Item
   const t = useT();
   const actionsFor = useItemActions(context);
   if (items.length < min) return null;
-  const bulk = actionsFor(items).filter((a) => !["open", "openTab", "rename", "duplicate", "download", "reveal", "pin", "folderColour"].includes(a.id));
+  const bulk = actionsFor(items).filter((a) => !["open", "openTab", "quickLook", "rename", "duplicate", "download", "reveal", "pin", "folderColour"].includes(a.id));
   return (
     <div role="toolbar" aria-label={t("Selection")} className="sticky top-0 z-10 mb-3 crate-float flex flex-wrap items-center gap-1 rounded-md px-2 py-1 shadow-2">
       <span className="mr-2 text-sm font-medium" aria-live="polite">

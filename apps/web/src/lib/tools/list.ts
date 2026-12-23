@@ -8,6 +8,7 @@ export const TOOLS = [
   { id: "invoice", label: "Invoice with GST", note: "Fill in a bill, get the tax worked out and a PDF.", words: ["bill", "gst", "tax", "receipt"] },
   { id: "money", label: "Expenses", note: "Amount, category, done. See where each month went.", words: ["expense", "budget", "spending", "money", "tracker"] },
   { id: "cards", label: "Flashcards & quiz", note: "Turn your notes into cards and test yourself.", words: ["study", "revision", "exam", "learn", "flash cards"] },
+  { id: "duplicates", label: "Find duplicates", note: "See files you have more than once and clear the spare copies.", words: ["duplicate files", "copies", "same file", "clean up", "free space", "storage"] },
 ] as const;
 export type ToolId = (typeof TOOLS)[number]["id"];
 export const toolHref = (id: ToolId) => `/app/tools/?t=${id}`;

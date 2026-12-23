@@ -8,9 +8,13 @@
  *
  * Uses the same web client ID as Crate's Google sign-in (public, not a secret) unless
  * NEXT_PUBLIC_GOOGLE_CLIENT_ID names another. Its Google Cloud project needs the Drive API on and `<site>/drive-auth/` as an authorised redirect address.
+ *
+ * In the Mac app, Google opens in the person's own browser and the answer comes back sealed (see handover.ts).
  */
-export const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "1037182807660-s975pj9oeak9l2h4cisq6em45o1lsdcl.apps.googleusercontent.com";
-export const driveSyncSetUp = GOOGLE_CLIENT_ID.length > 0;
+import { listenDesktop, onDesktop, takeDrive } from "@/lib/desktop/native";
+import { driveSyncSetUp, GOOGLE_CLIENT_ID } from "./client-id";
+import { askFromMac, MAC_DRIVE_RETURN, type DriveAnswer } from "./handover";
+
 
 const SCOPE = "https://www.googleapis.com/auth/drive.file";
 const API = "https://www.googleapis.com/drive/v3";
@@ -77,10 +81,10 @@ export function finishInSameWindow(state: string, access: string | null, expires
   }
 }
 
-function authUrl(state: string, hint: string | null, silent: boolean) {
+function authUrl(state: string, hint: string | null, silent: boolean, back = `${location.origin}/drive-auth/`) {
   const q = new URLSearchParams({
     client_id: GOOGLE_CLIENT_ID,
-    redirect_uri: `${location.origin}/drive-auth/`,
+    redirect_uri: back,
     response_type: "token",
     scope: SCOPE,
     include_granted_scopes: "true",
@@ -91,12 +95,17 @@ function authUrl(state: string, hint: string | null, silent: boolean) {
   return `https://accounts.google.com/o/oauth2/v2/auth?${q}`;
 }
 
-interface AuthReply {
+interface AuthReply extends DriveAnswer {
   type: typeof AUTH_MESSAGE;
   state: string;
-  access?: string;
-  expiresIn?: number;
-  error?: string;
+}
+
+/** Keeps the access Google gave, or explains why there is none. */
+function settle(d: DriveAnswer): DriveToken {
+  if (!d.access || !d.expiresIn) throw new DriveAuthError(d.error === "access_denied" ? "Google Drive access wasn't allowed. Press Reconnect, and tick the Google Drive box if there is one." : "Couldn't connect to Google Drive.");
+  const t = { access: d.access, expiresAt: Date.now() + d.expiresIn * 1000 };
+  keepToken(t);
+  return t;
 }
 
 /**
@@ -115,13 +124,56 @@ function waitForReply(state: string, ms: number, cleanup: () => void): Promise<D
     ch.onmessage = (e: MessageEvent) => {
       const d = e.data as AuthReply;
       if (d?.type !== AUTH_MESSAGE || d.state !== state) return;
-      if (d.access && d.expiresIn) {
-        const t = { access: d.access, expiresAt: Date.now() + d.expiresIn * 1000 };
-        keepToken(t);
-        done(() => resolve(t));
-      } else done(() => reject(new DriveAuthError(d.error === "access_denied" ? "Google Drive access wasn't allowed. Press Reconnect, and tick the Google Drive box if there is one." : "Couldn't connect to Google Drive.")));
+      done(() => {
+        try {
+          resolve(settle(d));
+        } catch (err) {
+          reject(err as Error);
+        }
+      });
     };
     const timer = setTimeout(() => done(() => reject(new DriveAuthError("Google didn't answer in time."))), ms);
+  });
+}
+
+/** The Mac app's wait for the browser: opening Google again, or giving up. */
+let waiting: { url: string; stop: () => void } | null = null;
+export function openDriveSignInAgain() {
+  if (waiting) location.assign(waiting.url);
+}
+export function stopWaitingForDrive() {
+  waiting?.stop();
+}
+
+/** The Mac app: Google opens in the default browser, and its answer comes back through a link only this window can read. */
+async function connectFromMac(hint: string | null): Promise<DriveToken> {
+  const { state, open } = await askFromMac();
+  await takeDrive(); // An answer to an earlier try is no use now.
+  const url = authUrl(state, hint, false, MAC_DRIVE_RETURN);
+  return new Promise((resolve, reject) => {
+    const finish = (fn: () => void) => {
+      clearTimeout(timer);
+      off();
+      waiting = null;
+      fn();
+    };
+    const look = async () => {
+      const data = await takeDrive().catch(() => null);
+      const answer = data ? await open(data) : null;
+      if (!answer) return;
+      finish(() => {
+        try {
+          resolve(settle(answer));
+        } catch (err) {
+          reject(err as Error);
+        }
+      });
+    };
+    const off = listenDesktop({ drive: () => void look() });
+    const timer = setTimeout(() => finish(() => reject(new DriveAuthError("Google didn't answer in time."))), 5 * 60_000);
+    waiting = { url, stop: () => finish(() => reject(new DriveAuthError("Google Drive wasn't connected."))) };
+    // The Mac app sends web addresses to the default browser and stays where it is.
+    location.assign(url);
   });
 }
 
@@ -131,6 +183,11 @@ function waitForReply(state: string, ms: number, cleanup: () => void): Promise<D
  */
 export async function connectDrive({ interactive, hint }: { interactive: boolean; hint: string | null }): Promise<DriveToken> {
   if (!driveSyncSetUp) throw new DriveAuthError("Google Drive sync isn't set up on this copy of Crate.");
+  if (onDesktop()) {
+    // Google can't be asked quietly from the app, so only a click can renew its access.
+    if (!interactive) throw new DriveAuthError("Google Drive needs reconnecting.");
+    return connectFromMac(hint);
+  }
   const state = crypto.randomUUID();
   if (interactive && sameWindow()) {
     sessionStorage.setItem(RETURN_KEY, JSON.stringify({ state, path: location.pathname + location.search }));

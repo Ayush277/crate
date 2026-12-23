@@ -6,6 +6,7 @@ import { cx, MenuItem, MenuSeparator } from "@crate/ui";
 import {
   ArrowRightLeft,
   Columns2,
+  Eye,
   Combine,
   Copy,
   Download,
@@ -30,7 +31,7 @@ import { ScanLine } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { SCAN_HREF, scannable, sendToScanner } from "@/lib/tools/scan-inbox";
 import { fileHref, folderHref } from "@/lib/places";
-import type { Item } from "@/lib/library/ops";
+import { itemId, type Item } from "@/lib/library/ops";
 import { useShell } from "@/components/shell/shell-context";
 import { useLibrary } from "./library-context";
 import { useLibraryUI } from "./library-ui";
@@ -81,12 +82,20 @@ export function useItemActions(context: ListContext) {
   const { dispatchTabs, navigate, prefs, setPrefs } = useShell();
   const open = useOpenItem();
 
-  return (items: Item[]): Action[] => {
+  /** `look` is the list's own quick look, whose arrow keys go through the files around this one. */
+  return (items: Item[], look?: (item: Item) => void): Action[] => {
     if (items.length === 0) return [];
     const files = items.filter((i) => i.type === "file").map((i) => i.file);
     const single = items.length === 1 ? items[0]! : null;
     const a: Action[] = [];
+    const quickLook = (i: Item): Action => ({
+      id: "quickLook",
+      label: t("Quick look"),
+      icon: <Eye size={14} aria-hidden />,
+      run: () => (look ? look(i) : ui.openQuickLook({ items: [i], start: itemId(i), canOpen: context !== "trash" })),
+    });
     if (context === "trash") {
+      if (single) a.push(quickLook(single));
       a.push({ id: "restore", label: t("Restore"), icon: <RotateCcw size={14} aria-hidden />, run: () => void lib.restore(items) });
       a.push({ id: "deleteForever", label: t("Delete forever…"), icon: <XCircle size={14} aria-hidden />, danger: true, separatorBefore: true, run: () => ui.confirmDeleteForever(items) });
       return a;
@@ -99,6 +108,7 @@ export function useItemActions(context: ListContext) {
         run: () => open(single),
       });
       a.push({ id: "openTab", label: t("Open in new tab"), icon: <ExternalLink size={14} aria-hidden />, run: () => dispatchTabs({ type: "open", href: hrefFor(single) }) });
+      a.push(quickLook(single));
       if (context !== "library" && single.type === "file") {
         a.push({ id: "reveal", label: t("Show in folder"), icon: <FolderOpen size={14} aria-hidden />, run: () => navigate(folderHref(single.file.folderId)) });
       }

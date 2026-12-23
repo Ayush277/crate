@@ -2,14 +2,16 @@
 
 import { useSync } from "@/components/sync/sync-context";
 import { formatBytes } from "@crate/file-core";
-import { Button, Dialog, IconChip, useToast } from "@crate/ui";
+import { Button, Dialog, IconChip, Segmented, useToast } from "@crate/ui";
 import { CheckCircle2, CircleAlert, DatabaseBackup, Loader2 } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLibrary } from "@/components/library/library-context";
+import { useAutoBackup, type AutoBackupValue } from "./use-auto-backup";
 import { useSample } from "@/components/onboarding/sample";
 import { useShell } from "@/components/shell/shell-context";
-import { onDesktop, saveFile } from "@/lib/desktop/native";
-import { downloadBlob } from "@/lib/download";
+import { macBackups, onDesktop, saveFile } from "@/lib/desktop/native";
+import { downloadBlob, notify } from "@/lib/download";
+import { KEEP_BACKUPS, type Every, type PlaceKind } from "@/lib/library/auto-backup";
 import { BACKUP_SETTINGS, backupHealth, backupName, makeBackup, restoreBackup, type BackupHealth, type LastBackup, type RestoreResult } from "@/lib/library/backup";
 import { logActivity } from "@/lib/library/audit";
 import { describeError } from "@/lib/library/import";
@@ -34,6 +36,8 @@ interface BackupValue {
   backUp: () => Promise<void>;
   /** Opens the file picker, then restores. */
   pickRestore: () => void;
+  /** Backups that make themselves. */
+  automatic: AutoBackupValue;
 }
 
 const Ctx = createContext<BackupValue | null>(null);
@@ -58,6 +62,8 @@ const remember = (key: string, value: string) => {
     /* storage blocked: asked again next time */
   }
 };
+
+const allPlans = async () => ({ tasks: await plannerStore.allTasks(), templates: await plannerStore.allTemplates(), doodles: await plannerStore.allDoodles() });
 
 export function BackupProvider({ children }: { children: ReactNode }) {
   const toast = useToast();
@@ -113,38 +119,51 @@ export function BackupProvider({ children }: { children: ReactNode }) {
     setBusy(null);
   }, []);
 
-  const backUp = useCallback(async () => {
-    if (!start("backup")) return;
-    try {
+  const make = useCallback(
+    async (at: number, onProgress?: (done: number, total: number) => void) => {
       const settings: Record<string, string> = {};
       for (const k of BACKUP_SETTINGS) {
         const v = localStorage.getItem(k);
         if (v !== null) settings[k] = v;
       }
-      const planner = { tasks: await plannerStore.allTasks(), templates: await plannerStore.allTemplates(), doodles: await plannerStore.allDoodles() };
+      const planner = await allPlans();
+      return withBackend((store) => makeBackup(store, { planner, settings }, { now: at, ...(onProgress ? { onProgress } : {}) }));
+    },
+    [withBackend],
+  );
+  const made = useCallback((next: LastBackup) => {
+    setLast(next);
+    setNow(Date.now());
+    remember(LAST_KEY, JSON.stringify(next));
+  }, []);
+
+  // Automatic ones work behind the scenes: they hold the same turn, but show no progress bar.
+  const begin = useCallback(() => (working.current ? false : (working.current = true)), []);
+  const automatic = useAutoBackup({ begin, end: stop, make, done: made, planner: allPlans });
+
+  const backUp = useCallback(async () => {
+    if (!start("backup")) return;
+    try {
       const at = Date.now();
-      const made = await withBackend((store) => makeBackup(store, { planner, settings }, { now: at, onProgress: (done, total) => setBusy({ what: "backup", done, total }) }));
+      const zip = await make(at, (done, total) => setBusy({ what: "backup", done, total }));
       const name = backupName(at);
       if (onDesktop()) {
-        if (!(await saveFile(name, made.blob))) return;
-      } else downloadBlob(name, made.blob);
-      const next = { at, files: made.files, bytes: made.bytes };
-      setLast(next);
-      setNow(Date.now());
-      remember(LAST_KEY, JSON.stringify(next));
-      void logActivity("backup", name, `full backup, ${made.files} file${made.files === 1 ? "" : "s"}`);
+        if (!(await saveFile(name, zip.blob))) return;
+      } else downloadBlob(name, zip.blob);
+      made({ at, files: zip.files, bytes: zip.bytes });
+      void logActivity("backup", name, `full backup, ${zip.files} file${zip.files === 1 ? "" : "s"}`);
       toast.show({
-        message: made.missing.length
-          ? `Backed up ${made.files} files. ${made.missing.length} couldn't be read and ${made.missing.length === 1 ? "isn't" : "aren't"} in it: ${made.missing.slice(0, 3).join(", ")}.`
-          : `${onDesktop() ? "Saved" : "Downloaded"} a backup of ${made.files} ${made.files === 1 ? "file" : "files"} (${formatBytes(made.blob.size)}). Keep a copy off this device, such as on a USB stick or in Google Drive.`,
-        tone: made.missing.length ? "danger" : "neutral",
+        message: zip.missing.length
+          ? `Backed up ${zip.files} files. ${zip.missing.length} couldn't be read and ${zip.missing.length === 1 ? "isn't" : "aren't"} in it: ${zip.missing.slice(0, 3).join(", ")}.`
+          : `${onDesktop() ? "Saved" : "Downloaded"} a backup of ${zip.files} ${zip.files === 1 ? "file" : "files"} (${formatBytes(zip.blob.size)}). Keep a copy off this device, such as on a USB stick or in Google Drive.`,
+        tone: zip.missing.length ? "danger" : "neutral",
       });
     } catch (e) {
       toast.show({ message: `The backup couldn't be made. ${describeError(e)}`, tone: "danger" });
     } finally {
       stop();
     }
-  }, [start, stop, toast, withBackend]);
+  }, [start, stop, toast, make, made]);
 
   const restore = useCallback(
     async (zip: File) => {
@@ -175,8 +194,8 @@ export function BackupProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<BackupValue>(
-    () => ({ health: now ? backupHealth(snapshot, last, now) : { state: "empty" }, last, kept, busy, later: laterUntil > now, remindLater, backUp, pickRestore: () => input.current?.click() }),
-    [snapshot, last, now, kept, busy, laterUntil, remindLater, backUp],
+    () => ({ health: now ? backupHealth(snapshot, last, now) : { state: "empty" }, last, kept, busy, later: laterUntil > now, remindLater, backUp, pickRestore: () => input.current?.click(), automatic }),
+    [snapshot, last, now, kept, busy, laterUntil, remindLater, backUp, automatic],
   );
 
   return (
@@ -242,11 +261,13 @@ function RestoreSummary({ result: r, onClose }: { result: RestoreResult; onClose
 
 /** Shown above Home and the Library until the first backup, and again once enough has changed. */
 export function BackupBanner({ className = "" }: { className?: string }) {
-  const { health, later, kept, busy, remindLater, backUp, last } = useBackup();
+  const { health, later, kept, busy, remindLater, backUp, last, automatic } = useBackup();
   const { own } = useSample();
   // With Drive sync working there is already a second copy, so "only in this browser" would be wrong.
   const sync = useSync();
   if (sync.driveOn && sync.lastSyncedAt && sync.state !== "reconnect" && sync.state !== "error") return null;
+  // Automatic backups that work need no reminding either.
+  if (automatic.auto.every !== "off" && automatic.auto.at && !automatic.auto.problem) return null;
   if (!own || later || (health.state !== "never" && health.state !== "stale")) return null;
   const n = health.files;
   const files = `${n} ${n === 1 ? "file" : "files"}`;
@@ -288,5 +309,62 @@ export function BackupStatus() {
       {good ? <CheckCircle2 size={14} aria-hidden className="text-ok" /> : health.state === "empty" ? null : <CircleAlert size={14} aria-hidden className="text-warn" />}
       {health.state === "empty" ? "Nothing to back up yet" : when ? `${when}${good && !health.changed ? ", up to date" : ""}${"changed" in health && health.changed ? `, ${health.changed} changed since` : ""}${health.state === "stale" ? `, ${health.files} changed since` : ""}` : "Never backed up"}
     </span>
+  );
+}
+
+const EVERY: { value: Every; label: string }[] = [
+  { value: "off", label: "Off" },
+  { value: "day", label: "Daily" },
+  { value: "week", label: "Weekly" },
+];
+
+/** What automatic backups will do here, in one plain line. */
+export function autoBackupHint(kind: PlaceKind | null): string {
+  if (kind === "none") return "Your copy of the Mac app is older than this. The newest Crate for Mac has it.";
+  if (kind === "downloads") return "A full backup by itself, when something has changed. This browser can't save to a folder you choose, so each one goes to your downloads. Crate has to be open.";
+  return `A full backup by itself, into a folder you choose, when something has changed. Crate keeps the newest ${KEEP_BACKUPS} and removes its own older ones. Crate has to be open.`;
+}
+
+/** Settings → Storage: how often, where, and how the last one went. */
+export function AutoBackupControls() {
+  const { automatic, busy } = useBackup();
+  const { auto, kind, setEvery, changePlace, allowAgain, needsClick } = automatic;
+  if (kind === "none") return <span className="text-xs text-ink-3">Needs a newer app</span>;
+  const when = auto.at ? new Date(auto.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : null;
+  return (
+    <div className="flex max-w-[300px] flex-col gap-2 sm:items-end sm:text-right">
+      <Segmented<Every> label="Automatic backup" value={auto.every} onValueChange={(v) => void setEvery(v)} options={EVERY} />
+      {auto.every !== "off" ? (
+        <>
+          {auto.problem ? (
+            <p role="alert" className="text-xs text-danger">
+              {auto.problem}
+            </p>
+          ) : when ? (
+            <p className="text-xs text-ink-2">Last one: {when}</p>
+          ) : null}
+          {kind !== "downloads" ? (
+            <div className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end">
+              <span className="max-w-[180px] truncate text-xs text-ink-2" title={auto.place ?? undefined}>
+                {auto.place}
+              </span>
+              {needsClick ? (
+                <Button size="sm" variant="primary" onClick={() => void allowAgain()}>
+                  Allow
+                </Button>
+              ) : null}
+              {kind === "mac" ? (
+                <Button size="sm" variant="ghost" onClick={() => void macBackups.reveal().catch((e: unknown) => notify(describeError(e), "danger"))}>
+                  Show
+                </Button>
+              ) : null}
+              <Button size="sm" disabled={!!busy} onClick={() => void changePlace()}>
+                Change folder…
+              </Button>
+            </div>
+          ) : null}
+        </>
+      ) : null}
+    </div>
   );
 }

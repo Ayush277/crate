@@ -10,6 +10,15 @@ export interface Release {
 
 export const WHATS_NEW: readonly Release[] = [
   {
+    id: "2026-12-24-a",
+    title: "Look faster, lose nothing",
+    items: [
+      { title: "Quick look", note: "Choose a file and press Space to see it large without opening it. The arrow keys go to the next one. Shift+Space ticks a file.", href: "/app/library/" },
+      { title: "Automatic backup", note: "Daily or weekly, into a folder you choose, only when something has changed. Turn it on in Settings.", href: "/app/settings/storage/" },
+      { title: "Find duplicates", note: "Shows files you have more than once and moves the spare copies to Trash.", href: "/app/tools/?t=duplicates" },
+    ],
+  },
+  {
     id: "2026-12-23-g",
     title: "Open a file in one step",
     items: [

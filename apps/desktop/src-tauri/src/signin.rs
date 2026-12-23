@@ -29,6 +29,29 @@ pub fn parse(url: &Url) -> Option<Returned> {
     }
 }
 
+/// Google Drive's answer for sync comes back the same way, as `…://drive?data=…`. It is sealed on Crate's
+/// website for the window that asked (web: sync/handover.ts), so only its shape is checked here.
+pub fn parse_drive(url: &Url) -> Option<String> {
+    if url.scheme() != SCHEME || url.host_str() != Some("drive") {
+        return None;
+    }
+    let data = url.query_pairs().find(|(k, _)| k == "data").map(|(_, v)| v.into_owned())?;
+    ((64..=8000).contains(&data.len()) && data.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')).then_some(data)
+}
+
+/// The latest Drive answer, kept until the page collects it.
+#[derive(Default)]
+pub struct DriveReply(Mutex<Option<String>>);
+
+impl DriveReply {
+    pub fn put(&self, data: String) {
+        *self.0.lock().unwrap_or_else(|e| e.into_inner()) = Some(data);
+    }
+    pub fn take(&self) -> Option<String> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).take()
+    }
+}
+
 /// The latest return, kept until the page is ready to collect it.
 #[derive(Default)]
 pub struct SignIn(Mutex<Option<Returned>>);
@@ -59,6 +82,18 @@ mod tests {
         assert_eq!(p("io.github.ayush277.crate://auth?code=%3Cscript%3Ealert"), None);
         assert_eq!(p("https://auth/?code=0a1b2c3d-4e5f"), None);
         assert!(include_str!("../Info.plist").contains(&format!("<string>{SCHEME}</string>")));
+    }
+
+    #[test]
+    fn drive_answers_are_told_apart_from_sign_ins() {
+        let d = |s: &str| parse_drive(&Url::parse(s).unwrap());
+        let data = "a".repeat(120);
+        let link = format!("io.github.ayush277.crate://drive?data={data}");
+        assert_eq!(d(&link), Some(data.clone()));
+        assert_eq!(p(&link), None);
+        assert_eq!(d(&format!("io.github.ayush277.crate://auth?data={data}")), None);
+        assert_eq!(d("io.github.ayush277.crate://drive?data=short"), None);
+        assert_eq!(d(&format!("io.github.ayush277.crate://drive?data=%3C{data}")), None);
     }
 
     #[test]

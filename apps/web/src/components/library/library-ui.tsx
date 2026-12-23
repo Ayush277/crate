@@ -24,6 +24,8 @@ const ExtractDialog = lazy(() => import("@/components/ask/extract-dialog"));
 const ShareDialog = lazy(() => import("@/components/share/share-dialog"));
 const LockDialog = lazy(() => import("./lock-dialog"));
 const TagsDialog = lazy(() => import("./tags-dialog"));
+const QuickLook = lazy(() => import("./quick-look"));
+import type { QuickLookRequest } from "./quick-look";
 const LiveDialog = lazy(() => import("@/components/live/live-dialog"));
 
 type DialogState =
@@ -42,6 +44,7 @@ type DialogState =
   | { kind: "lock"; files: FileRecord[]; folderId: string | null }
   | { kind: "deleteForever"; items: Item[] }
   | { kind: "emptyTrash" }
+  | { kind: "quickLook"; look: QuickLookRequest }
   | null;
 
 interface LibraryUIValue {
@@ -71,6 +74,8 @@ interface LibraryUIValue {
   openTags: (files: FileRecord[]) => void;
   /** Makes a locked folder, with copies of these files in it if there are any. */
   openLock: (files?: FileRecord[], folderId?: string | null) => void;
+  /** A large, read-only look at a file without opening it. */
+  openQuickLook: (look: QuickLookRequest) => void;
   confirmDeleteForever: (items: Item[]) => void;
   confirmEmptyTrash: () => void;
 }
@@ -266,6 +271,7 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       openRename: (item) => setDialog({ kind: "rename", item }),
       openMove: (items) => setDialog({ kind: "move", items }),
       openNewFolder: (parentId, files) => setDialog({ kind: "newFolder", parentId: parentId === undefined ? currentFolder : parentId, ...(files ? { files } : {}) }),
+      openQuickLook: (look) => setDialog({ kind: "quickLook", look }),
       confirmDeleteForever: (items) => setDialog({ kind: "deleteForever", items }),
       confirmEmptyTrash: () => setDialog({ kind: "emptyTrash" }),
     }),
@@ -325,6 +331,11 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       {dialog?.kind === "pdfTools" || dialog?.kind === "mergePdfs" || dialog?.kind === "convert" || dialog?.kind === "extract" || dialog?.kind === "share" || dialog?.kind === "live" ? (
         <Suspense fallback={null}>
           {dialog.kind === "pdfTools" ? <PdfToolsDialog file={dialog.file} mode={dialog.mode} onClose={close} /> : dialog.kind === "mergePdfs" ? <MergeDialog files={dialog.files} onClose={close} /> : dialog.kind === "extract" ? <ExtractDialog files={dialog.files} onClose={close} /> : dialog.kind === "share" ? <ShareDialog file={dialog.file} onClose={close} /> : dialog.kind === "live" ? <LiveDialog file={dialog.file} onClose={close} /> : <ConvertDialog files={dialog.files} onClose={close} />}
+        </Suspense>
+      ) : null}
+      {dialog?.kind === "quickLook" ? (
+        <Suspense fallback={null}>
+          <QuickLook {...dialog.look} onClose={close} />
         </Suspense>
       ) : null}
       {dialog?.kind === "tags" || dialog?.kind === "lock" ? (

@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, cx } from "@crate/ui";
-import { ArrowLeft, Bookmark, Crop, GraduationCap, ImageDown, Loader2, Mic, QrCode, ReceiptText, ScanLine, WalletCards } from "lucide-react";
+import { ArrowLeft, Bookmark, Crop, Files, GraduationCap, ImageDown, Loader2, Mic, QrCode, ReceiptText, ScanLine, WalletCards } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { ComponentType } from "react";
@@ -21,8 +21,9 @@ const views: Record<ToolId, ComponentType> = {
   invoice: dynamic(() => import("./invoice-tool"), { ssr: false, loading }),
   money: dynamic(() => import("./money-tool"), { ssr: false, loading }),
   cards: dynamic(() => import("./cards-tool"), { ssr: false, loading }),
+  duplicates: dynamic(() => import("./duplicates-tool"), { ssr: false, loading }),
 };
-export const toolIcons: Record<ToolId, typeof ScanLine> = { scan: ScanLine, photo: ImageDown, passport: Crop, qr: QrCode, voice: Mic, links: Bookmark, invoice: ReceiptText, money: WalletCards, cards: GraduationCap };
+export const toolIcons: Record<ToolId, typeof ScanLine> = { scan: ScanLine, photo: ImageDown, passport: Crop, qr: QrCode, voice: Mic, links: Bookmark, invoice: ReceiptText, money: WalletCards, cards: GraduationCap, duplicates: Files };
 
 /** Small everyday jobs, each on its own page. All of them run on this device. */
 export function ToolsPage() {

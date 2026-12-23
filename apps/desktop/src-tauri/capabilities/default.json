@@ -52,6 +52,12 @@
     "allow-defaults-status",
     "allow-defaults-set",
     "allow-take-sign-in",
+    "allow-take-drive",
+    "allow-backup-folder",
+    "allow-backup-pick",
+    "allow-backup-write",
+    "allow-backup-remove",
+    "allow-backup-reveal",
     "allow-update-check",
     "allow-update-install",
     "allow-update-confirm"

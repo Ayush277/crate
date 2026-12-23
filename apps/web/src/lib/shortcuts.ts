@@ -32,7 +32,8 @@ export type ShortcutId =
   | "newFolder"
   | "newDocument"
   | "toggleInspector"
-  | "readMode";
+  | "readMode"
+  | "quickLook";
 
 /** A single chord: modifiers plus a KeyboardEvent.code. */
 export interface Chord {
@@ -50,6 +51,8 @@ export interface Shortcut {
   chords: readonly [Chord] | readonly [Chord, Chord];
   /** Fires even while typing in a text field. */
   global?: boolean;
+  /** Belongs to a list of files, which handles it itself; here so people can find it. */
+  inLists?: boolean;
 }
 
 const g: Chord = { code: "KeyG" };
@@ -63,6 +66,7 @@ export const shortcuts: readonly Shortcut[] = [
   { id: "newDocument", label: "New document", group: "Files", chords: [{ alt: true, code: "KeyN" }] },
   { id: "toggleInspector", label: "Show or hide details", group: "Files", chords: [{ alt: true, code: "KeyI" }] },
   { id: "readMode", label: "Read in full screen", group: "Files", chords: [{ alt: true, code: "KeyR" }] },
+  { id: "quickLook", label: "Quick look at the chosen file", group: "Files", chords: [{ code: "Space" }], inLists: true },
   { id: "newTab", label: "New tab", group: "Tabs", chords: [{ alt: true, code: "KeyT" }] },
   { id: "closeTab", label: "Close tab", group: "Tabs", chords: [{ alt: true, code: "KeyW" }] },
   { id: "reopenTab", label: "Reopen closed tab", group: "Tabs", chords: [{ alt: true, shift: true, code: "KeyT" }] },
@@ -98,6 +102,7 @@ const codeLabels: Record<string, string> = {
   Period: ".",
   Enter: "↵",
   Escape: "Esc",
+  Space: "Space",
 };
 
 function codeLabel(code: string, shift: boolean | undefined): string {
@@ -155,7 +160,7 @@ export function createMatcher(list: readonly Shortcut[], mac: boolean, timeoutMs
       }
       pending = null;
       for (const s of list) {
-        if (typing && !s.global) continue;
+        if ((typing && !s.global) || s.inLists) continue;
         if (!chordMatches(s.chords[0], e, mac)) continue;
         if (s.chords.length === 1) return s.id;
       }

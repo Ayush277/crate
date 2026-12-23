@@ -45,7 +45,7 @@ export default function PrivacyPage() {
             <li>
               <b>Google Drive sync.</b> Only if you turn it on in Profile → Sync: your files, folders and their details are copied to a &ldquo;Crate&rdquo; folder in your own
               Google Drive, straight from your browser. Crate asks only for access to files it creates there, can&apos;t see the rest of your Drive, and never sends your files to
-              its own servers. Google&apos;s access is kept in the open tab only. Turn sync off at any time; the copy in your Drive stays until you delete it.
+              its own servers. Google&apos;s access is kept in the open tab only, or in the open window of the Mac app, which gets it sealed so that no other app can read it. Turn sync off at any time; the copy in your Drive stays until you delete it.
             </li>
           </ul>
         </Section>

@@ -156,6 +156,7 @@ export function ReadOnlyViewer({ file, blob }: { file: FileRecord; blob: Blob })
   if (id === "odt" || id === "doc") return <Docx {...props} />;
   if (id === "docx") return <Docx {...props} onReload={none} editable={false} />;
   if (WORKBOOKS.has(id)) return <SheetEditor {...props} onReload={none} editable={false} live={false} />;
+  if (id === "plan") return <PlanEditor {...props} onReload={none} editable={false} />;
   const View = viewers[id];
   return View ? <View {...props} editing={false} /> : null;
 }

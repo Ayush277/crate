@@ -7,6 +7,7 @@ import { AlertTriangle, ArrowDown, ArrowUp, Check, Folder as FolderIcon, MoreHor
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { folderMap, folderPath, itemId, itemName, type Item, type SortKey, type SortSpec } from "@/lib/library/ops";
 import { useLibrary } from "./library-context";
+import { useLibraryUI } from "./library-ui";
 import { canPreview, FilePreview } from "./file-preview";
 import { useShell } from "@/components/shell/shell-context";
 import { colourHex } from "@/lib/pins";
@@ -104,11 +105,12 @@ function dateValue(i: Item, context: ListContext): number {
 }
 
 /**
- * Files and folders as an ARIA grid: one tab stop, arrow keys move, Shift extends, Space toggles,
- * ⌘/Ctrl+A selects all, Enter opens, F2 renames, Delete moves to Trash, Shift+F10 opens actions.
+ * Files and folders as an ARIA grid: one tab stop, arrow keys move, Shift extends, Space has a quick
+ * look, Shift+Space ticks or unticks, ⌘/Ctrl+A selects all, Enter opens, F2 renames, Delete moves to Trash, Shift+F10 opens actions.
  */
 export function FileList({ items, context, view, label, selected, onSelect, sort, onSort, hits }: Props) {
   const { snapshot } = useLibrary();
+  const { openQuickLook } = useLibraryUI();
   const actionsFor = useItemActions(context);
   const openItem = useOpenItem();
   const open = (i: Item) => {
@@ -145,6 +147,21 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
     }
   };
 
+  /** Goes through the ticked files when there are a few, and otherwise the whole list. */
+  const quickLook = (item: Item) => {
+    const few = selected.size > 1 && selected.has(itemId(item));
+    openQuickLook({
+      items: few ? selectedItems : items,
+      start: itemId(item),
+      canOpen: context !== "trash",
+      onMove: (id) => {
+        setFocus(items.findIndex((x) => itemId(x) === id));
+        if (!few) onSelect(new Set([id]));
+      },
+      onClosed: (id) => document.querySelector<HTMLElement>(`[role="row"][data-item-id="${CSS.escape(id)}"]`)?.focus(),
+    });
+  };
+
   const columns = () => {
     if (isRows(view)) return 1;
     const tops = rowRefs.current.slice(0, items.length).map((r) => r?.offsetTop ?? 0);
@@ -172,16 +189,18 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
       return;
     }
     const targets = selected.has(itemId(item)) ? selectedItems : [item];
-    const run = (id: string) => actionsFor(targets).find((a) => a.id === id)?.run();
+    const run = (id: string) => actionsFor(targets, quickLook).find((a) => a.id === id)?.run();
     switch (e.key) {
       case " ":
         e.preventDefault();
-        {
-          const next = new Set(selected);
-          if (next.has(itemId(item))) next.delete(itemId(item));
-          else next.add(itemId(item));
-          onSelect(next);
-          setAnchor(i);
+        if (e.repeat) break;
+        if (e.shiftKey) toggle(i);
+        else {
+          if (!selected.has(itemId(item))) {
+            onSelect(new Set([itemId(item)]));
+            setAnchor(i);
+          }
+          quickLook(item);
         }
         break;
       case "Enter":
@@ -258,7 +277,7 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
   const locationOf = (item: Item) => folderPath(fm, item.type === "file" ? item.file.folderId : item.folder.parentId).map((f) => f.name).join(" / ") || "Library";
   const menuIndex = menuFor === null ? -1 : items.findIndex((x) => itemId(x) === menuFor);
   const menuItem = menuIndex >= 0 ? items[menuIndex]! : null;
-  const menuActions = menuItem ? actionsFor(selected.has(itemId(menuItem)) ? selectedItems : [menuItem]) : null;
+  const menuActions = menuItem ? actionsFor(selected.has(itemId(menuItem)) ? selectedItems : [menuItem], quickLook) : null;
 
   // Rows call back through this ref so their props stay stable (see Row).
   const api = useRef<RowApi | null>(null);

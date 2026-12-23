@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { FileRecord } from "@crate/file-core";
@@ -77,6 +77,8 @@ export interface DesktopEvents {
   opened?: () => void;
   /** The browser came back from signing in; collect it with takeSignIn(). */
   signIn?: () => void;
+  /** The browser came back from connecting Google Drive; collect it with takeDrive(). */
+  drive?: () => void;
 }
 
 /** Subscribes to the Mac app's menu, drag and drop events. Returns an unsubscribe function. */
@@ -88,6 +90,7 @@ export function listenDesktop(events: DesktopEvents): () => void {
   if (events.drop) offs.push(listen<NativeSelection>("crate:drop", (e) => events.drop!(e.payload)));
   if (events.opened) offs.push(listen("crate:opened", () => events.opened!()));
   if (events.signIn) offs.push(listen("crate:sign-in", () => events.signIn!()));
+  if (events.drive) offs.push(listen("crate:drive", () => events.drive!()));
   return () => offs.forEach((p) => void p.then((off) => off()));
 }
 
@@ -165,6 +168,47 @@ export function setDefaultApps(kinds: string[], on: boolean): Promise<DefaultKin
 export function takeSignIn(): Promise<{ code: string | null } | null> {
   return call("take_sign_in");
 }
+
+/** Google Drive's sealed answer from the browser, once (see sync/handover.ts). */
+export function takeDrive(): Promise<string | null> {
+  return call("take_drive");
+}
+
+/**
+ * Whether this copy of the Mac app has the parts for Drive sync and automatic backups, which came after
+ * 0.1. The pages inside the app update by themselves; those parts only come with a new download.
+ */
+let newer: Promise<boolean> | null = null;
+export function newerApp(): Promise<boolean> {
+  return (newer ??= onDesktop() ? invoke("backup_folder").then(() => true, () => false) : Promise.resolve(false));
+}
+/** newerApp() for rendering: null while it's being checked. */
+export function useNewerApp(): boolean | null {
+  const [has, setHas] = useState<boolean | null>(null);
+  useEffect(() => {
+    let gone = false;
+    void newerApp().then((v) => !gone && setHas(v));
+    return () => {
+      gone = true;
+    };
+  }, []);
+  return has;
+}
+
+export interface BackupFolder {
+  name: string;
+  /** Its place, for showing: "~/Documents/Crate backups". */
+  shown: string;
+}
+
+/** Where the Mac app puts automatic backups, chosen once in a dialog. */
+export const macBackups = {
+  folder: () => call<BackupFolder | null>("backup_folder"),
+  pick: () => call<BackupFolder | null>("backup_pick"),
+  write: async (name: string, blob: Blob) => call<void>("backup_write", await bytesOf(blob), { headers: { "x-crate-name": name } }),
+  remove: (name: string) => call<void>("backup_remove", { name }),
+  reveal: () => call<void>("backup_reveal"),
+};
 
 /** Where the Mac app keeps the library, and how much it uses. */
 export function libraryUsage(): Promise<{ bytes: number; path: string }> {

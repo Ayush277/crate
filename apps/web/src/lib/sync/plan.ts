@@ -59,7 +59,7 @@ function stable(v: unknown): string {
 }
 
 /** A short hash (53-bit, cyrb53), so the base stays small even for a large library. */
-function hash(text: string): string {
+export function shortHash(text: string): string {
   let h1 = 0xdeadbeef;
   let h2 = 0x41c6ce57;
   for (let i = 0; i < text.length; i++) {
@@ -72,8 +72,8 @@ function hash(text: string): string {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 }
 
-export const fileFingerprint = (f: SyncedFile) => hash(stable(f));
-export const folderFingerprint = (f: Folder) => hash(stable(f));
+export const fileFingerprint = (f: SyncedFile) => shortHash(stable(f));
+export const folderFingerprint = (f: Folder) => shortHash(stable(f));
 
 /** Whether two versions of a file have different contents (not just a new name or place). */
 export function contentDiffers(a: SyncedFile, b: SyncedFile): boolean {
@@ -144,5 +144,5 @@ export function planSync(local: { files: FileRecord[]; folders: Folder[] }, remo
 /** One short value that changes whenever anything sync cares about changes in the library. */
 export function librarySignature(local: { files: FileRecord[]; folders: Folder[] }): string {
   const parts = [...local.files.map((f) => `${f.id}:${fileFingerprint(syncedFile(f))}`), ...local.folders.map((f) => `${f.id}:${folderFingerprint(f)}`)].sort();
-  return hash(parts.join("|"));
+  return shortHash(parts.join("|"));
 }

@@ -29,7 +29,7 @@ import { useLibrary } from "@/components/library/library-context";
 import { libraryUsage, placeWords, revealLibrary, useOnDesktop } from "@/lib/desktop/native";
 import { useConnections } from "@/components/connections/connections-context";
 import { connectedHref } from "@/lib/connections/connections";
-import { BackupStatus, useBackup } from "@/components/backup/backup-context";
+import { AutoBackupControls, autoBackupHint, BackupStatus, useBackup } from "@/components/backup/backup-context";
 import { useAccount } from "@/components/account/account-context";
 import { Avatar } from "@/components/account/avatar";
 import { DefaultAppsSetting } from "@/components/desktop/default-apps";
@@ -551,10 +551,18 @@ function Storage() {
           </Button>
         </span>
       </Row>
+      <Row label="Automatic backup" hint={autoBackupHint(backup.automatic.kind)}>
+        <AutoBackupControls />
+      </Row>
       <Row label="Restore from a backup" hint="Adds back what's missing. Files already here are never overwritten or deleted.">
         <Button size="sm" disabled={!!backup.busy} onClick={backup.pickRestore}>
           Choose a backup…
         </Button>
+      </Row>
+      <Row label="Duplicate files" hint="Finds files you have more than once, by what's in them, and moves the spare copies to Trash.">
+        <Link href="/app/tools/?t=duplicates" className="inline-flex h-7 items-center rounded-md border border-line px-3 text-sm text-ink outline-none hover:bg-hover focus-visible:shadow-focus">
+          Find duplicates
+        </Link>
       </Row>
       {desktop ? (
         <>
@@ -891,8 +899,8 @@ function SyncRow() {
   const sync = useSync();
   if (!sync.driveSetUp) {
     return (
-      <Row label="Sync and cloud backup" hint="Google Drive sync works in the browser version of Crate. It is not in this app yet.">
-        <span className="text-xs text-ink-3">Not available here</span>
+      <Row label="Sync and cloud backup" hint={sync.oldApp ? "Your copy of the Mac app is older than sync. The newest Crate for Mac has it." : "Keep the same files on every computer and phone, through your own Google Drive."}>
+        <span className="text-xs text-ink-3">{sync.oldApp ? "Needs a newer app" : "Not available here"}</span>
       </Row>
     );
   }

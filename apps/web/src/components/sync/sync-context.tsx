@@ -4,8 +4,9 @@ import { useToast } from "@crate/ui";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAccount } from "@/components/account/account-context";
 import { useLibrary } from "@/components/library/library-context";
-import { connectDrive, currentToken, DriveAuthError, driveSyncSetUp, forgetToken } from "@/lib/sync/drive";
-import { onDesktop } from "@/lib/desktop/native";
+import { driveSyncSetUp } from "@/lib/sync/client-id";
+import { connectDrive, currentToken, DriveAuthError, forgetToken, stopWaitingForDrive } from "@/lib/sync/drive";
+import { useNewerApp, useOnDesktop } from "@/lib/desktop/native";
 import { emptyBase, librarySignature } from "@/lib/sync/plan";
 import { runSync, type SyncMemory, type SyncProgress } from "@/lib/sync/run";
 
@@ -14,6 +15,8 @@ export type DriveSyncState = "off" | "connecting" | "syncing" | "synced" | "reco
 interface SyncValue {
   /** Whether this copy of Crate has Google Drive sync set up at all. */
   driveSetUp: boolean;
+  /** The Mac app, but a copy from before it could sync: it needs the newest download. */
+  oldApp: boolean;
   driveOn: boolean;
   state: DriveSyncState;
   lastSyncedAt: number | null;
@@ -69,6 +72,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const account = useAccount();
   const lib = useLibrary();
   const toast = useToast();
+  const desktop = useOnDesktop();
+  const newer = useNewerApp();
   const userId = account.status === "signed-in" ? (account.user?.id ?? null) : null;
   const email = account.user?.email ?? null;
   // What this computer remembers for this account, and any change made since it was read.
@@ -213,6 +218,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     const s = savedRef.current;
     if (!s) return;
     persist({ ...s, on: false });
+    stopWaitingForDrive();
     forgetToken();
     setState("synced");
     setMessage(null);
@@ -222,8 +228,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<SyncValue>(
     () => ({
-      // Google's Drive permission window can't open inside the Mac app yet.
-      driveSetUp: driveSyncSetUp && !onDesktop(),
+      driveSetUp: driveSyncSetUp && (!desktop || newer === true),
+      oldApp: desktop && newer === false,
       driveOn: !!saved?.on,
       state,
       lastSyncedAt: saved?.memory.lastSyncedAt ?? null,
@@ -234,7 +240,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       turnOffDrive,
       syncNow,
     }),
-    [saved, state, progress, message, turnOnDrive, turnOffDrive, syncNow],
+    [saved, desktop, newer, state, progress, message, turnOnDrive, turnOffDrive, syncNow],
   );
   return <SyncContext.Provider value={value}>{children}</SyncContext.Provider>;
 }

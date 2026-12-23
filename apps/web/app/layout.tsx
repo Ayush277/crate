@@ -7,7 +7,7 @@ import { themeBootScript } from "@/lib/prefs";
 import { directBootScript } from "@/lib/boot";
 import "./globals.css";
 import { readAccountConfig } from "@/lib/account/config";
-import { driveSyncSetUp } from "@/lib/sync/drive";
+import { driveSyncSetUp } from "@/lib/sync/client-id";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/seo";
 
 /** Proves to Google Search Console that this site is ours. It is public by design, and must stay for the site to stay verified. */

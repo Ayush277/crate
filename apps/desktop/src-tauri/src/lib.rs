@@ -3,6 +3,7 @@
 //! Finder drops, and a real menu bar.
 
 pub mod ai;
+pub mod backups;
 pub mod connections;
 pub mod defaults;
 pub mod grants;
@@ -11,10 +12,11 @@ pub mod signin;
 pub mod store;
 pub mod updates;
 
+use backups::Backups;
 use grants::{Grants, Selection};
 use originals::{Opened, OpenedSelection, OriginStatus};
 use serde_json::Value;
-use signin::SignIn;
+use signin::{DriveReply, SignIn};
 use std::path::PathBuf;
 use std::sync::Arc;
 use store::{Snapshot, Store, StoreError, Usage};
@@ -281,6 +283,49 @@ async fn take_sign_in(sign_in: State<'_, SignIn>) -> CmdResult<Option<signin::Re
     Ok(sign_in.take())
 }
 
+/// Google Drive's answer for sync, once: when it's ready, and again on "crate:drive".
+#[tauri::command]
+async fn take_drive(reply: State<'_, DriveReply>) -> CmdResult<Option<String>> {
+    Ok(reply.take())
+}
+
+// ---- Automatic backups -----------------------------------------------------------------------
+
+#[tauri::command]
+async fn backup_folder(backups: State<'_, Backups>) -> CmdResult<Option<backups::Folder>> {
+    Ok(backups.folder())
+}
+
+/// Asks which folder backups go in. Returns nothing if the person cancelled.
+#[tauri::command]
+async fn backup_pick<R: Runtime>(app: AppHandle<R>, backups: State<'_, Backups>) -> CmdResult<Option<backups::Folder>> {
+    let dialog = app.dialog().file().set_title("Choose a folder for Crate's backups").set_can_create_directories(true);
+    let picked = tauri::async_runtime::spawn_blocking(move || dialog.blocking_pick_folder())
+        .await
+        .map_err(|e| failed(format!("The folder dialog failed: {e}")))?;
+    let Some(path) = picked.and_then(|p| p.into_path().ok()) else { return Ok(None) };
+    backups.choose(&path).map_err(failed)?;
+    Ok(backups.folder())
+}
+
+#[tauri::command]
+async fn backup_write(backups: State<'_, Backups>, request: Request<'_>) -> CmdResult<()> {
+    backups.write(header(&request, "x-crate-name")?, raw_body(&request)?).map_err(failed)
+}
+
+#[tauri::command]
+async fn backup_remove(backups: State<'_, Backups>, name: String) -> CmdResult<()> {
+    backups.remove(&name).map_err(failed)
+}
+
+/// Shows the backup folder in Finder. The path comes from Rust, never from the page.
+#[tauri::command]
+async fn backup_reveal(backups: State<'_, Backups>) -> CmdResult<()> {
+    let dir = backups.place().map_err(failed)?;
+    std::process::Command::new("/usr/bin/open").arg(dir).spawn().map_err(|e| failed(format!("Couldn't open Finder: {e}")))?;
+    Ok(())
+}
+
 async fn off_thread<T: Send + 'static>(updates: &Arc<Updates>, f: impl FnOnce(&Updates) -> Result<T, String> + Send + 'static) -> CmdResult<T> {
     let updates = updates.clone();
     tauri::async_runtime::spawn_blocking(move || f(&updates)).await.map_err(|e| failed(e.to_string()))?.map_err(failed)
@@ -430,6 +475,7 @@ pub fn run() {
         .manage(Grants::default())
         .manage(Opened::default())
         .manage(SignIn::default())
+        .manage(DriveReply::default())
         .manage(updates.clone())
         .menu(menu)
         .on_menu_event(|app, event| {
@@ -460,6 +506,7 @@ pub fn run() {
             let root = data.join("library");
             let store = Store::open(&root).map_err(|e| format!("{e:?}"))?;
             app.manage(store);
+            app.manage(Backups::new(&data));
 
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("app/".into()))
                 .title("Crate")
@@ -522,6 +569,12 @@ pub fn run() {
             defaults_status,
             defaults_set,
             take_sign_in,
+            take_drive,
+            backup_folder,
+            backup_pick,
+            backup_write,
+            backup_remove,
+            backup_reveal,
             update_check,
             update_install,
             update_confirm
@@ -537,6 +590,10 @@ pub fn run() {
                 if let Some(returned) = urls.iter().find_map(signin::parse) {
                     app.state::<SignIn>().put(returned);
                     let _ = app.emit("crate:sign-in", ());
+                }
+                if let Some(data) = urls.iter().find_map(signin::parse_drive) {
+                    app.state::<DriveReply>().put(data);
+                    let _ = app.emit("crate:drive", ());
                 }
                 app.state::<Opened>().push(urls.iter().filter_map(|u| u.to_file_path().ok()));
                 let _ = app.emit("crate:opened", ());
@@ -561,8 +618,10 @@ mod tests {
         let caps = include_str!("../capabilities/default.json");
         let list = &build[build.find("COMMANDS").unwrap()..build.find("];").unwrap()];
         let commands: Vec<&str> = list.split('"').skip(1).step_by(2).collect();
-        // Added, removed or changed a command? Raise shell.json, so older apps aren't given pages that need it.
-        assert_eq!((commands.len(), updates::shell()), (45, 1));
+        // Removed or changed a command, or made the pages depend on a new one? Raise shell.json, so older apps
+        // aren't given pages that need it. The six for Drive sync and backups are asked for first
+        // (web: desktop/native.ts, newerApp), so older apps keep getting updates without those two features.
+        assert_eq!((commands.len(), updates::shell()), (51, 1));
         for c in commands {
             let permission = format!("\"allow-{}\"", c.replace('_', "-"));
             assert!(caps.contains(&permission), "{c} isn't granted in capabilities/default.json");

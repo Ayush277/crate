@@ -4,6 +4,7 @@ import { Button, IconChip } from "@crate/ui";
 import { Check, Cloud, HardDrive, Loader2, RefreshCw, Server } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useOnDesktop } from "@/lib/desktop/native";
+import { openDriveSignInAgain } from "@/lib/sync/drive";
 import { useSync } from "./sync-context";
 
 function ago(t: number, now: number): string {
@@ -27,9 +28,9 @@ export function SyncCard() {
   }, []);
 
   const status = (() => {
-    if (!sync.driveSetUp) return desktop ? "Works on the website for now, not in the Mac app." : "Not set up on this copy of Crate yet.";
+    if (!sync.driveSetUp) return sync.oldApp ? "Your copy of the Mac app is older than sync. Download the newest Crate for Mac to turn it on." : desktop ? "Checking…" : "Not set up on this copy of Crate yet.";
     if (!sync.driveOn) return "Off";
-    if (sync.state === "connecting") return "Connecting to Google Drive…";
+    if (sync.state === "connecting") return desktop ? "Finish in your browser, then come back to Crate." : "Connecting to Google Drive…";
     if (sync.state === "syncing") return sync.progress && sync.progress.total ? `Syncing ${sync.progress.done} of ${sync.progress.total}. Keep Crate open…` : "Syncing…";
     if (sync.state === "reconnect") return "Not syncing. Press Reconnect to carry on.";
     if (sync.state === "error") return sync.message ?? "Sync didn't finish.";
@@ -70,6 +71,7 @@ export function SyncCard() {
               {sync.cloud.account ? <span className="block break-words">Google account: {sync.cloud.account}. Use the same one on every device.</span> : null}
             </p>
           ) : null}
+          {desktop && sync.driveSetUp ? <p className="mt-1 text-[13px] text-ink-3">In the Mac app, Google asks you to reconnect about once an hour, and each time Crate is opened.</p> : null}
           <div className="mt-3 flex flex-wrap gap-2">
             {!sync.driveOn ? (
               <Button variant="primary" disabled={!sync.driveSetUp} onClick={() => void sync.turnOnDrive()}>
@@ -77,9 +79,15 @@ export function SyncCard() {
               </Button>
             ) : (
               <>
-                <Button variant={sync.state === "reconnect" ? "primary" : "secondary"} disabled={busy} onClick={() => void sync.syncNow()}>
-                  {sync.state === "reconnect" ? "Reconnect" : "Sync now"}
-                </Button>
+                {desktop && sync.state === "connecting" ? (
+                  <Button variant="secondary" onClick={openDriveSignInAgain}>
+                    Open the browser again
+                  </Button>
+                ) : (
+                  <Button variant={sync.state === "reconnect" ? "primary" : "secondary"} disabled={busy} onClick={() => void sync.syncNow()}>
+                    {sync.state === "reconnect" ? "Reconnect" : "Sync now"}
+                  </Button>
+                )}
                 <Button variant="ghost" onClick={sync.turnOffDrive}>
                   Turn off
                 </Button>

@@ -125,6 +125,7 @@ export function useShortcutActions(): Record<ShortcutId, () => void> {
       newDocument: () => ui.createNew("document"),
       toggleInspector: () => setPrefs({ inspector: !prefs.inspector }),
       readMode: () => setReading(path === "/app/file/" && !reading),
+      quickLook: () => undefined, // The list of files does this itself (file-list.tsx).
     };
   }, [prefs.sidebarCollapsed, prefs.inspector, setPrefs, dispatchTabs, setOverlay, navigate, tabs, ui, path, reading, setReading]);
 }
