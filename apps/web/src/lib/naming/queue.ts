@@ -1,22 +1,30 @@
+import type { FileRecord } from "@crate/file-core";
 import { isShortNumber, saysNothing } from "./names";
 
-/** Files just added under a name that says nothing, waiting for their words to be read. Each gets one try. */
-let waiting: ReadonlyMap<string, string> = new Map();
+/** Files just added, waiting for their words to be read: for a name, a folder, or both. Each gets one try. */
+export interface Waiting {
+  name: string;
+  /** Its name says nothing, so it may get one from the words inside. */
+  rename: boolean;
+  /** It was put nowhere in particular, so it may go into the folder it belongs in. */
+  sort: boolean;
+}
+let waiting: ReadonlyMap<string, Waiting> = new Map();
 const listeners = new Set<() => void>();
-const set = (next: ReadonlyMap<string, string>) => {
+const set = (next: ReadonlyMap<string, Waiting>) => {
   waiting = next;
   listeners.forEach((l) => l());
 };
 
-export function queueNaming(files: { id: string; name: string }[]) {
-  const poor = files.filter((f) => saysNothing(f.name) && !isShortNumber(f.name));
-  if (poor.length) set(new Map([...waiting, ...poor.map((f) => [f.id, f.name] as const)]));
+export function queueTidy(files: Pick<FileRecord, "id" | "name" | "folderId">[]) {
+  const list = files.map((f) => [f.id, { name: f.name, rename: saysNothing(f.name) && !isShortNumber(f.name), sort: f.folderId === null }] as const).filter(([, w]) => w.rename || w.sort);
+  if (list.length) set(new Map([...waiting, ...list]));
 }
-export function doneNaming(ids: string[]) {
+export function doneTidying(ids: string[]) {
   if (ids.length) set(new Map([...waiting].filter(([id]) => !ids.includes(id))));
 }
-export const waitingNames = () => waiting;
-export function onNaming(run: () => void): () => void {
+export const waitingFiles = () => waiting;
+export function onTidying(run: () => void): () => void {
   listeners.add(run);
   return () => void listeners.delete(run);
 }

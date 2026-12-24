@@ -1,9 +1,10 @@
 // Copies PDF.js runtime assets (worker, fonts, CMaps, WASM decoders) into public/ so the static
 // export can serve them from the same origin. Run before dev and build.
-import { cpSync, mkdirSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { zipSync } from "fflate";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -39,3 +40,15 @@ rmSync(photos, { recursive: true, force: true });
 mkdirSync(photos, { recursive: true });
 for (const f of ["libheif-bundle.mjs", "LICENSE"]) cpSync(join(heif, "libheif-wasm", f), join(photos, f));
 console.log(`libheif copied to ${photos}`);
+
+// The browser extension, packed for the download on /extension/. A fixed date keeps the same files the same ZIP.
+const ext = join(here, "..", "..", "..", "extension");
+const pack = {};
+for (const f of readdirSync(ext, { recursive: true, withFileTypes: true })) {
+  if (!f.isFile() || f.name.startsWith(".")) continue;
+  const path = join(f.parentPath, f.name);
+  pack[`crate-extension/${relative(ext, path).split(sep).join("/")}`] = [readFileSync(path), { mtime: new Date(2026, 0, 1) }];
+}
+const zip = join(here, "..", "public", "vendor", "crate-extension.zip");
+writeFileSync(zip, zipSync(pack, { level: 9 }));
+console.log(`Browser extension packed: ${Object.keys(pack).length} files`);

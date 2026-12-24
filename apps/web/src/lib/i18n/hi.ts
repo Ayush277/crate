@@ -74,6 +74,8 @@ export const hi: Record<string, string> = {
   "Move left": "बाएँ ले जाएँ",
   "Move right": "दाएँ ले जाएँ",
   "Your day": "आपका दिन",
+  "Coming up in your files": "आपकी फ़ाइलों में आने वाली तारीखें",
+  "See all": "सभी देखें",
   "{done} of {all} done": "{all} में से {done} पूरे",
   "Open Planner": "प्लानर खोलें",
   "Nothing planned for today. Add the first thing below.": "आज के लिए कुछ तय नहीं है। पहला काम नीचे जोड़ें।",

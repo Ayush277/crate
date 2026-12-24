@@ -21,10 +21,12 @@ import {
 import { deleteVersions, eraseVersions, getVersion, keepVersion } from "@/lib/library/versions";
 import { logActivity } from "@/lib/library/audit";
 import { keepStorage } from "@/lib/library/persist";
-import { FIRST_NAMES, keepFirstNames, queueNaming } from "@/lib/naming/queue";
+import { FIRST_NAMES, keepFirstNames, queueTidy } from "@/lib/naming/queue";
 
 /** Up to five names for the activity log. */
 const listNames = (items: Item[]) => items.slice(0, 5).map(itemName).join(", ") + (items.length > 5 ? ` and ${items.length - 5} more` : "");
+import { SORT_CHOICES } from "@/lib/sorting/sort";
+import { FILE_DATES } from "@/lib/dates/kept";
 import { DB_NAME, LibraryStore, type Draft, type LibraryBackend, type Snapshot } from "@/lib/library/store";
 import { DesktopStore } from "@/lib/desktop/desktop-store";
 import { onDesktop, placeWords, saveFile } from "@/lib/desktop/native";
@@ -35,6 +37,15 @@ export interface ImportJob {
   progress: ImportProgress;
   results: ImportOutcome[] | null;
   folderId: string | null;
+}
+
+/** What happened to one file: its name and folder before and after. */
+export interface Tidied {
+  id: string;
+  from: string;
+  to: string;
+  fromFolder: string | null;
+  toFolder: string | null;
 }
 
 interface LibraryValue {
@@ -50,8 +61,12 @@ interface LibraryValue {
   withBackend: <T>(fn: (store: LibraryBackend) => Promise<T>) => Promise<T>;
   createFolder: (name: string, parentId: string | null) => Promise<Folder | { error: string }>;
   rename: (item: Item, name: string) => Promise<string | null>;
-  /** Gives several files new names at once, adding “(2)” where one is taken. Their "changed" date stays. Returns what was renamed. */
-  renameMany: (list: { id: string; name: string }[]) => Promise<{ id: string; from: string; to: string }[]>;
+  /** Gives several files new names, new folders or both at once, adding “(2)” where a name is taken. Their "changed" date stays. Returns what changed. */
+  tidyMany: (list: { id: string; name?: string; folderId?: string | null }[]) => Promise<Tidied[]>;
+  /** tidyMany for names alone. */
+  renameMany: (list: { id: string; name: string }[]) => Promise<Tidied[]>;
+  /** Takes away folders Crate made that turned out empty. Any with something in it, even in Trash, stays. */
+  dropEmptyFolders: (ids: string[]) => Promise<void>;
   move: (items: Item[], target: string | null) => Promise<string | null>;
   duplicate: (file: FileRecord) => Promise<void>;
   setStarred: (files: FileRecord[], starred: boolean) => Promise<void>;
@@ -272,8 +287,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         const added = results.filter((r) => r.status === "added").length;
         if (added) {
           announce();
-          // A folder's own files keep their names: other files in it may point at them.
-          if (!folderFor) queueNaming(results.flatMap((r) => (r.status === "added" ? [r.record] : [])));
+          // A folder's own files keep their names and places: other files in it may point at them.
+          if (!folderFor) queueTidy(results.flatMap((r) => (r.status === "added" ? [r.record] : [])));
           void logActivity("import", results.filter((r) => r.status === "added").slice(0, 5).map((r) => r.name).join(", "), `${added} file${added === 1 ? "" : "s"}`);
         }
         // Ask for durable storage so the browser doesn't evict files under pressure.
@@ -318,36 +333,53 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     [apply],
   );
 
-  const renameMany = useCallback(
-    async (list: { id: string; name: string }[]) => {
+  const tidyMany = useCallback(
+    async (wanted: { id: string; name?: string; folderId?: string | null }[]) => {
       const byId = new Map(snapRef.current.files.map((f) => [f.id, f]));
+      const folders = new Set(snapRef.current.folders.filter((f) => f.trashedAt === null).map((f) => f.id));
+      const list = wanted.filter((w) => byId.has(w.id) && (w.name === undefined || !validateName(w.name)) && (!w.folderId || folders.has(w.folderId)));
       const going = new Set(list.map((l) => l.id));
+      const staying = { ...snapRef.current, files: snapRef.current.files.filter((f) => !going.has(f.id)) };
       const taken = new Map<string | null, string[]>();
       const files: FileRecord[] = [];
-      const done: { id: string; from: string; to: string }[] = [];
-      for (const { id, name: raw } of list) {
-        const file = byId.get(id);
-        if (!file || validateName(raw)) continue;
-        let used = taken.get(file.folderId);
-        if (!used) {
-          const staying = { ...snapRef.current, files: snapRef.current.files.filter((f) => !going.has(f.id)) };
-          taken.set(file.folderId, (used = takenNames(staying, file.folderId)));
-        }
-        const name = uniqueName(sanitizeName(raw), used);
+      const done: Tidied[] = [];
+      for (const w of list) {
+        const file = byId.get(w.id)!;
+        const folderId = w.folderId === undefined ? file.folderId : w.folderId;
+        let used = taken.get(folderId);
+        if (!used) taken.set(folderId, (used = takenNames(staying, folderId)));
+        const name = uniqueName(w.name === undefined ? file.name : sanitizeName(w.name), used);
         used.push(name);
-        if (name === file.name) continue;
+        if (name === file.name && folderId === file.folderId) continue;
         // The contents didn't change, so neither does the date: a file open in an editor can still save.
-        files.push({ ...file, name });
-        done.push({ id, from: file.name, to: name });
+        files.push({ ...file, name, folderId });
+        done.push({ id: file.id, from: file.name, to: name, fromFolder: file.folderId, toFolder: folderId });
       }
       if (!files.length || !(await apply({ files, folders: [] }))) return [];
-      keepFirstNames(done);
+      keepFirstNames(done.filter((d) => d.from !== d.to));
       void (async () => {
-        for (const d of done) await logActivity("rename", d.from, `to “${d.to}”`);
+        const called = (id: string | null) => (id ? (snapRef.current.folders.find((f) => f.id === id)?.name ?? "folder") : "Library");
+        for (const d of done) {
+          if (d.from !== d.to) await logActivity("rename", d.from, `to “${d.to}”`);
+          if (d.fromFolder !== d.toFolder) await logActivity("move", d.to, `to ${called(d.toFolder)}`);
+        }
       })();
       return done;
     },
     [apply],
+  );
+  const renameMany = useCallback((list: { id: string; name: string }[]) => tidyMany(list), [tidyMany]);
+
+  const dropEmptyFolders = useCallback(
+    async (ids: string[]) => {
+      const { files, folders } = snapRef.current;
+      const empty = ids.filter((id) => folders.some((f) => f.id === id) && !files.some((f) => f.folderId === id) && !folders.some((f) => f.parentId === id));
+      if (!empty.length) return;
+      await need().deleteForever([], empty);
+      commit({ files: snapRef.current.files, folders: snapRef.current.folders.filter((f) => !empty.includes(f.id)) });
+      announce();
+    },
+    [need, commit, announce],
   );
 
   const move = useCallback(
@@ -562,7 +594,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     await eraseVersions();
     await import("@/lib/planner/store").then((m) => m.plannerStore.erase()).catch(() => undefined);
     // What was kept beside the files: focus times, exam plans, links for collecting files, the desktop's note.
-    for (const key of ["crate.focus", "crate.exams", "crate.widget-note", FIRST_NAMES]) localStorage.removeItem(key);
+    for (const key of ["crate.focus", "crate.exams", "crate.widget-note", FIRST_NAMES, SORT_CHOICES, FILE_DATES]) localStorage.removeItem(key);
     await import("@/lib/send/hosts").then((m) => m.endAllLinks()).catch(() => undefined);
     commit(emptySnapshot);
     announce();
@@ -700,6 +732,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       createFolder,
       rename,
       renameMany,
+      tidyMany,
+      dropEmptyFolders,
       move,
       duplicate,
       setStarred,
@@ -724,7 +758,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       drafts,
       annotations,
     }),
-    [status, snapshot, storageKind, job, doImport, withBackend, createFolder, rename, renameMany, move, duplicate, setStarred, setTags, zipItems, setTemplate, setDashboard, trash, restore, archive, unarchive, deleteForever, emptyTrash, markOpened, getBytes, download, eraseAll, createFile, saveContent, restoreVersion, checkpoint, drafts, annotations],
+    [status, snapshot, storageKind, job, doImport, withBackend, createFolder, rename, renameMany, tidyMany, dropEmptyFolders, move, duplicate, setStarred, setTags, zipItems, setTemplate, setDashboard, trash, restore, archive, unarchive, deleteForever, emptyTrash, markOpened, getBytes, download, eraseAll, createFile, saveContent, restoreVersion, checkpoint, drafts, annotations],
   );
 
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- New files sort themselves: a bill, marksheet, bank statement, offer letter or rental agreement added to the top of the library goes into the folder it belongs in. A folder of yours with a fitting name is used, or one is made. Undo puts files back. Files whose kind isn't clear, notes, and files added into a folder are left alone.
+- Sort into folders, in Tools: suggestions for files that are in no folder, where each kind goes, and your own rules (words and a folder). Settings → Search & AI can switch automatic sorting off.
+- Important dates, in Tools and on Home: due dates, last dates, expiry and renewal dates, exams and journeys, found on the device in the words of PDFs, documents, notes and pictures. Each can go into the Planner or a calendar file. While Crate is open it says so the day before and on the day. Dates in spreadsheets aren't looked at.
+- Browser extension for Chrome, Edge, Brave and Comet: save a page as a note, a picture of it, selected text, a linked file or a recent download into Crate. Files wait in the browser until Crate has them. It works with Crate in the browser, not the Mac app, and is installed by hand from /extension/.
 - Files name themselves: one added as 94856.xlsx or document (3).pdf gets a name from the words inside it, such as “Shortlisted candidates - Infosys” or “Rental agreement - March 2024”. It's worked out on the device from the file's title, the kind of paper it is, or a sheet's columns. Names that already say something, short numbers such as 01.pdf, files added with their folder, and code and data are left alone. Undo brings the old name back, the details panel keeps showing it, and Settings → Search & AI can switch this off.
 - Name by what's inside, in Tools and in the menu of several files: suggested names for files you already have, to check, change and use together. With an AI set up, a button asks it instead.
 - Rename suggests a name from what's inside the file.

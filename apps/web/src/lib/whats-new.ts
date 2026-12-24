@@ -10,6 +10,15 @@ export interface Release {
 
 export const WHATS_NEW: readonly Release[] = [
   {
+    id: "2026-12-25-a",
+    title: "Files that look after themselves",
+    items: [
+      { title: "Sorted into folders", note: "A bill, marksheet or rental agreement you add goes into the folder it belongs in, with an Undo. Choose the folders, add your own rules or switch it off.", href: "/app/tools/?t=sort" },
+      { title: "Important dates", note: "Due dates, last dates and expiry dates found inside your files, on Home when they're near. Add one to the Planner or your calendar.", href: "/app/tools/?t=dates" },
+      { title: "Browser extension", note: "Save a web page, a picture or a file straight into Crate, from Chrome, Edge, Brave or Comet.", href: "/extension/" },
+    ],
+  },
+  {
     id: "2026-12-24-e",
     title: "Files name themselves",
     items: [

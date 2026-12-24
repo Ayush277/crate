@@ -35,6 +35,9 @@
 
 ## What's new
 
+- **Files sort themselves.** A bill, marksheet or rental agreement you add goes into the folder it belongs in, with an Undo. Choose the folders and add your own rules in **Tools → Sort into folders**.
+- **Important dates.** Crate finds due dates, last dates and expiry dates inside your files and shows them on Home before they arrive.
+- **Browser extension.** Save a web page, a picture or a file straight into Crate, from Chrome, Edge, Brave or Comet. [Get it here](https://cratefiles.vercel.app/extension/).
 - **Files name themselves.** Add `94856.xlsx` or `document (3).pdf` and Crate names it from the words inside, such as “Shortlisted candidates - Infosys” or “Rental agreement - March 2024”. It's worked out on your device, and Undo brings the old name back. For files you already have, use **Tools → Name by what's inside**.
 - **Phone to computer.** Scan a code with your phone and its files land in Crate. No cable, app or account on the phone.
 - **Collect files by link.** Send one link and other people's files arrive in a folder of yours. They see nothing of yours.
@@ -60,10 +63,10 @@ Everything is in the [changelog](CHANGELOG.md).
 
 ## Everyday tools
 
-Sixteen of them, under **Tools** in the sidebar. They run on your device, and what they make is an ordinary file. Only Phone to computer and Collect files talk to another device.
+Eighteen of them, under **Tools** in the sidebar. They run on your device, and what they make is an ordinary file. Only Phone to computer and Collect files talk to another device.
 
 <p align="center">
-  <img src="docs/assets/crate-tools.png" alt="Crate's Tools page with sixteen everyday tools" width="880">
+  <img src="docs/assets/crate-tools.png" alt="Crate's Tools page with its everyday tools" width="880">
 </p>
 
 | Tool | What it does |
@@ -71,6 +74,8 @@ Sixteen of them, under **Tools** in the sidebar. They run on your device, and wh
 | **Phone to computer** | Scan a code with a phone to send files here, or to the phone. Straight across on the same Wi-Fi (up to 1 GB each), otherwise encrypted through the relay (up to 50 MB each) |
 | **Collect files** | One link that lets other people send files into a folder of yours, while Crate is open |
 | **Name by what's inside** | Suggests names for files called 94856 or document (3), to check and change before using |
+| **Sort into folders** | Sends loose files to the folder they belong in, by kind or by your own rules |
+| **Important dates** | Due dates, last dates and expiry dates from inside your files, for the Planner or your calendar |
 | **Find duplicates** | Finds files with the same contents, whatever they're called, and moves spare copies to Trash |
 | **Focus** | One file, a timer, and everything else out of the way |
 | **Exam plan** | A syllabus, an exam date and hours a day become daily tasks in the Planner, with reviews |
@@ -189,6 +194,7 @@ apps/web                 Next.js app, static export (out/) for web and the Mac a
 apps/relay               Relay for live editing (Node + ws): stores and forwards encrypted changes
 apps/desktop             Tauri 2 Mac app around the web build
 supabase/                Optional account service: database migration and its tests
+extension                Browser extension (Manifest V3, plain JavaScript): saves pages and files into Crate
 packages/file-core       Format registry, content sniffing, naming rules, record schemas (no DOM)
 packages/design-system   Tokens (src/tokens.ts → generated tokens.css), Tailwind v4 theme
 packages/ui              Primitives: Button, Menu, Dialog, Tooltip, Segmented, Toast, CommandPalette…

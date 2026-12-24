@@ -22,7 +22,7 @@ const nav: { href: string; label: string }[] = [
 ];
 
 /** In the phone menu only: the bar keeps to the five people look for, and has its own Download button. */
-const menu: typeof nav = [...nav, { href: "/guide/#faq", label: "FAQ" }, { href: "/open-source/", label: "Open source" }, { href: "/download/", label: "Get the app" }];
+const menu: typeof nav = [...nav, { href: "/guide/#faq", label: "FAQ" }, { href: "/open-source/", label: "Open source" }, { href: "/download/", label: "Get the app" }, { href: "/extension/", label: "Browser extension" }];
 
 /** Thin strip above the header: who made Crate, with every social link. */
 function CreatorBar() {
@@ -136,6 +136,7 @@ export function SiteFooter() {
             <li className="pb-1 text-[12px] font-medium uppercase tracking-wider text-white/55">Product</li>
             <li><Link className="hover:text-white" href={OPEN_HREF}>Open Crate</Link></li>
             <li><Link className="hover:text-white" href="/download/">Get the app</Link></li>
+            <li><Link className="hover:text-white" href="/extension/">Browser extension</Link></li>
             <li><Link className="hover:text-white" href="/features/">Features</Link></li>
             <li><Link className="hover:text-white" href="/formats/">Supported files</Link></li>
             <li><Link className="hover:text-white" href="/tools/">Free tools</Link></li>

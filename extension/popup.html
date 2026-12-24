@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Save to Crate</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <img src="icons/48.png" width="28" height="28" alt="" />
+      <h1>Save to Crate</h1>
+      <a id="open" href="https://cratefiles.vercel.app/app/" target="_blank" rel="noopener">Open Crate</a>
+    </header>
+    <p id="page" class="page"></p>
+    <div class="acts">
+      <button id="file" class="main" hidden>Save this file<small>Exactly as it is on the site</small></button>
+      <button id="note" class="main">Save this page<small>Its words, headings and links, as a note</small></button>
+      <button id="selection" hidden>Save the selected text</button>
+      <button id="picture">Save a picture of it<small>What's showing now</small></button>
+    </div>
+    <p id="say" role="status"></p>
+    <div id="waiting" class="waiting" hidden><span id="many"></span><button id="send">Send</button><button id="discard">Discard</button></div>
+    <section>
+      <button id="recent" class="row" aria-expanded="false">Recent downloads<span aria-hidden="true">›</span></button>
+      <ul id="downloads" hidden></ul>
+      <label class="row">Any site<input type="checkbox" id="any" role="switch" /></label>
+      <p class="hint">Off, the browser asks once for each site a file comes from.</p>
+    </section>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

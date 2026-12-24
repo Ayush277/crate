@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, cx } from "@crate/ui";
-import { ArrowLeft, Bookmark, CalendarCheck, CalendarRange, Crop, Files, GraduationCap, ImageDown, Inbox, Loader2, Mic, QrCode, ReceiptText, ScanLine, Smartphone, Timer, WalletCards, WandSparkles } from "lucide-react";
+import { ArrowLeft, Bookmark, CalendarCheck, CalendarClock, CalendarRange, Crop, Files, FolderInput, GraduationCap, ImageDown, Inbox, Loader2, Mic, QrCode, ReceiptText, ScanLine, Smartphone, Timer, WalletCards, WandSparkles } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { ComponentType } from "react";
@@ -27,9 +27,11 @@ const views: Record<ToolId, ComponentType> = {
   money: dynamic(() => import("./money-tool"), { ssr: false, loading }),
   cards: dynamic(() => import("./cards-tool"), { ssr: false, loading }),
   names: dynamic(() => import("./names-tool"), { ssr: false, loading }),
+  sort: dynamic(() => import("./sort-tool"), { ssr: false, loading }),
+  dates: dynamic(() => import("./dates-tool"), { ssr: false, loading }),
   duplicates: dynamic(() => import("./duplicates-tool"), { ssr: false, loading }),
 };
-export const toolIcons: Record<ToolId, typeof ScanLine> = { phone: Smartphone, collect: Inbox, focus: Timer, exam: CalendarCheck, week: CalendarRange, scan: ScanLine, photo: ImageDown, passport: Crop, qr: QrCode, voice: Mic, links: Bookmark, invoice: ReceiptText, money: WalletCards, cards: GraduationCap, duplicates: Files, names: WandSparkles };
+export const toolIcons: Record<ToolId, typeof ScanLine> = { phone: Smartphone, collect: Inbox, focus: Timer, exam: CalendarCheck, week: CalendarRange, scan: ScanLine, photo: ImageDown, passport: Crop, qr: QrCode, voice: Mic, links: Bookmark, invoice: ReceiptText, money: WalletCards, cards: GraduationCap, duplicates: Files, names: WandSparkles, sort: FolderInput, dates: CalendarClock };
 
 /** Small everyday jobs, each on its own page. */
 export function ToolsPage() {

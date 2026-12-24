@@ -19,6 +19,11 @@ export default tseslint.config(
     },
   },
   {
+    files: ["extension/**/*.js"],
+    languageOptions: { globals: { ...globals.browser, ...globals.webextensions } },
+    rules: { "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }] },
+  },
+  {
     files: ["**/scripts/**", "**/*.config.*"],
     rules: { "no-console": "off" },
   },

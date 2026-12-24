@@ -74,6 +74,8 @@ export const fr: Record<string, string> = {
   "Move left": "Déplacer à gauche",
   "Move right": "Déplacer à droite",
   "Your day": "Votre journée",
+  "Coming up in your files": "À venir dans vos fichiers",
+  "See all": "Tout voir",
   "{done} of {all} done": "{done} sur {all} terminées",
   "Open Planner": "Ouvrir le planificateur",
   "Nothing planned for today. Add the first thing below.": "Rien de prévu aujourd'hui. Ajoutez une première tâche ci-dessous.",

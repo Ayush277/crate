@@ -7,6 +7,7 @@ import Link from "next/link";
 import { SCAN_HREF } from "@/lib/tools/scan-inbox";
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { useAccount } from "@/components/account/account-context";
+import { ComingUp } from "@/components/dates/coming-up";
 import { BackupBanner } from "@/components/backup/backup-context";
 import { CrateAlive } from "@/components/crate-alive";
 import { YourDay } from "@/components/planner/your-day";
@@ -290,7 +291,10 @@ export default function HomePage() {
       {empty ? null : (
         <div className={cx("mt-10 grid items-start gap-x-8 gap-y-10", continueFiles.length > 0 && "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]")}>
           <ContinueRow files={continueFiles} />
-          <YourDay />
+          <div className="grid min-w-0 gap-8">
+            <YourDay />
+            <ComingUp />
+          </div>
         </div>
       )}
       <div className="mt-6">

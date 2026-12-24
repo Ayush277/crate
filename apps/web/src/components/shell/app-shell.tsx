@@ -3,6 +3,7 @@
 import { IconPickerHost } from "@/components/library/custom-icon";
 import { MeetingNotesHost } from "@/components/meetings/meeting-notes";
 import { Welcome } from "./welcome";
+import { DateNotices } from "@/components/dates/date-notices";
 import { PlannerReminders } from "@/components/planner/reminders";
 import { HoverNames } from "./hover-names";
 import { DefaultAppPrompt } from "@/components/desktop/default-apps";
@@ -10,7 +11,8 @@ import { UpdatePrompt } from "@/components/desktop/update-prompt";
 import { LaunchFiles } from "./launch-files";
 import dynamic from "next/dynamic";
 import { FocusTimer } from "./focus-timer";
-import { AutoName } from "./auto-name";
+import { AutoTidy } from "./auto-tidy";
+import { WebClips } from "./web-clips";
 import { DeskAsks } from "@/components/desktop/desk-asks";
 import { CommandPalette, cx, Dialog, Kbd, ToastProvider, TooltipProvider } from "@crate/ui";
 import * as RD from "@radix-ui/react-dialog";
@@ -162,7 +164,9 @@ function ShellFrame({ children }: { children: ReactNode }) {
       <Welcome />
       <PlannerReminders />
       <FocusTimer />
-      <AutoName />
+      <AutoTidy />
+      <DateNotices />
+      <WebClips />
       <SendHosts />
     </div>
   );

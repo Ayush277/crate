@@ -4,7 +4,7 @@ import { SitePage } from "@/components/marketing/site-chrome";
 
 export const metadata: Metadata = { title: "Privacy policy", alternates: { canonical: "/privacy/" } };
 
-const UPDATED = "24 December 2026";
+const UPDATED = "25 December 2026";
 const ISSUES = "https://github.com/Ayush277/crate/issues";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -29,6 +29,14 @@ export default function PrivacyPage() {
           <p>
             In the Mac app, copy history is off until you switch it on. What you copy is then kept in memory on your Mac, for a day at most. It&apos;s never written to disk or sent
             anywhere.
+          </p>
+          <p>
+            Crate reads the words inside your files to name them, sort them into folders and find dates in them. That happens on your device, and Settings → Search &amp; AI has a
+            switch for each.
+          </p>
+          <p>
+            The browser extension reads a page only when you save it. What you save waits in your browser until Crate takes it, and is sent nowhere else. To save a file it
+            fetches it from its own site with your sign-in there, after your browser has asked you. It can list your recent downloads only if you allow it.
           </p>
           <p>Files leave your device only when you choose one of these:</p>
           <ul>

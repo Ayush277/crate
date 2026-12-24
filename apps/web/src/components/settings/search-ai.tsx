@@ -3,9 +3,11 @@
 import { recognitionCtor, setVoiceLang, voiceLang, VOICE_LANGS } from "@/lib/voice";
 import { Button, Segmented, TextField, useToast } from "@crate/ui";
 import { Loader2 } from "lucide-react";
+import Link from "next/link";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { useShell } from "@/components/shell/shell-context";
 import { useTextIndex } from "@/components/search/text-index";
+import { toolHref } from "@/lib/tools/list";
 import { chat, getClaudeKey, providerLabel, setClaudeKey } from "@/lib/ai/ai";
 
 function Row({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
@@ -75,6 +77,28 @@ export function SearchAndAi() {
             label="Name new files by what's inside"
             value={onOff(prefs.autoName)}
             onValueChange={(v) => setPrefs({ autoName: v === "on" })}
+            options={[
+              { value: "on", label: "On" },
+              { value: "off", label: "Off" },
+            ]}
+          />
+        </Row>
+        <Row label="Sort new files into folders" hint={<>A file you add to the top of your library goes into the folder it belongs in, such as Bills and receipts or College. There&apos;s an Undo. Choose the folders and add your own rules in <Link href={toolHref("sort")} className="font-medium text-accent hover:underline">Sort into folders</Link>.</>}>
+          <Segmented<"on" | "off">
+            label="Sort new files into folders"
+            value={onOff(prefs.autoSort)}
+            onValueChange={(v) => setPrefs({ autoSort: v === "on" })}
+            options={[
+              { value: "on", label: "On" },
+              { value: "off", label: "Off" },
+            ]}
+          />
+        </Row>
+        <Row label="Look for dates in files" hint={<>Finds due dates, last dates and expiry dates in your files, shows them on Home and says when one is close. See them all in <Link href={toolHref("dates")} className="font-medium text-accent hover:underline">Important dates</Link>. Needs the text inside files to be read.</>}>
+          <Segmented<"on" | "off">
+            label="Look for dates in files"
+            value={onOff(prefs.fileDates)}
+            onValueChange={(v) => setPrefs({ fileDates: v === "on" })}
             options={[
               { value: "on", label: "On" },
               { value: "off", label: "Off" },

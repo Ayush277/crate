@@ -66,6 +66,10 @@ export const prefsSchema = z.object({
   readText: z.boolean().catch(true),
   /** New files whose names say nothing (94856.xlsx) get one from the words inside them. Needs readText. */
   autoName: z.boolean().catch(true),
+  /** New files added to the top of the library go into the folder they belong in (bills, college…). */
+  autoSort: z.boolean().catch(true),
+  /** Due dates and last dates found inside files: shown on Home and said when they're close. Needs readText. */
+  fileDates: z.boolean().catch(true),
   /** The browser's own spell check in documents, notes, plain text and sheet cells. */
   spellcheck: z.boolean().catch(true),
   /** The language of Crate's own menus and messages (decision 0070). */
@@ -127,6 +131,8 @@ export const defaultPrefs: Prefs = {
   scrollSpeed: 3,
   readText: true,
   autoName: true,
+  autoSort: true,
+  fileDates: true,
   spellcheck: true,
   language: "en",
   liveName: "",

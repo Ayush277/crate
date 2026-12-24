@@ -217,7 +217,8 @@ function cells(line: string): string[] {
   return list.map((c) => c.replace(/\s+/g, " ").trim()).filter(Boolean);
 }
 
-function sheetIdea(pages: string[], named: boolean): NameIdea | null {
+/** What a sheet says about itself: the words above its rows, its columns and its tab. */
+function readSheet(pages: string[], named: boolean) {
   const raw = (pages.find((p) => p.split("\n").length > (named ? 2 : 1)) ?? pages[0] ?? "").slice(0, 12_000);
   const lines = raw.split("\n");
   const tab = named ? (lines.shift() ?? "").trim() : "";
@@ -234,13 +235,17 @@ function sheetIdea(pages: string[], named: boolean): NameIdea | null {
   const top = [tab, ...before.map((r) => r.join(" ")), head.join(" ")].join("\n");
   const text = `${top}\n${rows.slice(at + 1).map((r) => r.join(" ")).join("\n")}`;
   const kind = kindOf(text, title ?? tab, top.length, true);
+  const columns = head.map((h) => h.toLowerCase().replace(/[_.]+/g, " ")).join(" | ");
+  const list = columns ? COLUMNS.find((c) => c.has.every((r) => r.test(columns))) : undefined;
+  return { sheet, head, above, title, top, kind, list };
+}
 
+function sheetIdea(pages: string[], named: boolean): NameIdea | null {
+  const { sheet, head, above, title, top, kind, list } = readSheet(pages, named);
   // A bare “Shortlisted candidates” still leaves out who for; a longer title says it itself.
   const short = !!title && !!kind?.kind.strong.test(title) && title.split(" ").length < 4;
   if (title && !short) return { base: tidy(title), why: "The title in the sheet", sure: true };
   if (kind && kind.score >= 6) return { base: tidy(fromKind(kind, top, above)), why: `Reads like “${nameOf(kind)}”`, sure: true };
-  const columns = head.map((h) => h.toLowerCase().replace(/[_.]+/g, " ")).join(" | ");
-  const list = columns ? COLUMNS.find((c) => c.has.every((r) => r.test(columns))) : undefined;
   if (list) return { base: tidy(sheet && !sheet.toLowerCase().includes(list.name.toLowerCase()) ? `${list.name} - ${sheet}` : list.name), why: `Its columns: ${head.slice(0, 4).join(", ")}`, sure: true };
   if (sheet) return { base: sheet, why: "The name of its sheet", sure: true };
   const plain = head.filter((h) => /\p{L}{3}/u.test(h) && h.length <= 24 && !/^(s|sr|sl)\.? ?no/i.test(h)).slice(0, 3);
@@ -265,7 +270,7 @@ export function suggestName(file: { name: string; formatId: string }, pages: str
   return idea.base.toLowerCase() === splitName(file.name).base.toLowerCase() ? null : idea;
 }
 
-function paperIdea(pages: string[], picture: boolean, read: boolean): NameIdea | null {
+function readPaper(pages: string[], read: boolean) {
   const text = pages.slice(0, 4).join("\n").slice(0, 12_000);
   const lines = linesOf(text);
   if (!lines.length) return null;
@@ -275,7 +280,14 @@ function paperIdea(pages: string[], picture: boolean, read: boolean): NameIdea |
   const inTitle = !!title && !!kind?.kind.strong.test(title.text);
   // A title about something else beats a word that only turns up in passing.
   const passing = !!kind && !!title && !read && !inTitle && (kind.kind.titled || (kind.hints < 3 && kind.at > 150));
-  if (kind && !passing) {
+  return { lines, flat, title, kind: passing ? null : kind, inTitle };
+}
+
+function paperIdea(pages: string[], picture: boolean, read: boolean): NameIdea | null {
+  const paper = readPaper(pages, read);
+  if (!paper) return null;
+  const { lines, flat, title, kind, inTitle } = paper;
+  if (kind) {
     // A heading such as “Rental Agreement for Flat 4B” says more than the kind alone.
     const own = title && !read && inTitle && title.text.split(" ").length >= 4 ? tidy(title.text) : null;
     return { base: own ?? tidy(fromKind(kind, flat, lines)), why: own ? "The title inside it" : `Reads like “${nameOf(kind)}”`, sure: kind.score >= (read ? 8 : 7) };
@@ -283,4 +295,28 @@ function paperIdea(pages: string[], picture: boolean, read: boolean): NameIdea |
   // Words read off a photo are too rough to be a title.
   if (picture || !title) return null;
   return { base: tidy(title.text), why: "The title inside it", sure: !read && title.at < 4 && title.text.split(" ").length >= 2 };
+}
+
+/* ---------- what kind of file it is ---------- */
+
+/**
+ * What a file is, in words such as “Invoice” or “Marksheet”: from its name when that says so, or
+ * else from the words inside it. Null when neither is clear enough to act on without asking.
+ */
+export function kindOfFile(file: { name: string; formatId: string }, pages: string[], ocrPages = 0): string | null {
+  if (!nameable(file.formatId)) return null;
+  const said = splitName(file.name).base.replace(/[_.\-–—]+/g, " ").replace(/(\p{Ll})(?=\p{Lu})/gu, "$1 ").replace(/\s+/g, " ");
+  for (const kind of KINDS) {
+    const m = kind.strong.exec(said);
+    // A “lab report” is a blood test or college work: only what's inside can tell.
+    if (m && /^lab(oratory)? report$/i.test(m[0])) break;
+    if (m) return typeof kind.name === "string" ? kind.name : kind.name(m[0]);
+  }
+  if (!pages.length) return null;
+  if (SHEETS.has(file.formatId)) {
+    const { kind, list } = readSheet(pages, !["csv", "tsv"].includes(file.formatId));
+    return kind && kind.score >= 6 ? nameOf(kind) : (list?.name ?? null);
+  }
+  const kind = readPaper(pages, ocrPages > 0)?.kind;
+  return kind && kind.score >= (ocrPages > 0 ? 8 : 7) ? nameOf(kind) : null;
 }

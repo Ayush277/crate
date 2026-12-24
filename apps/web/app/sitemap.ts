@@ -7,6 +7,7 @@ const PAGES: { path: string; priority: number; freq: "weekly" | "monthly" }[] = 
   { path: "/", priority: 1, freq: "weekly" },
   { path: "/tools/", priority: 0.9, freq: "weekly" },
   { path: "/download/", priority: 0.9, freq: "weekly" },
+  { path: "/extension/", priority: 0.7, freq: "monthly" },
   { path: "/features/", priority: 0.8, freq: "weekly" },
   { path: "/welcome/", priority: 0.8, freq: "monthly" },
   { path: "/guide/", priority: 0.7, freq: "monthly" },

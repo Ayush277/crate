@@ -83,6 +83,18 @@ export default function DownloadPage() {
         </div>
       </Frame>
 
+      <Frame label="Browser extension">
+        <div className="grid items-center gap-8 px-6 py-12 md:grid-cols-[1.2fr_1fr] md:px-12 md:py-14">
+          <div>
+            <h2 className={`text-balance text-[clamp(26px,3vw,36px)] font-semibold leading-[1.08] tracking-[-0.03em] ${INK}`}>Save from the web, straight into Crate</h2>
+            <p className={`mt-3 max-w-[52ch] text-[16px] leading-[1.55] ${INK2}`}>A small extension for Chrome, Edge, Brave and Comet. Keep a page, a picture or a file without downloading it first. It works with Crate in the browser, not with the Mac app yet.</p>
+          </div>
+          <div className="md:justify-self-end">
+            <Btn href="/extension/">Get the extension</Btn>
+          </div>
+        </div>
+      </Frame>
+
       <Frame label="Questions about the Mac app">
         <div className="grid gap-8 px-6 py-12 md:grid-cols-[0.8fr_1.2fr] md:px-12 md:py-16">
           <div>

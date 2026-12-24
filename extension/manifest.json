@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Crate: save to your files",
+  "short_name": "Crate",
+  "version": "0.1.0",
+  "description": "Save web pages, pictures and files from the web straight into Crate, on this computer. Nothing is uploaded.",
+  "homepage_url": "https://cratefiles.vercel.app/extension/",
+  "minimum_chrome_version": "114",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": { "default_title": "Save to Crate", "default_popup": "popup.html", "default_icon": { "16": "icons/16.png", "32": "icons/32.png" } },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": ["activeTab", "contextMenus", "scripting", "storage"],
+  "optional_permissions": ["downloads"],
+  "host_permissions": ["https://cratefiles.vercel.app/*"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "content_scripts": [{ "matches": ["https://cratefiles.vercel.app/*"], "js": ["crate.js"], "run_at": "document_start" }]
+}

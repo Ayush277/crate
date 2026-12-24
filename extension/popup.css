@@ -1,0 +1,57 @@
+:root {
+  color-scheme: light dark;
+  --desk: #eef0f6;
+  --pane: rgb(255 255 255 / 0.72);
+  --edge: rgb(20 24 40 / 0.1);
+  --ink: #14161d;
+  --soft: #565c6e;
+  --accent: #2747d9;
+  --on: #fff;
+  --bad: #b3261e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --desk: #14161e;
+    --pane: rgb(255 255 255 / 0.07);
+    --edge: rgb(255 255 255 / 0.11);
+    --ink: #f2f3f7;
+    --soft: #a9afc0;
+    --accent: #6f87ff;
+    --on: #0c0e14;
+    --bad: #ff9d96;
+  }
+}
+* { box-sizing: border-box; margin: 0; }
+body { width: 320px; padding: 14px; background: var(--desk); color: var(--ink); font: 13px/1.45 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+[hidden] { display: none !important; }
+header { display: flex; align-items: center; gap: 10px; }
+header img { border-radius: 7px; }
+h1 { flex: 1; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+a { color: var(--accent); font-size: 12px; font-weight: 500; text-decoration: none; }
+a:hover { text-decoration: underline; }
+.page { margin: 10px 0; overflow: hidden; color: var(--soft); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.acts { display: grid; gap: 8px; }
+button { border: 1px solid var(--edge); border-radius: 12px; background: var(--pane); color: inherit; cursor: pointer; font: inherit; font-weight: 500; padding: 10px 12px; text-align: left; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { cursor: default; opacity: 0.55; }
+button small { display: block; color: var(--soft); font-size: 11.5px; font-weight: 400; }
+.main { border-color: transparent; background: var(--accent); color: var(--on); }
+.main small { color: inherit; opacity: 0.8; }
+/* With a file to save, the page's own words come second. */
+#file:not([hidden]) + #note { border-color: var(--edge); background: var(--pane); color: var(--ink); }
+#file:not([hidden]) + #note small { color: var(--soft); opacity: 1; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#say { min-height: 19px; margin-top: 10px; overflow-wrap: anywhere; color: var(--soft); font-size: 12px; }
+#say.bad { color: var(--bad); }
+.waiting { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; }
+.waiting span { flex: 1; }
+.waiting button { border-radius: 8px; padding: 4px 9px; }
+section { margin-top: 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--pane); padding: 4px 12px 10px; }
+.row { display: flex; width: 100%; align-items: center; justify-content: space-between; border: 0; border-radius: 6px; background: none; padding: 8px 0; font-weight: 500; }
+.row[aria-expanded="true"] span { transform: rotate(90deg); }
+ul { max-height: 170px; overflow: auto; list-style: none; padding: 0; }
+li { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 12px; }
+li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+li button { border-radius: 8px; padding: 4px 9px; }
+input { width: 16px; height: 16px; accent-color: var(--accent); }
+.hint { color: var(--soft); font-size: 11.5px; }
