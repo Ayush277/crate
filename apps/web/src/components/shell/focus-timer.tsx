@@ -54,7 +54,7 @@ export function FocusTimer() {
     changeFocus({ goal: now.seconds + minutes * 60, paused: false });
   };
   return (
-    <div role="group" aria-label="Focus timer" className="crate-float fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-1/2 z-[var(--z-sticky)] flex h-10 -translate-x-1/2 items-center gap-1 rounded-full pl-4 pr-1.5 text-sm shadow-2 print:hidden">
+    <div role="group" aria-label="Focus timer" className="crate-float fixed bottom-[calc(max(12px,env(safe-area-inset-bottom))+var(--phone-bar,0px))] left-1/2 z-[var(--z-sticky)] flex h-10 -translate-x-1/2 items-center gap-1 rounded-full pl-4 pr-1.5 text-sm shadow-2 print:hidden">
       {over ? (
         <>
           <Check size={15} aria-hidden className="text-ok" />

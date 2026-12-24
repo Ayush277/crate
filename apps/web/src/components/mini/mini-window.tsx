@@ -196,7 +196,7 @@ type Finder = ReturnType<typeof useFinder>;
 
 function Box({ f, t, big }: { f: Finder; t: T; big?: boolean }) {
   return (
-    <label className={cx("flex items-center gap-2.5 text-ink-2", big ? "h-[60px] px-5" : "h-10 rounded-[13px] bg-surface px-3 shadow-1")}>
+    <label className={cx("flex items-center gap-2.5 text-ink-2", big ? "h-[60px] px-5" : "h-10 rounded-lg bg-surface px-3 shadow-1")}>
       <Search size={big ? 20 : 15} aria-hidden className="shrink-0" />
       <input
         autoFocus
@@ -233,7 +233,7 @@ function Results({ f, t, big }: { f: Finder; t: T; big?: boolean }) {
             // Moving, not entering: a list that appears under a resting pointer shouldn't change the choice.
             onMouseMove={() => on || f.setAt(i)}
             onClick={() => open(x)}
-            className={cx("flex cursor-default items-center gap-2.5 rounded-[11px] px-2", big ? "h-11" : "h-9", on && "bg-[color-mix(in_srgb,var(--accent)_16%,transparent)]")}
+            className={cx("flex cursor-default items-center gap-2.5 rounded-md px-2", big ? "h-11" : "h-9", on && "bg-[color-mix(in_srgb,var(--accent)_16%,transparent)]")}
           >
             <span className="grid w-6 shrink-0 place-items-center">
               {x.kind === "file" ? <FileTypeIcon ext={glyphExt(x.file.name, x.file.formatId)} family={getFormat(x.file.formatId).family} size={big ? 24 : 20} /> : <Folder size={18} aria-hidden className="crate-duo text-accent" />}
@@ -317,7 +317,7 @@ function Copies({ t }: { t: T }) {
                 aria-selected={i === chosen}
                 onMouseMove={() => i === chosen || setAt(i)}
                 onClick={() => use(c)}
-                className={cx("flex min-h-10 cursor-default items-center gap-3 rounded-[11px] px-3 py-2", i === chosen && "bg-[color-mix(in_srgb,var(--accent)_16%,transparent)]")}
+                className={cx("flex min-h-10 cursor-default items-center gap-3 rounded-md px-3 py-2", i === chosen && "bg-[color-mix(in_srgb,var(--accent)_16%,transparent)]")}
               >
                 {c.text === null ? <Shot id={c.id} label={t("Picture")} /> : <span className="line-clamp-2 min-w-0 flex-1 whitespace-pre-wrap break-words text-sm">{c.text}</span>}
                 <span className="ml-auto shrink-0 text-xs tabular-nums text-ink-3">{new Date(c.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</span>
@@ -330,7 +330,7 @@ function Copies({ t }: { t: T }) {
         {all.length ? (
           <div className="flex items-center justify-between border-t border-line-subtle px-4 py-2 text-xs text-ink-2">
             <span>{t("Press ↩, then ⌘V where you want it.")}</span>
-            <button type="button" onClick={() => void mini.clearCopies().then(() => setAll([]))} className="rounded-[8px] px-2 py-1 outline-none hover:bg-hover hover:text-ink focus-visible:shadow-focus">
+            <button type="button" onClick={() => void mini.clearCopies().then(() => setAll([]))} className="rounded-sm px-2 py-1 outline-none hover:bg-hover hover:text-ink focus-visible:shadow-focus">
               {t("Clear all")}
             </button>
           </div>
@@ -355,7 +355,7 @@ function Shot({ id, label }: { id: number; label: string }) {
       if (url) URL.revokeObjectURL(url);
     };
   }, [id]);
-  return src ? <img src={src} alt={label} className="h-16 max-w-[300px] rounded-[8px] object-contain" /> : <span className="h-16 text-sm">{label}</span>;
+  return src ? <img src={src} alt={label} className="h-16 max-w-[300px] rounded-sm object-contain" /> : <span className="h-16 text-sm">{label}</span>;
 }
 
 // ---- Widgets on the desktop ------------------------------------------------------------------
@@ -435,7 +435,7 @@ function Widgets() {
       {failed ? <SaidLine said={{ ok: false, text: t("That couldn't be saved on this device.") }} className="px-2 py-2" /> : null}
       {note ? (
         <section className="mt-2 border-t border-line-subtle pt-2">
-          <button type="button" onClick={() => ask({ kind: "open", id: note.id })} className="block w-full rounded-[10px] px-2 py-1 text-left outline-none hover:bg-hover focus-visible:shadow-focus">
+          <button type="button" onClick={() => ask({ kind: "open", id: note.id })} className="block w-full rounded-md px-2 py-1 text-left outline-none hover:bg-hover focus-visible:shadow-focus">
             <span className="block truncate text-xs font-medium text-ink-2">{note.name}</span>
             <span className="mt-1 line-clamp-[8] whitespace-pre-wrap break-words text-sm leading-relaxed">{note.text || t("This note is empty.")}</span>
           </button>
@@ -447,7 +447,7 @@ function Widgets() {
           <ul>
             {recent.map((f) => (
               <li key={idOf(f)}>
-                <button type="button" onClick={() => open(f)} className="flex h-9 w-full items-center gap-2.5 rounded-[10px] px-2 text-left outline-none hover:bg-hover focus-visible:shadow-focus">
+                <button type="button" onClick={() => open(f)} className="flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-left outline-none hover:bg-hover focus-visible:shadow-focus">
                   {f.kind === "file" ? <FileTypeIcon ext={glyphExt(f.file.name, f.file.formatId)} family={getFormat(f.file.formatId).family} size={20} /> : <Folder size={18} aria-hidden className="crate-duo text-accent" />}
                   <span className="min-w-0 flex-1 truncate text-sm">{f.kind === "file" ? f.file.name : f.folder.name}</span>
                 </button>
@@ -477,7 +477,7 @@ function Heading({ children, className }: { children: ReactNode; className?: str
 
 function Tile({ icon: Icon, label, onClick }: { icon: LucideIcon; label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="group flex h-[62px] flex-1 flex-col items-center justify-center gap-1.5 rounded-[14px] bg-surface text-xs font-medium shadow-1 outline-none transition-colors hover:bg-hover focus-visible:shadow-focus">
+    <button type="button" onClick={onClick} className="group flex h-[62px] flex-1 flex-col items-center justify-center gap-1.5 rounded-lg bg-surface text-xs font-medium shadow-1 outline-none transition-colors hover:bg-hover focus-visible:shadow-focus">
       <Icon size={17} aria-hidden className="crate-duo text-ink-2 transition-colors group-hover:text-accent" />
       {label}
     </button>
@@ -506,7 +506,7 @@ function Panel({ data, t, said, setSaid, over, refresh }: { data: Data; t: T; sa
     return (
       <div className="p-3">
         <div className="mb-2 flex items-center gap-1">
-          <button type="button" aria-label={t("Back")} onClick={() => setPage("home")} className="grid size-8 place-items-center rounded-[10px] text-ink-2 outline-none hover:bg-hover hover:text-ink focus-visible:shadow-focus">
+          <button type="button" aria-label={t("Back")} onClick={() => setPage("home")} className="grid size-8 place-items-center rounded-md text-ink-2 outline-none hover:bg-hover hover:text-ink focus-visible:shadow-focus">
             <ChevronLeft size={17} aria-hidden />
           </button>
           <h2 className="text-sm font-semibold">{page === "new" ? t("New file") : t("Quick note")}</h2>
@@ -532,9 +532,9 @@ function Panel({ data, t, said, setSaid, over, refresh }: { data: Data; t: T; sa
                   setPage("home"); // Still there on coming back to it.
                 }
               }}
-              className="block h-36 w-full resize-none rounded-[13px] bg-surface p-3 text-sm leading-relaxed shadow-1 outline-none placeholder:text-ink-3"
+              className="block h-36 w-full resize-none rounded-lg bg-surface p-3 text-sm leading-relaxed shadow-1 outline-none placeholder:text-ink-3"
             />
-            <button type="button" disabled={!note.trim()} onClick={keep} className="mt-2 h-9 w-full rounded-[13px] bg-accent text-sm font-medium text-accent-ink outline-none transition-opacity focus-visible:shadow-focus disabled:opacity-50">
+            <button type="button" disabled={!note.trim()} onClick={keep} className="mt-2 h-9 w-full rounded-lg bg-accent text-sm font-medium text-accent-ink outline-none transition-opacity focus-visible:shadow-focus disabled:opacity-50">
               {t("Save to Crate")} <span aria-hidden className="ml-1 opacity-70">⌘↩</span>
             </button>
           </>
@@ -545,7 +545,7 @@ function Panel({ data, t, said, setSaid, over, refresh }: { data: Data; t: T; sa
   return (
     <div className="p-3">
       <Box f={f} t={t} />
-      {said ? <SaidLine said={said} className="mt-2 rounded-[13px] bg-surface px-3 py-2.5 shadow-1" /> : null}
+      {said ? <SaidLine said={said} className="mt-2 rounded-lg bg-surface px-3 py-2.5 shadow-1" /> : null}
       <div className="mt-2">
         {!f.typed && f.list.length ? <Heading className="px-2 pb-1 pt-1.5">{t("Recent files")}</Heading> : null}
         <Results f={f} t={t} />
@@ -570,7 +570,7 @@ function Panel({ data, t, said, setSaid, over, refresh }: { data: Data; t: T; sa
 
 function Foot({ icon: Icon, label, onClick }: { icon: LucideIcon; label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="flex h-8 items-center gap-1.5 rounded-[10px] px-2 text-xs text-ink-2 outline-none hover:bg-hover hover:text-ink focus-visible:shadow-focus">
+    <button type="button" onClick={onClick} className="flex h-8 items-center gap-1.5 rounded-md px-2 text-xs text-ink-2 outline-none hover:bg-hover hover:text-ink focus-visible:shadow-focus">
       <Icon size={14} aria-hidden />
       {label}
     </button>
@@ -603,8 +603,8 @@ function Today({ data, t, refresh, fail }: { data: Data; t: T; refresh: () => Pr
           const done = isDone(task, today);
           return (
             <li key={task.id}>
-              <button type="button" role="checkbox" aria-checked={done} onClick={() => void tick(task)} className="flex h-8 w-full items-center gap-2.5 rounded-[10px] px-2 text-left outline-none hover:bg-hover focus-visible:shadow-focus">
-                <span className={cx("grid size-[17px] shrink-0 place-items-center rounded-[6px] border transition-colors", done ? "border-accent bg-accent text-accent-ink" : "border-line-strong")}>{done ? <Check size={12} strokeWidth={3} aria-hidden /> : null}</span>
+              <button type="button" role="checkbox" aria-checked={done} onClick={() => void tick(task)} className="flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-left outline-none hover:bg-hover focus-visible:shadow-focus">
+                <span className={cx("grid size-[17px] shrink-0 place-items-center rounded-sm border transition-colors", done ? "border-accent bg-accent text-accent-ink" : "border-line-strong")}>{done ? <Check size={12} strokeWidth={3} aria-hidden /> : null}</span>
                 <span className={cx("min-w-0 flex-1 truncate text-sm", done && "text-ink-3 line-through")}>{task.title}</span>
                 {task.time ? <span className="shrink-0 text-xs tabular-nums text-ink-3">{task.time}</span> : null}
               </button>
@@ -613,7 +613,7 @@ function Today({ data, t, refresh, fail }: { data: Data; t: T; refresh: () => Pr
         })}
       </ul>
       {more > 0 ? (
-        <button type="button" onClick={() => ask({ kind: "go", place: "planner" })} className="h-7 rounded-[10px] px-2 text-xs text-ink-2 outline-none hover:text-ink focus-visible:shadow-focus">
+        <button type="button" onClick={() => ask({ kind: "go", place: "planner" })} className="h-7 rounded-md px-2 text-xs text-ink-2 outline-none hover:text-ink focus-visible:shadow-focus">
           {t("{n} more in the Planner", { n: more })}
         </button>
       ) : null}
@@ -636,7 +636,7 @@ function SaidLine({ said, className }: { said: Said; className?: string }) {
 
 function DropHere({ over, t, className }: { over: boolean; t: T; className?: string }) {
   return (
-    <div className={cx("flex items-center justify-center gap-3 rounded-[13px] border border-dashed transition-colors", over ? "border-accent bg-[color-mix(in_srgb,var(--accent)_16%,transparent)]" : "border-line-strong", className)}>
+    <div className={cx("flex items-center justify-center gap-3 rounded-lg border border-dashed transition-colors", over ? "border-accent bg-[color-mix(in_srgb,var(--accent)_16%,transparent)]" : "border-line-strong", className)}>
       <Inbox size={22} aria-hidden className={cx("crate-duo shrink-0 transition-colors", over ? "text-accent" : "text-ink-2")} />
       <span className="text-sm font-medium leading-snug">{over ? t("Let go to keep it") : t("Drop here to keep in Crate")}</span>
     </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { ActivityLog } from "./activity-log";
+import { SettingsSearch } from "./settings-search";
 import { QuickActions } from "./quick-actions";
 import { SearchAndAi } from "./search-ai";
 import { CreatorCard } from "@/components/creator-card";
@@ -20,6 +21,7 @@ import { capabilityLabels, CURRENT_PHASE, formatPlan, statusLabel, type Capabili
 import { APP_VERSION } from "@/lib/version";
 import { formatBytes } from "@crate/file-core";
 import { licences } from "@/lib/licences";
+import { COPYRIGHT, REPO_URL } from "@/lib/creator";
 import { settingsSections, type SettingsSectionId } from "@/lib/places";
 import { LANGS, useT, type Lang } from "@/lib/i18n";
 import { defaultPrefs, PREFS_KEY, type DensityPref, type ThemePref } from "@/lib/prefs";
@@ -65,9 +67,10 @@ export function SettingsView({ section }: { section: SettingsSectionId }) {
   };
   return (
     <AppPage title={t("Settings")}>
+      <SettingsSearch section={section} mac={!!menuBar} />
       <QuickActions />
       <div className="grid gap-6 md:grid-cols-[196px_minmax(0,1fr)] md:gap-6">
-        <nav aria-label="Settings sections" className="self-start rounded-[20px] bg-surface p-1.5 shadow-1 max-md:overflow-x-auto max-md:[scrollbar-width:none] md:sticky md:top-4">
+        <nav aria-label="Settings sections" className="self-start rounded-xl bg-surface p-1.5 shadow-1 max-md:overflow-x-auto max-md:[scrollbar-width:none] md:sticky md:top-4">
           <ul className="flex gap-1 max-md:w-max md:flex-col">
             {settingsSections.filter((s) => s.id !== "mac" || menuBar || section === "mac").map((s) => {
               const href = `/app/settings/${s.id}/`;
@@ -84,7 +87,7 @@ export function SettingsView({ section }: { section: SettingsSectionId }) {
                       navigate(href);
                     }}
                     className={cx(
-                      "group flex h-10 items-center gap-2.5 whitespace-nowrap rounded-[14px] px-2 text-sm outline-none transition-colors focus-visible:shadow-focus",
+                      "group flex h-10 items-center gap-2.5 whitespace-nowrap rounded-lg px-2 text-sm outline-none transition-colors focus-visible:shadow-focus",
                       active ? "bg-surface font-medium text-ink shadow-1" : "text-ink-2 hover:bg-hover hover:text-ink",
                     )}
                   >
@@ -98,7 +101,7 @@ export function SettingsView({ section }: { section: SettingsSectionId }) {
             })}
           </ul>
         </nav>
-        <div key={section} className="crate-arrive min-w-0 rounded-[24px] bg-surface p-5 shadow-1 md:p-7">{body[section]}</div>
+        <div key={section} className="crate-arrive min-w-0 rounded-xl bg-surface p-5 shadow-1 md:p-7">{body[section]}</div>
       </div>
     </AppPage>
   );
@@ -107,7 +110,7 @@ export function SettingsView({ section }: { section: SettingsSectionId }) {
 function Row({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
   const t = useT();
   return (
-    <div className="flex flex-col gap-2 border-b border-line-subtle py-4 first:pt-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+    <div data-setting={label} className="flex flex-col gap-2 border-b border-line-subtle py-4 first:pt-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
       <div>
         <div className="text-sm font-medium text-ink">{t(label)}</div>
         {hint ? <div className="mt-0.5 max-w-[52ch] text-xs text-ink-2">{typeof hint === "string" ? t(hint) : hint}</div> : null}
@@ -120,7 +123,7 @@ function Row({ label, hint, children }: { label: string; hint?: ReactNode; child
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const t = useT();
   return (
-    <section aria-label={t(title)}>
+    <section aria-label={t(title)} data-setting={title}>
       <h3 className="mb-5 text-lg font-semibold tracking-[-0.015em] text-ink">{t(title)}</h3>
       {children}
     </section>
@@ -795,6 +798,13 @@ function About() {
         <dd>{APP_VERSION}</dd>
         <dt className="text-ink-3">Data</dt>
         <dd>Stored only in {where.place}</dd>
+        <dt className="text-ink-3">Copyright</dt>
+        <dd>
+          {COPYRIGHT}{" "}
+          <a href={`${REPO_URL}/blob/main/LICENSE`} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
+            Licence
+          </a>
+        </dd>
       </dl>
       <div className="mb-6">
         <CreatorCard />

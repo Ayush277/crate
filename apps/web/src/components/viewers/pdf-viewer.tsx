@@ -457,7 +457,7 @@ export default function PdfViewer({ file, blob, editing = false, room = null }: 
           </div>
         </div>
         {pages > 1 ? (
-          <div aria-hidden className={cx("crate-page-count pointer-events-none absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-black/75 px-3.5 py-1.5 text-[13px] font-medium tabular-nums text-white shadow-2 transition-opacity duration-300", moving ? "opacity-100" : "opacity-0")}>
+          <div aria-hidden className={cx("crate-page-count pointer-events-none absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-black/75 px-3.5 py-1.5 text-sm font-medium tabular-nums text-white shadow-2 transition-opacity duration-300", moving ? "opacity-100" : "opacity-0")}>
             {page} of {pages}
           </div>
         ) : null}
@@ -705,7 +705,7 @@ function PdfPage({
               className="crate-pop absolute z-10 w-64 overflow-hidden rounded-md bg-raised text-sm text-ink shadow-3"
               style={note.x * scale + Math.max(18 * scale, 26) + 268 > size.w * scale ? { right: size.w * scale - note.x * scale + 4, top: note.y * scale } : { left: note.x * scale + Math.max(18 * scale, 26) + 4, top: note.y * scale }}
             >
-              <div className="flex items-center gap-2 px-2.5 py-1.5 text-[11px] font-medium text-black/70" style={{ background: note.colour }}>
+              <div className="flex items-center gap-2 px-2.5 py-1.5 text-2xs font-medium text-black/70" style={{ background: note.colour }}>
                 <StickyNote size={12} aria-hidden />
                 <span>Page {n}{note.by ? ` · ${note.by}` : ""}</span>
               </div>

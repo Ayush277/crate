@@ -113,7 +113,7 @@ export function CommandPalette({ open, onOpenChange, items, placeholder = "Type 
                 value={query}
                 onValueChange={setQuery}
                 placeholder={placeholder}
-                className="h-14 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-3"
+                className="h-14 flex-1 bg-transparent text-lg text-ink outline-none placeholder:text-ink-3"
               />
               <Kbd keys={["Esc"]} />
             </div>

@@ -10,6 +10,17 @@ export interface Release {
 
 export const WHATS_NEW: readonly Release[] = [
   {
+    id: "2026-12-25-b",
+    title: "A calmer, simpler Crate",
+    items: [
+      { title: "Home with one list", note: "Your files show once, under Continue, Edited or Added, and they sit higher on the page.", href: "/app/" },
+      { title: "Drag files into folders", note: "Drag one or several onto a folder, the Library or Trash. The place they'd go into lights up.", href: "/app/library/" },
+      { title: "Shorter menus", note: "The bar above a file keeps Edit, Share and More. A right-click shows the usual things first and groups the rest." },
+      { title: "A bar for your thumb", note: "On a phone, Home, Library, New, Search and Tools are along the bottom." },
+      { title: "Search in Settings", note: "Type font or backup and go straight to it.", href: "/app/settings/" },
+    ],
+  },
+  {
     id: "2026-12-25-a",
     title: "Files that look after themselves",
     items: [

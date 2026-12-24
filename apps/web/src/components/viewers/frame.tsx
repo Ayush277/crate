@@ -76,7 +76,7 @@ export function ViewerFrame({ toolbar, children, className, findable = false, on
         data-file-notes
         data-find-skip
         hidden={!open || !notes}
-        className="absolute right-2 top-12 z-40 w-[min(360px,calc(100%-16px))] space-y-2 rounded-lg bg-raised p-3.5 text-[13px] leading-relaxed text-ink-2 shadow-2"
+        className="absolute right-2 top-12 z-40 w-[min(360px,calc(100%-16px))] space-y-2 rounded-lg bg-raised p-3.5 text-sm leading-relaxed text-ink-2 shadow-2"
       />
       {finder}
       {finding && findable && !onFind ? <DomFind body={body} onClose={() => setFinding(false)} /> : null}
@@ -181,7 +181,7 @@ export function ToolbarToggle({ pressed, onClick, children, label }: { pressed: 
       aria-label={label}
       onClick={onClick}
       className={cx(
-        "inline-flex h-7 items-center gap-1.5 rounded-[7px] px-2.5 text-xs font-medium outline-none transition-colors duration-150 focus-visible:shadow-focus",
+        "inline-flex h-7 items-center gap-1.5 rounded-sm px-2.5 text-xs font-medium outline-none transition-colors duration-150 focus-visible:shadow-focus",
         pressed ? "bg-accent/12 text-accent" : "text-ink-2 hover:bg-hover hover:text-ink",
       )}
     >
@@ -193,7 +193,7 @@ export function ToolbarToggle({ pressed, onClick, children, label }: { pressed: 
 /** Two or three mutually exclusive views, e.g. Preview / Source. */
 export function ViewSwitch<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: ReadonlyArray<readonly [T, string]>; label: string }) {
   return (
-    <div role="group" aria-label={label} className="flex rounded-[9px] bg-sunken p-0.5">
+    <div role="group" aria-label={label} className="flex rounded-sm bg-sunken p-0.5">
       {options.map(([v, text]) => (
         <ToolbarToggle key={v} pressed={value === v} onClick={() => onChange(v)}>
           {text}

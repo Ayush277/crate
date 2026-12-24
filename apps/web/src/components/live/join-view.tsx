@@ -1,5 +1,6 @@
 "use client";
 
+import { LinkButton } from "@/components/link-button";
 import { Button, EmptyState, TextField } from "@crate/ui";
 import { Loader2, Radio, TriangleAlert } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -59,7 +60,7 @@ export function JoinView() {
   if (!invite) {
     return (
       <AppPage title="Join a live file">
-        <EmptyState icon={<TriangleAlert size={18} aria-hidden />} title="This link is incomplete">
+        <EmptyState icon={<TriangleAlert size={18} aria-hidden />} title="This link is incomplete" actions={<LinkButton href="/app/">Go to Home</LinkButton>}>
           Live links end with a long code after #. Ask for the link again and paste all of it.
         </EmptyState>
       </AppPage>

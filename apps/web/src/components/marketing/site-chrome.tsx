@@ -1,6 +1,6 @@
 "use client";
 
-import { creator } from "@/lib/creator";
+import { COPYRIGHT, creator, REPO_URL } from "@/lib/creator";
 import { SmoothScroll } from "../motion/smooth-scroll";
 import Link from "next/link";
 import { everydayTools, TOOLS } from "@/lib/seo";
@@ -22,7 +22,7 @@ const nav: { href: string; label: string }[] = [
 ];
 
 /** In the phone menu only: the bar keeps to the five people look for, and has its own Download button. */
-const menu: typeof nav = [...nav, { href: "/guide/#faq", label: "FAQ" }, { href: "/open-source/", label: "Open source" }, { href: "/download/", label: "Get the app" }, { href: "/extension/", label: "Browser extension" }];
+const menu: typeof nav = [...nav, { href: "/guide/#faq", label: "FAQ" }, { href: "/open-source/", label: "Code and licences" }, { href: "/download/", label: "Get the app" }, { href: "/extension/", label: "Browser extension" }];
 
 /** Thin strip above the header: who made Crate, with every social link. */
 function CreatorBar() {
@@ -162,13 +162,19 @@ export function SiteFooter() {
             <li><Link className="hover:text-white" href="/why/">Why Crate</Link></li>
             <li><Link className="hover:text-white" href="/shortcuts/">Shortcuts</Link></li>
             <li><Link className="hover:text-white" href="/guide/#faq">FAQ</Link></li>
-            <li><Link className="hover:text-white" href="/open-source/">Open source</Link></li>
+            <li><Link className="hover:text-white" href="/open-source/">Code and licences</Link></li>
             <li><Link className="hover:text-white" href="/privacy/">Privacy</Link></li>
           </ul>
         </nav>
       </div>
       <div className="mx-auto mt-12 max-w-[1180px] border-t border-white/[0.08] px-5 pt-8 md:px-8">
         <CreatorCard tone="dark" />
+        <p className="mt-6 text-[13px] text-white/55">
+          {COPYRIGHT} The code is public to read, not to copy.{" "}
+          <a href={`${REPO_URL}/blob/main/LICENSE`} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-white">
+            Licence
+          </a>
+        </p>
       </div>
       <p aria-hidden className="mx-auto max-w-[1180px] select-none px-3 pt-10 text-center text-[clamp(96px,24vw,340px)] font-semibold leading-[0.78] tracking-[-0.06em] text-white/[0.06] md:px-8">
         crate

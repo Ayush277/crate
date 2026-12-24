@@ -10,6 +10,7 @@ import { descendantFolderIds, folderHidden, folderMap, folderPath, itemId, itemN
 import { fileHref, hrefParam, markFresh, normalizePath } from "@/lib/places";
 import { useShell } from "@/components/shell/shell-context";
 import { AddDialog } from "./add-dialog";
+import { dropPlaceAt, HeldStack, lightUp } from "./use-item-drag";
 import { useLibrary } from "./library-context";
 import { listenDesktop, onDesktop, pickFiles as pickNative, placeWords, readSelection, useOnDesktop, type NativeSelection } from "@/lib/desktop/native";
 import { useHandheld } from "@/lib/handheld";
@@ -185,6 +186,8 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
 
   // Drop files anywhere in the workspace.
   const [dragging, setDragging] = useState(false);
+  /** The folder being pointed at with files from outside; undefined when it is none in particular. */
+  const [onto, setOnto] = useState<string | null | undefined>(undefined);
   const depth = useRef(0);
   useEffect(() => {
     const hasFiles = (e: DragEvent) => [...(e.dataTransfer?.types ?? [])].includes("Files");
@@ -198,19 +201,28 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       if (!hasFiles(e)) return;
       e.preventDefault();
       if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+      const over = dropPlaceAt(e.target);
+      lightUp(over?.kind === "folder" ? over.el : null);
+      setOnto(over?.kind === "folder" ? over.folderId : undefined);
     };
     const leave = (e: DragEvent) => {
       if (!hasFiles(e)) return;
       depth.current = Math.max(0, depth.current - 1);
-      if (depth.current === 0) setDragging(false);
+      if (depth.current === 0) {
+        setDragging(false);
+        lightUp(null);
+      }
     };
     const drop = (e: DragEvent) => {
       if (!hasFiles(e)) return;
       e.preventDefault();
       depth.current = 0;
       setDragging(false);
+      lightUp(null);
+      const over = dropPlaceAt(e.target);
+      const target = dropTarget();
       const files = [...(e.dataTransfer?.files ?? [])].filter((f) => f.size > 0 || f.type !== "");
-      void addFiles(files.length ? files : [...(e.dataTransfer?.files ?? [])], dropTarget());
+      void addFiles(files.length ? files : [...(e.dataTransfer?.files ?? [])], over?.kind === "folder" ? over.folderId : target);
     };
     window.addEventListener("dragenter", enter);
     window.addEventListener("dragover", over);
@@ -281,7 +293,8 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
   );
 
   const close = () => setDialog(null);
-  const targetName = currentFolder ? (lib.snapshot.folders.find((f) => f.id === currentFolder)?.name ?? "Library") : "Library";
+  const target = onto === undefined ? currentFolder : onto;
+  const targetName = target ? (lib.snapshot.folders.find((f) => f.id === target)?.name ?? "Library") : "Library";
 
   return (
     <Ctx.Provider value={value}>
@@ -298,21 +311,21 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
           void addFiles(files, pickTarget.current);
         }}
       />
+      {/* The page stays in view, so you can drop straight onto a folder. */}
       {dragging ? (
-        <div className="pointer-events-none fixed inset-2 z-[var(--z-overlay)] grid place-items-center rounded-lg border-2 border-dashed border-accent bg-selected/90">
-          <div className="flex flex-col items-center gap-2 text-accent">
-            <span className="relative grid size-16 place-items-center">
-              <span aria-hidden className="absolute inset-0 rounded-full border-2 border-accent" />
-              <span aria-hidden className="absolute inset-0 rounded-full border-2 border-accent [animation-delay:0.6s]" />
-              <span className="grid size-14 place-items-center rounded-full bg-accent text-accent-ink shadow-3">
-                <Upload size={26} aria-hidden />
-              </span>
+        <div className="pointer-events-none fixed inset-2 z-[var(--z-overlay)] flex items-end justify-center rounded-xl border-2 border-dashed border-accent pb-8">
+          <div className="crate-float flex items-center gap-3 rounded-lg py-3 pl-3 pr-5 shadow-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-md bg-accent text-accent-ink">
+              <Upload size={20} aria-hidden />
             </span>
-            <p className="mt-2 text-md font-semibold">Drop to add to {targetName}</p>
-            <p className="text-sm text-ink-2">Files stay in {where.place}. Nothing is uploaded.</p>
+            <div>
+              <p className="text-md font-semibold text-ink">Drop to add to {targetName}</p>
+              <p className="text-sm text-ink-2">Files stay in {where.place}. Nothing is uploaded.</p>
+            </div>
           </div>
         </div>
       ) : null}
+      <HeldStack />
       <ImportTray />
       {dialog?.kind === "add" ? (
         <AddDialog

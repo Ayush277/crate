@@ -3,10 +3,10 @@
 import { formatBytes } from "@crate/file-core";
 import { Button, EmptyState } from "@crate/ui";
 import { Archive, Clock, FolderX, Star, Trash2 } from "lucide-react";
-import Link from "next/link";
 import { useCallback, useMemo } from "react";
 import { archiveItems, children as childItems, fileActive, fileLive, folderMap, folderPath, recentFiles, search, starredFiles, trashItems, type Item } from "@/lib/library/ops";
 import { folderHref, hrefParam } from "@/lib/places";
+import { LinkButton } from "@/components/link-button";
 import { useShell } from "@/components/shell/shell-context";
 import { AddButtons, Browser, DropZone } from "./browser";
 import { useLibrary } from "./library-context";
@@ -50,9 +50,7 @@ export function LibraryView() {
           icon={<FolderX size={18} aria-hidden />}
           title={t("This folder isn't available")}
           actions={
-            <Link href="/app/library/" className="text-sm font-medium text-accent hover:underline">
-              Go to Library
-            </Link>
+            <LinkButton href="/app/library/">Go to Library</LinkButton>
           }
         >
           It may have been moved to Trash or deleted.
@@ -101,7 +99,7 @@ export function RecentView() {
       items={items}
       context="recent"
       empty={
-        <EmptyState icon={<Clock size={18} aria-hidden />} title={t("Nothing opened yet")} actions={<Link href="/app/library/" className="text-sm font-medium text-accent hover:underline">{t("Go to Library")}</Link>}>
+        <EmptyState icon={<Clock size={18} aria-hidden />} title={t("Nothing opened yet")} actions={<LinkButton href="/app/library/">{t("Go to Library")}</LinkButton>}>
           Files you open will appear here.
         </EmptyState>
       }
@@ -120,7 +118,7 @@ export function StarredView() {
       items={items}
       context="starred"
       empty={
-        <EmptyState icon={<Star size={18} aria-hidden />} title={t("No starred files")} actions={<Link href="/app/library/" className="text-sm font-medium text-accent hover:underline">{t("Go to Library")}</Link>}>
+        <EmptyState icon={<Star size={18} aria-hidden />} title={t("No starred files")} actions={<LinkButton href="/app/library/">{t("Go to Library")}</LinkButton>}>
           Star a file from its actions menu or details panel to keep it here.
         </EmptyState>
       }
@@ -139,7 +137,7 @@ export function ArchiveView() {
       items={items}
       context="archive"
       empty={
-        <EmptyState icon={<Archive size={18} aria-hidden />} title={t("Nothing archived")}>
+        <EmptyState icon={<Archive size={18} aria-hidden />} title={t("Nothing archived")} actions={<LinkButton href="/app/library/">{t("Go to Library")}</LinkButton>}>
           Archive old files from their actions menu to tidy your Library without deleting anything.
         </EmptyState>
       }
@@ -166,7 +164,7 @@ export function TrashView() {
         ) : null
       }
       empty={
-        <EmptyState icon={<Trash2 size={18} aria-hidden />} title={t("Trash is empty")}>
+        <EmptyState icon={<Trash2 size={18} aria-hidden />} title={t("Trash is empty")} actions={<LinkButton href="/app/library/">{t("Go to Library")}</LinkButton>}>
           Files and folders you delete go here first, so you can restore them.
         </EmptyState>
       }

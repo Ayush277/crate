@@ -328,7 +328,7 @@ export default function SlidesViewer({ file, blob, editable = false, note, onEdi
                     <button type="button" className="text-left hover:underline" onClick={() => (go(i), setView("slides"))}>
                       {slideName(s)}
                     </button>
-                    {s.hidden ? <span className="rounded-xs bg-sunken px-1.5 py-0.5 text-[11px] font-medium text-ink-2">Hidden</span> : null}
+                    {s.hidden ? <span className="rounded-xs bg-sunken px-1.5 py-0.5 text-2xs font-medium text-ink-2">Hidden</span> : null}
                   </h3>
                   <SlideText slide={s} />
                 </li>
@@ -362,8 +362,8 @@ export default function SlidesViewer({ file, blob, editable = false, note, onEdi
                       }}
                       className={cx("flex w-full gap-2 rounded-sm p-1 text-left outline-none transition-[background-color,transform] duration-150 focus-visible:shadow-focus", i === current ? "bg-selected" : "hover:bg-hover")}
                     >
-                      <span className={cx("w-5 shrink-0 pt-0.5 text-right text-[11px] tabular-nums max-md:hidden", i === current ? "font-semibold text-accent" : "text-ink-3")}>{s.n}</span>
-                      <span className={cx("relative rounded-[5px] transition-shadow duration-150", s.hidden && "opacity-50", i === current && "shadow-[0_0_0_2px_var(--bg-app),0_0_0_4px_var(--accent)]")}>
+                      <span className={cx("w-5 shrink-0 pt-0.5 text-right text-2xs tabular-nums max-md:hidden", i === current ? "font-semibold text-accent" : "text-ink-3")}>{s.n}</span>
+                      <span className={cx("relative rounded-sm transition-shadow duration-150", s.hidden && "opacity-50", i === current && "shadow-[0_0_0_2px_var(--bg-app),0_0_0_4px_var(--accent)]")}>
                         {html ? <LazyThumb html={html[i]} deck={deck} root={rail} /> : <span className="block w-[128px] truncate text-xs text-ink-2">{slideName(s)}</span>}
                         {s.hidden ? <EyeOff size={12} aria-hidden className="absolute right-1 top-1 text-ink-3" /> : null}
                       </span>
@@ -463,7 +463,7 @@ export default function SlidesViewer({ file, blob, editable = false, note, onEdi
                   <label className="sr-only" htmlFor="slide-number">
                     Slide number
                   </label>
-                  <input id="slide-number" name="slide" key={current} defaultValue={current + 1} inputMode="numeric" className="h-7 w-10 rounded-[7px] border border-line bg-surface text-center tabular-nums text-ink outline-none focus-visible:shadow-focus" />
+                  <input id="slide-number" name="slide" key={current} defaultValue={current + 1} inputMode="numeric" className="h-7 w-10 rounded-sm border border-line bg-surface text-center tabular-nums text-ink outline-none focus-visible:shadow-focus" />
                   <Meta>of {count}</Meta>
                 </form>
                 <span aria-live="polite" className="sr-only">

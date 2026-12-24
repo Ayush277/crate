@@ -1,5 +1,6 @@
 "use client";
 
+import { LinkButton } from "@/components/link-button";
 import { formatBytes, getFormat, formatForExtension, splitName, type FileRecord } from "@crate/file-core";
 import { Button, EmptyState, FormatGlyph, useToast } from "@crate/ui";
 import { ChevronRight, Copy, ExternalLink, Folder as FolderIcon, FolderOpen, FolderSync, Loader2, Plug, Unplug } from "lucide-react";
@@ -45,7 +46,7 @@ export function ConnectedView() {
   if (!conn) {
     return (
       <AppPage title="Connected folder">
-        <EmptyState icon={<Unplug size={28} aria-hidden />} title="This folder isn't connected" actions={<Link href="/app/connected/" className="text-sm font-medium text-accent hover:underline">See connected folders</Link>}>
+        <EmptyState icon={<Unplug size={28} aria-hidden />} title="This folder isn't connected" actions={<LinkButton href="/app/connected/">See connected folders</LinkButton>}>
           It was disconnected, or it was connected in another browser or on another computer.
         </EmptyState>
       </AppPage>

@@ -253,7 +253,7 @@ function Preview({ file, blob, result, onEdit, onEditCopy }: { file: ViewerProps
           <IconButton label="Zoom out" size="sm" disabled={zoom <= ZOOMS[0]!} onClick={() => step(-1)}>
             <Minus size={14} aria-hidden />
           </IconButton>
-          <button type="button" title="Back to 100%" onClick={() => setZoom(1)} className="h-7 w-12 rounded-[7px] text-center text-xs tabular-nums text-ink-2 outline-none hover:bg-hover focus-visible:shadow-focus">
+          <button type="button" title="Back to 100%" onClick={() => setZoom(1)} className="h-7 w-12 rounded-sm text-center text-xs tabular-nums text-ink-2 outline-none hover:bg-hover focus-visible:shadow-focus">
             {Math.round(zoom * 100)}%
           </button>
           <IconButton label="Zoom in" size="sm" disabled={zoom >= ZOOMS.at(-1)!} onClick={() => step(1)}>
@@ -330,7 +330,7 @@ function Preview({ file, blob, result, onEdit, onEditCopy }: { file: ViewerProps
                   key={x.pos}
                   type="button"
                   onClick={() => jump(x.pos)}
-                  className={cx("block w-full truncate rounded-[7px] py-1.5 pr-2 text-left outline-none hover:bg-hover hover:text-ink focus-visible:shadow-focus", x.level === 1 ? "font-medium text-ink" : "text-ink-2")}
+                  className={cx("block w-full truncate rounded-sm py-1.5 pr-2 text-left outline-none hover:bg-hover hover:text-ink focus-visible:shadow-focus", x.level === 1 ? "font-medium text-ink" : "text-ink-2")}
                   style={{ paddingLeft: 8 + (x.level - 1) * 12 }}
                 >
                   {x.text}

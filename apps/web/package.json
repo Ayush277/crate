@@ -2,6 +2,7 @@
   "name": "@crate/web",
   "version": "0.3.0",
   "private": true,
+  "license": "SEE LICENSE IN ../../LICENSE",
   "scripts": {
     "dev": "next dev --port 3100",
     "build": "next build",

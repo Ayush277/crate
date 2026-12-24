@@ -41,7 +41,7 @@ export function QuickActions() {
   };
 
   return (
-    <section aria-label={t("Quick actions")} className="mb-6 rounded-[24px] bg-surface p-4 shadow-1 md:p-5">
+    <section aria-label={t("Quick actions")} className="mb-6 rounded-xl bg-surface p-4 shadow-1 md:p-5">
       <div className="relative flex items-center gap-6">
         <span className="px-5 max-md:hidden">
           <CrateScene size={68} />
@@ -71,7 +71,7 @@ export function QuickActions() {
 }
 
 function Quick({ icon, label, value, onClick, href, pressed }: { icon: ReactNode; label: string; value: string; onClick?: () => void; href?: string; pressed?: boolean }) {
-  const cls = "crate-tile flex min-w-0 items-center gap-3 rounded-[15px] bg-surface px-3 py-2.5 text-left shadow-0 outline-none";
+  const cls = "crate-tile flex min-w-0 items-center gap-3 rounded-lg bg-surface px-3 py-2.5 text-left shadow-0 outline-none";
   const body = (
     <>
       <IconChip size="lg" active={pressed === true} tone={pressed === false ? "plain" : "accent"}>

@@ -201,7 +201,7 @@ export function GraphView() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Find a file in the graph"
             aria-label="Find a file in the graph"
-            className="h-8 w-full rounded-[8px] border border-line bg-surface pl-8 pr-2 text-sm text-ink outline-none placeholder:text-ink-3 hover:border-line-strong focus-visible:border-accent focus-visible:shadow-focus"
+            className="h-8 w-full rounded-sm border border-line bg-surface pl-8 pr-2 text-sm text-ink outline-none placeholder:text-ink-3 hover:border-line-strong focus-visible:border-accent focus-visible:shadow-focus"
           />
         </label>
         <div className="ml-auto flex items-center gap-1.5">
@@ -271,7 +271,7 @@ const FAMILIES: [string, string][] = [
 
 function Legend() {
   return (
-    <ul aria-label="Colours" className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap gap-x-3 gap-y-1 rounded-[10px] bg-raised/90 px-3 py-2 text-2xs text-ink-2 shadow-1">
+    <ul aria-label="Colours" className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap gap-x-3 gap-y-1 rounded-md bg-raised/90 px-3 py-2 text-2xs text-ink-2 shadow-1">
       {FAMILIES.map(([f, label]) => (
         <li key={f} className="flex items-center gap-1.5">
           <i className="size-2 rounded-full" style={{ background: `var(--ff-${f})` }} />
@@ -293,7 +293,7 @@ function Intro({ files, drawn, mentions }: { files: number; drawn: number; menti
           [drawn, "drawn links"],
           [mentions, "mentions"],
         ].map(([n, l]) => (
-          <div key={String(l)} className="rounded-[10px] border border-line-subtle bg-surface px-2 py-2.5">
+          <div key={String(l)} className="rounded-md border border-line-subtle bg-surface px-2 py-2.5">
             <dt className="sr-only">{l}</dt>
             <dd className="text-lg font-semibold tabular-nums text-ink">{n}</dd>
             <dd className="text-2xs text-ink-3">{l}</dd>
@@ -350,7 +350,7 @@ function Detail({
   return (
     <div className="p-4">
       <div className="flex items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-[11px] bg-surface shadow-1">
+        <span className="grid size-10 shrink-0 place-items-center rounded-md bg-surface shadow-1">
           <FileTypeIcon ext={glyphExt(file.name, file.formatId)} family={fam} size={22} />
         </span>
         <div className="min-w-0 flex-1">
@@ -374,7 +374,7 @@ function Detail({
             const other = byId.get(e.a === file.id ? e.b : e.a);
             if (!other) return null;
             return (
-              <li key={linkKey(e.a, e.b)} className="group flex items-center gap-2 rounded-[8px] px-1.5 py-1 hover:bg-hover">
+              <li key={linkKey(e.a, e.b)} className="group flex items-center gap-2 rounded-sm px-1.5 py-1 hover:bg-hover">
                 <FileTypeIcon ext={glyphExt(other.name, other.formatId)} family={getFormat(other.formatId).family} size={15} />
                 <button type="button" onClick={() => onSelect(other.id)} className="min-w-0 flex-1 truncate text-left text-sm text-ink outline-none focus-visible:underline">
                   {other.name}
@@ -403,7 +403,7 @@ function Detail({
           onChange={(e) => setFind(e.target.value)}
           placeholder="Type a file name"
           aria-label="Find a file to connect"
-          className="h-8 w-full rounded-[8px] border border-line bg-surface pl-8 pr-2 text-sm text-ink outline-none placeholder:text-ink-3 hover:border-line-strong focus-visible:border-accent focus-visible:shadow-focus"
+          className="h-8 w-full rounded-sm border border-line bg-surface pl-8 pr-2 text-sm text-ink outline-none placeholder:text-ink-3 hover:border-line-strong focus-visible:border-accent focus-visible:shadow-focus"
         />
       </label>
       {options.length ? (
@@ -416,7 +416,7 @@ function Detail({
                   onConnect(file.id, o.id);
                   setFind("");
                 }}
-                className="flex w-full items-center gap-2 rounded-[8px] px-1.5 py-1.5 text-left text-sm text-ink outline-none hover:bg-hover focus-visible:bg-hover"
+                className="flex w-full items-center gap-2 rounded-sm px-1.5 py-1.5 text-left text-sm text-ink outline-none hover:bg-hover focus-visible:bg-hover"
               >
                 <FileTypeIcon ext={glyphExt(o.name, o.formatId)} family={getFormat(o.formatId).family} size={15} />
                 <span className="min-w-0 flex-1 truncate">{o.name}</span>

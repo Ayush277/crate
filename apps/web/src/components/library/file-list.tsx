@@ -4,7 +4,7 @@ import { CustomIconView, useCustomIcon } from "./custom-icon";
 import { formatBytes, getFormat } from "@crate/file-core";
 import { cx, FileTypeIcon, FormatGlyph, Menu, MenuContent, MenuTrigger } from "@crate/ui";
 import { AlertTriangle, ArrowDown, ArrowUp, Check, Folder as FolderIcon, MoreHorizontal, Star } from "lucide-react";
-import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { folderMap, folderPath, itemId, itemName, type Item, type SortKey, type SortSpec } from "@/lib/library/ops";
 import { useLibrary } from "./library-context";
 import { useLibraryUI } from "./library-ui";
@@ -14,6 +14,7 @@ import { colourHex } from "@/lib/pins";
 import { markPage } from "@/lib/places";
 import { glyphExt } from "@/lib/library/glyph";
 import type { TextHit } from "@/lib/search/text";
+import { dropFolder, useItemDrag } from "./use-item-drag";
 import { ActionMenuItems, useItemActions, useOpenItem, type Action, type ListContext } from "./item-actions";
 
 const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -105,6 +106,7 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
   const { openQuickLook } = useLibraryUI();
   const actionsFor = useItemActions(context);
   const openItem = useOpenItem();
+  const drag = useItemDrag();
   const open = (i: Item) => {
     // A result found inside a PDF opens at the page it was found on.
     const page = hits?.get(itemId(i))?.page;
@@ -266,6 +268,18 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
     setAnchor(i);
   };
 
+  /** Dragging a selected row takes the whole selection along; any other row goes alone. */
+  const startDrag = (e: PointerEvent<HTMLDivElement>, i: number) => {
+    if (context === "trash" || context === "archive") return;
+    const id = itemId(items[i]!);
+    const alone = !selected.has(id);
+    drag(e, alone ? [items[i]!] : selectedItems, () => {
+      if (alone) onSelect(new Set([id]));
+      setFocus(i);
+      setAnchor(i);
+    });
+  };
+
   const locationOf = (item: Item) => folderPath(fm, item.type === "file" ? item.file.folderId : item.folder.parentId).map((f) => f.name).join(" / ") || "Library";
   const menuIndex = menuFor === null ? -1 : items.findIndex((x) => itemId(x) === menuFor);
   const menuItem = menuIndex >= 0 ? items[menuIndex]! : null;
@@ -276,7 +290,7 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
   // Runs after every render on purpose: the handlers close over this render's state.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
-    api.current = { onKeyDown, onClick, open, openMenu, setFocus, setMenuFor, onSelect, toggle };
+    api.current = { onKeyDown, onClick, open, openMenu, setFocus, setMenuFor, onSelect, toggle, startDrag };
   });
   const registerRow = useCallback((i: number, el: HTMLDivElement | null) => {
     rowRefs.current[i] = el;
@@ -383,6 +397,7 @@ interface RowApi {
   setMenuFor: (id: string | null) => void;
   onSelect: (ids: Set<string>) => void;
   toggle: (i: number) => void;
+  startDrag: (e: PointerEvent<HTMLDivElement>, i: number) => void;
 }
 
 interface RowProps {
@@ -462,7 +477,7 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
           }}
           onDoubleClick={(e) => e.stopPropagation()}
           className={cx(
-            "grid size-[18px] shrink-0 place-items-center rounded-[5px] border-[1.5px] transition-[opacity,background-color] duration-150",
+            "grid size-[18px] shrink-0 place-items-center rounded-xs border-[1.5px] transition-[opacity,background-color] duration-150",
             isSel ? "border-accent bg-accent text-accent-ink opacity-100" : "border-ink-3 bg-surface/90 text-transparent hover:border-ink-2",
             !isSel && !ticking && "opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
           )}
@@ -477,6 +492,9 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
         "aria-rowindex": i + (isRows(view) ? 2 : 1),
         tabIndex: isFocus ? 0 : -1,
         "data-item-id": id,
+        ...(item.type === "folder" && context !== "trash" && context !== "archive" ? dropFolder(id) : {}),
+        onPointerDown: (e: PointerEvent<HTMLDivElement>) => call().startDrag(e, i),
+        onDragStart: (e: MouseEvent) => e.preventDefault(),
         onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
           if (e.target !== e.currentTarget) return;
           call().onKeyDown(e, i);

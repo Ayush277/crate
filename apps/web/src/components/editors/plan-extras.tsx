@@ -19,7 +19,7 @@ const MOTION_LABEL: Record<IconMotion, string> = { none: "Still", bounce: "Bounc
 export function PageIcon({ icon, motion, size = 64, className }: { icon: string; motion?: IconMotion | undefined; size?: number; className?: string }) {
   const cls = cx("inline-grid place-items-center leading-none", motion && motion !== "none" && `plan-icon-${motion}`, className);
   if (isPictureIcon(icon))
-    return <img src={icon} alt="" width={size} height={size} className={cx(cls, "rounded-[18px] object-cover shadow-md")} style={{ width: size, height: size }} />;
+    return <img src={icon} alt="" width={size} height={size} className={cx(cls, "rounded-xl object-cover shadow-md")} style={{ width: size, height: size }} />;
   return (
     <span className={cls} style={{ fontSize: size * 0.88, width: size, height: size }}>
       {icon}

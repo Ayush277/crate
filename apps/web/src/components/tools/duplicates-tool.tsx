@@ -147,7 +147,7 @@ export default function DuplicatesTool() {
                             {why ? ` · ${why.join(", ")}` : ""}
                           </span>
                         </span>
-                        <span className={cx("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium", on ? "bg-sunken text-ink-2" : "bg-ok/12 text-ok")}>{on ? "To Trash" : "Keep"}</span>
+                        <span className={cx("shrink-0 rounded-full px-2 py-0.5 text-2xs font-medium", on ? "bg-sunken text-ink-2" : "bg-ok/12 text-ok")}>{on ? "To Trash" : "Keep"}</span>
                       </label>
                       <Tooltip content="Quick look">
                         <IconButton label={`Quick look at ${f.name}`} size="sm" onClick={() => ui.openQuickLook({ items: g.files.map((file) => ({ type: "file" as const, file })), start: f.id })}>

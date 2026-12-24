@@ -12,7 +12,7 @@ import { chat, getClaudeKey, providerLabel, setClaudeKey } from "@/lib/ai/ai";
 
 function Row({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-2 border-b border-line-subtle py-4 first:pt-0 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+    <div data-setting={label} className="flex flex-col gap-2 border-b border-line-subtle py-4 first:pt-0 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
       <div>
         <div className="text-sm font-medium text-ink">{label}</div>
         {hint ? <div className="mt-0.5 max-w-[52ch] text-xs text-ink-2">{hint}</div> : null}

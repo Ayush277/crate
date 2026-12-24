@@ -2,6 +2,7 @@
 
 import { Button, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@crate/ui";
 import { CalendarCheck, ChevronDown, FileText, FileType, FolderPlus, Plus, Presentation, ScanLine, Sheet, Upload, Waypoints } from "lucide-react";
+import type { ReactNode } from "react";
 import { useLibraryUI, type NewFileKind } from "@/components/library/library-ui";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import { SCAN_HREF } from "@/lib/tools/scan-inbox";
@@ -18,8 +19,8 @@ const KINDS: [NewFileKind, string, typeof FileText][] = [
   ["markdown", "Markdown file", FileText],
 ];
 
-/** Everything you can make or bring in, as one button on Home. */
-export function NewMenu() {
+/** Everything you can make or bring in, as one button: on Home, in the Library and in the phone's bar. */
+export function NewMenu({ trigger, align = "start" }: { /** The button that opens it, when it isn't the usual one. */ trigger?: ReactNode; align?: "start" | "center" | "end" }) {
   const t = useT();
   const { mac, setOverlay, navigate } = useShell();
   const ui = useLibraryUI();
@@ -30,12 +31,14 @@ export function NewMenu() {
   return (
     <Menu>
       <MenuTrigger asChild>
-        <Button variant="primary" icon={<Plus size={15} aria-hidden />}>
-          {t("New")}
-          <ChevronDown size={13} aria-hidden className="ml-0.5 opacity-80" />
-        </Button>
+        {trigger ?? (
+          <Button variant="primary" icon={<Plus size={15} aria-hidden />}>
+            {t("New")}
+            <ChevronDown size={13} aria-hidden className="ml-0.5 opacity-80" />
+          </Button>
+        )}
       </MenuTrigger>
-      <MenuContent label={t("New")} align="start">
+      <MenuContent label={t("New")} align={align}>
         {KINDS.map(([kind, label, Icon]) => (
           <MenuItem key={kind} icon={<Icon size={14} aria-hidden />} {...(kind === "document" ? { shortcut: shortcutKeys(getShortcut("newDocument"), mac) } : {})} onSelect={make(kind)}>
             {t(label)}

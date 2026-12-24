@@ -186,7 +186,7 @@ export function AssistantBrowser() {
         </div>
       ) : dockedTo ? (
         <div ref={panel} className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-hidden p-6 text-center">
-          <span aria-hidden className="absolute inset-6 rounded-2xl border-2 border-dashed" style={{ borderColor: current.dot }} />
+          <span aria-hidden className="absolute inset-6 rounded-xl border-2 border-dashed" style={{ borderColor: current.dot }} />
           <span className="relative grid size-12 place-items-center rounded-xl text-white shadow-2" style={{ background: current.dot }}>
             <AppWindow size={22} aria-hidden />
           </span>

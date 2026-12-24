@@ -2,7 +2,7 @@
 
 import { Smile } from "lucide-react";
 import { openIconPicker } from "./custom-icon";
-import { cx, MenuItem, MenuSeparator } from "@crate/ui";
+import { cx, MenuItem, MenuSeparator, MenuSub } from "@crate/ui";
 import {
   ArrowRightLeft,
   Columns2,
@@ -27,7 +27,7 @@ import {
   Pin,
   PinOff,
   TableProperties,
-  FileArchive, Lock, Tag, Link2, Radio, Archive, ArchiveRestore, LayoutTemplate, NotebookPen } from "lucide-react";
+  FileArchive, FolderCog, Lock, MoreHorizontal, Tag, Link2, Radio, Archive, ArchiveRestore, LayoutTemplate, NotebookPen } from "lucide-react";
 import { ScanLine } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { SCAN_HREF, scannable, sendToScanner } from "@/lib/tools/scan-inbox";
@@ -201,12 +201,51 @@ export function useItemActions(context: ListContext) {
   };
 }
 
-export function ActionMenuItems({ actions }: { actions: Action[] }) {
+/** What people use most, in this order. Everything else waits in the groups below. */
+const TOP = ["open", "quickLook", "sideBySide", "rename", "share", "star", "move", "restore"];
+const GROUPS: { id: string; label: string; icon: ReactNode; ids: string[] }[] = [
+  { id: "organise", label: "Organise", icon: <FolderCog size={14} aria-hidden />, ids: ["newFolderWith", "names", "tags", "pin", "icon", "folderColour", "template", "archive", "unarchive"] },
+  { id: "convert", label: "Convert and combine", icon: <ArrowRightLeft size={14} aria-hidden />, ids: ["convert", "scan", "extract", "pdfTools", "mergePdfs", "notebook", "zip"] },
+  { id: "more", label: "More", icon: <MoreHorizontal size={14} aria-hidden />, ids: ["openTab", "reveal", "live", "duplicate", "download", "lock"] },
+];
+const LAST = ["trash", "deleteForever"];
+
+/** A selection's actions as menu lines: the usual ones, then groups that open beside them. `flat` lists them all. */
+export function ActionMenuItems({ actions, flat = false }: { actions: Action[]; flat?: boolean }) {
+  const t = useT();
+  if (flat) return <Lines actions={actions} separators />;
+  const pick = (ids: string[]) => ids.flatMap((id) => actions.find((a) => a.id === id) ?? []);
+  const top = pick(TOP);
+  const last = pick(LAST);
+  const known = new Set([...TOP, ...LAST, ...GROUPS.flatMap((g) => g.ids)]);
+  const others = actions.filter((a) => !known.has(a.id));
+  const groups = GROUPS.map((g) => ({ ...g, actions: [...pick(g.ids), ...(g.id === "more" ? others : [])] })).filter((g) => g.actions.length);
+  return (
+    <>
+      <Lines actions={top} />
+      {groups.length ? <MenuSeparator /> : null}
+      {groups.map((g) =>
+        // One thing isn't worth a second menu.
+        g.actions.length === 1 ? (
+          <Lines key={g.id} actions={g.actions} />
+        ) : (
+          <MenuSub key={g.id} label={t(g.label)} icon={g.icon}>
+            <Lines actions={g.actions} />
+          </MenuSub>
+        ),
+      )}
+      {last.length ? <MenuSeparator /> : null}
+      <Lines actions={last} />
+    </>
+  );
+}
+
+function Lines({ actions, separators = false }: { actions: Action[]; separators?: boolean }) {
   return (
     <>
       {actions.map((a, i) => (
         <Fragment key={a.id}>
-          {a.separatorBefore && i > 0 ? <MenuSeparator /> : null}
+          {separators && a.separatorBefore && i > 0 ? <MenuSeparator /> : null}
           {a.swatches ? (
             <div role="group" aria-label={a.label} className="flex items-center gap-1 px-2 py-1.5">
               <span className="mr-1 text-ink-3">{a.icon}</span>

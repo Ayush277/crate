@@ -29,6 +29,7 @@ import { BackupProvider } from "@/components/backup/backup-context";
 import { SampleProvider } from "@/components/onboarding/sample";
 import { SyncProvider } from "@/components/sync/sync-context";
 import { Sidebar } from "./sidebar";
+import { PhoneNav } from "./phone-nav";
 import { TitleBar } from "./title-bar";
 import { useContentResults, useGlobalShortcuts, usePaletteItems } from "./use-commands";
 
@@ -144,7 +145,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
           className={cx(
             "min-h-0 flex-1 overflow-auto outline-none", bare ? "crate-solid bg-surface" : "crate-sheet",
             // The page is a sheet of glass over the desk. Reading and focus fill the screen instead.
-            !bare && "rounded-t-xl md:rounded-xl",
+            !bare && (onFile ? "rounded-t-xl md:rounded-xl" : "rounded-xl"),
           )}
         >
           {/* h-full, not min-h-full: file viewers fill this with h-full and scroll inside themselves,
@@ -154,6 +155,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
             {children}
           </div>
         </main>
+        {bare || onFile ? null : <PhoneNav />}
       </div>
 
       <CommandPalette open={overlay === "palette"} onOpenChange={(o) => setOverlay(o ? "palette" : null)} items={items} search={searchInside} />

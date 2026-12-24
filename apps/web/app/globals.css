@@ -719,9 +719,9 @@ a, button, summary, [role="button"], [role="tab"] { -webkit-tap-highlight-color:
 
 /* A page's outline while a file opens; it waits a moment, so files that open at once don't flicker. */
 .crate-skeleton { animation: crate-fade 200ms 180ms ease-out both; }
-.crate-skeleton [aria-hidden] > span { display: block; background: var(--bg-sunken); animation: crate-breathe 1.6s calc(var(--i, 0) * 60ms) ease-in-out infinite; }
+.crate-skeleton [aria-hidden] span { display: block; background: var(--bg-sunken); animation: crate-breathe 1.6s calc(var(--i, 0) * 60ms) ease-in-out infinite; }
 @keyframes crate-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
-@media (prefers-reduced-motion: reduce) { .crate-skeleton [aria-hidden] > span { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .crate-skeleton [aria-hidden] span { animation: none; } }
 
 /* Read mode (components/reader): only the page, coloured and set the way the reader likes. */
 .crate-reader[data-reading] { background: var(--bg-surface); color: var(--text); animation: crate-read-in 320ms var(--ease-out) both; }
@@ -772,3 +772,20 @@ a, button, summary, [role="button"], [role="tab"] { -webkit-tap-highlight-color:
 .crate-news-ring { animation: crate-news-ring 900ms ease-in-out 2; }
 @keyframes crate-news-ring { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(14deg); } 20%, 40% { transform: rotate(-12deg); } 50% { transform: rotate(6deg); } }
 @media (prefers-reduced-motion: reduce) { .crate-news-ring { animation: none; } .crate-news-label { transition: none; } }
+
+/* Dragging files: the folder they'd go into lights up. */
+[data-dragging], [data-dragging] * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+[data-drop-over] { background-color: color-mix(in srgb, var(--accent) 16%, var(--bg-surface)) !important; box-shadow: 0 0 0 2px var(--accent) !important; }
+
+/* Opening a file: its card grows into the page (lib/grow.ts). */
+::view-transition-group(*) { animation-duration: 240ms; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
+::view-transition-old(crate-file), ::view-transition-new(crate-file) { width: 100%; height: 100%; object-fit: cover; object-position: top; overflow: clip; border-radius: 14px; }
+
+/* The phone's bottom bar (phone-nav.tsx), and room for it under messages and floating panels. */
+.crate-phone-nav { height: calc(60px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width: 767px) { html[data-phone-nav] { --phone-bar: calc(60px + env(safe-area-inset-bottom)); } }
+
+/* The setting you searched for. */
+[data-setting] { transition: box-shadow 300ms ease-out, background-color 300ms ease-out; }
+[data-setting][data-found] { border-radius: 10px; background-color: var(--bg-selected); box-shadow: 0 0 0 8px var(--bg-selected); }

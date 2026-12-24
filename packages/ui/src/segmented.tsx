@@ -64,11 +64,11 @@ export function Segmented<T extends string>({ value, onValueChange, options, lab
   };
 
   return (
-    <div role="radiogroup" aria-label={label} className={cx("relative inline-flex rounded-[9px] bg-sunken p-0.5 shadow-0", className)}>
+    <div role="radiogroup" aria-label={label} className={cx("relative inline-flex rounded-md bg-sunken p-0.5 shadow-0", className)}>
       <span
         ref={thumb}
         aria-hidden
-        className={cx("absolute bottom-0.5 left-0 top-0.5 rounded-[7px] shadow-1 transition-[transform,width] duration-200 ease-[cubic-bezier(.3,1.3,.5,1)] motion-reduce:transition-none", tone === "accent" ? "bg-accent" : "bg-surface")}
+        className={cx("absolute bottom-0.5 left-0 top-0.5 rounded-sm shadow-1 transition-[transform,width] duration-200 ease-[cubic-bezier(.3,1.3,.5,1)] motion-reduce:transition-none", tone === "accent" ? "bg-accent" : "bg-surface")}
       />
       {options.map((o, i) => {
         const checked = i === current;
@@ -85,7 +85,7 @@ export function Segmented<T extends string>({ value, onValueChange, options, lab
             onClick={() => onValueChange(o.value)}
             onKeyDown={(e) => onKeyDown(e, i)}
             className={cx(
-              "relative inline-flex h-7 items-center gap-1.5 rounded-[7px] px-3 text-sm outline-none",
+              "relative inline-flex h-7 items-center gap-1.5 rounded-sm px-3 text-sm outline-none",
               "transition-colors duration-[var(--motion-fast)] focus-visible:shadow-focus",
               checked ? (tone === "accent" ? "font-medium text-accent-ink" : "text-ink") : "text-ink-2 hover:text-ink",
             )}

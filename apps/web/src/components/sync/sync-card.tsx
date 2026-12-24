@@ -39,7 +39,7 @@ export function SyncCard() {
   const busy = sync.state === "connecting" || sync.state === "syncing";
 
   return (
-    <section className="rounded-[20px] bg-surface p-5 shadow-1" aria-labelledby="sync-title">
+    <section className="rounded-xl bg-surface p-5 shadow-1" aria-labelledby="sync-title">
       <h2 id="sync-title" className="mb-2 flex items-center gap-2.5 text-md font-semibold tracking-[-0.01em]">
         <IconChip tone="accent" size="md">
           <RefreshCw size={15} />
@@ -48,7 +48,7 @@ export function SyncCard() {
       </h2>
       <p className="mb-4 text-sm text-ink-3">Keep your library the same on every computer and phone you sign in on. Use one, or both.</p>
       <div className="grid gap-3 md:grid-cols-2">
-        <div className={`flex flex-col rounded-[15px] bg-surface p-4 shadow-0 ${sync.driveOn ? "ring-1 ring-accent/50" : ""}`}>
+        <div className={`flex flex-col rounded-lg bg-surface p-4 shadow-0 ${sync.driveOn ? "ring-1 ring-accent/50" : ""}`}>
           <div className="flex items-start gap-3">
             <IconChip size="lg" tone="accent">
               <HardDrive size={18} />
@@ -56,22 +56,22 @@ export function SyncCard() {
             <div className="min-w-0">
               <h3 className="flex items-center gap-2 text-sm font-semibold">
                 Google Drive
-                <span className="rounded-full bg-ok/12 px-2 py-0.5 text-[11px] font-medium text-ok">Free</span>
+                <span className="rounded-full bg-ok/12 px-2 py-0.5 text-2xs font-medium text-ok">Free</span>
               </h3>
-              <p className="mt-0.5 text-[13px] text-ink-3">Saved in a “Crate” folder in your own Google Drive. Crate can only see that folder.</p>
+              <p className="mt-0.5 text-sm text-ink-3">Saved in a “Crate” folder in your own Google Drive. Crate can only see that folder.</p>
             </div>
           </div>
-          <p className="mt-3 flex items-center gap-1.5 text-[13px] text-ink-2" role="status">
+          <p className="mt-3 flex items-center gap-1.5 text-sm text-ink-2" role="status">
             {busy ? <Loader2 size={13} className="animate-spin" aria-hidden /> : sync.driveOn && sync.state === "synced" ? <Check size={13} className="text-ok" aria-hidden /> : null}
             {status}
           </p>
           {sync.driveOn && sync.cloud ? (
-            <p className="mt-1 text-[13px] text-ink-3">
+            <p className="mt-1 text-sm text-ink-3">
               {sync.cloud.files === 0 ? "No files in this Google Drive yet. Turn sync on where your files are, and keep Crate open there until it says Synced." : `${sync.cloud.files} ${sync.cloud.files === 1 ? "file" : "files"} in Google Drive.`}
               {sync.cloud.account ? <span className="block break-words">Google account: {sync.cloud.account}. Use the same one on every device.</span> : null}
             </p>
           ) : null}
-          {desktop && sync.driveSetUp ? <p className="mt-1 text-[13px] text-ink-3">In the Mac app, Google asks you to reconnect about once an hour, and each time Crate is opened.</p> : null}
+          {desktop && sync.driveSetUp ? <p className="mt-1 text-sm text-ink-3">In the Mac app, Google asks you to reconnect about once an hour, and each time Crate is opened.</p> : null}
           <div className="mt-3 flex flex-wrap gap-2">
             {!sync.driveOn ? (
               <Button variant="primary" disabled={!sync.driveSetUp} onClick={() => void sync.turnOnDrive()}>
@@ -96,7 +96,7 @@ export function SyncCard() {
           </div>
         </div>
 
-        <div className="flex flex-col rounded-[15px] bg-surface p-4 shadow-0">
+        <div className="flex flex-col rounded-lg bg-surface p-4 shadow-0">
           <div className="flex items-start gap-3">
             <IconChip size="lg">
               <Server size={18} />
@@ -104,12 +104,12 @@ export function SyncCard() {
             <div className="min-w-0">
               <h3 className="flex items-center gap-2 text-sm font-semibold">
                 Crate Server
-                <span className="rounded-full bg-warn/12 px-2 py-0.5 text-[11px] font-medium text-warn">Coming soon</span>
+                <span className="rounded-full bg-warn/12 px-2 py-0.5 text-2xs font-medium text-warn">Coming soon</span>
               </h3>
-              <p className="mt-0.5 text-[13px] text-ink-3">Encrypted so only you can read your files, with 30 days of version history. No Google account needed.</p>
+              <p className="mt-0.5 text-sm text-ink-3">Encrypted so only you can read your files, with 30 days of version history. No Google account needed.</p>
             </div>
           </div>
-          <p className="mt-3 flex items-center gap-1.5 text-[13px] text-ink-2">
+          <p className="mt-3 flex items-center gap-1.5 text-sm text-ink-2">
             <Cloud size={13} aria-hidden /> From ₹79 a month
           </p>
           <div className="mt-3">
@@ -119,7 +119,7 @@ export function SyncCard() {
           </div>
         </div>
       </div>
-      <p className="mt-3 text-[12.5px] text-ink-3">Sync copies your files, folders, stars, trash and archive. Drafts, version history and PDF notes stay on each device.</p>
+      <p className="mt-3 text-xs text-ink-3">Sync copies your files, folders, stars, trash and archive. Drafts, version history and PDF notes stay on each device.</p>
     </section>
   );
 }

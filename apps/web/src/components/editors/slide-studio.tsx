@@ -644,10 +644,10 @@ function Studio({ fileId, deck, start, onDone, onChange, status, notice }: { fil
             ))}
           </select>
           <Tool label="Larger text" disabled={!s} onClick={() => style({ sizeBy: 2 })}>
-            <span aria-hidden className="text-[13px] font-semibold">A+</span>
+            <span aria-hidden className="text-sm font-semibold">A+</span>
           </Tool>
           <Tool label="Smaller text" disabled={!s} onClick={() => style({ sizeBy: -2 })}>
-            <span aria-hidden className="text-[11px] font-semibold">A−</span>
+            <span aria-hidden className="text-2xs font-semibold">A−</span>
           </Tool>
           <Tool label="Bold (⌘B)" on={s?.bold ?? false} disabled={!s} onClick={() => style({ bold: !s?.bold })}>
             <Bold size={14} aria-hidden />
@@ -915,7 +915,7 @@ function Thumb({ slide, index, count, size, root, version, draw, current, onOpen
         }}
         className={cx("flex w-full gap-2 rounded-sm p-1 text-left outline-none focus-visible:shadow-focus", current ? "bg-selected" : "hover:bg-hover", over && "shadow-[0_0_0_2px_var(--accent)]")}
       >
-        <span className="w-5 shrink-0 pt-0.5 text-right font-mono text-[11px] text-ink-3">{index + 1}</span>
+        <span className="w-5 shrink-0 pt-0.5 text-right font-mono text-2xs text-ink-3">{index + 1}</span>
         <span className={cx("relative overflow-hidden rounded-xs border border-line bg-white", slide.hidden && "opacity-50")} style={{ width: w, height: size ? (size.height / size.width) * w : 72 }}>
           {near && html !== null && size ? <SlideFrame html={html} deck={size} width={w - 2} /> : null}
           {slide.hidden ? <EyeOff size={12} aria-hidden className="absolute right-1 top-1 text-[#555]" /> : null}

@@ -1,7 +1,7 @@
 "use client";
 
 import * as DM from "@radix-ui/react-dropdown-menu";
-import { Check } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { cx } from "./cx.ts";
 import { Kbd } from "./kbd.tsx";
@@ -79,6 +79,25 @@ export function MenuRadioGroup<T extends string>({ value, onValueChange, options
         </DM.RadioItem>
       ))}
     </DM.RadioGroup>
+  );
+}
+
+/** A line that opens a second menu beside it. On a phone, tapping it does the same. */
+export function MenuSub({ label, icon, hint, children }: { label: string; icon?: ReactNode; /** What is chosen inside, when that's worth seeing. */ hint?: string | undefined; children: ReactNode }) {
+  return (
+    <DM.Sub>
+      <DM.SubTrigger className={cx(item, "data-[state=open]:bg-hover")}>
+        <span className="grid w-4 place-items-center text-ink-2">{icon}</span>
+        <span className="flex-1">{label}</span>
+        {hint ? <span className="max-w-[96px] truncate text-xs text-ink-3">{hint}</span> : null}
+        <ChevronRight size={14} aria-hidden className="-mr-0.5 text-ink-3" />
+      </DM.SubTrigger>
+      <DM.Portal>
+        <DM.SubContent sideOffset={4} alignOffset={-6} collisionPadding={10} className={panel}>
+          {children}
+        </DM.SubContent>
+      </DM.Portal>
+    </DM.Sub>
   );
 }
 

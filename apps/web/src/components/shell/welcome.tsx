@@ -51,7 +51,7 @@ export function Welcome() {
       role="dialog"
       aria-modal="false"
       aria-labelledby="welcome-title"
-      className={`fixed bottom-4 right-4 z-[var(--z-dialog)] w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-[16px] bg-raised text-ink shadow-3 ${leaving ? "hidden" : ""}`}
+      className={`fixed bottom-[calc(1rem+var(--phone-bar,0px))] right-4 z-[var(--z-dialog)] w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-lg bg-raised text-ink shadow-3 ${leaving ? "hidden" : ""}`}
     >
       <button type="button" aria-label="Close" onClick={close} className="absolute right-2.5 top-2.5 grid size-7 place-items-center rounded-full text-ink-3 outline-none hover:bg-hover hover:text-ink focus-visible:shadow-focus">
         <X size={14} aria-hidden />
@@ -60,7 +60,7 @@ export function Welcome() {
         <span className="block pl-4 pt-1">
           <CrateScene size={64} />
         </span>
-        <h2 id="welcome-title" className="mt-4 text-[17px] font-semibold tracking-[-0.015em]">
+        <h2 id="welcome-title" className="mt-4 text-lg font-semibold tracking-[-0.015em]">
           Welcome. Every file, one calm place.
         </h2>
         <p className="mt-1 text-sm text-ink-2">Your files stay on this device. Here&apos;s how to begin.</p>
@@ -70,7 +70,7 @@ export function Welcome() {
           const Icon = tip.icon;
           const body = (
             <>
-              <span className="grid size-8 shrink-0 place-items-center rounded-[9px] bg-accent/10 text-accent">
+              <span className="grid size-8 shrink-0 place-items-center rounded-sm bg-accent/10 text-accent">
                 <Icon size={15} aria-hidden />
               </span>
               <span className="min-w-0 flex-1">
@@ -99,7 +99,7 @@ export function Welcome() {
             How to use Crate
           </Link>
         </span>
-        <button type="button" onClick={close} className="h-8 rounded-[9px] bg-accent px-3.5 text-sm font-medium text-accent-ink outline-none hover:bg-accent-hover focus-visible:shadow-focus">
+        <button type="button" onClick={close} className="h-8 rounded-sm bg-accent px-3.5 text-sm font-medium text-accent-ink outline-none hover:bg-accent-hover focus-visible:shadow-focus">
           Get started
         </button>
       </div>

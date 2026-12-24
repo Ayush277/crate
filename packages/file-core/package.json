@@ -2,6 +2,7 @@
   "name": "@crate/file-core",
   "version": "0.3.0",
   "private": true,
+  "license": "SEE LICENSE IN ../../LICENSE",
   "description": "Crate file format registry, detection, naming rules and shared file contracts. No DOM or storage dependencies.",
   "type": "module",
   "sideEffects": false,

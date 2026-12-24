@@ -214,8 +214,15 @@ Crate is in beta and free. The website is updated often; the Mac app is at [0.3.
 - **Known limits:** the PowerPoint preview is approximate. Live editing uses a shared relay on a free plan that sleeps when idle, so the first connection can take up to a minute. The Mac app isn't signed through Apple's paid programme, so macOS asks once before opening it.
 - **Not built yet:** a Windows app, phone apps and team spaces. On Windows and phones, Crate installs from the browser.
 
+## Copyright and licence
+
+**© 2026 Ayush K. All rights reserved.** Crate's code is public so you can read it and check what it does with files. It is not open source.
+
+You may read the code and use Crate through the website, the Mac app and the browser extension. You may not copy the code, design or artwork into another project, change it, or publish or sell anything made from it without written permission. To ask, [open an issue](https://github.com/Ayush277/crate/issues). The full terms are in [LICENSE](LICENSE). Packages made by other people keep [their own licences](https://cratefiles.vercel.app/open-source/#licences).
+
 ## Docs
 
+- [Licence](LICENSE)
 - [Changelog](CHANGELOG.md)
 - [Relay](apps/relay/README.md)
 - [Database rules](supabase/migrations)
@@ -227,5 +234,6 @@ Crate is in beta and free. The website is updated often; the Mac app is at [0.3.
   Built by <a href="https://github.com/Ayush277"><b>Ayush K</b></a> ·
   <a href="https://ayushkdev.vercel.app/">Portfolio</a> ·
   <a href="https://www.linkedin.com/in/ayushkumar277">LinkedIn</a> ·
-  <a href="https://x.com/Ayush277kr">X</a>
+  <a href="https://x.com/Ayush277kr">X</a><br>
+  © 2026 Ayush K. All rights reserved. <a href="LICENSE">Licence</a>
 </p>

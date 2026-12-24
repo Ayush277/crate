@@ -134,7 +134,7 @@ function TextChanges({ rows, all, onAll }: { rows: Row[]; all: boolean; onAll: (
       <p className="text-ink-2">
         {s.changed} changed, {s.added} added, {s.removed} removed. Only text is compared, not formatting or images.
       </p>
-      <ol className="max-h-[55vh] overflow-auto rounded-md border border-line-subtle bg-surface p-2 font-[inherit] text-[13px] leading-6">
+      <ol className="max-h-[55vh] overflow-auto rounded-md border border-line-subtle bg-surface p-2 font-[inherit] text-sm leading-6">
         {shown.map((r, i) =>
           !keep[i] ? (
             keep[i - 1] ? (

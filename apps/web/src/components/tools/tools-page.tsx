@@ -1,14 +1,15 @@
 "use client";
 
-import { Button, cx } from "@crate/ui";
+import { Button } from "@crate/ui";
 import { ArrowLeft, Bookmark, CalendarCheck, CalendarClock, CalendarRange, Crop, Files, FolderInput, GraduationCap, ImageDown, Inbox, Loader2, Mic, QrCode, ReceiptText, ScanLine, Smartphone, Timer, WalletCards, WandSparkles } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import type { ComponentType } from "react";
+import { useEffect, useRef, type ComponentType } from "react";
 import { AppPage } from "@/components/shell/page";
 import { useShell } from "@/components/shell/shell-context";
 import { hrefParam } from "@/lib/places";
-import { TOOLS, toolHref, type ToolId } from "@/lib/tools/list";
+import { useT } from "@/lib/i18n";
+import { mostUsed, TOOL_GROUPS, TOOLS, toolHref, type ToolId } from "@/lib/tools/list";
 
 const loading = () => <Loader2 size={18} aria-label="Loading" className="m-8 animate-spin text-ink-3 motion-reduce:animate-none" />;
 const views: Record<ToolId, ComponentType> = {
@@ -33,10 +34,52 @@ const views: Record<ToolId, ComponentType> = {
 };
 export const toolIcons: Record<ToolId, typeof ScanLine> = { phone: Smartphone, collect: Inbox, focus: Timer, exam: CalendarCheck, week: CalendarRange, scan: ScanLine, photo: ImageDown, passport: Crop, qr: QrCode, voice: Mic, links: Bookmark, invoice: ReceiptText, money: WalletCards, cards: GraduationCap, duplicates: Files, names: WandSparkles, sort: FolderInput, dates: CalendarClock };
 
+/** One tool as a card. */
+function Card({ id }: { id: ToolId }) {
+  const { navigate } = useShell();
+  const tool = TOOLS.find((x) => x.id === id)!;
+  const Icon = toolIcons[id];
+  return (
+    <li>
+      <Link
+        href={toolHref(id)}
+        onClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+          e.preventDefault();
+          navigate(toolHref(id));
+        }}
+        className="crate-tile flex h-full items-start gap-3 rounded-lg bg-surface p-4 shadow-0 outline-none hover:shadow-2 focus-visible:shadow-focus"
+      >
+        <span className="grid size-9 shrink-0 place-items-center rounded-md bg-accent/12 text-accent">
+          <Icon size={18} aria-hidden />
+        </span>
+        <span className="min-w-0">
+          <span className="block text-sm font-semibold text-ink">{tool.label}</span>
+          <span className="mt-0.5 block text-xs text-ink-2">{tool.note}</span>
+        </span>
+      </Link>
+    </li>
+  );
+}
+
 /** Small everyday jobs, each on its own page. */
 export function ToolsPage() {
-  const { href, navigate } = useShell();
-  const tool = TOOLS.find((t) => t.id === hrefParam(href, "t"));
+  const t = useT();
+  const { href, navigate, prefs, setPrefs } = useShell();
+  const tool = TOOLS.find((x) => x.id === hrefParam(href, "t"));
+  const id = tool?.id;
+  // Counted on this device only, to put the tools you use most on top.
+  const uses = useRef(prefs.toolUses);
+  useEffect(() => {
+    uses.current = prefs.toolUses;
+  }, [prefs.toolUses]);
+  useEffect(() => {
+    if (!id) return;
+    // A moment later, so passing through doesn't count and the saved settings are in.
+    const timer = setTimeout(() => setPrefs({ toolUses: { ...uses.current, [id]: (uses.current[id] ?? 0) + 1 } }), 1500);
+    return () => clearTimeout(timer);
+  }, [id, setPrefs]);
+
   if (tool) {
     const View = views[tool.id];
     return (
@@ -53,34 +96,22 @@ export function ToolsPage() {
       </AppPage>
     );
   }
+  const often = mostUsed(prefs.toolUses);
+  const groups = [...(often.length ? [{ label: "Most used", tools: often }] : []), ...TOOL_GROUPS];
   return (
     <AppPage title="Tools" description="Everyday jobs, done on this device. Only Phone to computer and Collect files talk to another one. Results are saved in your library as ordinary files.">
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {TOOLS.map((t) => {
-          const Icon = toolIcons[t.id];
-          return (
-            <li key={t.id}>
-              <Link
-                href={toolHref(t.id)}
-                onClick={(e) => {
-                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                  e.preventDefault();
-                  navigate(toolHref(t.id));
-                }}
-                className={cx("flex h-full items-start gap-3 rounded-lg border border-line-subtle bg-surface p-4 outline-none transition-shadow duration-200 hover:shadow-2 focus-visible:shadow-focus")}
-              >
-                <span className="grid size-9 shrink-0 place-items-center rounded-md bg-accent/12 text-accent">
-                  <Icon size={18} aria-hidden />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-ink">{t.label}</span>
-                  <span className="mt-0.5 block text-xs text-ink-2">{t.note}</span>
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      <div className="flex flex-col gap-8">
+        {groups.map((g) => (
+          <section key={g.label} aria-label={t(g.label)}>
+            <h3 className="mb-3 text-md font-semibold tracking-[-0.01em] text-ink">{t(g.label)}</h3>
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {g.tools.map((x) => (
+                <Card key={x} id={x} />
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
     </AppPage>
   );
 }

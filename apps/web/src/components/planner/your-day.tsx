@@ -85,7 +85,7 @@ export function YourDay({ className }: { className?: string }) {
           aria-checked={ticked}
           aria-label={x.title}
           onClick={() => void save(toggleDone(x, day))}
-          className={cx("relative grid size-[18px] shrink-0 place-items-center rounded-[6px] border-[1.5px] outline-none after:absolute after:-inset-2.5 focus-visible:shadow-focus", ticked ? "border-accent bg-accent text-accent-ink" : "border-line-strong bg-surface hover:border-accent")}
+          className={cx("relative grid size-[18px] shrink-0 place-items-center rounded-xs border-[1.5px] outline-none after:absolute after:-inset-2.5 focus-visible:shadow-focus", ticked ? "border-accent bg-accent text-accent-ink" : "border-line-strong bg-surface hover:border-accent")}
         >
           {ticked ? <Check size={12} strokeWidth={3} aria-hidden /> : null}
         </button>

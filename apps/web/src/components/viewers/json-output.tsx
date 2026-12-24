@@ -110,7 +110,7 @@ export function JsonOutput({ file, value, onClose }: { file: FileRecord; value: 
               role="radio"
               aria-checked={kind === o.id}
               onClick={() => setKind(o.id)}
-              className={cx("rounded-[5px] px-2 py-0.5 text-2xs font-medium", kind === o.id ? "bg-surface text-ink shadow-1" : "text-ink-2 hover:text-ink")}
+              className={cx("rounded-sm px-2 py-0.5 text-2xs font-medium", kind === o.id ? "bg-surface text-ink shadow-1" : "text-ink-2 hover:text-ink")}
             >
               {o.label}
             </button>

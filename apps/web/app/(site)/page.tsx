@@ -583,16 +583,16 @@ export default function HomePage() {
           <div className="mx-auto grid max-w-[1180px] gap-8 rounded-[28px] border crate-pane px-6 py-14 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:items-center md:rounded-[36px] md:px-12">
             <div>
               <h2 id="open-title" className={`text-[clamp(30px,3.6vw,44px)] font-semibold leading-[1.04] tracking-[-0.035em] text-balance ${INK}`}>
-                Built in the open. <span className="text-white/55">Read every line.</span>
+                Nothing hidden. <span className="text-white/55">Read every line.</span>
               </h2>
               <p className={`mt-4 max-w-[52ch] text-[16px] leading-[1.55] ${INK2}`}>
-                Crate&apos;s code is public on GitHub, so anyone can check what it does with files: nothing leaves your device. Follow the build, report a problem or ask for a feature.
+                Crate&apos;s code is public on GitHub, so anyone can check what it does with files: nothing leaves your device unless you send it. Follow the build, report a problem or ask for a feature.
               </p>
             </div>
             <div className="flex flex-wrap gap-3 md:justify-end">
               <StarRepo className="h-11 rounded-[12px]" />
               <Link href="/open-source/" className="inline-flex h-11 items-center gap-2 rounded-[12px] border border-white/15 bg-white/[0.06] px-5 text-[15px] font-medium text-white hover:bg-white/[0.12]">
-                Open source <ArrowRight size={15} aria-hidden />
+                Code and licences <ArrowRight size={15} aria-hidden />
               </Link>
             </div>
           </div>

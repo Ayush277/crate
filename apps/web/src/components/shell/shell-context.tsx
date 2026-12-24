@@ -19,7 +19,8 @@ import {
 import { defaultPrefs, loadPrefs, resolveTheme, savePrefs, type Prefs } from "@/lib/prefs";
 import { isMacPlatform } from "@/lib/shortcuts";
 import { activeTab, HOME, initialTabs, parseTabs, TABS_KEY, tabsReducer, type TabsAction, type TabsState } from "@/lib/tabs";
-import { normalizeHref, normalizePath } from "@/lib/places";
+import { hrefParam, normalizeHref, normalizePath, placeForPath } from "@/lib/places";
+import { growInto, shrinkFrom } from "@/lib/grow";
 
 type Overlay = "palette" | "shortcuts" | "drawer" | null;
 
@@ -62,6 +63,19 @@ function readTabs(path: string): TabsState {
   }
 }
 
+const fileIn = (href: string) => (normalizePath(href) === "/app/file/" ? hrefParam(href, "id") : null);
+/** Pages that list files, so a file closing can shrink back into its place on them. */
+const listsFiles = (href: string) => ["home", "library", "recent", "starred"].includes(placeForPath(href) ?? "");
+
+/** Changes page: a file opened from a list grows out of its card, and closing it goes back the other way. */
+function change(from: string, to: string, go: () => void) {
+  const opening = fileIn(to);
+  const closing = fileIn(from);
+  if (opening && !closing) growInto(opening, go);
+  else if (closing && listsFiles(to)) shrinkFrom(closing, go);
+  else go();
+}
+
 const OPENED = "crate.opened";
 
 /**
@@ -101,6 +115,10 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   );
 
   const lastActive = useRef(tabs.activeId);
+  const hrefNow = useRef(href);
+  useEffect(() => {
+    hrefNow.current = href;
+  }, [href]);
   /** Leaving Home for the page left open last time: until that shows, Home isn't the active tab's page. */
   const resuming = useRef(false);
 
@@ -178,8 +196,12 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   const current = activeTab(tabs);
   useEffect(() => {
     if (lastActive.current === current.id) return;
+    const before = lastActive.current;
     lastActive.current = current.id;
-    router.push(current.href);
+    // Closing a file's tab shrinks the file away; switching tabs is instant.
+    const closed = !tabs.tabs.some((x) => x.id === before);
+    if (closed) change(hrefNow.current, current.href, () => router.push(current.href));
+    else router.push(current.href);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only react to tab switches
   }, [current.id]);
 
@@ -204,8 +226,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       // A file or page already open in another tab is switched to, not opened a second time.
       const s = tabsRef.current;
       const other = activeTab(s).href === to ? undefined : s.tabs.find((t) => t.href === to);
-      if (other) dispatchTabs({ type: "activate", id: other.id });
-      else router.push(to);
+      change(hrefNow.current, to, () => (other ? dispatchTabs({ type: "activate", id: other.id }) : router.push(to)));
     },
     [router],
   );

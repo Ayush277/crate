@@ -2,9 +2,9 @@
   "name": "@crate/relay",
   "version": "0.3.0",
   "private": true,
+  "license": "SEE LICENSE IN ../../LICENSE",
   "description": "Crate's live collaboration relay: passes end-to-end encrypted edits between people in a room. It can't read them.",
   "type": "module",
-  "license": "MIT",
   "scripts": {
     "start": "node src/main.ts"
   },

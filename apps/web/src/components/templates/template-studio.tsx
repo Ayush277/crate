@@ -1,5 +1,6 @@
 "use client";
 
+import { LinkButton } from "@/components/link-button";
 import { getFormat, uniqueName, type FileRecord } from "@crate/file-core";
 import { Button, cx, Dialog, EmptyState } from "@crate/ui";
 import { FileText, LayoutTemplate, NotebookPen, Presentation, Search, Sheet, Trash2 } from "lucide-react";
@@ -188,7 +189,7 @@ export function TemplateStudio() {
               ))}
             </ul>
           ) : filter === "Yours" ? (
-            <EmptyState icon={<LayoutTemplate size={20} aria-hidden />} title="No templates of your own yet">
+            <EmptyState icon={<LayoutTemplate size={20} aria-hidden />} title="No templates of your own yet" actions={<LinkButton href="/app/library/">Go to Library</LinkButton>}>
               Right-click a file in your library and choose Save as template.
             </EmptyState>
           ) : null}

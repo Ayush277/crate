@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Copyright: Crate now has a licence. The code is public to read, all rights are reserved, and copying it, changing it or publishing something made from it needs written permission. The relay was marked MIT before; it is under the same licence now.
+- Home lists your files once, under Continue, Edited and Added, instead of three times. The greeting is one low line.
+- The Library's controls are one line: views, search, Filter (sort, type and tag) and View.
+- Drag files and folders onto a folder, the path above the list, the sidebar's Library, a pinned folder or Trash. The target lights up and a small stack shows what you're holding. Escape cancels. Files dragged in from outside go into the folder they're dropped on. With a mouse or pen; on a touch screen, use Move to….
+- The bar above a file keeps View and Edit, Share and More. Star, Download, Read, Focus, Assistant, Details and the rest are under More.
+- The right-click menu shows the usual actions first, with the others under Organise, Convert and combine, and More.
+- On a phone, a bar along the bottom has Home, Library, New, Search and Tools.
+- Tools are in groups, with the ones you use most on top. The counts stay on the device.
+- Settings has a search box that goes straight to a setting.
+- Opening a file grows it out of its card, and closing it shrinks it back, in browsers that can. Not with reduced motion.
+- Lists show placeholder rows while the library opens. Empty pages have a drawing and one clear button.
+- Text sizes and corners across the app come from one short scale.
 - New files sort themselves: a bill, marksheet, bank statement, offer letter or rental agreement added to the top of the library goes into the folder it belongs in. A folder of yours with a fitting name is used, or one is made. Undo puts files back. Files whose kind isn't clear, notes, and files added into a folder are left alone.
 - Sort into folders, in Tools: suggestions for files that are in no folder, where each kind goes, and your own rules (words and a folder). Settings → Search & AI can switch automatic sorting off.
 - Important dates, in Tools and on Home: due dates, last dates, expiry and renewal dates, exams and journeys, found on the device in the words of PDFs, documents, notes and pictures. Each can go into the Planner or a calendar file. While Crate is open it says so the day before and on the day. Dates in spreadsheets aren't looked at.

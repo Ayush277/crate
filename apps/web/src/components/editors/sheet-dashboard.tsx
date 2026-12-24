@@ -270,7 +270,7 @@ function WidgetCard(p: {
         <Icon size={13} aria-hidden className="shrink-0 text-ink-3" />
         <h3 className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{title}</h3>
         {unfiltered ? (
-          <span className="shrink-0 rounded-full bg-sunken px-2 py-0.5 text-[11px] text-ink-2" title={`“${w.sheet}” has no “${f!.column}” column, so the filter doesn't apply here.`}>
+          <span className="shrink-0 rounded-full bg-sunken px-2 py-0.5 text-2xs text-ink-2" title={`“${w.sheet}” has no “${f!.column}” column, so the filter doesn't apply here.`}>
             Not filtered
           </span>
         ) : null}
@@ -385,7 +385,7 @@ function TableBody({ w, tables, dash, onEdit }: { w: TableWidget; tables: Table[
                 type="button"
                 aria-pressed={on}
                 onClick={() => setChip(c.value)}
-                className={cx("h-6 rounded-full border px-2 text-[11px] outline-none transition-colors focus-visible:shadow-focus", on ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink-2 hover:bg-sunken")}
+                className={cx("h-6 rounded-full border px-2 text-2xs outline-none transition-colors focus-visible:shadow-focus", on ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink-2 hover:bg-sunken")}
               >
                 {c.label} <span className={cx("tabular-nums", on ? "opacity-80" : "text-ink-3")}>{c.count}</span>
               </button>

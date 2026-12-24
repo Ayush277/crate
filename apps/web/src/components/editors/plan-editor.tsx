@@ -354,7 +354,7 @@ function BoxCard({ box, card, onTick, editable, first, last, onChange, onMove, o
           onChange={(e) => onChange((b) => ({ ...b, title: e.target.value.slice(0, 200) }))}
           aria-label="List name"
           placeholder="Untitled list"
-          className="min-w-0 flex-1 bg-transparent text-[15px] font-semibold text-ink outline-none placeholder:text-ink-3"
+          className="min-w-0 flex-1 bg-transparent text-md font-semibold text-ink outline-none placeholder:text-ink-3"
         />
         {real.length ? (
           <span className="shrink-0 rounded-full px-2 py-px text-2xs font-medium tabular-nums" style={{ color: tint, background: `color-mix(in oklab, ${tint} 12%, transparent)` }}>
@@ -430,7 +430,7 @@ function BoxCard({ box, card, onTick, editable, first, last, onChange, onMove, o
               aria-label={i.done ? `Untick ${i.text}` : `Tick ${i.text}`}
               disabled={!editable}
               onClick={(e) => onTick(i, e.currentTarget)}
-              className={cx("mt-[3px] grid size-[18px] shrink-0 place-items-center rounded-[6px] border-[1.5px] transition-colors focus-visible:shadow-focus", i.done ? "text-white" : "border-[color:var(--text-3)] bg-surface enabled:hover:border-[color:var(--plan-accent)]")}
+              className={cx("mt-[3px] grid size-[18px] shrink-0 place-items-center rounded-xs border-[1.5px] transition-colors focus-visible:shadow-focus", i.done ? "text-white" : "border-[color:var(--text-3)] bg-surface enabled:hover:border-[color:var(--plan-accent)]")}
               style={i.done ? { background: tint, borderColor: tint } : undefined}
             >
               {i.done ? (
@@ -585,7 +585,7 @@ function MonthCard({ doc, card, selected, today, onSelect }: { doc: PlanDoc; car
             >
               {d.getDate()}
               {doc.moods?.[k] ? (
-                <span aria-hidden className="absolute -right-0.5 -top-1 text-[10px] leading-none">
+                <span aria-hidden className="absolute -right-0.5 -top-1 text-2xs leading-none">
                   {doc.moods[k]}
                 </span>
               ) : null}

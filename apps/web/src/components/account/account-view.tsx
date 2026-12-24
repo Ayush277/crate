@@ -1,5 +1,6 @@
 "use client";
 
+import { LinkButton } from "@/components/link-button";
 import { GoogleMark } from "./google-mark";
 import { SyncCard } from "@/components/sync/sync-card";
 import { Button, Dialog, EmptyState, IconChip, TextField, useToast } from "@crate/ui";
@@ -29,7 +30,7 @@ export function AccountView() {
   if (status === "off")
     return (
       <AppPage title={t("Account")}>
-        <EmptyState icon={<UserRound size={18} />} title="Accounts aren't set up on this copy of Crate">
+        <EmptyState icon={<UserRound size={18} />} title="Accounts aren't set up on this copy of Crate" actions={<LinkButton href="/app/">Go to Home</LinkButton>}>
           Crate works fully without an account. Accounts need an account service, which whoever runs this copy can add.
         </EmptyState>
       </AppPage>
@@ -379,7 +380,7 @@ const pick = (p: Profile): ProfileEdit => ({ display_name: p.display_name, role:
 
 function Card({ title, icon, children }: { title: string; icon: ReactNode; children: ReactNode }) {
   return (
-    <section className="rounded-[20px] bg-surface p-5 shadow-1" aria-label={title}>
+    <section className="rounded-xl bg-surface p-5 shadow-1" aria-label={title}>
       <h2 className="mb-4 flex items-center gap-2.5 text-md font-semibold tracking-[-0.01em]">
         <IconChip tone="accent" size="md">
           {icon}
@@ -403,7 +404,7 @@ function ProfileHero({ profile }: { profile: Profile }) {
   }, [snapshot]);
   const note = "A plain colour or your own picture. Kept on this device.";
   return (
-    <section aria-label="How others see you" className="crate-arrive relative isolate overflow-hidden rounded-[24px] bg-surface shadow-1">
+    <section aria-label="How others see you" className="crate-arrive relative isolate overflow-hidden rounded-xl bg-surface shadow-1">
       {banner ? (
         <BannerStrip banner={banner} onChange={(b) => setBanner("profile", b)} editable note={note} className="h-36 md:h-44" />
       ) : (
@@ -440,7 +441,7 @@ function ProfileHero({ profile }: { profile: Profile }) {
             { n: formatBytes(stats.bytes), l: "on this device", Icon: HardDrive },
             { n: String(stats.starred), l: "starred", Icon: Star },
           ].map(({ n, l, Icon }) => (
-            <div key={l} className="flex items-center gap-2.5 rounded-[14px] bg-surface py-2 pl-2 pr-3.5 shadow-0 max-sm:flex-col max-sm:items-start max-sm:gap-2 max-sm:p-2.5">
+            <div key={l} className="flex items-center gap-2.5 rounded-lg bg-surface py-2 pl-2 pr-3.5 shadow-0 max-sm:flex-col max-sm:items-start max-sm:gap-2 max-sm:p-2.5">
               <IconChip tone="accent" size="md">
                 <Icon size={15} />
               </IconChip>

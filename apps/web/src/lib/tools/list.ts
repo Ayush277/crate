@@ -19,4 +19,20 @@ export const TOOLS = [
   { id: "week", label: "Your week", note: "A card with what you got done in the last seven days.", words: ["summary", "stats", "wrapped", "recap", "report", "share"] },
 ] as const;
 export type ToolId = (typeof TOOLS)[number]["id"];
+
+/** The Tools page, by what you came to do. Each tool is in exactly one group. */
+export const TOOL_GROUPS: readonly { label: string; tools: readonly ToolId[] }[] = [
+  { label: "Scan and photos", tools: ["scan", "photo", "passport", "qr"] },
+  { label: "Study", tools: ["exam", "cards", "focus", "voice", "links"] },
+  { label: "Money", tools: ["invoice", "money"] },
+  { label: "Tidy up", tools: ["names", "sort", "duplicates", "dates", "week"] },
+  { label: "Send and collect", tools: ["phone", "collect"] },
+];
+
+/** The tools opened most, once a few have been used more than once in all. */
+export function mostUsed(uses: Readonly<Record<string, number>>, count = 4): ToolId[] {
+  const used = TOOLS.filter((t) => (uses[t.id] ?? 0) > 0).sort((a, b) => uses[b.id]! - uses[a.id]!);
+  return used.reduce((n, t) => n + uses[t.id]!, 0) < 3 ? [] : used.slice(0, count).map((t) => t.id);
+}
+
 export const toolHref = (id: ToolId) => `/app/tools/?t=${id}`;

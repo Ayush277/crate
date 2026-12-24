@@ -158,7 +158,7 @@ export default function MoneyTool() {
                           <span className="truncate">{g.category}</span>
                           <span className="tabular-nums text-ink-2">{show(g.amount)}</span>
                         </span>
-                        <span aria-hidden className="mt-1 block h-2 rounded-r-[4px] bg-accent" style={{ width: `${Math.max(1, (g.amount / groups[0]!.amount) * 100)}%` }} />
+                        <span aria-hidden className="mt-1 block h-2 rounded-r-xs bg-accent" style={{ width: `${Math.max(1, (g.amount / groups[0]!.amount) * 100)}%` }} />
                       </li>
                     ))}
                   </ul>
@@ -172,7 +172,7 @@ export default function MoneyTool() {
                   {months.map(({ m, spent: s }) => (
                     <Tooltip key={m} content={`${monthName(m, "long")}: ${show(s)}`}>
                       <button type="button" aria-label={`${monthName(m, "long")}: ${show(s)}`} aria-pressed={m === month} onClick={() => setMonth(m)} className="group flex flex-1 items-end justify-center rounded-sm outline-none hover:bg-hover focus-visible:shadow-focus">
-                        <span className={cx("w-6 max-w-[70%] rounded-t-[4px]", m === month ? "bg-accent" : "bg-accent/45 group-hover:bg-accent/70")} style={{ height: s ? `${Math.max(2, (s / top) * 92)}%` : 0 }} />
+                        <span className={cx("w-6 max-w-[70%] rounded-t-xs", m === month ? "bg-accent" : "bg-accent/45 group-hover:bg-accent/70")} style={{ height: s ? `${Math.max(2, (s / top) * 92)}%` : 0 }} />
                       </button>
                     </Tooltip>
                   ))}

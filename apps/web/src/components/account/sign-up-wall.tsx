@@ -33,10 +33,10 @@ export function SignUpPrompt({ feature, onDone }: { feature: LockedFeature; onDo
   };
   return (
     <div className="space-y-5">
-      <div className="relative -mx-1 overflow-hidden rounded-[18px] bg-[#2747D9] px-5 pb-5 pt-4 text-center text-white">
+      <div className="relative -mx-1 overflow-hidden rounded-xl bg-[#2747D9] px-5 pb-5 pt-4 text-center text-white">
         <CrateScene size={84} onBlue />
         <div className="relative mt-4">
-          <p className="text-[17px] font-semibold tracking-[-0.015em]">{feature === "files" ? `Guests can open ${GUEST_FILE_LIMIT} files` : `${LOCKED[feature]} needs a free account`}</p>
+          <p className="text-lg font-semibold tracking-[-0.015em]">{feature === "files" ? `Guests can open ${GUEST_FILE_LIMIT} files` : `${LOCKED[feature]} needs a free account`}</p>
           <p className="mx-auto mt-1 max-w-[40ch] text-sm text-white/80">Sign up free with Google to use all of Crate. Your files stay on this device either way.</p>
         </div>
       </div>

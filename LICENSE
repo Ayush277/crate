@@ -1,0 +1,75 @@
+Crate Licence
+Copyright (c) 2026 Ayush K (https://github.com/Ayush277). All rights reserved.
+
+This repository is public so that people can read how Crate works. It is not
+open-source software, and publishing it here gives up none of the owner's rights.
+
+"Crate" means everything in this repository and in the apps made from it: the
+source code, designs, layouts, text, icons, pictures and documentation.
+"The owner" means the copyright holder named above.
+
+
+1. What you may do
+
+   a. Read the source code, to learn how Crate works or to check what it does.
+   b. Use Crate for yourself or at work, through the website
+      (https://cratefiles.vercel.app), or through the Mac app and browser
+      extension that the owner publishes, as they come.
+   c. Use the features GitHub's Terms of Service give every GitHub user on a
+      public repository, such as viewing it and forking it on GitHub. A fork gives
+      you no rights beyond those terms and this licence.
+   d. Quote short pieces of the code to review, discuss or report a problem with
+      Crate, naming Crate as the source.
+
+
+2. What you may not do without the owner's written permission
+
+   a. Copy Crate, or any substantial part of it, into another project or product.
+   b. Change, translate or build on it, or make another app or website from it.
+   c. Publish, host, deploy, share, sell, rent or sublicense it, or a changed
+      version of it, whether free or paid.
+   d. Copy its look: its screens, icons, artwork, pictures and written text.
+   e. Use the name "Crate" together with its logo, or anything confusingly close
+      to them, for another product, or suggest the owner made or approves of it.
+   f. Remove or change this licence or any copyright notice.
+   g. Use the source code to train or build a machine-learning model.
+
+
+3. Asking for permission
+
+   Open an issue at https://github.com/Ayush277/crate/issues saying what you want
+   to use and for what. No reply means no permission.
+
+
+4. Sending changes
+
+   If you send a change to this repository, you confirm that you wrote it or may
+   share it, and you give the owner a permanent, worldwide, royalty-free right to
+   use, change, publish and license it as part of Crate.
+
+
+5. Other people's work
+
+   Crate uses software, fonts and other material made by other people. Those parts
+   stay under their own licences, which this licence does not change or limit.
+   They are listed at https://cratefiles.vercel.app/open-source/.
+
+
+6. Breaking this licence
+
+   Your permission ends at once if you break any part of this licence, and you must
+   then delete every copy you made. The owner may ask for copies to be taken down
+   and use any remedy the law gives, including damages.
+
+
+7. No warranty
+
+   Crate is provided "as is", without warranty of any kind, express or implied. As
+   far as the law allows, the owner is not liable for any claim, loss or damage that
+   comes from Crate or its use.
+
+
+8. Law
+
+   This licence is governed by the laws of India. Rights you have by law that
+   cannot be given up, such as fair dealing, are not affected.

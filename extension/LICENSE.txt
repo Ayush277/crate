@@ -1,0 +1,5 @@
+Copyright (c) 2026 Ayush K (https://github.com/Ayush277). All rights reserved.
+
+You may install and use this extension as it is. Copying it into another project,
+changing it or publishing it needs the owner's written permission.
+The full licence: https://github.com/Ayush277/crate/blob/main/LICENSE

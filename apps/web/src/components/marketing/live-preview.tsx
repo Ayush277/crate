@@ -444,7 +444,7 @@ const CODE = [
   '  "formats": 31,',
   '  "storage": "this device",',
   '  "ai": "your own key",',
-  '  "openSource": true',
+  '  "account": "optional"',
   "}",
 ];
 

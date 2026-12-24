@@ -121,7 +121,7 @@ export function TreeView({ root, label }: { root: TreeNode; label: string }) {
   };
 
   return (
-    <div role="tree" aria-label={label} className="py-2 font-mono text-[13px] leading-[1.7]">
+    <div role="tree" aria-label={label} className="py-2 font-mono text-sm leading-[1.7]">
       {rows.map((r, i) => {
         const n = r.node;
         const open = expanded.has(n.id);

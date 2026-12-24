@@ -374,7 +374,7 @@ function DocWorkspace({ file, initial, session, onReload, readOnly, room = null,
               <PagedSheet editor={editor} zoom={zoom} onSetup={() => setPageSetup(true)} />
             ) : (
               /* A page, as in Google Docs: the document sits on paper with a little shadow. */
-              <div className="crate-paper mx-auto min-h-full max-w-[860px] rounded-[4px] bg-surface" style={{ zoom: zoom / 100 }}>
+              <div className="crate-paper mx-auto min-h-full max-w-[860px] rounded-xs bg-surface" style={{ zoom: zoom / 100 }}>
                 <EditorContent editor={editor} className="min-h-full" />
               </div>
             )}
@@ -1005,7 +1005,7 @@ function PagedSheet({ editor, zoom, onSetup }: { editor: Editor; zoom: number; o
     ro.observe(el);
     return () => ro.disconnect();
   }, [h]);
-  const hint = "text-[11px] leading-none text-ink-3";
+  const hint = "text-2xs leading-none text-ink-3";
   return (
     <div className="mx-auto w-fit" style={{ zoom: zoom / 100 }}>
       <div className="mb-2 flex items-center justify-between gap-3 text-xs text-ink-3">
@@ -1299,7 +1299,7 @@ function DocContextMenu({ editor, at, onClose, onNote }: { editor: Editor; at: {
         </MenuItem>
         <MenuSeparator />
         <MenuItem onSelect={() => editor.chain().focus().selectAll().run()}>Select all</MenuItem>
-        <p className="px-2.5 pb-1 pt-1.5 text-[11px] text-ink-3">Shift+right-click for the browser&apos;s menu</p>
+        <p className="px-2.5 pb-1 pt-1.5 text-2xs text-ink-3">Shift+right-click for the browser&apos;s menu</p>
       </MenuContent>
     </Menu>
   );

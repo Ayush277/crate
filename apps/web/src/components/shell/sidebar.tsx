@@ -16,6 +16,7 @@ import { placeIcons } from "./use-commands";
 import { Wordmark } from "../wordmark";
 import { useLibrary } from "@/components/library/library-context";
 import { FolderGlyph } from "@/components/library/file-list";
+import { dropFolder, dropTrash } from "@/components/library/use-item-drag";
 import { getFormat } from "@crate/file-core";
 import { fileHref, folderHref } from "@/lib/places";
 import { useT } from "@/lib/i18n";
@@ -84,6 +85,7 @@ export function Sidebar({ variant }: { variant: Variant }) {
           navigate(p.href);
         }}
         aria-current={active ? "page" : undefined}
+        {...(id === "library" ? dropFolder(null) : id === "trash" ? dropTrash : {})}
         className={rowClass(rail, variant, active)}
       >
         <IconChip active={active}>
@@ -249,6 +251,7 @@ function PinnedLinks({ rail, variant }: { rail: boolean; variant: Variant }) {
               }}
               aria-current={on ? "page" : undefined}
               title={p.name}
+              {...(p.file ? {} : dropFolder(p.id))}
               className={cx("group/pin", rowClass(rail, variant, on))}
             >
               <span className="grid size-6 shrink-0 place-items-center">{glyph}</span>

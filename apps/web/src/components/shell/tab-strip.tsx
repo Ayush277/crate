@@ -421,7 +421,7 @@ function GroupChip({
     >
       <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: hex }} />
       <span className="truncate">{group.name}</span>
-      {group.collapsed ? <span className="rounded-full bg-hover px-1.5 text-[10px] leading-4 text-ink-2">{count}</span> : null}
+      {group.collapsed ? <span className="rounded-full bg-hover px-1.5 text-2xs leading-4 text-ink-2">{count}</span> : null}
     </button>
   );
 }

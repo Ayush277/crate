@@ -1,6 +1,7 @@
 {
   "name": "crate",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "description": "Crate: open all your files in one app, each in its own tab. For web and macOS.",
   "workspaces": [
     "apps/*",

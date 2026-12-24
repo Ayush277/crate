@@ -27,9 +27,9 @@ function Switch({ on, label, busy, onChange }: { on: boolean; label: string; bus
   );
 }
 
-function Line({ label, hint, children }: { label: string; hint: ReactNode; children: ReactNode }) {
+function Line({ id, label, hint, children }: { /** The name in English, which Settings search looks for. */ id: string; label: string; hint: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-6 border-b border-line-subtle py-4 first:pt-0 last:border-0">
+    <div data-setting={id} className="flex items-center justify-between gap-6 border-b border-line-subtle py-4 first:pt-0 last:border-0">
       <div>
         <div className="text-sm font-medium text-ink">{label}</div>
         <div className="mt-0.5 max-w-[52ch] text-xs text-ink-2">{hint}</div>
@@ -60,7 +60,7 @@ function Keys({ keys, label, disabled, onChange }: { keys: string; label: string
         setWaiting(false);
         if (next !== keys) onChange(next);
       }}
-      className={cx("h-8 min-w-[92px] rounded-[10px] bg-surface px-3 text-sm shadow-1 outline-none transition-colors hover:bg-hover focus-visible:shadow-focus disabled:opacity-50", waiting && "text-accent shadow-focus")}
+      className={cx("h-8 min-w-[92px] rounded-md bg-surface px-3 text-sm shadow-1 outline-none transition-colors hover:bg-hover focus-visible:shadow-focus disabled:opacity-50", waiting && "text-accent shadow-focus")}
     >
       {waiting ? t("Press keys…") : keyNames(keys).join(" ")}
     </button>
@@ -119,22 +119,24 @@ export function MenuBarSettings() {
 
   return (
     <>
-      <Line label={t("Show Crate in the menu bar")} hint={t("Search, recent files, today's tasks, and New, Note and Snip, from the top of the screen.")}>
+      <Line id="Show Crate in the menu bar" label={t("Show Crate in the menu bar")} hint={t("Search, recent files, today's tasks, and New, Note and Snip, from the top of the screen.")}>
         <Switch on={now.menuBar} label={t("Show Crate in the menu bar")} busy={busy} onChange={(menuBar) => void change({ menuBar })} />
       </Line>
       <Line
+        id="Search from anywhere"
         label={t("Search from anywhere")}
         hint={now.search && now.keysProblem ? <span className="text-danger">{t(now.keysProblem)}</span> : t("Press these keys in any app, type a file's name, and it opens. Click the keys to change them.")}
       >
         <Keys keys={now.keys} label={t("Change the keys for search")} disabled={busy || !now.search} onChange={(keys) => void change({ keys })} />
         <Switch on={now.search} label={t("Search from anywhere")} busy={busy} onChange={(search) => void change({ search })} />
       </Line>
-      <Line label={t("Drop shelf")} hint={t("While you drag a file, a small shelf shows at the edge of the screen. Drop the file there to keep a copy in Crate.")}>
+      <Line id="Drop shelf" label={t("Drop shelf")} hint={t("While you drag a file, a small shelf shows at the edge of the screen. Drop the file there to keep a copy in Crate.")}>
         <Switch on={now.shelf} label={t("Drop shelf")} busy={busy} onChange={(shelf) => void change({ shelf })} />
       </Line>
       {now.copies === undefined ? null : (
         <>
           <Line
+            id="Copy history"
             label={t("Copy history")}
             hint={
               now.copies && now.copyKeysProblem ? (
@@ -148,13 +150,13 @@ export function MenuBarSettings() {
             <Switch on={now.copies} label={t("Copy history")} busy={busy} onChange={(copies) => void change({ copies })} />
           </Line>
           {now.copies && !now.canCopy ? (
-            <Line label={t("Allow copy history")} hint={t("macOS keeps what you copy from other apps until you allow it: Paste from Other Apps, then Crate, then Always Allow.")}>
+            <Line id="Allow copy history" label={t("Allow copy history")} hint={t("macOS keeps what you copy from other apps until you allow it: Paste from Other Apps, then Crate, then Always Allow.")}>
               <Button size="sm" onClick={() => settings("paste")}>
                 {t("Privacy settings")}
               </Button>
             </Line>
           ) : null}
-          <Line label={t("Widgets on the desktop")} hint={t("A glass panel on the desktop, under your windows. Drag it by its top to move it.")}>
+          <Line id="Widgets on the desktop" label={t("Widgets on the desktop")} hint={t("A glass panel on the desktop, under your windows. Drag it by its top to move it.")}>
             <Switch on={!!now.widgets} label={t("Widgets on the desktop")} busy={busy} onChange={(widgets) => void change({ widgets })} />
           </Line>
           {now.widgets ? (
@@ -182,16 +184,16 @@ export function MenuBarSettings() {
           ) : null}
         </>
       )}
-      <Line label={t("Open when the Mac starts")} hint={t("Crate waits in the menu bar, without opening its window.")}>
+      <Line id="Open when the Mac starts" label={t("Open when the Mac starts")} hint={t("Crate waits in the menu bar, without opening its window.")}>
         <Switch on={now.atLogin} label={t("Open when the Mac starts")} busy={busy} onChange={(atLogin) => void change({ atLogin })} />
       </Line>
-      <Line label={t("Right-click in Finder")} hint={t("Add to Crate, Join PDFs and Turn into PDF are in Finder's right-click menu, under Services. macOS turns them on and off: Keyboard Shortcuts, then Services.")}>
+      <Line id="Right-click in Finder" label={t("Right-click in Finder")} hint={t("Add to Crate, Join PDFs and Turn into PDF are in Finder's right-click menu, under Services. macOS turns them on and off: Keyboard Shortcuts, then Services.")}>
         <Button size="sm" onClick={() => settings("services")}>
           {t("Keyboard settings")}
         </Button>
       </Line>
       {now.canSnip ? null : (
-        <Line label={t("Snip")} hint={t("macOS asks once before Crate can take a picture of the screen. If you said no, turn on Crate there, then open it again.")}>
+        <Line id="Snip" label={t("Snip")} hint={t("macOS asks once before Crate can take a picture of the screen. If you said no, turn on Crate there, then open it again.")}>
           <Button size="sm" onClick={() => settings("screen")}>
             {t("Screen settings")}
           </Button>

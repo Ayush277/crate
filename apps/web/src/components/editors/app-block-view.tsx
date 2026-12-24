@@ -61,7 +61,7 @@ export function AppBlockView({ node, updateAttributes, deleteNode, editor, selec
       <div className="flex items-center gap-1 border-b border-line-subtle bg-sunken/60 px-2 py-1" contentEditable={false}>
         <Shapes size={13} aria-hidden className="text-ink-3" />
         <span className="min-w-0 flex-1 truncate text-xs font-medium text-ink-2">{name}</span>
-        <span className="hidden items-center gap-1 text-[11px] text-ink-3 sm:flex" title="Runs in a sandbox: no network, no access to your files or the rest of Crate.">
+        <span className="hidden items-center gap-1 text-2xs text-ink-3 sm:flex" title="Runs in a sandbox: no network, no access to your files or the rest of Crate.">
           <ShieldCheck size={12} aria-hidden /> Sandboxed
         </span>
         <IconButton label="Restart block" size="sm" onClick={() => (setState("loading"), setRun((r) => r + 1))}>

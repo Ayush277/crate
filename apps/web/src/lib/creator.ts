@@ -14,7 +14,10 @@ export const creator = {
   tea: null as string | null,
 };
 
-/** Crate's public code. */
+/** Shown on the website, in Settings and in the licence. */
+export const COPYRIGHT = `© 2026 ${creator.name}. All rights reserved.`;
+
+/** Crate's code: public to read, not to copy (LICENSE). */
 export const REPO_URL = "https://github.com/Ayush277/crate";
 
 export type SocialId = "github" | "portfolio" | "linkedin" | "x";

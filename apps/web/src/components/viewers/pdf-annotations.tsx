@@ -1160,7 +1160,7 @@ const NOTE_MIN = 26;
 /** The sticky note itself: a coloured square with lines, filling its button. */
 export function NoteIcon({ colour }: { colour: string }) {
   return (
-    <span aria-hidden className="grid size-full place-items-center rounded-[4px] border border-black/30 shadow-[0_1px_3px_rgb(0_0_0/0.3)]" style={{ background: colour }}>
+    <span aria-hidden className="grid size-full place-items-center rounded-xs border border-black/30 shadow-[0_1px_3px_rgb(0_0_0/0.3)]" style={{ background: colour }}>
       <StickyNote className="size-[60%] text-black/60" strokeWidth={2} />
     </span>
   );
@@ -1197,7 +1197,7 @@ function NotePopover({
       style={style}
       onPointerDown={(e) => e.stopPropagation()}
     >
-      <div className="flex items-center gap-2 px-2.5 py-1.5 text-[11px] font-medium text-black/70" style={{ background: note.colour }}>
+      <div className="flex items-center gap-2 px-2.5 py-1.5 text-2xs font-medium text-black/70" style={{ background: note.colour }}>
         <StickyNote size={12} aria-hidden />
         <span>Page {note.page}</span>
         <span className="ml-auto font-normal">{when}</span>

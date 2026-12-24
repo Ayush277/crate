@@ -15,9 +15,9 @@ const DAYS = 30;
 export function DayTile({ day, soon }: { day: string; soon: boolean }) {
   const d = parseDay(day);
   return (
-    <span aria-hidden className={cx("grid size-10 shrink-0 place-items-center content-center rounded-[11px] leading-none", soon ? "bg-accent text-accent-ink" : "bg-accent/12 text-accent")}>
-      <span className="text-[15px] font-semibold tabular-nums">{d.getDate()}</span>
-      <span className="mt-0.5 text-[10px] font-medium">{d.toLocaleDateString(undefined, { month: "short" })}</span>
+    <span aria-hidden className={cx("grid size-10 shrink-0 place-items-center content-center rounded-md leading-none", soon ? "bg-accent text-accent-ink" : "bg-accent/12 text-accent")}>
+      <span className="text-md font-semibold leading-none tabular-nums">{d.getDate()}</span>
+      <span className="mt-0.5 text-2xs font-medium leading-none">{d.toLocaleDateString(undefined, { month: "short" })}</span>
     </span>
   );
 }
