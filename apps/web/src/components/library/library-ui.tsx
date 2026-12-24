@@ -1,11 +1,11 @@
 "use client";
 
 import { useAccount } from "@/components/account/account-context";
-import { formatBytes, MAX_FILES_PER_IMPORT, validateName, type FileRecord } from "@crate/file-core";
+import { formatBytes, MAX_FILES_PER_IMPORT, splitName, validateName, type FileRecord } from "@crate/file-core";
 import { Button, cx, Dialog, IconButton, inputClass, TextField, useToast } from "@crate/ui";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, CircleAlert, CircleMinus, Folder as FolderIcon, Library, Upload, X } from "lucide-react";
-import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { descendantFolderIds, folderHidden, folderMap, folderPath, itemId, itemName, takenNames, type Item } from "@/lib/library/ops";
 import { fileHref, hrefParam, markFresh, normalizePath } from "@/lib/places";
 import { useShell } from "@/components/shell/shell-context";
@@ -14,6 +14,8 @@ import { useLibrary } from "./library-context";
 import { listenDesktop, onDesktop, pickFiles as pickNative, placeWords, readSelection, useOnDesktop, type NativeSelection } from "@/lib/desktop/native";
 import { useHandheld } from "@/lib/handheld";
 import { describeError } from "@/lib/library/import";
+import { useTextIndex } from "@/components/search/text-index";
+import { nameable, suggestName, type NameIdea } from "@/lib/naming/names";
 
 // The PDF tools bring pdf-lib and PDF.js, so they load only when opened.
 const PdfToolsDialog = lazy(() => import("@/components/pdf-tools/pdf-tools-dialog"));
@@ -373,6 +375,21 @@ function RenameDialog({ item, onClose: close }: { item: Item; onClose: () => voi
   const [name, setName] = useState(itemName(item));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const file = item.type === "file" && nameable(item.file.formatId) ? item.file : null;
+  const index = useTextIndex();
+  const [idea, setIdea] = useState<NameIdea | null | "looking">(file ? "looking" : null);
+  const look = useEffectEvent(async () => (file ? index.ensure(file) : null));
+  useEffect(() => {
+    let gone = false;
+    look().then(
+      (e) => !gone && setIdea(file && e && !e.error ? suggestName(file, e.pages, e.ocrPages) : null),
+      () => !gone && setIdea(null),
+    );
+    return () => {
+      gone = true;
+    };
+  }, [file]);
+  const suggested = file && idea && idea !== "looking" ? (splitName(file.name).ext ? `${idea.base}.${splitName(file.name).ext}` : idea.base) : null;
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -413,6 +430,23 @@ function RenameDialog({ item, onClose: close }: { item: Item; onClose: () => voi
             setError(null);
           }}
         />
+        {file ? (
+          <p className="mt-2 flex min-h-7 flex-wrap items-center gap-x-2 text-xs text-ink-2" aria-live="polite">
+            {idea === "looking" ? "Reading what's inside…" : suggested ? "From what's inside:" : "Nothing inside suggests a better name."}
+            {suggested ? (
+              <button
+                type="button"
+                className="max-w-full truncate rounded-xs font-medium text-accent outline-none hover:underline focus-visible:shadow-focus"
+                onClick={() => {
+                  setName(suggested);
+                  setError(null);
+                }}
+              >
+                {suggested}
+              </button>
+            ) : null}
+          </p>
+        ) : null}
       </form>
     </Dialog>
   );

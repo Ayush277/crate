@@ -51,6 +51,7 @@ export const hi: Record<string, string> = {
   "Open in new tab": "नए टैब में खोलें",
   "Show in folder": "फ़ोल्डर में दिखाएँ",
   "Folder colour": "फ़ोल्डर का रंग",
+  "Name by what's inside…": "अंदर लिखे के हिसाब से नाम दें…",
   "Rename…": "नाम बदलें…",
   "Move to…": "यहाँ ले जाएँ…",
   "Convert…": "बदलें…",

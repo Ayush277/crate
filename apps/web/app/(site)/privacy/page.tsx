@@ -49,7 +49,7 @@ export default function PrivacyPage() {
             </li>
             <li>
               <b>Ask and Extract.</b> Only if you set them up: with your own Anthropic API key, the passages shown next to your question are sent straight from your device to
-              Anthropic. With Ollama, nothing leaves your computer. Your API key is kept in your browser only.
+              Anthropic. The Ask button in “Name by what&apos;s inside” sends those files&apos; names and first words the same way; naming files without it happens on your device. With Ollama, nothing leaves your computer. Your API key is kept in your browser only.
             </li>
             <li>
               <b>Google Drive sync.</b> Only if you turn it on in Profile → Sync: your files, folders and their details are copied to a &ldquo;Crate&rdquo; folder in your own

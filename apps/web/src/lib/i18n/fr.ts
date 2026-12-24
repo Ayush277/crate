@@ -51,6 +51,7 @@ export const fr: Record<string, string> = {
   "Open in new tab": "Ouvrir dans un nouvel onglet",
   "Show in folder": "Afficher dans le dossier",
   "Folder colour": "Couleur du dossier",
+  "Name by what's inside…": "Nommer d’après le contenu…",
   "Rename…": "Renommer…",
   "Move to…": "Déplacer vers…",
   "Convert…": "Convertir…",

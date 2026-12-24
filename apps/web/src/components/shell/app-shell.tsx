@@ -10,6 +10,7 @@ import { UpdatePrompt } from "@/components/desktop/update-prompt";
 import { LaunchFiles } from "./launch-files";
 import dynamic from "next/dynamic";
 import { FocusTimer } from "./focus-timer";
+import { AutoName } from "./auto-name";
 import { DeskAsks } from "@/components/desktop/desk-asks";
 import { CommandPalette, cx, Dialog, Kbd, ToastProvider, TooltipProvider } from "@crate/ui";
 import * as RD from "@radix-ui/react-dialog";
@@ -161,6 +162,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
       <Welcome />
       <PlannerReminders />
       <FocusTimer />
+      <AutoName />
       <SendHosts />
     </div>
   );

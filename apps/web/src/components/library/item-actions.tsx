@@ -20,6 +20,7 @@ import {
   Star,
   StarOff,
   Trash2,
+  WandSparkles,
   XCircle,
   FileText,
   Palette,
@@ -36,6 +37,8 @@ import { useShell } from "@/components/shell/shell-context";
 import { useLibrary } from "./library-context";
 import { useLibraryUI } from "./library-ui";
 import { extractable } from "@/lib/search/extract";
+import { nameable } from "@/lib/naming/names";
+import { NAMES_HREF, sendToNames } from "@/lib/naming/queue";
 import { targetsFor } from "@/lib/convert/convert";
 import { canView } from "@/components/viewers/viewer";
 import { splitHref } from "./split-view";
@@ -140,6 +143,9 @@ export function useItemActions(context: ListContext) {
     if (!single && shown.length >= 2) a.push({ id: "sideBySide", label: `Open ${Math.min(shown.length, 4)} side by side`, icon: <Columns2 size={14} aria-hidden />, run: () => navigate(splitHref(shown[0]!.id, shown.slice(1).map((f) => f.id))) });
     if (context === "library" && files.length >= 1 && files.length === items.length && !single) {
       a.push({ id: "newFolderWith", label: `New folder with these ${files.length}…`, icon: <FolderPlus size={14} aria-hidden />, separatorBefore: true, run: () => ui.openNewFolder(undefined, files.map((f) => f.id)) });
+    }
+    if (!single && files.length === items.length && files.length <= 200 && files.every((f) => nameable(f.formatId) && extractable(f))) {
+      a.push({ id: "names", label: t("Name by what's inside…"), icon: <WandSparkles size={14} aria-hidden />, run: () => (sendToNames(files.map((f) => f.id)), navigate(NAMES_HREF)) });
     }
     a.push({ id: "move", label: t("Move to…"), icon: <FolderInput size={14} aria-hidden />, separatorBefore: !single, run: () => ui.openMove(items) });
     if (files.length && files.length === items.length && files.length <= 50 && convertible(files)) {

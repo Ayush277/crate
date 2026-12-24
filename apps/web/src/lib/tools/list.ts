@@ -12,6 +12,7 @@ export const TOOLS = [
   { id: "invoice", label: "Invoice with GST", note: "Fill in a bill, get the tax worked out and a PDF.", words: ["bill", "gst", "tax", "receipt"] },
   { id: "money", label: "Expenses", note: "Amount, category, done. See where each month went.", words: ["expense", "budget", "spending", "money", "tracker"] },
   { id: "cards", label: "Flashcards & quiz", note: "Turn your notes into cards and test yourself.", words: ["study", "revision", "exam", "learn", "flash cards"] },
+  { id: "names", label: "Name by what's inside", note: "Files called 94856 or document (3) get names from the words in them.", words: ["rename", "auto rename", "bulk rename", "smart names", "file names", "numbers", "clean up", "organise"] },
   { id: "duplicates", label: "Find duplicates", note: "See files you have more than once and clear the spare copies.", words: ["duplicate files", "copies", "same file", "clean up", "free space", "storage"] },
   { id: "week", label: "Your week", note: "A card with what you got done in the last seven days.", words: ["summary", "stats", "wrapped", "recap", "report", "share"] },
 ] as const;

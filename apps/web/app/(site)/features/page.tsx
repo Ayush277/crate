@@ -39,6 +39,7 @@ import {
   WalletCards,
   Waypoints,
   WifiOff,
+  WandSparkles,
 } from "lucide-react";
 import type { ComponentType } from "react";
 import { FeatureTour } from "@/components/marketing/site/feature-tour";
@@ -72,7 +73,7 @@ const GROUPS: { id: string; tag: string; title: string; dim: string; side: strin
     tag: "Everyday tools",
     title: "The small jobs,",
     dim: "without another website.",
-    side: "Ten tools in the sidebar. They work without signing in, and what they make is an ordinary file you can keep or download.",
+    side: "Small tools in the sidebar. They work without signing in, and what they make is an ordinary file you can keep or download.",
     items: [
       { icon: ImageDown, title: "Photo under 50 KB", body: "Pick a limit such as 20, 50 or 100 KB, or exact pixels, and get the best photo that fits. For exam, job and government forms." },
       { icon: IdCard, title: "Passport photo and signature", body: "Crop to 35 × 45 mm, 2 × 2 in or your own size, and make a sheet to print. Clean the paper out from behind a signature." },
@@ -80,6 +81,7 @@ const GROUPS: { id: string; tag: string; title: string; dim: string; side: strin
       { icon: ReceiptText, title: "Invoice with GST", body: "CGST, SGST and IGST worked out, the total in words, and a UPI QR code to pay with. Saved as a PDF." },
       { icon: QrCode, title: "QR codes", body: "Make one for a link, text, Wi-Fi or a UPI payment. Read one with the camera or from a picture, and see the address before you open it." },
       { icon: WalletCards, title: "Expenses", body: "Type an amount, tap a category. Totals and charts for the month, kept in a CSV file you own." },
+      { icon: WandSparkles, title: "Names from what's inside", body: "Files called 94856.xlsx or document (3).pdf get a name from the words in them, on your device. Undo or change any of them." },
       { icon: Files, title: "Find duplicates", body: "See files you have more than once, by what's in them and not by name, and move the spare copies to Trash." },
       { icon: GraduationCap, title: "Flashcards and quiz", body: "Cards made from the questions and definitions in your own notes. The ones you miss come back sooner." },
       { icon: AudioLines, title: "Voice note", body: "Record, pause and save sound as a file. In the browser for now, not the Mac app." },

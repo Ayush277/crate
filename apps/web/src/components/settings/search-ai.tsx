@@ -70,6 +70,17 @@ export function SearchAndAi() {
             ]}
           />
         </Row>
+        <Row label="Name new files by what's inside" hint="A file you add as 94856.xlsx or document (3).pdf gets a name from the words in it, such as Shortlisted candidates. Names that already say something are left alone, and there's an Undo. Needs the text inside files to be read.">
+          <Segmented<"on" | "off">
+            label="Name new files by what's inside"
+            value={onOff(prefs.autoName)}
+            onValueChange={(v) => setPrefs({ autoName: v === "on" })}
+            options={[
+              { value: "on", label: "On" },
+              { value: "off", label: "Off" },
+            ]}
+          />
+        </Row>
         <div className="flex flex-wrap items-center justify-between gap-3 py-4 text-sm" role="status">
           <span className="flex items-center gap-2 text-ink-2">
             {s.current ? <Loader2 size={14} aria-hidden className="animate-spin motion-reduce:animate-none" /> : null}
@@ -92,7 +103,7 @@ export function SearchAndAi() {
       <section aria-label="AI">
         <h3 className="mb-1 text-md font-semibold text-ink">AI for Ask and Extract</h3>
         <p className="mb-4 max-w-[64ch] text-xs text-ink-2">
-          Crate has no AI service of its own and charges nothing for this. Choose one: Claude with your own Anthropic API key (Anthropic bills you), or a model running on this computer with Ollama (free, nothing leaves the device). When you ask, Crate sends your question and the passages it shows you under it; when you extract, it sends the text of the files you picked.
+          Crate has no AI service of its own and charges nothing for this. Choose one: Claude with your own Anthropic API key (Anthropic bills you), or a model running on this computer with Ollama (free, nothing leaves the device). When you ask, Crate sends your question and the passages it shows you under it; when you extract, it sends the text of the files you picked. Its button in Name by what's inside sends those files' names and first words.
         </p>
         <Row label="AI">
           <Segmented<"none" | "claude" | "ollama">

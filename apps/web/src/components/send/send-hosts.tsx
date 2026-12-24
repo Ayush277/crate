@@ -6,6 +6,7 @@ import { useLibrary } from "@/components/library/library-context";
 import { useShell } from "@/components/shell/shell-context";
 import { folderArchived, folderHidden, folderMap } from "@/lib/library/ops";
 import { fileHref, folderHref } from "@/lib/places";
+import { queueNaming } from "@/lib/naming/queue";
 import { countFile, runLinks, setKeeper, stopPhone, useSendState } from "@/lib/send/hosts";
 
 const PHONE = "From phone";
@@ -46,6 +47,7 @@ export default function SendHosts() {
     setKeeper({
       fromPhone: async (f) => {
         const made = await live.current.lib.createFile(f.name, await folder(null, PHONE), f);
+        queueNaming([made]);
         if (!live.current.href.includes("t=phone")) live.current.toast.show({ message: `“${made.name}” arrived from your phone.`, action: { label: "Open", onClick: () => live.current.navigate(fileHref(made.id)) } });
         return { id: made.id, name: made.name, size: made.size };
       },

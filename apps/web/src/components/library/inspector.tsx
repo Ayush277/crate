@@ -12,6 +12,7 @@ import { downloadBlob } from "@/lib/download";
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { revealLibrary, useOnDesktop } from "@/lib/desktop/native";
 import { readFacts, type Fact } from "@/lib/library/facts";
+import { firstName } from "@/lib/naming/queue";
 import { folderMap, folderPath, itemName, type Item } from "@/lib/library/ops";
 import { useLibrary } from "./library-context";
 import { canCompare } from "@/lib/library/can-compare";
@@ -113,6 +114,7 @@ export function Inspector({ items, context }: { items: Item[]; context: "library
   }
 
   const f = item.file;
+  const came = firstName(f.id);
   const format = getFormat(f.formatId);
   return (
     <Panel>
@@ -168,6 +170,11 @@ export function Inspector({ items, context }: { items: Item[]; context: "library
         <Row label="Location" copy={location}>
           {location}
         </Row>
+        {came && came !== f.name ? (
+          <Row label="Came as" copy={came}>
+            {came}
+          </Row>
+        ) : null}
         <Row label="Added" copy={new Date(f.createdAt).toISOString()}>
           {fullDate.format(f.createdAt)}
         </Row>

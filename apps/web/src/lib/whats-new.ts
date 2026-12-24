@@ -10,6 +10,15 @@ export interface Release {
 
 export const WHATS_NEW: readonly Release[] = [
   {
+    id: "2026-12-24-e",
+    title: "Files name themselves",
+    items: [
+      { title: "No more 94856.xlsx", note: "A file you add under a name that says nothing gets one from the words inside it, such as Shortlisted candidates or Rental agreement. Undo puts the old name back.", href: "/app/settings/ai/" },
+      { title: "Name by what's inside", note: "A new tool for the files you already have: look over the suggested names, change any, and rename them together.", href: "/app/tools/?t=names" },
+      { title: "A hint when you rename", note: "Rename shows a name taken from the file's own words. Click it to use it." },
+    ],
+  },
+  {
     id: "2026-12-24-d",
     title: "Crate for Mac 0.3",
     items: [

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Files name themselves: one added as 94856.xlsx or document (3).pdf gets a name from the words inside it, such as “Shortlisted candidates - Infosys” or “Rental agreement - March 2024”. It's worked out on the device from the file's title, the kind of paper it is, or a sheet's columns. Names that already say something, short numbers such as 01.pdf, files added with their folder, and code and data are left alone. Undo brings the old name back, the details panel keeps showing it, and Settings → Search & AI can switch this off.
+- Name by what's inside, in Tools and in the menu of several files: suggested names for files you already have, to check, change and use together. With an AI set up, a button asks it instead.
+- Rename suggests a name from what's inside the file.
+
 ## 0.3.0 (24 December 2026)
 
 - Phone to computer, in Tools: scan a code with a phone and choose files there; they land in Crate, in “From phone”. Files can go to the phone too. No app or account on the phone. On the same Wi-Fi files go straight across, up to 1 GB each; otherwise they're encrypted and pass through the relay, up to 50 MB each.

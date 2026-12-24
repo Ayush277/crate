@@ -64,6 +64,8 @@ export const prefsSchema = z.object({
   scrollSpeed: z.number().int().min(1).max(10).catch(3),
   /** Read the text inside files on this device so search finds words in them. */
   readText: z.boolean().catch(true),
+  /** New files whose names say nothing (94856.xlsx) get one from the words inside them. Needs readText. */
+  autoName: z.boolean().catch(true),
   /** The browser's own spell check in documents, notes, plain text and sheet cells. */
   spellcheck: z.boolean().catch(true),
   /** The language of Crate's own menus and messages (decision 0070). */
@@ -124,6 +126,7 @@ export const defaultPrefs: Prefs = {
   readVoice: "",
   scrollSpeed: 3,
   readText: true,
+  autoName: true,
   spellcheck: true,
   language: "en",
   liveName: "",
