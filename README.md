@@ -3,9 +3,9 @@
 </p>
 
 <p align="center">
-  <b>All your files, opened and edited in one place.</b><br>
-  Spreadsheets, documents, slides, PDFs and data files in one calm workspace.<br>
-  Your files stay on your device: nothing is uploaded. Free: try two files with no account, or sign up free with Google for everything.<br>
+  <b>Open all your files in one app. Switch between them in tabs.</b><br>
+  Excel, Word, PDF, PowerPoint, notes and data files, opened and edited in one calm workspace.<br>
+  Your files stay on your device unless you choose to send them. Free: try two files with no account, or sign up free with Google for everything.<br>
   <b><a href="https://cratefiles.vercel.app">Open it in your browser</a> · <a href="https://cratefiles.vercel.app/download/">Download for Mac</a></b>
 </p>
 
@@ -22,11 +22,29 @@
   <a href="https://cratefiles.vercel.app">Live site</a> ·
   <a href="#get-the-mac-app">Mac app</a> ·
   <a href="#run-it">Run it</a> ·
+  <a href="#whats-new">What's new</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="https://cratefiles.vercel.app/privacy/">Privacy</a>
 </p>
 
+<p align="center">
+  <img src="docs/assets/crate-home.png" alt="Crate's Home page: a greeting, buttons to make each kind of file, first steps and today's tasks" width="880">
+</p>
+
 ---
+
+## What's new
+
+- **Files name themselves.** Add `94856.xlsx` or `document (3).pdf` and Crate names it from the words inside, such as “Shortlisted candidates - Infosys” or “Rental agreement - March 2024”. It's worked out on your device, and Undo brings the old name back. For files you already have, use **Tools → Name by what's inside**.
+- **Phone to computer.** Scan a code with your phone and its files land in Crate. No cable, app or account on the phone.
+- **Collect files by link.** Send one link and other people's files arrive in a folder of yours. They see nothing of yours.
+- **Focus timer, exam plan and your week.** Work on one file against a timer, turn a syllabus into daily tasks, and see what you got done.
+- **Google Drive sync.** Keep a copy in your own Drive and open the same files on your other devices.
+- **Automatic backup, quick look and find duplicates.** Daily or weekly backups to a folder you choose, Space to look at a file without opening it, and spare copies cleared up.
+- **Crate outside its window, on the Mac.** A menu bar panel, ⌥ Space search, a drop shelf, Finder actions, copy history and desktop widgets.
+- **Works without internet**, opens where you left off, and has a new look: clear panels on one flat colour.
+
+Everything is in the [changelog](CHANGELOG.md).
 
 ## A studio for each kind of file
 
@@ -42,11 +60,22 @@
 
 ## Everyday tools
 
-Under **Tools** in the sidebar. They run on your device, and what they make is an ordinary file.
+Sixteen of them, under **Tools** in the sidebar. They run on your device, and what they make is an ordinary file. Only Phone to computer and Collect files talk to another device.
+
+<p align="center">
+  <img src="docs/assets/crate-tools.png" alt="Crate's Tools page with sixteen everyday tools" width="880">
+</p>
 
 | Tool | What it does |
 |---|---|
-| **Scan a document** | Finds the page in a photo, straightens it, clears the shadows and makes one PDF |
+| **Phone to computer** | Scan a code with a phone to send files here, or to the phone. Straight across on the same Wi-Fi (up to 1 GB each), otherwise encrypted through the relay (up to 50 MB each) |
+| **Collect files** | One link that lets other people send files into a folder of yours, while Crate is open |
+| **Name by what's inside** | Suggests names for files called 94856 or document (3), to check and change before using |
+| **Find duplicates** | Finds files with the same contents, whatever they're called, and moves spare copies to Trash |
+| **Focus** | One file, a timer, and everything else out of the way |
+| **Exam plan** | A syllabus, an exam date and hours a day become daily tasks in the Planner, with reviews |
+| **Your week** | A picture of what you got done in the last seven days, without file names |
+| **Scan to PDF** | Finds the page in a photo, straightens it, clears the shadows and makes one PDF |
 | **Photo under a size limit** | Below 20, 50 or 100 KB, or a limit you type, for online forms |
 | **Passport photo and signature** | Crops to size, makes a 4 × 6 or A4 print sheet, and cleans up a photographed signature |
 | **Invoice with GST** | CGST, SGST or IGST, the total in words and a UPI QR code, as a PDF |
@@ -59,6 +88,10 @@ Under **Tools** in the sidebar. They run on your device, and what they make is a
 ## Work with your files
 
 - **Search inside files.** ⌘K and Library search find the words in PDFs, Word files, sheets, slides, notes and data files, with a snippet and the page. Scanned pages and photos are read with OCR, on your device.
+- **Names that say something.** New files with a meaningless name get one from their title, the kind of paper they are, or a sheet's columns. Names that already say something are left alone, and Settings → Search & AI switches it off.
+- **Sync through your own Google Drive.** Turn it on in Profile → Sync. Files go from your browser to a “Crate” folder in your Drive, and Crate can't see anything else there. Sign in on another device to open them.
+- **Automatic backup.** A full backup, daily or weekly, into a folder you choose, only when something has changed.
+- **Plan beside your files.** Planner for days, weeks and months, organizer pages, canvases that link files and notes, templates, and today's tasks on Home.
 - **Copy text from a photo.** Printed English words, read on your device.
 - **Lock files with a password.** One encrypted file (AES-256-GCM) that hides names as well as contents. A forgotten password can't be recovered.
 - **Tags and ZIP.** Tag files and filter by tag, or pack several into one ZIP.
@@ -77,14 +110,19 @@ Every studio says what it can't keep before you save or export. The full list is
 2. Open Crate. macOS stops it the first time, because Crate isn't in Apple's paid developer programme yet: click **Done**, then **System Settings → Privacy & Security → Open Anyway**.
 3. In Crate, go to **Settings → Formats** and choose **Use Crate for all documents**.
 
-Your files then open in Crate with a double-click, **Save to original** (⌥⌘S) puts edits back where the file came from, and the app offers an update when a new version is out. On an Intel Mac, Windows or a Chromebook, install Crate from the browser instead; the same page shows how.
+Your files then open in Crate with a double-click, **Save to original** (⌥⌘S) puts edits back where the file came from, and the app offers an update when a new version is out.
+
+**Outside its own window.** An icon in the menu bar opens a small panel with search, recent files, today's tasks and quick notes. ⌥ Space searches from any app, a shelf appears while you drag a file, and Finder's right-click menu can add files, join PDFs or turn files into PDFs. Copy history (⌃⌥V) and desktop widgets are there too; copy history is off until you switch it on. Each has its own switch in **Settings → Menu bar**.
+
+On an Intel Mac, Windows or a Chromebook, install Crate from the browser instead; the same page shows how.
 
 ## Calm by design
 
-- **Your files stay on your device.** They live in your browser (IndexedDB and OPFS) or, in the Mac app, on disk. Crate sends nothing unless you choose to: Ask with Claude sends passages to Anthropic, and a live file sends its encrypted changes to the relay you picked.
+- **Your files stay on your device.** They live in your browser (IndexedDB and OPFS) or, in the Mac app, on disk. Crate sends nothing unless you choose to: Drive sync copies files to your own Google Drive, Ask with Claude sends passages to Anthropic, a short link stores an encrypted copy, and live files, Phone to computer and Collect files pass encrypted data through a relay when they need one.
+- **Works without a connection.** After it has been opened once, Crate opens with no internet.
 - **Files are untrusted.** Nothing inside a file is ever run: no scripts in PDFs or SVGs, no macros, no remote images.
 - **Honest labels.** Each format is tested before it's marked available, the notes say where that was only on sample files, and anything that isn't kept is listed.
-- **Made for focus.** Tabs you can pin and group, side-by-side files, an Archive for old files, focus mode, a command palette (⌘K), keyboard shortcuts for everything, light and dark themes, and names on every tool when you hover.
+- **Made for focus.** Tabs you can pin and group, side-by-side files, an Archive for old files, focus mode, a command palette (⌘K), keyboard shortcuts for everything, light and dark themes, ten typefaces, and names on every tool when you hover. On a phone, a file you open to read fills the whole screen.
 
 ## Run it
 
@@ -116,7 +154,7 @@ Then in Crate open **Team**, put `ws://localhost:8787` in Relay and choose **Che
 
 The [live site](https://cratefiles.vercel.app) has accounts turned on: **Continue with Google** on the Account page signs you up or in, and without an account you can open two files. Deleting your account removes your profile, pictures, feedback and short links. What's stored, and where, is in the [privacy policy](https://cratefiles.vercel.app/privacy/).
 
-A copy of Crate without an account service works fully with no account. A copy with one adds **Sign in with Google** and a guest mode: two files without signing up, everything after a free sign-up (and a nudge to star the repo). Signed-in people also get **short share links**, encrypted before they are stored. Accounts give a profile (name, what you do, organisation, bio, website and a picture or animated GIF) shown in the title bar, sidebar, website header, feedback and live editing, plus public star-and-comment feedback for people with a picture. Files are never uploaded to the account and AI keys stay on each device. It runs on Supabase's free plan, and the database rules in [supabase/migrations](supabase/migrations) are tested with `npx vitest run supabase`.
+A copy of Crate without an account service works fully with no account. A copy with one adds **Sign in with Google** and a guest mode: two files without signing up, everything after a free sign-up (and a nudge to star the repo). Signed-in people also get **short share links**, encrypted before they are stored. Accounts give a profile (name, what you do, organisation, bio, website and a picture or animated GIF) shown in the title bar, sidebar, website header, feedback and live editing, plus public star-and-comment feedback for people with a picture. Files are never uploaded to the account (Drive sync, if you turn it on, uses your own Google Drive) and AI keys stay on each device. It runs on Supabase's free plan, and the database rules in [supabase/migrations](supabase/migrations) are tested with `npx vitest run supabase`.
 
 ## Check it
 
@@ -135,11 +173,15 @@ apps/web                 Next.js app, static export (out/) for web and the Mac a
   app/                   Routes: / marketing, /formats, /pricing, /shortcuts, /open-source, /app/* workspace
   src/components/shell   App shell: sidebar, title bar, tabs, palette, shortcuts
   src/components/library Library state, import, file list, details panel, dialogs, views
+  src/components/tools   The everyday tools, one file each
+  src/components/send    Phone to computer and Collect files
   src/components/live    Live editing: start and join, live bar, Team page
   src/components/account Sign-in, profile page, avatars, feedback dialog and website feedback
   src/lib                Prefs, shortcut registry, tabs reducer, places, licences, print
   src/lib/live           Live editing: keys and invite links, encrypted Yjs provider, rooms
   src/lib/account        Account service config, profile and feedback rules, Supabase calls
+  src/lib/naming         Names for files from what's inside them
+  src/lib/sync           Google Drive sync
   src/lib/i18n           App languages: Hindi, Spanish, French
   src/lib/search         Text reading and OCR for search inside files
   src/lib/library        Storage (IndexedDB/OPFS), import pipeline, pure library operations
@@ -150,7 +192,7 @@ supabase/                Optional account service: database migration and its te
 packages/file-core       Format registry, content sniffing, naming rules, record schemas (no DOM)
 packages/design-system   Tokens (src/tokens.ts → generated tokens.css), Tailwind v4 theme
 packages/ui              Primitives: Button, Menu, Dialog, Tooltip, Segmented, Toast, CommandPalette…
-docs/                    Product, design, architecture and decision records
+docs/                    Pictures used on this page
 ```
 
 Design tokens are edited in `packages/design-system/src/tokens.ts`; run
@@ -159,12 +201,12 @@ every text/background pair is checked for WCAG AA contrast in both themes.
 
 ## Project status
 
-**Latest:** a Tools page with nine everyday tools, Read mode, EPUB books, iPhone photos, old Word and PowerPoint files, tags and password-locked folders. Before that: a Mac app you can download, which opens files from Finder, signs in through your browser and updates itself; an interactive overview on the website; full-colour file icons; smoother clicks, menus and scrolling. Before that: live editing on Word, spreadsheets, PDFs and code, encrypted short share links, guest mode (two files, then sign up free), optional Google sign-in with profiles (GIF pictures too) and public feedback, live team editing with an end-to-end encrypted relay, app languages (Hindi, Spanish, French), print or save as PDF, PDF to Word with OCR, spell check, search inside files with OCR, Ask and Extract, PDF forms and compression, cross-sheet formulas and share links. See the [changelog](CHANGELOG.md). Accounts are live on the website (Google sign-in through Supabase's free plan), with a [privacy policy](https://cratefiles.vercel.app/privacy/). Live editing uses a shared relay on Render's free plan (it sleeps when idle, so the first connection can take up to a minute). Team spaces and sync are not built yet.
+Crate is in beta and free. The website is updated often; the Mac app is at [0.3.0](https://github.com/Ayush277/crate/releases/latest) and picks up page updates by itself.
 
-**Status:** tested in Chromium and WebKit. The macOS app is built: a Tauri app around the same web build, with the library in SQLite and files on disk, native Open and Save dialogs, Finder drops and a menu bar. Phase 5 (more formats) complete: approximate PowerPoint slide preview with thumbnails, present mode and an exact text outline; ZIP listing with safe extraction; audio and video in the browser's own player; a large-file performance pass. Phase 4 (local editing) complete: edit text, CSV and Crate documents with autosave, crash recovery and conflict protection; edit copies of workbooks; convert and export Word, Markdown and Excel files. Import files by picker, drop or paste; organise them in folders;
-search, sort, filter, star, rename, move, duplicate, download, trash and restore. Open PDFs, images, SVG,
-text and code, Markdown, JSON/YAML/XML (with a tree), CSV/TSV, workbooks and Word files. Files are never
-executed, and everything stays in the browser (IndexedDB + OPFS).
+- **Built:** everything listed above, on the web and in the Mac app, except where a tool says browser only.
+- **Newest, so least proven:** file naming, Phone to computer, Collect files, Drive sync, copy history and the desktop widgets. If one misbehaves, please [open an issue](https://github.com/Ayush277/crate/issues).
+- **Known limits:** the PowerPoint preview is approximate. Live editing uses a shared relay on a free plan that sleeps when idle, so the first connection can take up to a minute. The Mac app isn't signed through Apple's paid programme, so macOS asks once before opening it.
+- **Not built yet:** a Windows app, phone apps and team spaces. On Windows and phones, Crate installs from the browser.
 
 ## Docs
 
