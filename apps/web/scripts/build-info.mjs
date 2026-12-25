@@ -27,6 +27,9 @@ const made = readdirSync(join(out, "app"), { recursive: true }).map(String).filt
 const missing = made.filter((r) => !routes.includes(r));
 if (missing.length) throw new Error(`Add to ROUTES in public/share-target.js, so they open without internet: ${missing.join(", ")}`);
 
+// The website's video isn't for the Mac app, which never shows it: the app and its updates stay small.
+if (process.env.TAURI_ENV_PLATFORM) rmSync(join(out, "video"), { recursive: true, force: true });
+
 const now = Math.floor(Date.now() / 1000);
 const vercel = !!process.env.VERCEL;
 const commit = process.env.VERCEL_GIT_COMMIT_SHA || git("rev-parse", "HEAD");
@@ -46,7 +49,7 @@ if (vercel || process.env.CRATE_PACK_UPDATE) {
   const name = `crate-${build.version}.tar.gz`;
   const temp = join(tmpdir(), `${process.pid}-${name}`);
   // COPYFILE_DISABLE keeps macOS from adding its own "._" files.
-  execFileSync("tar", ["-czf", temp, "-C", out, "."], { env: { ...process.env, COPYFILE_DISABLE: "1" } });
+  execFileSync("tar", ["--exclude=./video", "-czf", temp, "-C", out, "."], { env: { ...process.env, COPYFILE_DISABLE: "1" } });
   const data = readFileSync(temp);
   mkdirSync(join(out, "app-update"));
   writeFileSync(join(out, "app-update", name), data);

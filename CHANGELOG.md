@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The website has a 75-second video of what Crate is and how to use it. It loads only when played, and the Mac app and its updates leave it out.
 - Graph: every file, folder and tag is shown with its name, and the layout keeps names apart. Files are joined to their folders and tags, to files they mention with [[File name]], pin or hold on a canvas, to files that share telling words, and to files connected by hand. Settings as in Obsidian: filters with a search (tag:, folder:, kind:, -word), colour groups, arrows, name, dot and line sizes, forces, and a replay of how the library grew. Show only what's around one file, up to five steps away. Pinch, arrow keys, plus and minus work. All of it is worked out on the device.
 - Themes: 14 new ones (25 in all), your own theme made from one colour, a different theme for dark mode, clear, frosted or solid glass, how much colour is behind everything, and sharp or round corners.
 - Crate no longer downloads or saves backups by itself. Automatic copies into a folder are off for everyone until turned on again, and browsers that can't write to a folder no longer have them. Backups already made are left alone. Settings → Storage shows whether there is a copy in Google Drive.

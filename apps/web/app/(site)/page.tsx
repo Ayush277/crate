@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { everydayTools, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
+import { VIDEO } from "@/lib/video";
 import { FileTypeIcon, FormatGlyph } from "@crate/ui";
 import type { FileFamily } from "@crate/design-system";
 import {
@@ -43,6 +44,7 @@ import { LighterSection } from "@/components/marketing/lighter";
 import { AccountSection } from "@/components/marketing/account-section";
 import { OpenHere } from "@/components/marketing/open-here";
 import { LivePreview } from "@/components/marketing/live-preview";
+import { ProductVideo, WatchVideo } from "@/components/marketing/product-video";
 import { FeedbackWall } from "@/components/account/feedback-wall";
 import { StarRepo } from "@/components/account/star-repo";
 import { FeatureTour } from "@/components/marketing/site/feature-tour";
@@ -347,6 +349,16 @@ const SITE_LD = [
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     featureList: ["Open and edit Excel spreadsheets", "Open and edit Word documents", "View, annotate and sign PDFs", "View and present PowerPoint decks", "CSV, Markdown, JSON and text editors", "Daily planner with Google Calendar links", "Reduce photos to 50 KB and make passport photos", "Scan documents to PDF", "GST invoices and QR codes", "Flashcards and expense tracking", "Files stay on your device"],
   },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    name: VIDEO.name,
+    description: VIDEO.description,
+    thumbnailUrl: `${SITE_URL}${VIDEO.cover}`,
+    contentUrl: `${SITE_URL}${VIDEO.src}`,
+    uploadDate: VIDEO.added,
+    duration: VIDEO.length,
+  },
 ];
 
 export default function HomePage() {
@@ -380,9 +392,9 @@ export default function HomePage() {
               <span className="mouse-only">
                 <DownloadButton />
               </span>
-              <Link href="#tour" className="inline-flex h-12 items-center gap-2 rounded-[14px] px-4 text-[15px] font-medium text-white/80 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:shadow-focus">
-                <Play size={14} aria-hidden /> Watch the 1-minute tour
-              </Link>
+              <WatchVideo className="inline-flex h-12 items-center gap-2 rounded-[14px] px-4 text-[15px] font-medium text-white/80 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:shadow-focus">
+                <Play size={14} aria-hidden /> Watch the video
+              </WatchVideo>
             </div>
             <p className="mt-5 text-[13px] text-white/65">Free during the beta · Your files stay on your device</p>
           </section>
@@ -400,6 +412,16 @@ export default function HomePage() {
             Opens the files you already have
           </h2>
           <FormatRow formats={formats} />
+        </section>
+
+        <section id="video" aria-labelledby="video-title" className="mx-auto max-w-[1180px] scroll-mt-24 px-5 pb-20 pt-6 md:px-8">
+          <div className="grid gap-8 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:items-end">
+            <h2 id="video-title" className={`text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance ${INK}`}>
+              Watch how Crate works
+            </h2>
+            <p className={`max-w-[52ch] text-[17px] leading-[1.5] ${INK2}`}>What it is and how to use it, in 75 seconds. With sound and captions.</p>
+          </div>
+          <ProductVideo className="mt-10" />
         </section>
 
         <InstallSection />

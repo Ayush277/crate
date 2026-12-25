@@ -44,8 +44,8 @@ export default function GuidePage() {
         </ol>
         <div className="flex flex-wrap items-center gap-3 border-t border-white/10 px-6 py-6 md:px-12">
           <Btn href={OPEN_HREF}>Open Crate</Btn>
-          <Btn href="/features/#tour" tone="ghost">
-            Watch the tour
+          <Btn href="/#video" tone="ghost">
+            Watch the video
           </Btn>
         </div>
       </Frame>
