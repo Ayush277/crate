@@ -7,6 +7,8 @@ import { useLibrary, type Tidied } from "@/components/library/library-context";
 import { useTextIndex } from "@/components/search/text-index";
 import { nameable, suggestName } from "@/lib/naming/names";
 import { doneTidying, onTidying, waitingFiles, type Waiting } from "@/lib/naming/queue";
+import { say } from "@/lib/notices";
+import { fileHref, folderHref } from "@/lib/places";
 import { extractable } from "@/lib/search/extract";
 import { stampOf } from "@/lib/search/index-db";
 import { readChoices, sortIdea } from "@/lib/sorting/sort";
@@ -94,6 +96,7 @@ export function AutoTidy() {
             : `“${one.to}” went into ${called(one.toFolder)}.`
           : [named.length ? `${files(named.length)} got ${named.length === 1 ? "a name" : "names"} from what's inside.` : "", moved.length ? `${files(moved.length)} went into ${into.length === 1 ? called(into[0]!) : `${into.length} folders`}.` : ""].filter(Boolean).join(" ");
       toast.show({ message, action: { label: "Undo", onClick: () => void undo(list, made) }, duration: 10_000 });
+      say({ id: list.length === 1 ? `file:${one.id}` : `files:${one.id}`, tone: "good", about: "files", title: message, href: list.length === 1 ? fileHref(one.id) : folderHref(into.length === 1 ? into[0]! : null), quiet: true }, list.map((l) => l.id));
     };
     busy.current = true;
     void (async () => {

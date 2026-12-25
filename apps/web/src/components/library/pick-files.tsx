@@ -1,7 +1,7 @@
 "use client";
 
 import type { FileRecord } from "@crate/file-core";
-import { Button, cx, Dialog, inputClass } from "@crate/ui";
+import { Button, cx, Dialog, inputClass, NameText } from "@crate/ui";
 import { useMemo, useState } from "react";
 import { fileActive, folderMap, folderPath } from "@/lib/library/ops";
 import { useLibrary } from "./library-context";
@@ -52,7 +52,7 @@ export function PickFiles({ title, accept, many = false, action = "Choose", onPi
                   setChosen(next);
                 }}
               />
-              <span className="min-w-0 flex-1 truncate">{f.name}</span>
+              <NameText name={f.name} className="flex-1" />
               <span className="max-w-[40%] shrink-0 truncate text-xs text-ink-3">{folderPath(fm, f.folderId).map((x) => x.name).join(" / ") || "Library"}</span>
             </label>
           </li>

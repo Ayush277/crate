@@ -3,7 +3,7 @@
 import { CustomOr } from "@/components/library/custom-icon";
 import { getFormat } from "@crate/file-core";
 import { useLibrary } from "@/components/library/library-context";
-import { cx, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Tooltip, FileTypeIcon } from "@crate/ui";
+import { cx, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Tooltip, FileTypeIcon, NameText } from "@crate/ui";
 import { FileText, Folder, Plus, SquareX, UserRound, X } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { hrefParam, normalizePath, placeForPath } from "@/lib/places";
@@ -97,6 +97,7 @@ export function TabStrip({ className }: { className?: string }) {
         key={tab.id}
         role="presentation"
         data-tab={tab.id}
+        data-on={active || undefined}
         onPointerDown={(e) => startDrag(e, tab.id)}
         style={drag ? (drag.id === tab.id ? { transform: `translateX(${drag.dx}px)`, zIndex: 5, background: "var(--bg-surface)" } : { transform: `translateX(${drag.shift[tab.id] ?? 0}px)`, transition: "transform 160ms var(--ease-out)" }) : undefined}
         className={cx(
@@ -129,7 +130,7 @@ export function TabStrip({ className }: { className?: string }) {
           )}
         >
           <CustomOr id={tabFile?.id ?? hrefParam(tab.href, "folder")} size={15}>{tabFile ? <FileTypeIcon ext={tabFile.name.includes(".") ? tabFile.name.slice(tabFile.name.lastIndexOf(".") + 1) : tabFile.formatId} family={getFormat(tabFile.formatId).family} size={15} /> : <Icon size={14} aria-hidden className={active ? "text-accent" : "text-ink-3"} />}</CustomOr>
-          {pinned ? null : <span className="truncate">{title}</span>}
+          {pinned ? null : <NameText name={title} />}
         </button>
         {/* Mouse affordance only; keyboard and screen-reader users close with Delete or the Close tab shortcut. Pinned tabs close from their menu. */}
         {pinned ? null : (

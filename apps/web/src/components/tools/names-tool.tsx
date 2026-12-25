@@ -1,7 +1,7 @@
 "use client";
 
 import { splitName, validateName, type FileRecord } from "@crate/file-core";
-import { Button, cx, IconButton, inputClass, Tooltip, useToast } from "@crate/ui";
+import { Button, cx, IconButton, inputClass, Tooltip, useToast, NameText } from "@crate/ui";
 import { ArrowRight, CheckCircle2, Eye, FolderOpen, Loader2, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ItemGlyph } from "@/components/library/file-list";
@@ -169,7 +169,7 @@ export default function NamesTool() {
                 <ItemGlyph item={{ type: "file", file }} />
                 <div className="grid min-w-0 flex-1 items-center gap-x-3 gap-y-1.5 md:grid-cols-[minmax(0,2fr)_auto_minmax(0,3fr)]">
                   <span className="min-w-0">
-                    <span className="block truncate text-sm">{file.name}</span>
+                    <NameText name={file.name} className="text-sm" />
                     <span className="block truncate text-xs text-ink-3">{place(file)}</span>
                   </span>
                   <ArrowRight size={14} aria-hidden className="hidden text-ink-3 md:block" />

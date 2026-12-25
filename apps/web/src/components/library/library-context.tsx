@@ -20,6 +20,7 @@ import {
 } from "@/lib/library/ops";
 import { deleteVersions, eraseVersions, getVersion, keepVersion } from "@/lib/library/versions";
 import { logActivity } from "@/lib/library/audit";
+import { say } from "@/lib/notices";
 import { keepStorage } from "@/lib/library/persist";
 import { FIRST_NAMES, keepFirstNames, queueTidy } from "@/lib/naming/queue";
 
@@ -285,6 +286,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         flush();
         setJob({ progress: { done: files.length, total: files.length, current: null }, results, folderId });
         const added = results.filter((r) => r.status === "added").length;
+        const lost = results.flatMap((r) => (r.status === "failed" ? [r] : []));
+        if (lost[0]) say({ id: `lost:${lost[0].name}`, tone: "bad", about: "files", title: lost.length === 1 ? `“${lost[0].name}” couldn't be added` : `${lost.length} files couldn't be added`, note: lost.length === 1 ? lost[0].reason : `“${lost[0].name}”: ${lost[0].reason}`, quiet: true });
         if (added) {
           announce();
           // A folder's own files keep their names and places: other files in it may point at them.

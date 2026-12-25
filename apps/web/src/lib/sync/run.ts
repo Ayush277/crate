@@ -20,6 +20,8 @@ export interface SyncResult {
   received: number;
   removed: number;
   failed: { name: string; reason: string }[];
+  /** The files that came in or changed here. */
+  got: { id: string; name: string }[];
 }
 
 export interface SyncProgress {
@@ -43,6 +45,8 @@ export async function runSync(
   withBackend: <T>(fn: (store: LibraryBackend) => Promise<T>) => Promise<T>,
   memory: SyncMemory,
   onProgress?: (p: SyncProgress) => void,
+  /** Each file as it's brought in. */
+  onFile?: (id: string) => void,
 ): Promise<{ result: SyncResult; memory: SyncMemory; signature: string }> {
   const folderId = await ensureFolder();
   const [inDrive, account] = await Promise.all([listFolder(folderId), driveAccount()]);
@@ -52,7 +56,7 @@ export async function runSync(
   // Files sent by a sync that never got to list them: used again instead of making a second copy.
   const sentBefore = new Map<string, { id: string; sha?: string | undefined }>();
   for (const f of inDrive) if (f.appProperties?.crateId && !sentBefore.has(f.appProperties.crateId)) sentBefore.set(f.appProperties.crateId, { id: f.id, sha: f.appProperties.sha });
-  const result: SyncResult = { sent: 0, received: 0, removed: 0, failed: [] };
+  const result: SyncResult = { sent: 0, received: 0, removed: 0, failed: [], got: [] };
 
   // What this device changed since the list was last saved; null means deleted.
   const files = new Map<string, RemoteFile | null>();
@@ -139,6 +143,8 @@ export async function runSync(
             await store.putFiles([record]);
           }
           result.received++;
+          if (!here || a.content) result.got.push({ id: record.id, name: record.name });
+          onFile?.(record.id);
           // Files show up as they arrive, not all at the end.
           if (Date.now() - shownAt > SAVE_EVERY) {
             shownAt = Date.now();

@@ -4,6 +4,8 @@ import { useToast } from "@crate/ui";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAccount } from "@/components/account/account-context";
 import { useLibrary } from "@/components/library/library-context";
+import { say, someNames, spokenFor } from "@/lib/notices";
+import { fileHref } from "@/lib/places";
 import { driveSyncSetUp } from "@/lib/sync/client-id";
 import { connectDrive, currentToken, DriveAuthError, forgetDrive, forgetToken, setDriveOwner, staysConnected, stopWaitingForDrive } from "@/lib/sync/drive";
 import { useNewerApp, useOnDesktop } from "@/lib/desktop/native";
@@ -142,12 +144,15 @@ export function SyncProvider({ children }: { children: ReactNode }) {
           }
           setState("syncing");
           setMessage(null);
-          const { result, memory, signature } = await runSync(live.current.lib.withBackend, savedRef.current!.memory, setProgress);
+          const { result, memory, signature } = await runSync(live.current.lib.withBackend, savedRef.current!.memory, setProgress, (id) => spokenFor([id]));
           persist({ ...savedRef.current!, on: true, memory });
           // The library as sync left it: no need to sync again until it changes from here.
           syncedSig.current = signature;
           setProgress(null);
           setState("synced");
+          const { got } = result;
+          if (got.length === 1) say({ id: `file:${got[0]!.id}`, tone: "good", about: "sync", title: `“${got[0]!.name}” came in by sync`, href: fileHref(got[0]!.id) }, [got[0]!.id]);
+          else if (got.length) say({ id: `synced:${got[0]!.id}`, tone: "good", about: "sync", title: `${got.length} files came in by sync`, note: someNames(got.map((g) => g.name), (n) => `${n} more`, "and"), href: "/app/recent/" }, got.map((g) => g.id));
           if (result.failed.length) {
             const first = result.failed[0]!;
             const text = result.failed.length === 1 ? `“${first.name}” didn't sync: ${first.reason}` : `${result.failed.length} files didn't sync. First: “${first.name}”: ${first.reason}`;

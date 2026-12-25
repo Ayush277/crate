@@ -61,6 +61,12 @@
   --ok: #1D7A4C;
   --warn: #9A6110;
   --danger: #C2362B;
+  --signal-bad: #D92D20;
+  --signal-bad-ink: #FFFFFF;
+  --signal-soon: #F5B80B;
+  --signal-soon-ink: #221900;
+  --signal-good: #16804A;
+  --signal-good-ink: #FFFFFF;
   --syntax-keyword: #6B46C9;
   --syntax-string: #1B7046;
   --syntax-number: #A84716;
@@ -101,6 +107,12 @@
   --ok: #4CC38A;
   --warn: #E0A64A;
   --danger: #F07167;
+  --signal-bad: #FF6B60;
+  --signal-bad-ink: #2A0502;
+  --signal-soon: #FFC93C;
+  --signal-soon-ink: #221900;
+  --signal-good: #3DD68C;
+  --signal-good-ink: #00210F;
   --syntax-keyword: #B9A1FF;
   --syntax-string: #5FD196;
   --syntax-number: #F59E6E;
@@ -143,6 +155,12 @@
     --ok: #4CC38A;
     --warn: #E0A64A;
     --danger: #F07167;
+    --signal-bad: #FF6B60;
+    --signal-bad-ink: #2A0502;
+    --signal-soon: #FFC93C;
+    --signal-soon-ink: #221900;
+    --signal-good: #3DD68C;
+    --signal-good-ink: #00210F;
     --syntax-keyword: #B9A1FF;
     --syntax-string: #5FD196;
     --syntax-number: #F59E6E;

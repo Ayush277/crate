@@ -13,6 +13,7 @@ const e = (section: SettingsSectionId, label: string, words = ""): SettingEntry 
 export const SETTINGS: readonly SettingEntry[] = [
   e("appearance", "Language", "hindi english french spanish translate"),
   e("appearance", "Theme", "dark light night mode system"),
+  e("appearance", "Style", "theme look skin design glass terminal blocks newspaper retro arcade sketchbook clay blueprint cool"),
   e("appearance", "Typeface", "font fonts letters"),
   e("appearance", "Text size", "font bigger smaller zoom large"),
   e("appearance", "Documents and notes", "font document markdown"),

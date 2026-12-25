@@ -11,3 +11,4 @@ export { EmptyArt, EmptyState } from "./empty-state.tsx";
 export { CommandPalette, type PaletteItem } from "./command-palette.tsx";
 export { FileTypeIcon, fileKind, FormatGlyph, type FileKind } from "./format-glyph.tsx";
 export { TextField, inputClass, type TextFieldProps } from "./input.tsx";
+export { nameEnd, NameText } from "./name-text.tsx";

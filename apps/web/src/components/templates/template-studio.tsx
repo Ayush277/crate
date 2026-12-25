@@ -2,7 +2,7 @@
 
 import { LinkButton } from "@/components/link-button";
 import { getFormat, uniqueName, type FileRecord } from "@crate/file-core";
-import { Button, cx, Dialog, EmptyState } from "@crate/ui";
+import { Button, cx, Dialog, EmptyState, NameText } from "@crate/ui";
 import { FileText, LayoutTemplate, NotebookPen, Presentation, Search, Sheet, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore } from "react";
@@ -173,7 +173,7 @@ export function TemplateStudio() {
                 <li key={f.id} className="flex items-center gap-3 px-3 py-2">
                   <LayoutTemplate size={16} aria-hidden className="shrink-0 text-ink-3" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-ink">{f.name}</span>
+                    <NameText name={f.name} className="text-sm font-medium text-ink" />
                     <span className="block text-xs text-ink-3">{getFormat(f.formatId).kind}</span>
                   </span>
                   <Button size="sm" variant="ghost" onClick={() => open(f)}>

@@ -128,7 +128,7 @@ On an Intel Mac, Windows or a Chromebook, install Crate from the browser instead
 - **Works without a connection.** After it has been opened once, Crate opens with no internet.
 - **Files are untrusted.** Nothing inside a file is ever run: no scripts in PDFs or SVGs, no macros, no remote images.
 - **Honest labels.** Each format is tested before it's marked available, the notes say where that was only on sample files, and anything that isn't kept is listed.
-- **Made for focus.** Tabs you can pin and group, side-by-side files, an Archive for old files, focus mode, a command palette (⌘K), keyboard shortcuts for everything, light and dark themes, ten typefaces, and names on every tool when you hover. On a phone, a file you open to read fills the whole screen.
+- **Made for focus.** Tabs you can pin and group, side-by-side files, an Archive for old files, focus mode, a command palette (⌘K), keyboard shortcuts for everything, nine styles that change the whole look (Terminal, Newspaper, Retro, Clay and more) in light and dark, ten typefaces, a bell that turns red, yellow or green by how much it matters, and names on every tool when you hover. On a phone, a file you open to read fills the whole screen.
 
 ## Run it
 

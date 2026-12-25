@@ -7,6 +7,7 @@ import { useShell } from "@/components/shell/shell-context";
 import { folderArchived, folderHidden, folderMap } from "@/lib/library/ops";
 import { fileHref, folderHref } from "@/lib/places";
 import { queueTidy } from "@/lib/naming/queue";
+import { say } from "@/lib/notices";
 import { countFile, runLinks, setKeeper, stopPhone, useSendState } from "@/lib/send/hosts";
 
 const PHONE = "From phone";
@@ -48,6 +49,7 @@ export default function SendHosts() {
       fromPhone: async (f) => {
         const made = await live.current.lib.createFile(f.name, await folder(null, PHONE), f);
         queueTidy([made]);
+        say({ id: `file:${made.id}`, tone: "good", about: "files", title: `“${made.name}” arrived from your phone`, href: fileHref(made.id), quiet: true }, [made.id]);
         if (!live.current.href.includes("t=phone")) live.current.toast.show({ message: `“${made.name}” arrived from your phone.`, action: { label: "Open", onClick: () => live.current.navigate(fileHref(made.id)) } });
         return { id: made.id, name: made.name, size: made.size };
       },
@@ -55,6 +57,7 @@ export default function SendHosts() {
         const into = await folder(link.folderId, link.title);
         const made = await live.current.lib.createFile(from ? `${from} - ${f.name}` : f.name, into, f);
         countFile(link.id, into);
+        say({ id: `file:${made.id}`, tone: "good", about: "files", title: `${from || "Someone"} sent “${made.name}”`, note: link.title, href: fileHref(made.id), quiet: true }, [made.id]);
         if (!live.current.href.includes("t=collect")) live.current.toast.show({ message: `${from || "Someone"} sent “${made.name}” to ${link.title}.`, action: { label: "Show", onClick: () => live.current.navigate(folderHref(into)) } });
       },
     });

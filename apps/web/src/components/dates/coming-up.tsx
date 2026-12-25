@@ -1,6 +1,6 @@
 "use client";
 
-import { cx } from "@crate/ui";
+import { cx, NameText } from "@crate/ui";
 import Link from "next/link";
 import { useT } from "@/lib/i18n";
 import { fileHref } from "@/lib/places";
@@ -43,7 +43,7 @@ export function ComingUp({ className }: { className?: string }) {
             <Link href={fileHref(d.file.id)} title={d.line} className="flex items-center gap-3 rounded-lg p-2 outline-none hover:bg-hover focus-visible:shadow-focus">
               <DayTile day={d.day} soon={d.left <= 1} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm text-ink">{d.file.name}</span>
+                <NameText name={d.file.name} className="text-sm text-ink" />
                 <span className="block truncate text-xs text-ink-3">
                   {d.what} · {inDays(d.left).toLowerCase()}
                 </span>

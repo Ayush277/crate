@@ -1,10 +1,10 @@
 import { contrastRatio } from "@crate/design-system";
 import { describe, expect, it } from "vitest";
-import { BASE, defaultLook, ownPreset, readableAccent, THEME_PRESETS, THEMED_VARS, themeVars, type Mode } from "./themes";
+import { BASE, defaultLook, ownPreset, readableAccent, STYLE_PRESETS, THEME_PRESETS, THEMED_VARS, themeVars, type Mode } from "./themes";
 import { parsePrefs } from "./prefs";
 
 describe("theme presets", () => {
-  for (const p of [...THEME_PRESETS, ...["#FFFF00", "#000000", "#FFFFFF", "#FF0000"].map(ownPreset)]) {
+  for (const p of [...THEME_PRESETS, ...STYLE_PRESETS, ...["#FFFF00", "#000000", "#FFFFFF", "#FF0000"].map(ownPreset)]) {
     for (const mode of ["light", "dark"] as Mode[]) {
       it(`${p.name} (${mode}) keeps text and accents readable`, () => {
         const v = { ...BASE[mode], ...p[mode] };

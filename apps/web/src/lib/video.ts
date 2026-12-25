@@ -1,6 +1,8 @@
 /** Crate's product video: played on the home page, and described there to search engines. */
 export const VIDEO = {
   src: "/video/what-is-crate.mp4",
+  /** The same at 720p, for phones: it starts by itself there too, on the person's own data. */
+  small: "/video/what-is-crate-small.mp4",
   cover: "/video/what-is-crate.webp",
   name: "What Crate is and how to use it",
   description:

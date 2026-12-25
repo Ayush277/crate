@@ -7,7 +7,7 @@ import { contrastRatio } from "@crate/design-system";
  */
 
 export type Mode = "light" | "dark";
-type Vars = Partial<Record<"--bg-app" | "--bg-surface" | "--bg-raised" | "--bg-sunken" | "--bg-selected" | "--border-subtle" | "--border" | "--border-strong" | "--text" | "--text-2" | "--text-3" | "--accent" | "--accent-hover" | "--accent-ink" | "--icon-accent", string>>;
+type Vars = Partial<Record<"--bg-app" | "--bg-surface" | "--bg-raised" | "--bg-sunken" | "--bg-selected" | "--border-subtle" | "--border" | "--border-strong" | "--text" | "--text-2" | "--text-3" | "--accent" | "--accent-hover" | "--accent-ink" | "--icon-accent" | "--ok" | "--warn" | "--danger" | "--desk", string>>;
 
 export interface ThemePreset {
   id: string;
@@ -213,6 +213,70 @@ export const THEME_PRESETS: ThemePreset[] = [
   made("dusk", "Dusk", "Purple evenings with a pink light.", ["#F5F1F8", "#7547A8"], ["#1E1B29", "#F0A8C8"]),
 ];
 
+const set = (v: [app: string, surface: string, raised: string, sunken: string, subtle: string, line: string, strong: string, text: string, text2: string, text3: string, accent: string, hover: string, ink: string, selected: string], more: Vars = {}): Vars => ({
+  "--bg-app": v[0], "--bg-surface": v[1], "--bg-raised": v[2], "--bg-sunken": v[3], "--border-subtle": v[4], "--border": v[5], "--border-strong": v[6],
+  "--text": v[7], "--text-2": v[8], "--text-3": v[9], "--accent": v[10], "--accent-hover": v[11], "--accent-ink": v[12], "--bg-selected": v[13], "--icon-accent": v[10], ...more,
+});
+/** Each style's own colours (lib/styles.ts), under the style's id. --desk is what lies behind the panes. */
+export const STYLE_PRESETS: ThemePreset[] = [
+  {
+    id: "terminal",
+    name: "Terminal",
+    description: "The colours made for the Terminal style.",
+    light: set(["#E9EDE0", "#F6F8F0", "#FBFCF7", "#E1E6D6", "#C9D1B8", "#A9B594", "#7C8A66", "#10200E", "#35492F", "#465A3F", "#1B6B1B", "#145214", "#FFFFFF", "#1B6B1B1F"], { "--desk": "#D5DCC6" }),
+    dark: set(["#050805", "#080D08", "#0C130C", "#030503", "#16281A", "#24452A", "#3F7A49", "#C9F7C5", "#86CB88", "#6DB071", "#4AF626", "#8BFF6E", "#031003", "#4AF62629"], { "--desk": "#020402" }),
+  },
+  {
+    id: "blocks",
+    name: "Blocks",
+    description: "The colours made for the Blocks style.",
+    light: set(["#FFF6D8", "#FFFFFF", "#FFFFFF", "#FFF1C2", "#E3DBC0", "#1A1A1A", "#1A1A1A", "#141414", "#3A3A3A", "#4D4726", "#5B3DF5", "#4526DB", "#FFFFFF", "#5B3DF529"], { "--desk": "#FFD23F" }),
+    dark: set(["#120F1A", "#1B1626", "#241D33", "#0F0C15", "#3A3052", "#F3EEFF", "#F3EEFF", "#F7F3FF", "#C9BFE0", "#B1A6CC", "#C8F031", "#D9FA5E", "#14180A", "#C8F03129"], { "--desk": "#4A25C8" }),
+  },
+  {
+    id: "newspaper",
+    name: "Newspaper",
+    description: "The colours made for the Newspaper style.",
+    light: set(["#F1EBDC", "#F8F4E9", "#FCF9F0", "#EAE2CF", "#DDD4BF", "#BDB196", "#2A241A", "#17130C", "#4A4335", "#5F5744", "#8C1C13", "#6E140D", "#FFFFFF", "#8C1C1317"], { "--desk": "#F8F4E9" }),
+    dark: set(["#14120E", "#1A1813", "#211E18", "#0F0D0A", "#2C2820", "#4A4436", "#CFC6B2", "#F1EADB", "#BDB39E", "#9F957F", "#F0A08F", "#F7BDB0", "#2A0B06", "#F0A08F24"], { "--desk": "#1A1813" }),
+  },
+  {
+    id: "retro",
+    name: "Retro",
+    description: "The colours made for the Retro style.",
+    light: set(["#D3D0C7", "#C9C6BD", "#C9C6BD", "#FFFFFF", "#ABA89F", "#7F7C74", "#3C3C3C", "#000000", "#1F1F1F", "#363636", "#000080", "#0000A8", "#FFFFFF", "#00008026"], { "--desk": "#008080", "--ok": "#0B5A2E", "--warn": "#6B3F00", "--danger": "#9C1006" }),
+    dark: set(["#2D3035", "#35383D", "#3D4147", "#1C1E21", "#4A4E55", "#5D626A", "#9096A0", "#F4F5F7", "#CDD1D8", "#B9BEC7", "#7DB0FF", "#A0C6FF", "#00112E", "#7DB0FF2E"], { "--desk": "#0A3A3A", "--ok": "#6FDBA6", "--warn": "#F2BF6B", "--danger": "#FF9188" }),
+  },
+  {
+    id: "arcade",
+    name: "Arcade",
+    description: "The colours made for the Arcade style.",
+    light: set(["#EAF7FF", "#FFFFFF", "#FFFFFF", "#E1F3FF", "#C9E3F3", "#2B2D6E", "#2B2D6E", "#1B1B4B", "#3D3F78", "#4A4C84", "#D6246E", "#B01656", "#FFFFFF", "#D6246E24"], { "--desk": "#7CC8FF" }),
+    dark: set(["#160D38", "#1C1145", "#261859", "#0C0720", "#32227A", "#5B3FD0", "#8E74FF", "#FFF8E7", "#C9BCFF", "#A597E8", "#FFE14D", "#FFEC80", "#1B1033", "#FFE14D2E"], { "--desk": "#080416" }),
+  },
+  {
+    id: "sketch",
+    name: "Sketchbook",
+    description: "The colours made for the Sketchbook style.",
+    light: set(["#F8F3E6", "#FFFEFA", "#FFFEFA", "#F4EEDD", "#E0D7BF", "#5A5750", "#2B2A33", "#2B2A33", "#4F4D57", "#62606B", "#2A62D0", "#1F4EAD", "#FFFFFF", "#FFD84D66"], { "--desk": "#F3ECD9" }),
+    dark: set(["#1F2D28", "#24342E", "#2B3D36", "#1A2622", "#3A4F47", "#A9BDB3", "#E8EFE9", "#F4F3EA", "#C6D1C8", "#A7B7AD", "#FFD66B", "#FFE299", "#2A2106", "#FFD66B33"], { "--desk": "#182420" }),
+  },
+  {
+    id: "clay",
+    name: "Clay",
+    description: "The colours made for the Clay style.",
+    light: set(["#EBE5F9", "#F5F1FD", "#FCFAFF", "#E3DBF5", "#E0D8F3", "#CFC4EA", "#A79AD0", "#2A2142", "#51476E", "#5F557D", "#6A45EC", "#5733D3", "#FFFFFF", "#6A45EC1F"], { "--desk": "#D9CFF4" }),
+    dark: set(["#211B31", "#2B2440", "#352C4E", "#1B1629", "#3D3358", "#4F4470", "#75689F", "#F1ECFF", "#C3B9DF", "#ADA1CD", "#BBA6FF", "#CDBDFF", "#1B0F3D", "#BBA6FF2E"], { "--desk": "#161122" }),
+  },
+  {
+    id: "blueprint",
+    name: "Blueprint",
+    description: "The colours made for the Blueprint style.",
+    light: set(["#E9F0FB", "#F7FAFF", "#FFFFFF", "#DCE7F8", "#C4D5F0", "#7C9FDB", "#1B4FA8", "#0B2A63", "#2C4F92", "#44629C", "#1B4FA8", "#143F8A", "#FFFFFF", "#1B4FA81C"], { "--desk": "#EEF4FD" }),
+    dark: set(["#0C3A8A", "#0F4196", "#1650AF", "#0A3177", "#3A69BC", "#7FA6E8", "#D6E5FF", "#FFFFFF", "#D9E6FF", "#BBD0F8", "#FFFFFF", "#DCE8FF", "#0C3A8A", "#FFFFFF2B"], { "--desk": "#0B3682", "--ok": "#8DF0BE", "--warn": "#FFD980", "--danger": "#FFB0A8" }),
+  },
+];
+
 /** The person's own theme: everything from one colour they pick. */
 export const OWN_THEME = "own";
 export function ownPreset(colour: string): ThemePreset {
@@ -220,7 +284,7 @@ export function ownPreset(colour: string): ThemePreset {
   return made(OWN_THEME, "Your own", "Made from a colour you pick.", [mix("#FFFFFF", c, 0.07), c], [mix("#0A0A0C", c, 0.08), c]);
 }
 
-export const presetById = (id: string, own = "") => (id === OWN_THEME ? ownPreset(own) : (THEME_PRESETS.find((p) => p.id === id) ?? THEME_PRESETS[0]!));
+export const presetById = (id: string, own = "") => (id === OWN_THEME ? ownPreset(own) : (THEME_PRESETS.find((p) => p.id === id) ?? STYLE_PRESETS.find((p) => p.id === id) ?? THEME_PRESETS[0]!));
 
 // ---- Glass, colour behind it, and corners ---------------------------------------------------
 
@@ -296,7 +360,7 @@ export function themeVars(presetId: string, mode: Mode, customAccent: string, lo
 }
 
 /** Every variable any preset can set, so switching presets clears the old ones. */
-export const THEMED_VARS = [...new Set(THEME_PRESETS.flatMap((p) => [...Object.keys(p.light), ...Object.keys(p.dark)]).concat(["--accent", "--accent-hover", "--accent-ink", "--bg-selected", "--glass-sheet", "--glass-tile", "--glass-float", "--glass-tint", ...RADII]))];
+export const THEMED_VARS = [...new Set([...THEME_PRESETS, ...STYLE_PRESETS].flatMap((p) => [...Object.keys(p.light), ...Object.keys(p.dark)]).concat(["--accent", "--accent-hover", "--accent-ink", "--bg-selected", "--glass-sheet", "--glass-tile", "--glass-float", "--glass-tint", ...RADII]))];
 
 /** Last applied variables, read by the boot script so the first paint already has them. */
 export const THEME_VARS_KEY = "crate.themeVars.v1";

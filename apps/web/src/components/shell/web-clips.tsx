@@ -3,6 +3,7 @@
 import { useToast } from "@crate/ui";
 import { useEffect, useRef } from "react";
 import { useLibrary } from "@/components/library/library-context";
+import { say as tellBell } from "@/lib/notices";
 import { fileHref } from "@/lib/places";
 import { useShell } from "./shell-context";
 
@@ -47,6 +48,7 @@ export function WebClips() {
       kept.add(id);
       say({ type: "kept", id });
       const { record } = result;
+      tellBell({ id: `file:${record.id}`, tone: "good", about: "files", title: `“${record.name}” was saved from the web`, href: fileHref(record.id), quiet: true }, [record.id]);
       live.current.toast.show({ message: `Saved “${record.name}” from the web.`, action: { label: "Open", onClick: () => live.current.navigate(fileHref(record.id)) } });
     };
     const hear = (e: MessageEvent<Partial<Clip> | null>) => {

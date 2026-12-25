@@ -11,7 +11,6 @@ import {
   cx,
   EmptyArt,
   EmptyState,
-  IconButton,
   inputClass,
   Menu,
   MenuCheckboxItem,
@@ -26,7 +25,7 @@ import {
 } from "@crate/ui";
 import { ArrowDownUp, Braces, ChevronDown, ChevronRight, FilePlus2, FileText, FileType, Filter, FolderPlus, GalleryVerticalEnd, LayoutGrid, List, MoreHorizontal, Presentation, Rows4, Search, Sheet, SlidersHorizontal, Upload, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { BackupBanner } from "@/components/backup/backup-context";
 import { useTextIndex } from "@/components/search/text-index";
 import { updateChecklist } from "@/lib/onboarding";
@@ -39,7 +38,8 @@ import { FileList, type LibraryView } from "./file-list";
 import { ListSkeleton } from "./list-skeleton";
 import { dropFolder } from "./use-item-drag";
 import { Inspector } from "./inspector";
-import { ActionMenuItems, useItemActions, type ListContext } from "./item-actions";
+import type { ListContext } from "./item-actions";
+import { SelectionBar } from "./selection-bar";
 import { useLibrary } from "./library-context";
 import { useLibraryUI } from "./library-ui";
 import { placeWords, useOnDesktop } from "@/lib/desktop/native";
@@ -66,48 +66,8 @@ interface BrowserProps {
   headerActions?: ReactNode;
 }
 
-/**
- * What can be done with several selected items at once (Delete, Star, Move…), shown once two or
- * more are selected. Shared by the Library, Recent, Starred, Trash and Home.
- */
-export function SelectionBar({ items, context, onClear, min = 2 }: { items: Item[]; context: ListContext; onClear: () => void; min?: number }) {
-  const t = useT();
-  const actionsFor = useItemActions(context);
-  if (items.length < min) return null;
-  const all = actionsFor(items).filter((a) => !["open", "openTab", "quickLook", "rename", "duplicate", "reveal", "pin", "folderColour"].includes(a.id));
-  const main = all.length <= 6 ? all : all.filter((a) => EVERYDAY.includes(a.id));
-  const rest = all.filter((a) => !main.includes(a));
-  return (
-    <div role="toolbar" aria-label={t("Selection")} className="sticky top-0 z-10 mb-3 crate-float flex flex-wrap items-center gap-1 rounded-md px-2 py-1 shadow-2">
-      <span className="mr-2 text-sm font-medium" aria-live="polite">
-        {items.length} selected
-      </span>
-      {main.map((a) => (
-        <Button key={a.id} size="sm" variant="ghost" icon={a.icon} className={cx(a.danger && "text-danger hover:text-danger")} onClick={a.run}>
-          {a.label.replace("…", "")}
-        </Button>
-      ))}
-      {rest.length ? (
-        <Menu>
-          <MenuTrigger asChild>
-            <Button size="sm" variant="ghost" icon={<MoreHorizontal size={14} aria-hidden />}>
-              {t("More")}
-            </Button>
-          </MenuTrigger>
-          <MenuContent label={t("More actions")}>
-            <ActionMenuItems actions={rest} flat />
-          </MenuContent>
-        </Menu>
-      ) : null}
-      <IconButton label={t("Clear selection")} size="sm" className="ml-auto" onClick={onClear}>
-        <X size={14} aria-hidden />
-      </IconButton>
-    </div>
-  );
-}
-
-/** What people do with several files at once; anything else is under More. */
-const EVERYDAY = ["move", "star", "tags", "zip", "mergePdfs", "trash"];
+/** Whether a click landed on the page itself, not on something in it or in a menu above it. */
+const isEmptySpot = (e: MouseEvent) => e.currentTarget.contains(e.target as Node) && !(e.target as Element).closest('[role="row"], a, button, input, select, textarea, label');
 
 /** Shared page frame for Library, Recent, Starred and Trash: toolbar, list or grid, details panel. */
 export function Browser({ title, crumbs, description, items, context, sortable, searchable, searchFn, empty, headerActions }: BrowserProps) {
@@ -150,8 +110,9 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
 
   return (
     <div className="flex h-full min-h-0">
-      <div className="min-w-0 flex-1 overflow-auto">
-        <div className="mx-auto w-full max-w-[1200px] px-4 py-6 md:px-10 md:py-9">
+      {/* A click on the empty page around the files lets go of the selection. The gutter stays, so choosing a file never makes room for a scrollbar. */}
+      <div className="min-w-0 flex-1 overflow-auto [scrollbar-gutter:stable]" onClick={(e) => selected.size > 0 && isEmptySpot(e) && setSelected(new Set())}>
+        <div className={cx("mx-auto w-full max-w-[1200px] px-4 py-6 md:px-10 md:py-9", selectedItems.length > 0 && "!pb-44")}>
           {crumbs && crumbs.length ? (
             <nav aria-label={t("Folder path")} className="mb-1">
               <ol className="flex flex-wrap items-center gap-1 text-xs text-ink-3">
@@ -168,7 +129,7 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
           ) : null}
           <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
-              <h2 className="truncate text-xl font-semibold tracking-[-0.022em] text-ink">{title}</h2>
+              <h2 data-ui="title" data-name={crumbs?.length ? "" : undefined} className="text-xl font-semibold tracking-[-0.022em] text-ink [overflow-wrap:anywhere]">{title}</h2>
               {description ? <p className="max-w-[78ch] text-sm text-ink-3">{description}</p> : null}
             </div>
             {headerActions ? <div className="flex flex-wrap gap-2">{headerActions}</div> : null}
@@ -279,7 +240,7 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
             </p>
           ) : null}
 
-          <SelectionBar items={selectedItems} context={listContext} onClear={() => setSelected(new Set())} />
+          <SelectionBar items={selectedItems} all={shown} context={listContext} onSelect={setSelected} />
 
           {status.state === "loading" ? (
             <ListSkeleton view={prefs.libraryView} />

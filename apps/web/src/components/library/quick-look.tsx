@@ -2,7 +2,7 @@
 
 import * as RD from "@radix-ui/react-dialog";
 import { formatBytes, getFormat, type FileRecord } from "@crate/file-core";
-import { Button, cx, IconButton } from "@crate/ui";
+import { Button, cx, IconButton, NameText } from "@crate/ui";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useAccount } from "@/components/account/account-context";
@@ -99,7 +99,9 @@ export default function QuickLook({ items, start, canOpen = true, onMove, onClos
           <header className="flex h-14 shrink-0 items-center gap-3 pl-4 pr-2.5">
             <ItemGlyph item={item} />
             <div className="min-w-0 flex-1">
-              <RD.Title className="truncate text-sm font-semibold tracking-[-0.01em]">{itemName(item)}</RD.Title>
+              <RD.Title className="text-sm font-semibold tracking-[-0.01em]">
+                <NameText name={itemName(item)} />
+              </RD.Title>
               <p className="truncate text-xs text-ink-2">
                 <Details item={item} />
               </p>

@@ -1,9 +1,18 @@
 import { defaultGraph, graphSchema } from "./graph/options.ts";
 import { z } from "zod";
 import { fontVarsBoot } from "./fonts";
+import { STYLE_IDS, styleBoot } from "./styles";
 import { defaultLook, themeVarsBoot } from "./themes";
 
 export const PREFS_KEY = "crate.prefs.v1";
+
+const lookSchema = z.object({
+  own: z.string().regex(/^#[0-9a-f]{6}$/i).catch("#7C3AED"),
+  darkPreset: z.string().max(32).catch(""),
+  glass: z.enum(["clear", "frosted", "solid"]).catch("clear"),
+  tint: z.enum(["none", "soft", "strong"]).catch("soft"),
+  corners: z.enum(["sharp", "normal", "round"]).catch("normal"),
+});
 
 export const prefsSchema = z.object({
   theme: z.enum(["system", "light", "dark"]).catch("system"),
@@ -11,15 +20,11 @@ export const prefsSchema = z.object({
   /** A colour preset from lib/themes.ts. */
   themePreset: z.string().max(32).catch("crate"),
   /** More on the look (see Look in lib/themes.ts). */
-  look: z
-    .object({
-      own: z.string().regex(/^#[0-9a-f]{6}$/i).catch("#7C3AED"),
-      darkPreset: z.string().max(32).catch(""),
-      glass: z.enum(["clear", "frosted", "solid"]).catch("clear"),
-      tint: z.enum(["none", "soft", "strong"]).catch("soft"),
-      corners: z.enum(["sharp", "normal", "round"]).catch("normal"),
-    })
-    .catch(defaultLook),
+  look: lookSchema.catch(defaultLook),
+  /** How Crate is built: its lines, corners, type and buttons (lib/styles.ts). */
+  style: z.enum(STYLE_IDS).catch("glass"),
+  /** How Crate's own look was set up, while another style is on. */
+  ownLook: z.object({ theme: z.enum(["light", "dark", "system"]), themePreset: z.string().max(32), accent: z.string().regex(/^(#[0-9a-fA-F]{6})?$/), appFont: z.string().max(32), look: lookSchema }).nullable().catch(null),
   /** A custom accent colour (#RRGGBB), or "" for the preset's own. */
   accent: z.string().regex(/^(#[0-9a-fA-F]{6})?$/).catch(""),
   /** Accent colours saved for later. */
@@ -113,6 +118,8 @@ export const defaultPrefs: Prefs = {
   density: "default",
   themePreset: "crate",
   look: defaultLook,
+  style: "glass",
+  ownLook: null,
   accent: "",
   savedAccents: [],
   appFont: "inter",
@@ -206,4 +213,4 @@ export function resolveTheme(pref: ThemePref, systemDark: boolean): "light" | "d
  */
 export const themeBootScript = `(function(){try{var p=JSON.parse(localStorage.getItem(${JSON.stringify(
   PREFS_KEY,
-)})||"{}");var t=p.theme==="light"||p.theme==="dark"?p.theme:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");var d=p.density==="compact"||p.density==="comfortable"?p.density:"default";document.documentElement.dataset.theme=t;document.documentElement.dataset.density=d;${themeVarsBoot}${fontVarsBoot}}catch(e){}})();`;
+)})||"{}");var t=p.theme==="light"||p.theme==="dark"?p.theme:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");var d=p.density==="compact"||p.density==="comfortable"?p.density:"default";document.documentElement.dataset.theme=t;document.documentElement.dataset.density=d;${themeVarsBoot}${fontVarsBoot}${styleBoot}}catch(e){}})();`;

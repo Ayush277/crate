@@ -4,7 +4,7 @@ import { useAccount } from "@/components/account/account-context";
 import { SignUpPrompt } from "@/components/account/sign-up-wall";
 import { guestMayOpen } from "@/lib/account/guest";
 import { formatBytes, getFormat, isAvailable, type FileRecord } from "@crate/file-core";
-import { Button, cx, EmptyState, FileTypeIcon, IconButton, Kbd, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Segmented, Tooltip } from "@crate/ui";
+import { Button, cx, EmptyState, FileTypeIcon, IconButton, Kbd, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Segmented, Tooltip, NameText } from "@crate/ui";
 import { canAnnotate, canToggleEdit, canView, FileViewer, viewOnly } from "@/components/viewers/viewer";
 import { ViewerSkeleton } from "@/components/viewers/skeleton";
 import { QuietView, Reader, readerKind, type Neighbours } from "@/components/reader/reader";
@@ -173,7 +173,7 @@ export function FileView() {
   if (guest && file.trashedAt === null && !guestMayOpen(file.id)) {
     return (
       <div className="mx-auto mt-10 max-w-[480px] rounded-lg bg-raised p-6 shadow-1">
-        <p className="mb-4 truncate text-sm text-ink-3">{file.name}</p>
+        <p className="mb-4 text-sm text-ink-3 [overflow-wrap:anywhere]">{file.name}</p>
         <SignUpPrompt feature="files" />
       </div>
     );
@@ -237,7 +237,7 @@ export function FileView() {
                 className="inline-flex min-w-0 items-center gap-1.5 rounded-sm px-1.5 py-1 text-xs text-ink-2 outline-none hover:bg-hover hover:text-ink focus-visible:shadow-focus"
               >
                 <ChevronDown size={14} aria-hidden className="shrink-0" />
-                <span className="truncate font-medium">{file.name}</span>
+                <NameText name={file.name} className="font-medium" />
               </button>
             </Tooltip>
             <span ref={setSaveSlot} className="flex shrink-0 items-center empty:hidden max-md:hidden" />
@@ -275,8 +275,8 @@ export function FileView() {
                 </span>
                 <div className="min-w-0">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <h2 className={cx("min-w-0 truncate font-semibold text-ink", viewable ? "text-sm leading-[1.25] tracking-[-0.01em]" : "text-lg tracking-[-0.02em]")} title={file.name}>
-                      {file.name}
+                    <h2 className={cx("min-w-0 font-semibold text-ink", viewable ? "text-sm leading-[1.25] tracking-[-0.01em]" : "text-lg tracking-[-0.02em]")}>
+                      <NameText name={file.name} />
                     </h2>
                     <span ref={setSaveSlot} className="flex h-4 shrink-0 items-center empty:hidden" />
                   </div>

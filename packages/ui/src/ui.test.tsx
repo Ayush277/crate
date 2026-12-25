@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { Button, CommandPalette, Dialog, IconButton, Kbd, Segmented, ToastProvider, useToast } from "./index.ts";
+import { Button, CommandPalette, Dialog, IconButton, Kbd, Segmented, ToastProvider, useToast, nameEnd, NameText } from "./index.ts";
 
 describe("Button", () => {
   it("defaults to type=button so it never submits forms by accident", () => {
@@ -127,5 +127,23 @@ describe("Toast", () => {
     await userEvent.click(screen.getByRole("button", { name: "Go" }));
     expect(screen.getByRole("status")).toHaveTextContent("Saved");
     expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
+  });
+});
+
+describe("NameText", () => {
+  it("keeps the end of a long name: its number and extension", () => {
+    const end = (n: string) => n.slice(nameEnd(n) || n.length);
+    expect(end("Interview preparation 3")).toBe(" 3");
+    expect(end("Interview preparation 3.docx")).toBe(" 3.docx");
+    expect(end("Q3 vendor invoices.csv")).toBe(".csv");
+    expect(end("report_final_version_2.pdf")).toBe("_2.pdf");
+    expect(end("Invoice for December (3).pdf")).toBe(" (3).pdf");
+    expect(end("IMG_20261224_101523.jpg")).toBe("101523.jpg");
+    expect(end("Interview preparation")).toBe("");
+    expect(nameEnd("orders.json")).toBe(0);
+  });
+  it("is read as one name", () => {
+    render(<button type="button"><NameText name="Interview preparation 3.docx" /></button>);
+    expect(screen.getByRole("button", { name: "Interview preparation 3.docx" })).toHaveTextContent("Interview preparation 3.docx");
   });
 });

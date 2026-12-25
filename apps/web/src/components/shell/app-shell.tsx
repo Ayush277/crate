@@ -28,6 +28,7 @@ import { AccountProvider } from "@/components/account/account-context";
 import { BackupProvider } from "@/components/backup/backup-context";
 import { SampleProvider } from "@/components/onboarding/sample";
 import { SyncProvider } from "@/components/sync/sync-context";
+import { FileNotices } from "./file-notices";
 import { Sidebar } from "./sidebar";
 import { PhoneNav } from "./phone-nav";
 import { TitleBar } from "./title-bar";
@@ -134,7 +135,8 @@ function ShellFrame({ children }: { children: ReactNode }) {
         <Sidebar variant="auto" />
       </aside>
 
-      <div className={cx("flex min-w-0 flex-1 flex-col", !bare && "gap-2 max-md:pt-2")}>
+      {/* What floats over the page, like the bar for selected files, is put in here. */}
+      <div id="stage" className={cx("relative flex min-w-0 flex-1 flex-col", !bare && "gap-2 max-md:pt-2")}>
         {bare ? null : <TitleBar />}
         <main
           ref={mainRef}
@@ -168,6 +170,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
       <FocusTimer />
       <AutoTidy />
       <DateNotices />
+      <FileNotices />
       <WebClips />
       <SendHosts />
     </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { getFormat, type FileRecord } from "@crate/file-core";
-import { FileTypeIcon } from "@crate/ui";
+import { FileTypeIcon, NameText } from "@crate/ui";
 import { useEffect, useMemo, useState } from "react";
 import { useShell } from "@/components/shell/shell-context";
 import { parseCanvas } from "@/lib/canvas/model";
@@ -116,7 +116,7 @@ export function RelatedFiles({ file }: { file: FileRecord }) {
             <li key={`${l.other.id}|${l.how}`}>
               <button type="button" onClick={() => navigate(fileHref(l.other.id))} className="flex w-full items-center gap-2 rounded-sm px-1.5 py-1 text-left text-xs transition-colors hover:bg-sunken focus-visible:shadow-focus">
                 <FileTypeIcon ext={l.other.name.split(".").pop() ?? ""} family={getFormat(l.other.formatId).family} size={16} />
-                <span className="min-w-0 flex-1 truncate text-ink">{l.other.name}</span>
+                <NameText name={l.other.name} className="flex-1 text-ink" />
                 <span className="shrink-0 text-ink-3">{l.how}</span>
               </button>
             </li>

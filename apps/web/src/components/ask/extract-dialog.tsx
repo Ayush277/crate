@@ -1,7 +1,7 @@
 "use client";
 
 import type { FileRecord } from "@crate/file-core";
-import { Button, Dialog, TextField } from "@crate/ui";
+import { Button, Dialog, TextField, NameText } from "@crate/ui";
 import { AlertTriangle, Check, Loader2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useLibrary } from "@/components/library/library-context";
@@ -136,7 +136,7 @@ export default function ExtractDialog({ files, onClose }: { files: FileRecord[];
                   {st.state === "reading" ? <Loader2 size={13} aria-hidden className="animate-spin motion-reduce:animate-none" /> : st.state === "done" ? st.note ? <AlertTriangle size={13} aria-hidden className="text-warn" /> : <Check size={13} aria-hidden className="text-ok" /> : st.state === "error" ? <AlertTriangle size={13} aria-hidden className="text-danger" /> : null}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-ink">{f.name}</span>
+                  <NameText name={f.name} className="text-ink" />
                   {st.state === "done" && st.note ? <span className="block text-xs text-ink-2">{st.note}</span> : null}
                   {st.state === "error" ? <span className="block text-xs text-danger">{st.message}</span> : null}
                 </span>

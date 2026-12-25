@@ -2,8 +2,8 @@
 
 import { CustomIconView, useCustomIcon } from "./custom-icon";
 import { formatBytes, getFormat } from "@crate/file-core";
-import { cx, FileTypeIcon, FormatGlyph, Menu, MenuContent, MenuTrigger } from "@crate/ui";
-import { AlertTriangle, ArrowDown, ArrowUp, Check, Folder as FolderIcon, MoreHorizontal, Star } from "lucide-react";
+import { cx, FileTypeIcon, FormatGlyph, Menu, MenuContent, MenuTrigger, NameText } from "@crate/ui";
+import { AlertTriangle, ArrowDown, ArrowUp, Check, Folder as FolderIcon, Minus, MoreHorizontal, Star } from "lucide-react";
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { folderMap, folderPath, itemId, itemName, type Item, type SortKey, type SortSpec } from "@/lib/library/ops";
 import { useLibrary } from "./library-context";
@@ -298,7 +298,23 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
   const focusRow = useCallback((i: number) => rowRefs.current[i]?.focus(), []);
 
   const date = dateColumn[context];
-  const header = (key: SortKey | null, text: string, className?: string) => {
+  const everything = items.length > 0 && selectedItems.length === items.length;
+  const tickAll = (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={everything ? true : selectedItems.length ? "mixed" : false}
+      aria-label="Select all"
+      onClick={() => onSelect(everything ? new Set() : new Set(items.map(itemId)))}
+      className={cx(
+        "-ml-1 mr-2.5 grid size-[18px] shrink-0 place-items-center rounded-xs border-[1.5px] outline-none transition-colors focus-visible:shadow-focus",
+        selectedItems.length ? "border-accent bg-accent text-accent-ink" : "border-line-strong text-transparent hover:border-ink-2",
+      )}
+    >
+      {everything || !selectedItems.length ? <Check size={12} strokeWidth={3} aria-hidden /> : <Minus size={12} strokeWidth={3} aria-hidden />}
+    </button>
+  );
+  const header = (key: SortKey | null, text: string, className?: string, before?: ReactNode) => {
     const active = sort && key && sort.key === key;
     return (
       <div
@@ -306,6 +322,7 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
         aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
         className={cx("flex items-center", className)}
       >
+        {before}
         {key && onSort ? (
           <button type="button" onClick={() => onSort(key)} className="-mx-1 inline-flex items-center gap-1 rounded-xs px-1 hover:text-ink focus-visible:shadow-focus focus-visible:outline-none">
             {text}
@@ -327,6 +344,7 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
   return (
     <div
       role="grid"
+      data-ui={isRows(view) ? "rows" : "cards"}
       aria-label={label}
       aria-multiselectable="true"
       aria-rowcount={items.length + (isRows(view) ? 1 : 0)}
@@ -335,7 +353,7 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
       {isRows(view) ? (
         <div role="rowgroup">
           <div role="row" className={cx(listCols, "mb-1 h-8 text-xs text-ink-3 shadow-[inset_0_-1px_0_var(--border-subtle)]")}>
-            {header(onSort ? "name" : null, "Name")}
+            {header(onSort ? "name" : null, "Name", undefined, tickAll)}
             {header(onSort ? "kind" : null, "Kind", "max-md:hidden")}
             {showLocation ? header(null, "Location", "max-lg:hidden") : null}
             {header(onSort ? "size" : null, "Size", "max-md:hidden justify-end")}
@@ -360,7 +378,7 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
               hit={hits?.get(id)}
               location={showLocation ? locationOf(item) : null}
               isSel={selected.has(id)}
-              ticking={selected.size > 1}
+              ticking={selected.size > 0}
               isFocus={i === focusIndex}
               menuActions={menuFor === id ? menuActions : null}
               registerRow={registerRow}
@@ -410,7 +428,7 @@ interface RowProps {
   hit?: TextHit | undefined;
   isSel: boolean;
   isFocus: boolean;
-  /** Two or more are selected, so every tick box shows (otherwise only on hover). */
+  /** Something is selected, so every tick box shows (otherwise only on hover). */
   ticking: boolean;
   /** The open row's menu actions; null for every other row. */
   menuActions: Action[] | null;
@@ -513,6 +531,7 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
           <div
             key={id}
             {...common}
+            data-ui="card"
             className={cx(
               "group relative flex cursor-default flex-col overflow-hidden rounded-lg outline-none transition-shadow duration-200 focus-visible:shadow-focus",
               isSel ? "bg-selected shadow-[0_0_0_1.5px_var(--accent)]" : "bg-surface shadow-0 hover:shadow-2",
@@ -527,13 +546,13 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
                 </CardPicture>
               </div>
               <div className="flex min-w-0 flex-col gap-1 p-3">
-                <span className="flex min-w-0 items-center gap-1">
-                  <span className="truncate text-sm font-medium" title={itemName(item)}>
+                <span className="flex min-w-0 items-start gap-1">
+                  <span data-full-name={itemName(item)} className="line-clamp-3 text-sm font-medium [overflow-wrap:anywhere]">
                     {itemName(item)}
                   </span>
-                  {starred ? <Star size={12} aria-label="Starred" className="shrink-0 fill-current text-warn" /> : null}
+                  {starred ? <Star size={12} aria-label="Starred" className="mt-[3px] shrink-0 fill-current text-warn" /> : null}
                   {warn ? (
-                    <span title={warn} className="shrink-0 text-warn">
+                    <span title={warn} className="mt-[3px] shrink-0 text-warn">
                       <AlertTriangle size={12} aria-label={warn} />
                     </span>
                   ) : null}
@@ -565,6 +584,7 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
           <div
             key={id}
             {...common}
+            data-ui="card"
             className={cx(
               "group relative flex cursor-default flex-col gap-2 rounded-lg p-2.5 outline-none transition-shadow duration-200 focus-visible:shadow-focus",
               isSel ? "bg-selected shadow-[0_0_0_1.5px_var(--accent)]" : "bg-surface shadow-0 hover:shadow-2",
@@ -578,13 +598,13 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
                   </span>
                 </CardPicture>
               </div>
-              <span className="flex min-w-0 items-center gap-1">
-                <span className="truncate text-sm font-medium" title={itemName(item)}>
+              <span className="flex min-w-0 items-start gap-1">
+                <span data-full-name={itemName(item)} className="line-clamp-3 text-sm font-medium [overflow-wrap:anywhere]">
                   {itemName(item)}
                 </span>
-                {starred ? <Star size={12} aria-label="Starred" className="shrink-0 fill-current text-warn" /> : null}
+                {starred ? <Star size={12} aria-label="Starred" className="mt-[3px] shrink-0 fill-current text-warn" /> : null}
                 {warn ? (
-                  <span title={warn} className="shrink-0 text-warn">
+                  <span title={warn} className="mt-[3px] shrink-0 text-warn">
                     <AlertTriangle size={12} aria-label={warn} />
                   </span>
                 ) : null}
@@ -623,9 +643,7 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
             {tick}
             <ItemGlyph item={item} />
             <span className="min-w-0">
-              <span className="block truncate" title={itemName(item)}>
-                {itemName(item)}
-              </span>
+              <NameText name={itemName(item)} />
               {/* Phones have no room for the columns, so the same facts sit under the name. */}
               {view === "compact" ? null : (
                 <span className="block truncate text-xs text-ink-3 md:hidden">

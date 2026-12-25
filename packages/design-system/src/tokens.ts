@@ -28,6 +28,13 @@ export const colors = {
   ok: { light: "#1D7A4C", dark: "#4CC38A" },
   warn: { light: "#9A6110", dark: "#E0A64A" },
   danger: { light: "#C2362B", dark: "#F07167" },
+  // The bell's colours, bright enough to tell apart at a glance. Each -ink is for a number on them.
+  "signal-bad": { light: "#D92D20", dark: "#FF6B60" },
+  "signal-bad-ink": { light: "#FFFFFF", dark: "#2A0502" },
+  "signal-soon": { light: "#F5B80B", dark: "#FFC93C" },
+  "signal-soon-ink": { light: "#221900", dark: "#221900" },
+  "signal-good": { light: "#16804A", dark: "#3DD68C" },
+  "signal-good-ink": { light: "#FFFFFF", dark: "#00210F" },
   // Syntax colours for code and data viewers. Each passes AA on surface and sunken backgrounds.
   "syntax-keyword": { light: "#6B46C9", dark: "#B9A1FF" },
   "syntax-string": { light: "#1B7046", dark: "#5FD196" },
@@ -130,6 +137,9 @@ export const contrastPairs: ReadonlyArray<readonly [keyof typeof colors, keyof t
   ["ok", "bg-surface"],
   ["warn", "bg-surface"],
   ["danger", "bg-surface"],
+  ["signal-bad-ink", "signal-bad"],
+  ["signal-soon-ink", "signal-soon"],
+  ["signal-good-ink", "signal-good"],
   ["syntax-keyword", "bg-surface"],
   ["syntax-keyword", "bg-sunken"],
   ["syntax-string", "bg-surface"],

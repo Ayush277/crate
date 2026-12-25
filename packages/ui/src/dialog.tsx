@@ -37,6 +37,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
             field.focus();
           }}
           style={{ maxWidth: width }}
+          data-ui="dialog"
           className={cx(
             "fixed left-1/2 z-[var(--z-dialog)] flex w-[calc(100vw-32px)] -translate-x-1/2 flex-col crate-float rounded-xl text-ink shadow-3",
             // Never taller than the window: the middle scrolls, the title and buttons stay in reach.
@@ -44,7 +45,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
             "focus:outline-none data-[state=open]:animate-[crate-pop_240ms_cubic-bezier(.2,.8,.2,1)] data-[state=closed]:animate-[crate-pop-out_130ms_ease-in_forwards]",
           )}
         >
-          <div className="flex items-start justify-between gap-4 px-6 pt-5">
+          <div data-ui="dialog-head" className="flex items-start justify-between gap-4 px-6 pt-5">
             <div>
               <RD.Title className="text-lg font-semibold leading-6 tracking-[-0.015em]">{title}</RD.Title>
               {description ? <RD.Description className="mt-1 text-sm text-ink-2">{description}</RD.Description> : null}

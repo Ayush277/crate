@@ -10,6 +10,16 @@ export interface Release {
 
 export const WHATS_NEW: readonly Release[] = [
   {
+    id: "2026-12-25-d",
+    title: "Crate in nine styles",
+    items: [
+      { title: "Styles", note: "Terminal, Blocks, Newspaper, Retro, Arcade, Sketchbook, Clay and Blueprint. Each changes the shapes, lines, buttons and type, not only the colours. Glass brings back the look you had.", href: "/app/settings/appearance/" },
+      { title: "The whole name", note: "Click a file or folder and its full name shows at the bottom of the page. A long name that's cut keeps its end, so 1, 2 and 3 are always there to see.", href: "/app/library/" },
+      { title: "Select all, and more", note: "Select all, deselect all, only files, only folders, all of one kind, or everything you haven't selected." },
+      { title: "A bell with colours", note: "Red needs you, yellow is coming up, green is new or updated. It says what it's about beside it and in the list." },
+    ],
+  },
+  {
     id: "2026-12-25-c",
     title: "A real map of your files",
     items: [
@@ -154,23 +164,13 @@ export const WHATS_NEW: readonly Release[] = [
 ];
 
 const SEEN = "crate.whatsNew.seen";
-const TOLD = "crate.whatsNew.told";
-const read = (k: string) => {
+/** True on the first visit, when nothing is "new" yet. Remembers that this browser has been here. */
+export function firstVisit(): boolean {
   try {
-    return localStorage.getItem(k);
+    const first = localStorage.getItem(SEEN) === null;
+    if (first) localStorage.setItem(SEEN, WHATS_NEW[0]!.id);
+    return first;
   } catch {
-    return null;
+    return false; // storage blocked
   }
-};
-const write = (k: string) => {
-  try {
-    localStorage.setItem(k, WHATS_NEW[0]!.id);
-  } catch {
-    /* storage blocked: it's offered again next time */
-  }
-};
-
-/** Whether the newest entry hasn't been opened yet, whether its label has already slid out once, and whether this browser has never seen any. */
-export const newsState = () => ({ unread: read(SEEN) !== WHATS_NEW[0]!.id, told: read(TOLD) === WHATS_NEW[0]!.id, first: read(SEEN) === null && read(TOLD) === null });
-export const markSeen = () => write(SEEN);
-export const markTold = () => write(TOLD);
+}

@@ -2,7 +2,7 @@
 
 import { LinkButton } from "@/components/link-button";
 import { formatBytes, getFormat, formatForExtension, splitName, type FileRecord } from "@crate/file-core";
-import { Button, EmptyState, FormatGlyph, useToast } from "@crate/ui";
+import { Button, EmptyState, FormatGlyph, useToast, NameText } from "@crate/ui";
 import { ChevronRight, Copy, ExternalLink, Folder as FolderIcon, FolderOpen, FolderSync, Loader2, Plug, Unplug } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -88,7 +88,7 @@ function Overview() {
               <Link href={connectedHref(c.id)} className="flex items-center gap-3 px-4 py-3 outline-none hover:bg-hover focus-visible:shadow-focus">
                 <FolderSync size={18} aria-hidden className="text-ink-3" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{c.name}</span>
+                  <NameText name={c.name} className="text-sm font-medium" />
                   <span className="text-xs text-ink-3">{c.source} · read-only</span>
                 </span>
                 <ChevronRight size={14} aria-hidden className="text-ink-3" />
@@ -249,14 +249,12 @@ function Browse({ conn, path }: { conn: Connection; path: string[] }) {
                         {e.kind === "folder" ? (
                           <Link href={connectedHref(conn.id, [...path, e.name])} className="flex min-w-0 items-center gap-2 rounded-xs outline-none hover:underline focus-visible:shadow-focus">
                             <FolderIcon size={15} aria-hidden className="shrink-0 text-ink-3" />
-                            <span className="truncate">{e.name}</span>
+                            <NameText name={e.name} />
                           </Link>
                         ) : (
                           <span className="flex min-w-0 items-center gap-2">
                             <FormatGlyph family={format!.family} ext={splitName(e.name).ext || "?"} className="w-[64px] shrink-0" />
-                            <span className="truncate" title={e.name}>
-                              {e.name}
-                            </span>
+                            <NameText name={e.name} />
                           </span>
                         )}
                       </td>

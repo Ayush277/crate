@@ -51,11 +51,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div
         role="status"
         aria-live="polite"
+        data-messages=""
         className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+var(--phone-bar,0px))] z-[var(--z-toast)] flex flex-col items-center gap-2 px-4"
       >
         {items.map((t) => (
           <div
             key={t.id}
+            data-ui="toast"
             className="pointer-events-auto flex max-w-[480px] items-center gap-3 rounded-md bg-ink px-3.5 py-2.5 text-sm text-paper shadow-3 animate-[crate-pop_var(--motion-base)_var(--ease-out)]"
           >
             <span className={t.tone === "danger" ? "text-[color:var(--danger)]" : undefined}>{t.message}</span>

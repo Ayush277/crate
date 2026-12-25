@@ -419,7 +419,7 @@ export default function HomePage() {
             <h2 id="video-title" className={`text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance ${INK}`}>
               Watch how Crate works
             </h2>
-            <p className={`max-w-[52ch] text-[17px] leading-[1.5] ${INK2}`}>What it is and how to use it, in 75 seconds. With sound and captions.</p>
+            <p className={`max-w-[52ch] text-[17px] leading-[1.5] ${INK2}`}>What it is and how to use it, in 75 seconds. It has captions, and the sound is one press away.</p>
           </div>
           <ProductVideo className="mt-10" />
         </section>

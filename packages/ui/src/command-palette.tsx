@@ -141,7 +141,7 @@ export function CommandPalette({ open, onOpenChange, items, placeholder = "Type 
                         <span aria-hidden className="absolute bottom-2 left-0 top-2 w-[2px] rounded-full bg-accent opacity-0 transition-opacity group-data-[selected=true]/item:opacity-100" />
                         <span className={`grid size-7 shrink-0 place-items-center rounded-md bg-sunken text-ink-2 transition-colors group-data-[selected=true]/item:bg-accent/10 group-data-[selected=true]/item:text-accent ${i.detail ? "self-start" : ""}`}>{i.icon}</span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate">
+                          <span className="line-clamp-2 [overflow-wrap:anywhere]">
                             {i.label}
                             {i.hint ? <span className="ml-2 text-xs text-ink-3">{i.hint}</span> : null}
                           </span>

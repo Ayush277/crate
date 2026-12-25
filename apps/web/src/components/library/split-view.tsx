@@ -1,7 +1,7 @@
 "use client";
 
 import type { FileRecord } from "@crate/file-core";
-import { Button, cx, Dialog, IconButton, Tooltip } from "@crate/ui";
+import { Button, cx, Dialog, IconButton, Tooltip, NameText } from "@crate/ui";
 import { ArrowLeftRight, Columns2, Rows2, Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { canView, FileViewer } from "@/components/viewers/viewer";
@@ -27,9 +27,7 @@ export function SplitPane({ file, live, onClose, onMakeMain, index }: { file: Fi
     <section aria-label={`Preview of ${file.name}`} className="flex min-h-[420px] min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-line-subtle bg-surface" style={{ animationDelay: `${index * 60}ms` }}>
       <header className="flex items-center gap-2 border-b border-line-subtle px-2.5 py-1.5">
         <ItemGlyph item={{ type: "file", file }} />
-        <span className="min-w-0 flex-1 truncate text-sm font-medium" title={file.name}>
-          {file.name}
-        </span>
+        <NameText name={file.name} className="flex-1 text-sm font-medium" />
         <Tooltip content="Make this the main file (to annotate or edit it)">
           <IconButton label={`Make ${file.name} the main file`} size="xs" onClick={onMakeMain}>
             <ArrowLeftRight size={13} aria-hidden />
@@ -108,7 +106,7 @@ export function SplitPicker({ open, onOpenChange, main, files, chosen, onApply }
               <label className={cx("flex cursor-pointer items-center gap-2 rounded-xs px-2 py-1.5 text-sm transition-colors", on ? "bg-selected" : "hover:bg-hover", full && "cursor-not-allowed opacity-50")}>
                 <input type="checkbox" checked={on} disabled={full} onChange={() => toggle(f.id)} className="accent-[var(--accent)]" />
                 <ItemGlyph item={{ type: "file", file: f }} />
-                <span className="min-w-0 flex-1 truncate">{f.name}</span>
+                <NameText name={f.name} className="flex-1" />
               </label>
             </li>
           );

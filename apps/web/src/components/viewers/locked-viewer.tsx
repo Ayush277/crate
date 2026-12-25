@@ -1,7 +1,7 @@
 "use client";
 
 import { detectFormat, formatBytes, getFormat, SNIFF_BYTES, type FileRecord } from "@crate/file-core";
-import { Button, Dialog, FormatGlyph, IconButton, TextField, useToast } from "@crate/ui";
+import { Button, Dialog, FormatGlyph, IconButton, TextField, useToast, NameText } from "@crate/ui";
 import { ArrowLeft, Download, FileOutput, KeyRound, Lock, LockOpen, Plus, Trash2, Upload } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { glyphExt } from "@/lib/library/glyph";
@@ -145,7 +145,7 @@ export default function LockedViewer({ file, blob }: ViewerProps) {
           <Button size="sm" variant="ghost" icon={<ArrowLeft size={14} aria-hidden />} onClick={() => setOpen(null)}>
             Back
           </Button>
-          <span className="min-w-0 truncate font-medium">{open.entry.name}</span>
+          <NameText name={open.entry.name} className="font-medium" />
           {mine ? <span className="ml-auto shrink-0 text-xs text-ink-3 max-sm:hidden">Copies made from here are saved unlocked in your library.</span> : null}
         </div>
         <div className="min-h-0 flex-1">
@@ -192,11 +192,11 @@ export default function LockedViewer({ file, blob }: ViewerProps) {
                 <li key={e.id} className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-hover">
                   <FormatGlyph family={f.family} ext={glyphExt(e.name, e.formatId)} size="sm" className="w-[64px] shrink-0 max-sm:hidden" />
                   {canView(record) ? (
-                    <button type="button" className="min-w-0 flex-1 truncate rounded-xs py-1 text-left font-medium outline-none hover:underline focus-visible:shadow-focus" onClick={() => void read(e, (data) => setOpen({ entry: e, data }))}>
-                      {e.name}
+                    <button type="button" className="min-w-0 flex-1 rounded-xs py-1 text-left font-medium outline-none hover:underline focus-visible:shadow-focus" onClick={() => void read(e, (data) => setOpen({ entry: e, data }))}>
+                      <NameText name={e.name} />
                     </button>
                   ) : (
-                    <span className="min-w-0 flex-1 truncate py-1">{e.name}</span>
+                    <NameText name={e.name} className="flex-1 py-1" />
                   )}
                   <span className="shrink-0 text-xs text-ink-3">{formatBytes(e.size)}</span>
                   {mine ? (

@@ -1,3 +1,5 @@
+import { STYLE_FONT, styleById } from "./styles";
+
 /** The typefaces offered in Settings → Appearance. They ship with Crate (app/fonts.css), so nothing loads from another site. */
 export interface FontChoice {
   id: string;
@@ -46,12 +48,15 @@ export type TextSize = keyof typeof TEXT_SIZES;
 const cssOf = (list: readonly FontChoice[], id: string) => (list.find((f) => f.id === id) ?? list[0]!).css;
 
 /** The CSS variables the choices become. The website keeps its own look, so they're only set inside the app. */
-export function fontVars(p: { appFont: string; docFont: string; codeFont: string; textSize: TextSize }): Record<string, string> {
+export function fontVars(p: { appFont: string; docFont: string; codeFont: string; textSize: TextSize; style?: string }): Record<string, string> {
+  const style = p.appFont === STYLE_FONT ? styleById(p.style ?? "") : null;
   return {
-    "--app-font": cssOf(APP_FONTS, p.appFont),
+    "--app-font": style ? style.font : cssOf(APP_FONTS, p.appFont),
     "--app-mono": cssOf(CODE_FONTS, p.codeFont),
-    "--app-text": String(TEXT_SIZES[p.textSize] ?? 1),
+    "--app-text": String(Math.round((TEXT_SIZES[p.textSize] ?? 1) * (style?.scale ?? 1) * 100) / 100),
     "--doc-font": cssOf(DOC_FONTS, p.docFont),
+    // Open files, when the app's own typeface isn't one to read a page in (app/app/styles.css).
+    "--file-font": style?.display ? APP_FONTS[0]!.css : "inherit",
   };
 }
 

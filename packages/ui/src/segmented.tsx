@@ -64,10 +64,11 @@ export function Segmented<T extends string>({ value, onValueChange, options, lab
   };
 
   return (
-    <div role="radiogroup" aria-label={label} className={cx("relative inline-flex rounded-md bg-sunken p-0.5 shadow-0", className)}>
+    <div role="radiogroup" aria-label={label} data-ui="segmented" className={cx("relative inline-flex rounded-md bg-sunken p-0.5 shadow-0", className)}>
       <span
         ref={thumb}
         aria-hidden
+        data-ui="thumb"
         className={cx("absolute bottom-0.5 left-0 top-0.5 rounded-sm shadow-1 transition-[transform,width] duration-200 ease-[cubic-bezier(.3,1.3,.5,1)] motion-reduce:transition-none", tone === "accent" ? "bg-accent" : "bg-surface")}
       />
       {options.map((o, i) => {

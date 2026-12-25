@@ -308,7 +308,7 @@ export function FilePreview({ file, fallback, size = "md", className }: { file: 
   const blur = prefs.blurPreviews && !!preview && preview.kind !== "empty";
 
   return (
-    <div ref={box} className={cx("relative h-full w-full overflow-hidden", blur && "crate-blur", className)}>
+    <div ref={box} data-ui="picture" className={cx("relative h-full w-full overflow-hidden", blur && "crate-blur", className)}>
       {preview?.kind === "image" ? (
         <img src={preview.url} alt="" draggable={false} className="h-full w-full object-cover" />
       ) : preview?.kind === "page" ? (

@@ -2,7 +2,7 @@
 
 import type { FileRecord } from "@crate/file-core";
 import { getFormat } from "@crate/file-core";
-import { Button, cx, FileTypeIcon, Segmented } from "@crate/ui";
+import { Button, cx, FileTypeIcon, Segmented, NameText } from "@crate/ui";
 import { FolderSearch, Play } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useLibrary } from "@/components/library/library-context";
@@ -52,7 +52,7 @@ export default function FocusTool() {
               className={cx("flex h-12 min-w-0 items-center gap-2.5 rounded-md border px-3 text-left outline-none transition-colors focus-visible:shadow-focus", f.id === file.id ? "border-accent bg-accent/12" : "border-line-subtle hover:bg-hover")}
             >
               <FileTypeIcon ext={glyphExt(f.name, f.formatId)} family={getFormat(f.formatId).family} size={24} />
-              <span className="min-w-0 flex-1 truncate text-sm text-ink">{f.name}</span>
+              <NameText name={f.name} className="flex-1 text-sm text-ink" />
             </button>
           ))}
         </div>
@@ -78,7 +78,7 @@ export default function FocusTool() {
                 .reverse()
                 .map((x) => (
                   <li key={x.at} className="flex items-baseline gap-3 py-2">
-                    <span className="min-w-0 flex-1 truncate text-sm text-ink">{x.name}</span>
+                    <NameText name={x.name} className="flex-1 text-sm text-ink" />
                     <span className="shrink-0 text-xs text-ink-2">{new Date(x.at).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}</span>
                     <span className="w-16 shrink-0 text-right text-xs font-medium tabular-nums text-ink">{howLong(x.seconds)}</span>
                   </li>

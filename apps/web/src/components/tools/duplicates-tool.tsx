@@ -1,7 +1,7 @@
 "use client";
 
 import { formatBytes, type FileRecord } from "@crate/file-core";
-import { Button, cx, IconButton, Tooltip } from "@crate/ui";
+import { Button, cx, IconButton, Tooltip, NameText } from "@crate/ui";
 import { CheckCircle2, Eye, Loader2, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ItemGlyph } from "@/components/library/file-list";
@@ -141,7 +141,7 @@ export default function DuplicatesTool() {
                           className="size-4 shrink-0 accent-[var(--accent)]"
                         />
                         <span className="min-w-0 flex-1">
-                          <span className={cx("block truncate text-sm", on ? "text-ink-2" : "text-ink")}>{f.name}</span>
+                          <NameText name={f.name} className={cx("text-sm", on ? "text-ink-2" : "text-ink")} />
                           <span className="block truncate text-xs text-ink-3">
                             {place(f)} · added {new Date(f.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
                             {why ? ` · ${why.join(", ")}` : ""}

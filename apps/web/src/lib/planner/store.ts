@@ -24,6 +24,18 @@ interface PlannerDB extends DBSchema {
   doodles: { key: string; value: Doodle };
 }
 
+const hearers = new Set<() => void>();
+const changed = () => hearers.forEach((f) => f());
+/** Runs after tasks change here, or in the Mac app's menu bar panel. */
+export function onPlannerChange(fn: () => void): () => void {
+  hearers.add(fn);
+  window.addEventListener(PLANNER_CHANGED, fn);
+  return () => {
+    hearers.delete(fn);
+    window.removeEventListener(PLANNER_CHANGED, fn);
+  };
+}
+
 let dbPromise: Promise<IDBPDatabase<PlannerDB>> | null = null;
 const db = () =>
   (dbPromise ??= openDB<PlannerDB>(PLANNER_DB, 1, {
@@ -36,12 +48,19 @@ const db = () =>
 
 export const plannerStore = {
   allTasks: async () => (await db()).getAll("tasks"),
-  putTask: async (t: Task) => void (await (await db()).put("tasks", t)),
+  putTask: async (t: Task) => {
+    await (await db()).put("tasks", t);
+    changed();
+  },
   putTasks: async (ts: Task[]) => {
     const tx = (await db()).transaction("tasks", "readwrite");
     await Promise.all([...ts.map((t) => tx.store.put(t)), tx.done]);
+    changed();
   },
-  deleteTask: async (id: string) => (await db()).delete("tasks", id),
+  deleteTask: async (id: string) => {
+    await (await db()).delete("tasks", id);
+    changed();
+  },
   allTemplates: async () => (await db()).getAll("templates"),
   putTemplate: async (t: PlannerTemplate) => void (await (await db()).put("templates", t)),
   deleteTemplate: async (id: string) => (await db()).delete("templates", id),
@@ -52,5 +71,6 @@ export const plannerStore = {
   async erase() {
     const d = await db();
     await Promise.all([d.clear("tasks"), d.clear("templates"), d.clear("doodles")]);
+    changed();
   },
 };

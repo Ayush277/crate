@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, cx, IconButton, Segmented, Tooltip, useToast } from "@crate/ui";
+import { Button, cx, IconButton, Segmented, Tooltip, useToast, NameText } from "@crate/ui";
 import { CalendarCheck2, CalendarPlus, Download, EyeOff, Loader2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -103,8 +103,8 @@ export default function DatesTool() {
                           · {inDays(d.left).toLowerCase()}, {full(d.day)}
                         </span>
                       </p>
-                      <Link href={fileHref(d.file.id)} className="block truncate rounded-xs text-xs font-medium text-accent outline-none hover:underline focus-visible:shadow-focus">
-                        {d.file.name}
+                      <Link href={fileHref(d.file.id)} className="block rounded-xs text-xs font-medium text-accent outline-none hover:underline focus-visible:shadow-focus">
+                        <NameText name={d.file.name} />
                       </Link>
                       <p className="mt-0.5 truncate text-xs text-ink-3" title={d.line}>
                         “{d.line}”

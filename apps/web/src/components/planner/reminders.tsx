@@ -2,6 +2,7 @@
 
 import { useToast } from "@crate/ui";
 import { useEffect } from "react";
+import { say } from "@/lib/notices";
 import { addDays, dayKey, reminderAt, type Task } from "@/lib/planner/model";
 import { plannerStore } from "@/lib/planner/store";
 
@@ -48,6 +49,7 @@ export function PlannerReminders() {
           changed = true;
           const when = t.time ? ` at ${timeLabel(t.time)}` : "";
           toast.show({ message: `Reminder: ${t.title}${when}`, duration: 15_000 });
+          say({ id: `remind:${key}`, tone: "soon", about: "reminder", title: t.title, ...(t.time ? { note: timeLabel(t.time) } : {}), href: "/app/planner/", quiet: true });
           if (typeof Notification !== "undefined" && Notification.permission === "granted") new Notification("Crate reminder", { body: `${t.title}${when}` });
         }
       }

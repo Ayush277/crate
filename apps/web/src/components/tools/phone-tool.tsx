@@ -1,7 +1,7 @@
 "use client";
 
 import { formatBytes } from "@crate/file-core";
-import { Button, useToast } from "@crate/ui";
+import { Button, useToast, NameText } from "@crate/ui";
 import { Check, FolderOpen, Library, Loader2, MonitorSmartphone, Smartphone } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLibrary } from "@/components/library/library-context";
@@ -93,7 +93,7 @@ export default function PhoneTool() {
                 <li key={`in-${f.id}`} className="py-2.5">
                   <div className="flex items-center gap-3">
                     <Loader2 size={15} aria-hidden className="animate-spin text-accent motion-reduce:animate-none" />
-                    <span className="min-w-0 flex-1 truncate text-sm text-ink">{f.name}</span>
+                    <NameText name={f.name} className="flex-1 text-sm text-ink" />
                     <span className="text-xs tabular-nums text-ink-2">{formatBytes(f.size)}</span>
                   </div>
                   <Bar part={f.size ? f.got / f.size : 1} label={`Receiving ${f.name}`} />
@@ -102,7 +102,7 @@ export default function PhoneTool() {
               {got.map((f) => (
                 <li key={f.id} className="flex items-center gap-3 py-2">
                   <Check size={15} aria-hidden className="shrink-0 text-ok" />
-                  <span className="min-w-0 flex-1 truncate text-sm text-ink">{f.name}</span>
+                  <NameText name={f.name} className="flex-1 text-sm text-ink" />
                   <span className="text-xs text-ink-2">{formatBytes(f.size)}</span>
                   <Button size="sm" onClick={() => navigate(fileHref(f.id))}>
                     Open

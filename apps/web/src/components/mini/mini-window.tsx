@@ -1,7 +1,7 @@
 "use client";
 
 import { getFormat } from "@crate/file-core";
-import { cx, FileTypeIcon } from "@crate/ui";
+import { cx, FileTypeIcon, NameText } from "@crate/ui";
 import { AppWindowMac, Calendar, Check, ChevronLeft, CircleAlert, FilePlus2, FileSpreadsheet, FileText, Folder, Inbox, NotebookPen, Presentation, Scissors, Search, Settings, Workflow, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
@@ -59,7 +59,7 @@ function useLook(prefs: Prefs, turn: unknown) {
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
   }, [prefs.theme, prefs.themePreset, prefs.accent, prefs.look, turn]);
-  useEffect(() => applyFontVars(fontVars({ appFont: prefs.appFont, docFont: prefs.docFont, codeFont: prefs.codeFont, textSize: prefs.textSize })), [prefs.appFont, prefs.docFont, prefs.codeFont, prefs.textSize]);
+  useEffect(() => applyFontVars(fontVars({ appFont: prefs.appFont, docFont: prefs.docFont, codeFont: prefs.codeFont, textSize: prefs.textSize, style: prefs.style })), [prefs.appFont, prefs.docFont, prefs.codeFont, prefs.textSize, prefs.style]);
 }
 
 /** Someone found the address in a browser. */
@@ -238,7 +238,7 @@ function Results({ f, t, big }: { f: Finder; t: T; big?: boolean }) {
             <span className="grid w-6 shrink-0 place-items-center">
               {x.kind === "file" ? <FileTypeIcon ext={glyphExt(x.file.name, x.file.formatId)} family={getFormat(x.file.formatId).family} size={big ? 24 : 20} /> : <Folder size={18} aria-hidden className="crate-duo text-accent" />}
             </span>
-            <span className="min-w-0 flex-1 truncate text-sm">{name}</span>
+            <NameText name={name} className="flex-1 text-sm" />
             <span className="max-w-[38%] shrink-0 truncate text-xs text-ink-3">{x.where || (x.kind === "folder" ? t("Folder") : "")}</span>
           </li>
         );

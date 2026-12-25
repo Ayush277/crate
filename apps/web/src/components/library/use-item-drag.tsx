@@ -1,6 +1,6 @@
 "use client";
 
-import { cx, FileTypeIcon } from "@crate/ui";
+import { cx, FileTypeIcon, NameText } from "@crate/ui";
 import { getFormat } from "@crate/file-core";
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
 import { glyphExt } from "@/lib/library/glyph";
@@ -171,7 +171,7 @@ export function HeldStack() {
       ))}
       <span className="flex h-9 max-w-[240px] items-center gap-2 rounded-md bg-raised pl-2 pr-3 text-sm font-medium text-ink shadow-3">
         {first.type === "folder" ? <FolderGlyph id={first.folder.id} size={18} /> : <FileTypeIcon ext={glyphExt(first.file.name, first.file.formatId)} family={getFormat(first.file.formatId).family} size={18} />}
-        <span className="truncate">{itemName(first)}</span>
+        <NameText name={itemName(first)} />
       </span>
       {items.length > 1 ? <span className={cx("absolute -right-2 -top-2 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-2xs font-semibold tabular-nums text-accent-ink shadow-1")}>{items.length}</span> : null}
     </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import type { FileRecord } from "@crate/file-core";
-import { Button, cx, IconButton, inputClass, Segmented, Tooltip, useToast } from "@crate/ui";
+import { Button, cx, IconButton, inputClass, Segmented, Tooltip, useToast, NameText } from "@crate/ui";
 import { ArrowRight, CheckCircle2, Eye, FolderInput, Loader2, Plus, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ItemGlyph } from "@/components/library/file-list";
@@ -140,7 +140,7 @@ export default function SortTool() {
                 <ItemGlyph item={{ type: "file", file: r.file }} />
                 <div className="grid min-w-0 flex-1 items-center gap-x-3 gap-y-1.5 md:grid-cols-[minmax(0,3fr)_auto_minmax(0,2fr)]">
                   <span className="min-w-0">
-                    <span className="block truncate text-sm">{r.file.name}</span>
+                    <NameText name={r.file.name} className="text-sm" />
                     <span className="block truncate text-xs text-ink-3">{picked.has(r.file.id) ? "Your choice" : (r.idea?.why ?? (r.waiting ? "Still being read" : "Not clear where it goes"))}</span>
                   </span>
                   <ArrowRight size={14} aria-hidden className="hidden text-ink-3 md:block" />

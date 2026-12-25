@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, cx, EmptyState, TextField } from "@crate/ui";
+import { Button, cx, EmptyState, TextField, NameText } from "@crate/ui";
 import { Check, Radio, Users } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -76,8 +76,8 @@ export function TeamView() {
                     <Radio size={16} aria-hidden className="text-accent" />
                     <div className="min-w-0 flex-1">
                       {file ? (
-                        <Link href={fileHref(file.id)} className="truncate text-sm font-medium text-ink hover:underline">
-                          {file.name}
+                        <Link href={fileHref(file.id)} className="block text-sm font-medium text-ink hover:underline">
+                          <NameText name={file.name} />
                         </Link>
                       ) : (
                         <span className="text-sm font-medium text-ink-2">{r.name} (no longer in your library)</span>

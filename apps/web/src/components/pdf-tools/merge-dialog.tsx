@@ -1,7 +1,7 @@
 "use client";
 
 import { validateName, type FileRecord } from "@crate/file-core";
-import { Button, Dialog, IconButton, TextField, useToast } from "@crate/ui";
+import { Button, Dialog, IconButton, TextField, useToast, NameText } from "@crate/ui";
 import { ArrowDown, ArrowUp, Loader2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useLibrary } from "@/components/library/library-context";
@@ -75,7 +75,7 @@ export default function MergeDialog({ files, onClose }: { files: FileRecord[]; o
           {order.map((f, i) => (
             <li key={f.id} className="flex items-center gap-2 px-3 py-1.5">
               <span className="w-5 text-right text-xs text-ink-3">{i + 1}</span>
-              <span className="min-w-0 flex-1 truncate">{f.name}</span>
+              <NameText name={f.name} className="flex-1" />
               <IconButton label={`Move ${f.name} earlier`} size="sm" disabled={i === 0} onClick={() => move(i, i - 1)}>
                 <ArrowUp size={14} aria-hidden />
               </IconButton>

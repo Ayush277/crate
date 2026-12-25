@@ -2,7 +2,7 @@
 
 import { useAccount } from "@/components/account/account-context";
 import { formatBytes, MAX_FILES_PER_IMPORT, splitName, validateName, type FileRecord } from "@crate/file-core";
-import { Button, cx, Dialog, IconButton, inputClass, TextField, useToast } from "@crate/ui";
+import { Button, cx, Dialog, IconButton, inputClass, TextField, useToast, NameText } from "@crate/ui";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, CircleAlert, CircleMinus, Folder as FolderIcon, Library, Upload, X } from "lucide-react";
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -550,7 +550,7 @@ function NewFolderDialog({ parentId, preselected, onClose }: { parentId: string 
                           })
                         }
                       />
-                      <span className="min-w-0 flex-1 truncate">{f.name}</span>
+                      <NameText name={f.name} className="flex-1" />
                       <span className="max-w-[40%] shrink-0 truncate text-xs text-ink-3">{where(f.folderId)}</span>
                     </label>
                   </li>
@@ -627,7 +627,7 @@ function MoveDialog({ items, onClose }: { items: Item[]; onClose: () => void }) 
               >
                 <input type="radio" name="dest" className="sr-only" checked={target === o.id} onChange={() => setTarget(o.id)} />
                 {o.id === null ? <Library size={14} aria-hidden className="text-ink-3" /> : <FolderIcon size={14} aria-hidden className="text-ink-3" />}
-                <span className="truncate">{o.name}</span>
+                <NameText name={o.name} />
               </label>
             ))}
           </div>
@@ -738,7 +738,7 @@ function ImportTray() {
                 <CircleMinus size={15} aria-hidden className="mt-px shrink-0 text-ink-3" />
               )}
               <span className="min-w-0">
-                <span className="block truncate font-medium">{r.name}</span>
+                <NameText name={r.name} className="font-medium" />
                 <span className={cx("block text-xs", r.status === "failed" ? "text-danger" : "text-ink-2")}>
                   {r.status === "added" ? r.note : r.reason}
                 </span>

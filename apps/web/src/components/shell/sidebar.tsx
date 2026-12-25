@@ -1,7 +1,7 @@
 "use client";
 
 import { CustomOr } from "@/components/library/custom-icon";
-import { cx, FileTypeIcon, IconChip, Kbd, Tooltip } from "@crate/ui";
+import { cx, FileTypeIcon, IconChip, Kbd, Tooltip, NameText } from "@crate/ui";
 import { ChevronDown, FolderSync, HardDrive, LifeBuoy, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useState, type MouseEvent, type ReactNode } from "react";
@@ -109,7 +109,7 @@ export function Sidebar({ variant }: { variant: Variant }) {
   const foot = cx("flex h-8 min-w-0 items-center gap-2.5 rounded-md px-2.5 text-xs text-ink-3 outline-none hover:bg-hover hover:text-ink-2 focus-visible:shadow-focus", rail ? "justify-center px-0" : variant === "auto" && "max-lg:justify-center max-lg:px-0");
 
   return (
-    <nav aria-label={t("Workspace")} className="flex h-full flex-col px-2.5 pb-2.5">
+    <nav aria-label={t("Workspace")} data-ui="side" className="flex h-full flex-col px-2.5 pb-2.5">
       <div className={cx("flex h-[var(--titlebar-h)] shrink-0 items-center px-2.5", rail ? "justify-center" : variant === "auto" && "max-lg:justify-center")}>
         <Link href="/app/" className="rounded-xs outline-none focus-visible:shadow-focus" aria-label={t("Crate, go to Home")}>
           <Wordmark compact={rail || undefined} nameClassName={variant === "auto" ? "max-lg:hidden" : undefined} />
@@ -213,7 +213,7 @@ function ConnectedLinks({ rail, variant }: { rail: boolean; variant: Variant }) 
             return (
               <li key={c.id} className={variant === "auto" ? "max-lg:hidden" : undefined}>
                 <Link href={to} onClick={go(to)} aria-current={on ? "page" : undefined} className={cx(rowClass(rail, variant, on), "pl-10")} title={`${c.name} · ${c.source}`}>
-                  <span className="truncate">{c.name}</span>
+                  <NameText name={c.name} />
                 </Link>
               </li>
             );
@@ -255,7 +255,7 @@ function PinnedLinks({ rail, variant }: { rail: boolean; variant: Variant }) {
               className={cx("group/pin", rowClass(rail, variant, on))}
             >
               <span className="grid size-6 shrink-0 place-items-center">{glyph}</span>
-              <span className={cx("min-w-0 flex-1 truncate", rail && "sr-only", variant === "auto" && !rail && "max-lg:sr-only")}>{p.name}</span>
+              <NameText name={p.name} className={cx("flex-1", rail && "sr-only", variant === "auto" && !rail && "max-lg:sr-only")} />
               {rail ? null : (
                 <button
                   type="button"

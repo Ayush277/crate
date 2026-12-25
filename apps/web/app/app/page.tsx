@@ -17,7 +17,8 @@ import { FilePreview } from "@/components/library/file-preview";
 import { glyphExt } from "@/lib/library/glyph";
 import { fileHref } from "@/lib/places";
 import { placeLabel, readPlaces, type Place } from "@/lib/reading";
-import { DropZone, SelectionBar, ViewSwitch } from "@/components/library/browser";
+import { DropZone, ViewSwitch } from "@/components/library/browser";
+import { SelectionBar } from "@/components/library/selection-bar";
 import { FileList } from "@/components/library/file-list";
 import { useLibrary } from "@/components/library/library-context";
 import { useLibraryUI } from "@/components/library/library-ui";
@@ -112,12 +113,12 @@ function HomeHero({ files, bytes, empty }: { files: number; bytes: number; empty
   useEffect(() => setNow(Date.now()), []); // eslint-disable-line react-hooks/set-state-in-effect
   const first = profile?.display_name?.trim().split(/\s+/)[0];
   return (
-    <section aria-labelledby="home-hello" className="crate-arrive relative isolate flex flex-wrap items-center gap-x-5 gap-y-4 overflow-hidden rounded-xl bg-surface p-4 shadow-1 md:px-6">
+    <section aria-labelledby="home-hello" data-ui="hero" className="crate-arrive relative isolate flex flex-wrap items-center gap-x-5 gap-y-4 overflow-hidden rounded-xl bg-surface p-4 shadow-1 md:px-6">
       <span aria-hidden className="px-4 max-sm:hidden">
         <CrateAlive size={52} />
       </span>
       <div className="min-w-0 flex-1 basis-[240px]">
-        <h2 id="home-hello" className="truncate text-xl font-semibold tracking-[-0.025em] text-ink">
+        <h2 id="home-hello" data-ui="title" className="truncate text-xl font-semibold tracking-[-0.025em] text-ink">
           {now === null ? "Welcome back" : greetingFor(new Date(now).getHours())}
           {first ? <span className="text-accent">, {first}</span> : null}
         </h2>
@@ -180,9 +181,9 @@ function ContinueCards({ files }: { files: FileRecord[] }) {
                 type="button"
                 onClick={() => navigate(fileHref(f.id))}
                 data-grow={f.id}
-                className="crate-tile group flex w-full flex-col rounded-xl bg-surface text-left shadow-1 outline-none"
+                className="crate-tile group flex h-full w-full flex-col rounded-xl bg-surface text-left shadow-1 outline-none"
               >
-                <span className="relative block h-32 bg-sunken md:h-40">
+                <span className="relative block h-32 w-full shrink-0 bg-sunken md:h-40">
                   <FilePreview file={f} fallback={<span className="transition-transform duration-300">{glyph}</span>} />
                   {place ? (
                     <span aria-hidden className="absolute inset-x-0 bottom-0 h-1 bg-ink/10">
@@ -193,7 +194,9 @@ function ContinueCards({ files }: { files: FileRecord[] }) {
                 <span className="flex min-w-0 items-center gap-2 p-3">
                   <FileTypeIcon ext={glyphExt(f.name, f.formatId)} family={fmt.family} size={16} />
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium text-ink">{f.name}</span>
+                    <span data-full-name={f.name} className="line-clamp-2 text-sm font-medium text-ink [overflow-wrap:anywhere]">
+                      {f.name}
+                    </span>
                     <span className="block truncate text-xs text-ink-3">
                       {place ? placeLabel(place) : fmt.kind}
                       {now !== null && f.openedAt ? ` · opened ${ago(f.openedAt, now)}` : ""}
@@ -249,14 +252,14 @@ function HomeFiles({ snapshot, loading }: { snapshot: Snapshot; loading: boolean
         </div>
       </div>
       {/* Every tab keeps the same height, so what's below stays put when you switch. */}
-      <div className="md:min-h-[228px]">
+      <div className="md:min-h-[236px]">
         {loading ? (
           tab === "continue" ? <CardsSkeleton /> : <ListSkeleton view={prefs.libraryView} count={5} />
         ) : tab === "continue" ? (
           <ContinueCards files={opened} />
         ) : (
           <>
-            <SelectionBar items={chosen} context="home" onClear={() => setSelected(new Set())} />
+            <SelectionBar items={chosen} all={items} context={tab === "edited" ? "library" : "home"} onSelect={setSelected} />
             <FileList key={tab} items={items} context={tab === "edited" ? "library" : "home"} view={prefs.libraryView} label={tab === "edited" ? "Recently edited" : "Recently added"} selected={selected} onSelect={setSelected} />
           </>
         )}

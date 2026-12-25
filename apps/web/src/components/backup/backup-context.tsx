@@ -17,6 +17,7 @@ import { BACKUP_SETTINGS, backupHealth, backupName, makeBackup, restoreBackup, t
 import { logActivity } from "@/lib/library/audit";
 import { describeError } from "@/lib/library/import";
 import { onPersistence, persistence, type Persistence } from "@/lib/library/persist";
+import { say } from "@/lib/notices";
 import { plannerStore } from "@/lib/planner/store";
 import { parsePrefs, PREFS_KEY } from "@/lib/prefs";
 
@@ -136,6 +137,7 @@ export function BackupProvider({ children }: { children: ReactNode }) {
     setLast(next);
     setNow(Date.now());
     remember(LAST_KEY, JSON.stringify(next));
+    say({ id: "backup", tone: "good", about: "backup", title: "Backup saved", note: `${next.files} ${next.files === 1 ? "file" : "files"}, ${formatBytes(next.bytes)}`, href: "/app/settings/storage/", quiet: true });
   }, []);
 
   // Automatic ones work behind the scenes: they hold the same turn, but show no progress bar.
@@ -260,9 +262,9 @@ function RestoreSummary({ result: r, onClose }: { result: RestoreResult; onClose
   );
 }
 
-/** Shown above Home and the Library until the first backup, and again once enough has changed. */
-export function BackupBanner({ className = "" }: { className?: string }) {
-  const { health, later, kept, busy, remindLater, backUp, last, automatic } = useBackup();
+/** Files with no other copy, or changed since the last one. Null when all is well, or it was put off until tomorrow. */
+export function useBackupNeed(): Extract<BackupHealth, { state: "never" | "stale" }> | null {
+  const { health, later, automatic } = useBackup();
   const { own } = useSample();
   // With Drive sync working there is already a second copy, so "only in this browser" would be wrong.
   const sync = useSync();
@@ -270,6 +272,15 @@ export function BackupBanner({ className = "" }: { className?: string }) {
   // Automatic backups that work need no reminding either.
   if (automatic.auto.every !== "off" && automatic.auto.at && !automatic.auto.problem) return null;
   if (!own || later || (health.state !== "never" && health.state !== "stale")) return null;
+  return health;
+}
+
+/** Shown above Home and the Library until the first backup, and again once enough has changed. */
+export function BackupBanner({ className = "" }: { className?: string }) {
+  const { kept, busy, remindLater, backUp, last } = useBackup();
+  const sync = useSync();
+  const health = useBackupNeed();
+  if (!health) return null;
   const n = health.files;
   const files = `${n} ${n === 1 ? "file" : "files"}`;
   const place = onDesktop() ? "this Mac" : "this browser";

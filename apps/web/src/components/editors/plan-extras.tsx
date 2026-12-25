@@ -3,6 +3,7 @@
 import { Button, cx, Dialog, Segmented, useToast } from "@crate/ui";
 import { Bell, ImagePlus, Pause, Play, RotateCcw, Timer } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { say } from "@/lib/notices";
 import { COLOR_CSS, DEFAULT_LOOK, ICON_MOTIONS, isPictureIcon, MAX_ICON_CHARS, PLAN_COLORS, timedThings, type IconMotion, type PlanDoc, type PlanLook } from "@/lib/plan/model";
 
 /* ---------- Page icon ---------- */
@@ -263,6 +264,7 @@ export function useReminders(doc: PlanDoc) {
         chime();
         notify(`⏰ ${t.text}`, `${latest.current.title || "Organizer"} · ${t.at.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}`, key);
         toast.show({ message: `⏰ ${t.text} (${t.at.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })})`, duration: 15_000 });
+        say({ id: `remind:${key}`, tone: "soon", about: "reminder", title: t.text, note: latest.current.title || "Organizer", href: window.location.pathname + window.location.search, quiet: true });
       }
       if (changed)
         try {

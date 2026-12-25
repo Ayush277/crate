@@ -1,5 +1,6 @@
 "use client";
 
+import { applyStyle } from "@/lib/styles";
 import { applyThemeVars, themeVars } from "@/lib/themes";
 import { applyFontVars, fontVars } from "@/lib/fonts";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -26,7 +27,7 @@ type Overlay = "palette" | "shortcuts" | "drawer" | null;
 
 interface ShellValue {
   prefs: Prefs;
-  setPrefs: (patch: Partial<Prefs>) => void;
+  setPrefs: (patch: Partial<Prefs> | ((now: Prefs) => Partial<Prefs>)) => void;
   /** False if preferences could not be written (storage blocked). */
   prefsPersisted: boolean;
   tabs: TabsState;
@@ -165,14 +166,18 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   }, [prefs.theme, prefs.density, prefs.themePreset, prefs.accent, prefs.look]);
 
   // Typefaces and text size, taken off again when leaving the app for the website.
-  const { appFont, docFont, codeFont, textSize } = prefs;
+  const { appFont, docFont, codeFont, textSize, style } = prefs;
   useEffect(() => {
-    if (loaded) return applyFontVars(fontVars({ appFont, docFont, codeFont, textSize }));
-  }, [loaded, appFont, docFont, codeFont, textSize]);
+    if (loaded) return applyFontVars(fontVars({ appFont, docFont, codeFont, textSize, style }));
+  }, [loaded, appFont, docFont, codeFont, textSize, style]);
+  // So is the style: the website has its own look.
+  useEffect(() => {
+    if (loaded) return applyStyle(style);
+  }, [loaded, style]);
 
-  const setPrefs = useCallback((patch: Partial<Prefs>) => {
+  const setPrefs = useCallback((patch: Partial<Prefs> | ((now: Prefs) => Partial<Prefs>)) => {
     setPrefsState((p) => {
-      const next = { ...p, ...patch };
+      const next = { ...p, ...(typeof patch === "function" ? patch(p) : patch) };
       setPrefsPersisted(savePrefs(next));
       return next;
     });

@@ -36,7 +36,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   ref,
 ) {
   return (
-    <button ref={ref} type={type} className={cx(base, variants[variant], sizes[size], className)} {...rest}>
+    <button ref={ref} type={type} data-ui="button" data-variant={variant} className={cx(base, variants[variant], sizes[size], className)} {...rest}>
       {icon}
       {children}
     </button>

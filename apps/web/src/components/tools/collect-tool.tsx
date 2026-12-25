@@ -126,7 +126,7 @@ function One({ link }: { link: Collecting }) {
         <ul className="mt-3 divide-y divide-line-subtle border-t border-line-subtle">
           {arriving.map((f) => (
             <li key={f.key} className="py-2.5">
-              <p className="truncate text-sm text-ink">
+              <p className="text-sm text-ink [overflow-wrap:anywhere]">
                 {f.name}
                 {f.from ? <span className="text-ink-2"> from {f.from}</span> : null}
               </p>

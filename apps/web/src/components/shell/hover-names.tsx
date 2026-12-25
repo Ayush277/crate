@@ -9,8 +9,9 @@ import { useEffect, useRef, useState } from "react";
  * to data-title, and kept as the accessible name), because the browser's own title tooltip is slow
  * and the Mac app's web view doesn't always show it. Controls that already have a Crate tooltip
  * (data-tip), or visible text that says the same thing, are left alone.
+ * File and folder names (data-full-name) are shown whole when there wasn't room for all of them.
  */
-const CONTROL = 'button, [role="button"], [role="tab"], [role="radio"], [role="menuitemradio"], a[aria-label], a[title], label[aria-label], label[title], [title][tabindex]';
+const CONTROL = '[data-full-name], button, [role="button"], [role="tab"], [role="radio"], [role="menuitemradio"], a[aria-label], a[title], label[aria-label], label[title], [title][tabindex]';
 const DELAY = 450;
 
 type Tip = { text: string; x: number; y: number; above: boolean };
@@ -23,7 +24,18 @@ function adoptTitle(el: Element) {
   if (!el.hasAttribute("aria-label") && !el.hasAttribute("aria-labelledby") && !(el.textContent ?? "").trim()) el.setAttribute("aria-label", title);
 }
 
+/** Whether some of the text in it doesn't show. */
+const isCut = (el: Element) => [el, ...el.children].some((x) => x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 2);
+
+/** The control or name under the pointer. A name that shows whole says nothing more, so what it's inside gets its turn. */
+function targetOf(node: Element | null): Element | null {
+  const el = node?.closest?.(CONTROL) ?? null;
+  return el?.hasAttribute("data-full-name") && !isCut(el) ? (el.parentElement?.closest(CONTROL) ?? null) : el;
+}
+
 export function nameFor(el: Element): string | null {
+  const full = el.getAttribute("data-full-name");
+  if (full) return full;
   if (el.closest("[data-tip]") || el.closest("[data-no-hover-name]")) return null;
   adoptTitle(el);
   const title = el.getAttribute("data-title")?.trim();
@@ -67,7 +79,7 @@ export function HoverNames() {
     };
     const over = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
-      const el = (e.target as Element | null)?.closest?.(CONTROL);
+      const el = targetOf(e.target as Element | null);
       if (el) show(el, false);
       else if (current.current) clear();
     };
@@ -103,12 +115,13 @@ export function HoverNames() {
   }, []);
 
   if (!tip) return null;
-  const x = Math.min(Math.max(tip.x, 90), window.innerWidth - 90);
+  const half = tip.text.length > 30 ? 160 : 90;
+  const x = Math.min(Math.max(tip.x, half), window.innerWidth - half);
   return (
     <div
       aria-hidden
       data-testid="hover-name"
-      className="pointer-events-none fixed z-[var(--z-toast)] max-w-[240px] rounded-md bg-raised px-2 py-1 text-xs text-ink shadow-2 animate-[crate-fade_var(--motion-fast)_var(--ease-out)]"
+      className="pointer-events-none fixed z-[var(--z-toast)] max-w-[min(320px,calc(100vw-16px))] rounded-md bg-raised px-2 py-1 text-xs [overflow-wrap:anywhere] text-ink shadow-2 animate-[crate-fade_var(--motion-fast)_var(--ease-out)]"
       style={{ left: x, top: tip.y, transform: `translate(-50%, ${tip.above ? "-100%" : "0"})` }}
     >
       {tip.text}

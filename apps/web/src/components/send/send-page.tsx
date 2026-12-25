@@ -1,7 +1,7 @@
 "use client";
 
 import { formatBytes } from "@crate/file-core";
-import { Button, cx, inputClass } from "@crate/ui";
+import { Button, cx, inputClass, NameText } from "@crate/ui";
 import { Check, CircleAlert, Download, Laptop, Loader2, RotateCcw, Upload } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -182,7 +182,7 @@ function Send({ link }: { link: SendLink }) {
           <ul className="mt-2 divide-y divide-line-subtle">
             {me.received.map((f, i) => (
               <li key={me.received.length - i} className="flex items-center gap-3 py-2">
-                <span className="min-w-0 flex-1 truncate text-sm">{f.name}</span>
+                <NameText name={f.name} className="flex-1 text-sm" />
                 <span className="text-xs text-ink-2">{formatBytes(f.size)}</span>
                 <Button size="sm" variant="primary" icon={<Download size={14} aria-hidden />} onClick={() => downloadBlob(f.name, f)}>
                   Save
@@ -202,7 +202,7 @@ export function Row({ f, waiting, onRetry }: { f: Sending; waiting: boolean; onR
   return (
     <li className="py-2.5">
       <div className="flex items-center gap-3">
-        <span className="min-w-0 flex-1 truncate text-sm">{f.name}</span>
+        <NameText name={f.name} className="flex-1 text-sm" />
         {f.state === "done" ? (
           <span className="flex items-center gap-1 text-xs font-medium text-ok">
             <Check size={14} aria-hidden /> Sent

@@ -7,8 +7,10 @@ import { SearchAndAi } from "./search-ai";
 import { CreatorCard } from "@/components/creator-card";
 import { Button, cx, Dialog, FormatGlyph, IconChip, Segmented, useToast } from "@crate/ui";
 import { AppWindowMac, CircleUserRound, Check, FileType2, Globe, HardDrive, Info, Keyboard, Monitor, Moon, Palette, Plug, Sparkles, Sun, X, type LucideIcon } from "lucide-react";
-import { BASE, isHex, OWN_THEME, ownPreset, presetById, readableAccent, THEME_PRESETS, type Corners, type Glass, type Look, type Tint } from "@/lib/themes";
+import { BASE, isHex, OWN_THEME, ownPreset, presetById, readableAccent, STYLE_PRESETS, THEME_PRESETS, type Corners, type Glass, type Look, type Tint } from "@/lib/themes";
 import { resolveTheme } from "@/lib/prefs";
+import { STYLE_FONT, styleById } from "@/lib/styles";
+import { StylePicker } from "./style-picker";
 import { APP_FONTS, CODE_FONTS, DOC_FONTS, type FontChoice, type TextSize } from "@/lib/fonts";
 import { showWelcome } from "@/components/shell/welcome";
 import Link from "next/link";
@@ -131,12 +133,15 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/** The style's own colours first, when there's a style on, then every theme. */
+const coloursFor = (style: string, own: string) => [...STYLE_PRESETS.filter((p) => p.id === style), ...THEME_PRESETS, ownPreset(own)];
+
 function ThemePresets() {
   const { prefs, setPrefs } = useShell();
   const t = useT();
   return (
     <div role="radiogroup" aria-label="Colour preset" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-      {[...THEME_PRESETS, ownPreset(prefs.look.own)].map((p) => {
+      {coloursFor(prefs.style, prefs.look.own).map((p) => {
         const on = prefs.themePreset === p.id;
         const light = { ...BASE.light, ...p.light };
         const dark = { ...BASE.dark, ...p.dark };
@@ -183,7 +188,7 @@ function ThemePresets() {
   );
 }
 
-/** Glass, the colour behind it, corners, and a second theme for dark mode. */
+/** A second theme for dark mode, corners, and for Crate's own look the glass and the colour behind it. */
 function LookRows() {
   const { prefs, setPrefs } = useShell();
   const t = useT();
@@ -194,37 +199,41 @@ function LookRows() {
       <Row label="In dark mode" hint="Use another theme when Crate is dark.">
         <select aria-label={t("In dark mode")} value={look.darkPreset} onChange={(e) => set({ darkPreset: e.target.value })} className="h-8 rounded-sm border border-line bg-surface px-2 text-sm text-ink outline-none focus-visible:shadow-focus">
           <option value="">{t("The same theme")}</option>
-          {[...THEME_PRESETS, ownPreset(look.own)].map((p) => (
+          {coloursFor(prefs.style, look.own).map((p) => (
             <option key={p.id} value={p.id}>
               {t(p.name)}
             </option>
           ))}
         </select>
       </Row>
-      <Row label="Glass" hint="How much shows through panels and menus.">
-        <Segmented<Glass>
-          label="Glass"
-          value={look.glass}
-          onValueChange={(glass) => set({ glass })}
-          options={[
-            { value: "clear", label: t("Clear") },
-            { value: "frosted", label: t("Frosted") },
-            { value: "solid", label: t("Solid") },
-          ]}
-        />
-      </Row>
-      <Row label="Background colour" hint="How much of the theme's colour is behind everything. Always one flat colour.">
-        <Segmented<Tint>
-          label="Background colour"
-          value={look.tint}
-          onValueChange={(tint) => set({ tint })}
-          options={[
-            { value: "none", label: t("None") },
-            { value: "soft", label: t("Soft") },
-            { value: "strong", label: t("Strong") },
-          ]}
-        />
-      </Row>
+      {prefs.style === "glass" ? (
+        <>
+          <Row label="Glass" hint="How much shows through panels and menus.">
+            <Segmented<Glass>
+              label="Glass"
+              value={look.glass}
+              onValueChange={(glass) => set({ glass })}
+              options={[
+                { value: "clear", label: t("Clear") },
+                { value: "frosted", label: t("Frosted") },
+                { value: "solid", label: t("Solid") },
+              ]}
+            />
+          </Row>
+          <Row label="Background colour" hint="How much of the theme's colour is behind everything. Always one flat colour.">
+            <Segmented<Tint>
+              label="Background colour"
+              value={look.tint}
+              onValueChange={(tint) => set({ tint })}
+              options={[
+                { value: "none", label: t("None") },
+                { value: "soft", label: t("Soft") },
+                { value: "strong", label: t("Strong") },
+              ]}
+            />
+          </Row>
+        </>
+      ) : null}
       <Row label="Corners" hint="The shape of buttons, cards and panels.">
         <Segmented<Corners>
           label="Corners"
@@ -244,9 +253,10 @@ function LookRows() {
 /** Each typeface written in itself. */
 function FontPicker() {
   const { prefs, setPrefs } = useShell();
+  const t = useT();
   return (
     <div role="radiogroup" aria-label="Typeface" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-      {APP_FONTS.map((f) => {
+      {(prefs.style === "glass" ? APP_FONTS : [{ id: STYLE_FONT, name: t(styleById(prefs.style).name), note: t("The style's own"), css: styleById(prefs.style).font }, ...APP_FONTS]).map((f) => {
         const on = prefs.appFont === f.id;
         return (
           <button
@@ -405,6 +415,13 @@ function Appearance() {
           ]}
         />
       </Row>
+      <div data-setting="Style" className="flex flex-col gap-3 border-b border-line-subtle py-4">
+        <div>
+          <div className="text-sm font-medium text-ink">{t("Style")}</div>
+          <div className="mt-0.5 max-w-[62ch] text-xs text-ink-2">{t("A whole new look: shapes, lines, buttons and type, not only colours. Your files never change, and Glass brings back the look you had.")}</div>
+        </div>
+        <StylePicker />
+      </div>
       <Row label="Typeface" hint="The font for the whole app. All of them come with Crate, so nothing is fetched from another site.">
         <FontPicker />
       </Row>

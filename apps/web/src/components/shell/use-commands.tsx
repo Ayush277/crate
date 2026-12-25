@@ -31,6 +31,7 @@ import {
   TextSearch,
   MessageSquareText,
   MessageSquareHeart,
+  Palette,
   UserRound,
   Archive,
   LayoutTemplate,
@@ -59,6 +60,7 @@ import { useHrefTitle } from "@/components/library/use-href-title";
 import { useHasDesk } from "@/lib/desktop/desk";
 import { listenDesktop } from "@/lib/desktop/native";
 import { createMatcher, getShortcut, shortcutKeys, shortcuts, type ShortcutId } from "@/lib/shortcuts";
+import { putOn, STYLES } from "@/lib/styles";
 import { activeTab, HOME } from "@/lib/tabs";
 import { TOOLS, toolHref } from "@/lib/tools/list";
 import { useShell } from "./shell-context";
@@ -265,6 +267,17 @@ export function usePaletteItems(): PaletteItem[] {
         run: () => setPrefs({ theme: t.v }),
       });
     }
+    for (const s of STYLES) {
+      items.push({
+        id: `style-${s.id}`,
+        group: "Appearance",
+        label: `${translate(prefs.language, "Style")}: ${translate(prefs.language, s.name)}`,
+        keywords: ["theme", "look", "appearance", s.name],
+        icon: <Palette size={16} aria-hidden />,
+        ...(prefs.style === s.id ? { hint: "current" } : {}),
+        run: () => setPrefs((now) => putOn(s.id, now)),
+      });
+    }
     for (const d of ["compact", "default", "comfortable"] as const) {
       items.push({
         id: `density-${d}`,
@@ -308,7 +321,7 @@ export function usePaletteItems(): PaletteItem[] {
     if (account.canGiveFeedback)
       items.push({ id: "feedback", group: "Help", label: translate(prefs.language, "Give feedback"), keywords: ["review", "stars", "rate", "comment"], icon: <MessageSquareHeart size={16} aria-hidden />, run: account.openFeedback });
     return [...items, ...folderItems, ...fileItems];
-  }, [mac, prefs.theme, prefs.density, prefs.language, prefs.blurPreviews, backUp, pickRestore, openSample, setPrefs, navigate, tabs, dispatchTabs, path, actions, snapshot, titleFor, ui, account.status, account.canGiveFeedback, account.openFeedback, menuBar]);
+  }, [mac, prefs.theme, prefs.style, prefs.density, prefs.language, prefs.blurPreviews, backUp, pickRestore, openSample, setPrefs, navigate, tabs, dispatchTabs, path, actions, snapshot, titleFor, ui, account.status, account.canGiveFeedback, account.openFeedback, menuBar]);
 }
 
 /** ⌘K results for words found inside files, with where they were found. */

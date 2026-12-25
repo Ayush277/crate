@@ -766,9 +766,18 @@ a, button, summary, [role="button"], [role="tab"] { -webkit-tap-highlight-color:
 .crate-reader[data-paper="night"] [data-page] canvas { filter: invert(0.9) hue-rotate(180deg); }
 .crate-reader[data-paper="night"] [data-page] svg [style*="multiply"] { mix-blend-mode: screen !important; opacity: 0.35; }
 
-/* The bell (shell/whats-new.tsx): rings, and "New features" slides out beside it once per release. */
-.crate-news-label { display: grid; align-items: center; height: 24px; max-width: 0; margin-right: 0; opacity: 0; overflow: hidden; visibility: hidden; transition: max-width 420ms var(--ease-out), opacity 260ms ease-out, margin 420ms var(--ease-out), visibility 420ms; }
-.crate-news-label.is-out { max-width: 180px; margin-right: 4px; opacity: 1; visibility: visible; }
+/* The bell (shell/notifications.tsx): red needs you, yellow is coming up, green is news. It's filled with
+   that colour, and what it's about slides out over the bar beside it, once, without moving anything. */
+[data-tone="bad"] { --tone: var(--signal-bad); --tone-ink: var(--signal-bad-ink); --tone-text: var(--danger); }
+[data-tone="soon"] { --tone: var(--signal-soon); --tone-ink: var(--signal-soon-ink); --tone-text: var(--warn); }
+[data-tone="good"] { --tone: var(--signal-good); --tone-ink: var(--signal-good-ink); --tone-text: var(--ok); }
+.crate-tone-fill { background-color: var(--tone); color: var(--tone-ink); }
+.crate-tone-dot { background-color: var(--tone); }
+.crate-tone-text { color: var(--tone-text); }
+.crate-tone-chip { background-color: color-mix(in srgb, var(--tone) 18%, transparent); color: var(--tone-text); }
+.crate-bell svg { fill: var(--tone); }
+.crate-news-label { position: absolute; right: calc(100% + 4px); top: 50%; translate: 0 -50%; display: grid; align-items: center; height: 26px; width: max-content; max-width: 0; opacity: 0; overflow: hidden; visibility: hidden; transition: max-width 420ms var(--ease-out), opacity 260ms ease-out, visibility 420ms; }
+.crate-news-label.is-out { max-width: min(280px, 60vw); opacity: 1; visibility: visible; }
 .crate-news-ring { animation: crate-news-ring 900ms ease-in-out 2; }
 @keyframes crate-news-ring { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(14deg); } 20%, 40% { transform: rotate(-12deg); } 50% { transform: rotate(6deg); } }
 @media (prefers-reduced-motion: reduce) { .crate-news-ring { animation: none; } .crate-news-label { transition: none; } }
@@ -776,6 +785,16 @@ a, button, summary, [role="button"], [role="tab"] { -webkit-tap-highlight-color:
 /* Dragging files: the folder they'd go into lights up. */
 [data-dragging], [data-dragging] * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
 [data-drop-over] { background-color: color-mix(in srgb, var(--accent) 16%, var(--bg-surface)) !important; box-shadow: 0 0 0 2px var(--accent) !important; }
+
+/* The bar that names what's selected (library/selection-bar.tsx). Messages wait above it, and it's out of the way of a drag. */
+.crate-pick > * { animation: crate-pick 220ms var(--ease-out) both; }
+@keyframes crate-pick { from { opacity: 0; transform: translateY(14px); } }
+[data-dragging] .crate-pick { visibility: hidden; }
+/* Room to scroll the end of the page out from under the bar. */
+html[data-picked] [data-page] { padding-bottom: 176px; }
+html[data-picked] [data-messages] { bottom: calc(1rem + var(--phone-bar, 0px) + 108px); }
+@media (max-width: 767px) { html[data-picked] [data-messages] { bottom: calc(1rem + var(--phone-bar, 0px) + 140px); } }
+@media (prefers-reduced-motion: reduce) { .crate-pick > * { animation: none; } }
 
 /* Opening a file: its card grows into the page (lib/grow.ts). */
 ::view-transition-group(*) { animation-duration: 240ms; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }

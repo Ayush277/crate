@@ -1,16 +1,17 @@
 "use client";
 
 import { UpdateButton } from "@/components/desktop/update-prompt";
-import { Button, cx, IconButton, Menu, MenuContent, MenuLabel, MenuRadioGroup, MenuTrigger, Tooltip } from "@crate/ui";
+import { Button, cx, IconButton, Menu, MenuContent, MenuLabel, MenuRadioGroup, MenuSeparator, MenuTrigger, Tooltip, NameText } from "@crate/ui";
 import { ArrowLeft, ArrowRight, Menu as MenuIcon, Monitor, Moon, PanelLeft, Search, Sun, WifiOff } from "lucide-react";
 import { useHrefTitle } from "@/components/library/use-href-title";
 import type { ThemePref } from "@/lib/prefs";
+import { putOn, STYLES, type StyleId } from "@/lib/styles";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import { useShell } from "./shell-context";
 import { TabStrip } from "./tab-strip";
 import { useT } from "@/lib/i18n";
 import { useOnline } from "@/lib/use-online";
-import { WhatsNewBell } from "./whats-new";
+import { NotificationBell } from "./notifications";
 import { AccountButton } from "@/components/account/account-button";
 
 const themeIcon = { light: Sun, dark: Moon, system: Monitor } as const;
@@ -41,7 +42,7 @@ export function TitleBar() {
   const ThemeIcon = themeIcon[prefs.theme];
 
   return (
-    <header className="relative z-[var(--z-overlay)] flex shrink-0 flex-wrap items-center gap-x-1 rounded-xl bg-surface px-1.5 shadow-1 max-md:mx-2 md:h-[var(--titlebar-h)] md:flex-nowrap md:px-2">
+    <header data-ui="bar" className="relative z-[var(--z-overlay)] flex shrink-0 flex-wrap items-center gap-x-1 rounded-xl bg-surface px-1.5 shadow-1 max-md:mx-2 md:h-[var(--titlebar-h)] md:flex-nowrap md:px-2">
       <IconButton label={t("Open navigation")} className="md:hidden" onClick={() => setOverlay("drawer")}>
         <MenuIcon size={18} aria-hidden />
       </IconButton>
@@ -69,7 +70,7 @@ export function TitleBar() {
       </div>
       {/* On wider screens the tab already says it, so it's only spoken there. */}
       <h1 className="flex h-12 min-w-0 flex-1 items-center text-md font-semibold tracking-[-0.01em] text-ink md:sr-only">
-        <span className="truncate">{titleFor(href)}</span>
+        <NameText name={titleFor(href)} />
       </h1>
       <TabStrip className={cx("max-md:order-last max-md:basis-full max-md:pb-1.5 md:ml-1 md:flex-1", tabs.tabs.length < 2 && "max-md:hidden")} />
 
@@ -78,7 +79,7 @@ export function TitleBar() {
         <IconButton label={t("Search files and commands")} className="md:hidden" onClick={() => setOverlay("palette")}>
           <Search size={17} aria-hidden />
         </IconButton>
-        <WhatsNewBell />
+        <NotificationBell />
         <Menu>
           <Tooltip content={t("Theme")}>
             <MenuTrigger asChild>
@@ -98,6 +99,9 @@ export function TitleBar() {
                 { value: "system", label: t("Match system") },
               ]}
             />
+            <MenuSeparator />
+            <MenuLabel>{t("Style")}</MenuLabel>
+            <MenuRadioGroup<StyleId> value={prefs.style} onValueChange={(id) => setPrefs((now) => putOn(id, now))} options={STYLES.map((s) => ({ value: s.id, label: t(s.name) }))} />
           </MenuContent>
         </Menu>
         <UpdateButton />
