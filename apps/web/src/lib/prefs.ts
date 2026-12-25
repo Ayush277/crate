@@ -1,6 +1,7 @@
+import { defaultGraph, graphSchema } from "./graph/options.ts";
 import { z } from "zod";
 import { fontVarsBoot } from "./fonts";
-import { themeVarsBoot } from "./themes";
+import { defaultLook, themeVarsBoot } from "./themes";
 
 export const PREFS_KEY = "crate.prefs.v1";
 
@@ -9,6 +10,16 @@ export const prefsSchema = z.object({
   density: z.enum(["compact", "default", "comfortable"]).catch("default"),
   /** A colour preset from lib/themes.ts. */
   themePreset: z.string().max(32).catch("crate"),
+  /** More on the look (see Look in lib/themes.ts). */
+  look: z
+    .object({
+      own: z.string().regex(/^#[0-9a-f]{6}$/i).catch("#7C3AED"),
+      darkPreset: z.string().max(32).catch(""),
+      glass: z.enum(["clear", "frosted", "solid"]).catch("clear"),
+      tint: z.enum(["none", "soft", "strong"]).catch("soft"),
+      corners: z.enum(["sharp", "normal", "round"]).catch("normal"),
+    })
+    .catch(defaultLook),
   /** A custom accent colour (#RRGGBB), or "" for the preset's own. */
   accent: z.string().regex(/^(#[0-9a-fA-F]{6})?$/).catch(""),
   /** Accent colours saved for later. */
@@ -43,6 +54,8 @@ export const prefsSchema = z.object({
   folderColours: z.record(z.string(), z.string().max(16)).catch({}),
   /** Links drawn between files in the graph, as pairs of file ids (see lib/graph/links.ts). */
   fileLinks: z.array(z.tuple([z.string().min(1).max(64), z.string().min(1).max(64)])).max(5000).catch([]),
+  /** The graph's filters, groups, look and forces. */
+  graph: graphSchema.catch(defaultGraph),
   /** Add files opens the file picker straight away, without the sheet that explains what's supported. */
   addDirect: z.boolean().catch(false),
   /** Blur the pictures of files' contents in lists until pointed at, for shared screens. */
@@ -99,6 +112,7 @@ export const defaultPrefs: Prefs = {
   theme: "system",
   density: "default",
   themePreset: "crate",
+  look: defaultLook,
   accent: "",
   savedAccents: [],
   appFont: "inter",
@@ -121,6 +135,7 @@ export const defaultPrefs: Prefs = {
   pinned: [],
   folderColours: {},
   fileLinks: [],
+  graph: defaultGraph,
   addDirect: false,
   blurPreviews: false,
   navClosed: [],

@@ -43,7 +43,7 @@
 - **Collect files by link.** Send one link and other people's files arrive in a folder of yours. They see nothing of yours.
 - **Focus timer, exam plan and your week.** Work on one file against a timer, turn a syllabus into daily tasks, and see what you got done.
 - **Google Drive sync.** Keep a copy in your own Drive and open the same files on your other devices.
-- **Automatic backup, quick look and find duplicates.** Daily or weekly backups to a folder you choose, Space to look at a file without opening it, and spare copies cleared up.
+- **Quick look and find duplicates.** Space to look at a file without opening it, and spare copies cleared up.
 - **Crate outside its window, on the Mac.** A menu bar panel, ⌥ Space search, a drop shelf, Finder actions, copy history and desktop widgets.
 - **Works without internet**, opens where you left off, and has a new look: clear panels on one flat colour.
 
@@ -95,7 +95,8 @@ Eighteen of them, under **Tools** in the sidebar. They run on your device, and w
 - **Search inside files.** ⌘K and Library search find the words in PDFs, Word files, sheets, slides, notes and data files, with a snippet and the page. Scanned pages and photos are read with OCR, on your device.
 - **Names that say something.** New files with a meaningless name get one from their title, the kind of paper they are, or a sheet's columns. Names that already say something are left alone, and Settings → Search & AI switches it off.
 - **Sync through your own Google Drive.** Turn it on in Profile → Sync. Files go from your browser to a “Crate” folder in your Drive, and Crate can't see anything else there. Sign in on another device to open them.
-- **Automatic backup.** A full backup, daily or weekly, into a folder you choose, only when something has changed.
+- **Backups when you want them.** Download everything as one ZIP, or have copies added to a folder you choose, daily or weekly. Nothing is saved by itself unless you turn it on.
+- **A graph of your files.** Every file, folder and tag by name, joined by mentions, canvases, tags and shared words, with filters, colour groups and a local view, in the manner of Obsidian.
 - **Plan beside your files.** Planner for days, weeks and months, organizer pages, canvases that link files and notes, templates, and today's tasks on Home.
 - **Copy text from a photo.** Printed English words, read on your device.
 - **Lock files with a password.** One encrypted file (AES-256-GCM) that hides names as well as contents. A forgotten password can't be recovered.

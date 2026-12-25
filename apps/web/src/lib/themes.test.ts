@@ -1,10 +1,10 @@
 import { contrastRatio } from "@crate/design-system";
 import { describe, expect, it } from "vitest";
-import { BASE, readableAccent, THEME_PRESETS, themeVars, type Mode } from "./themes";
+import { BASE, defaultLook, ownPreset, readableAccent, THEME_PRESETS, THEMED_VARS, themeVars, type Mode } from "./themes";
 import { parsePrefs } from "./prefs";
 
 describe("theme presets", () => {
-  for (const p of THEME_PRESETS) {
+  for (const p of [...THEME_PRESETS, ...["#FFFF00", "#000000", "#FFFFFF", "#FF0000"].map(ownPreset)]) {
     for (const mode of ["light", "dark"] as Mode[]) {
       it(`${p.name} (${mode}) keeps text and accents readable`, () => {
         const v = { ...BASE[mode], ...p[mode] };
@@ -38,5 +38,14 @@ describe("theme presets", () => {
     const p = parsePrefs(JSON.stringify({ accent: "red", savedAccents: ["#12"] }));
     expect(p.accent).toBe("");
     expect(p.savedAccents).toEqual([]);
+  });
+
+  it("adds the chosen look, and can clear all of it again", () => {
+    expect(themeVars("crate", "light", "", defaultLook)).toEqual({});
+    const v = themeVars("crate", "dark", "", { ...defaultLook, darkPreset: "ocean", glass: "solid", tint: "none", corners: "round" });
+    expect(v["--bg-app"]).toBe("#0A1416");
+    expect(v["--glass-tint"]).toBe("0%");
+    expect(v["--radius-md"]).toBe("15px");
+    for (const k of Object.keys(v)) expect(THEMED_VARS).toContain(k);
   });
 });

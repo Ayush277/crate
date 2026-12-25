@@ -111,7 +111,7 @@ export function Sidebar({ variant }: { variant: Variant }) {
   return (
     <nav aria-label={t("Workspace")} className="flex h-full flex-col px-2.5 pb-2.5">
       <div className={cx("flex h-[var(--titlebar-h)] shrink-0 items-center px-2.5", rail ? "justify-center" : variant === "auto" && "max-lg:justify-center")}>
-        <Link href="/" className="rounded-xs outline-none focus-visible:shadow-focus" aria-label={t("Crate website")}>
+        <Link href="/app/" className="rounded-xs outline-none focus-visible:shadow-focus" aria-label={t("Crate, go to Home")}>
           <Wordmark compact={rail || undefined} nameClassName={variant === "auto" ? "max-lg:hidden" : undefined} />
         </Link>
       </div>

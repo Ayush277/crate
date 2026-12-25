@@ -59,11 +59,6 @@
   --text-display-l: 64px;
   --text-display-l--line-height: 64px;
 
-  --radius-xs: 4px;
-  --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 18px;
 
   --shadow-0: var(--elev-0);
   --shadow-1: var(--elev-1);
@@ -98,4 +93,13 @@
     from { opacity: 0; }
     to { opacity: 1; }
   }
+}
+
+/* Not inline: Settings → Appearance → Corners changes these while Crate runs. */
+@theme {
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
 }

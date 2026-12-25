@@ -1,11 +1,10 @@
 import { openDB, type IDBPDatabase } from "idb";
 import { macBackups, newerApp, onDesktop } from "@/lib/desktop/native";
-import { downloadBlob } from "@/lib/download";
 
 /**
- * Backups that make themselves. The person says how often and picks a folder once; Crate then adds a
- * full backup there when something has changed, and clears out its own old ones. Where a browser can't
- * write to a folder (Safari, Firefox, phones) the backup is an ordinary download instead.
+ * Copies of the whole library that Crate adds to a folder by itself. Off unless someone asks for it:
+ * they say how often and pick the folder once, and Crate clears out its own old ones. Nothing is ever
+ * downloaded by itself, so browsers that can't write to a folder (Safari, Firefox, phones) don't have this.
  */
 
 export type Every = "off" | "day" | "week";
@@ -16,7 +15,7 @@ export const PERIOD: Record<Exclude<Every, "off">, number> = { day: DAY, week: 7
 
 export interface AutoBackup {
   every: Every;
-  /** The folder, for showing. Null: downloads. */
+  /** The folder, for showing. */
   place: string | null;
   /** When it last made one, and when it last looked and found nothing new. */
   at: number | null;
@@ -30,7 +29,8 @@ export interface AutoBackup {
   said: number | null;
 }
 
-const KEY = "crate.backup.auto.v1";
+// v1 was on for people who hadn't meant to have ZIP files arrive by themselves: everyone starts again from off.
+const KEY = "crate.backup.auto.v2";
 const none: AutoBackup = { every: "off", place: null, at: null, looked: null, mark: null, names: [], problem: null, said: null };
 export const NO_AUTO = none;
 export const AUTO_KEY = KEY;
@@ -97,11 +97,11 @@ let db: Promise<IDBPDatabase> | null = null;
 const database = () => (db ??= openDB("crate-backup", 1, { upgrade: (d) => void d.createObjectStore("folder") }));
 const chosen = async () => ((await (await database()).get("folder", "main")) as WritableDir | undefined) ?? null;
 
-export type PlaceKind = "mac" | "folder" | "downloads" | "none";
-/** "none": a Mac app from before it could write backups by itself. */
+export type PlaceKind = "mac" | "folder" | "none";
+/** "none": a browser that can't write to a folder, or a Mac app from before it could. */
 export async function placeKind(): Promise<PlaceKind> {
   if (onDesktop()) return (await newerApp()) ? "mac" : "none";
-  return "showDirectoryPicker" in window ? "folder" : "downloads";
+  return "showDirectoryPicker" in window ? "folder" : "none";
 }
 
 /** Asks for the folder; call it from a click. Null if the person cancelled. */
@@ -134,7 +134,6 @@ export async function checkPlace(kind: PlaceKind): Promise<void> {
 
 export async function putBackup(kind: PlaceKind, name: string, zip: Blob): Promise<void> {
   if (kind === "mac") return macBackups.write(name, zip);
-  if (kind === "downloads") return downloadBlob(name, zip);
   const dir = await chosen();
   if (!dir) throw new Error("Choose a folder for backups first.");
   try {
@@ -158,7 +157,7 @@ export async function putBackup(kind: PlaceKind, name: string, zip: Blob): Promi
 
 /** Clears out automatic backups past the newest few. Returns the ones that remain. */
 export async function clearOld(kind: PlaceKind, names: string[]): Promise<string[]> {
-  if (kind === "downloads" || names.length <= KEEP_BACKUPS) return names.slice(-KEEP_BACKUPS);
+  if (names.length <= KEEP_BACKUPS) return names.slice(-KEEP_BACKUPS);
   const dir = kind === "folder" ? await chosen() : null;
   // One that can't be removed, or was already, isn't worth failing a good backup over.
   for (const n of names.slice(0, -KEEP_BACKUPS)) await (kind === "mac" ? macBackups.remove(n) : dir?.removeEntry(n))?.catch(() => undefined);

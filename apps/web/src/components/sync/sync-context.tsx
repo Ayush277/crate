@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useAccount } from "@/components/account/account-context";
 import { useLibrary } from "@/components/library/library-context";
 import { driveSyncSetUp } from "@/lib/sync/client-id";
-import { connectDrive, currentToken, DriveAuthError, forgetToken, stopWaitingForDrive } from "@/lib/sync/drive";
+import { connectDrive, currentToken, DriveAuthError, forgetDrive, forgetToken, setDriveOwner, staysConnected, stopWaitingForDrive } from "@/lib/sync/drive";
 import { useNewerApp, useOnDesktop } from "@/lib/desktop/native";
 import { emptyBase, librarySignature } from "@/lib/sync/plan";
 import { runSync, type SyncMemory, type SyncProgress } from "@/lib/sync/run";
@@ -28,6 +28,11 @@ interface SyncValue {
   /** What Google Drive held after the last sync, and whose Drive it is. */
   cloud: { files: number; account: string | null } | null;
   syncNow: () => Promise<void>;
+  /** Syncs by itself. Off: only when someone presses Sync now. */
+  auto: boolean;
+  setAuto: (on: boolean) => void;
+  /** Google's access renews itself here, so there's no reconnecting. */
+  lasting: boolean;
 }
 
 const SyncContext = createContext<SyncValue | null>(null);
@@ -40,6 +45,8 @@ export function useSync(): SyncValue {
 
 interface Saved {
   on: boolean;
+  /** Missing in what older versions saved: on. */
+  auto?: boolean;
   memory: SyncMemory;
 }
 
@@ -66,7 +73,8 @@ function save(userId: string, s: Saved) {
 /**
  * Google Drive sync, per Crate account: on/off, when it runs, and what it says. It syncs when Crate
  * opens, a few seconds after the library changes, when the window comes back into focus, and every
- * minute while it's on screen. When Google's access runs out it tries to renew it quietly, then asks to Reconnect.
+ * minute while it's on screen, unless Auto sync is off. When Google's access runs out it's renewed quietly
+ * where it can be, and only then asks to Reconnect.
  */
 export function SyncProvider({ children }: { children: ReactNode }) {
   const account = useAccount();
@@ -96,10 +104,15 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     savedRef.current = saved;
   });
 
+  // Before the effects that sync: whose Drive this is.
+  const status = account.status;
   useEffect(() => {
+    setDriveOwner(userId);
+    // Signed out on a computer someone else may use: the hour of access left goes too.
+    if (status === "signed-out") forgetToken();
     syncedSig.current = null;
     warned.current = false;
-  }, [userId]);
+  }, [userId, status]);
 
   const persist = useCallback((next: Saved) => {
     const id = live.current.userId;
@@ -124,12 +137,13 @@ export function SyncProvider({ children }: { children: ReactNode }) {
           again.current = false;
           if (!currentToken()) {
             setState("connecting");
-            await connectDrive({ interactive, hint: email });
+            // The Google account sync uses, which needn't be the one that signs in to Crate.
+            await connectDrive({ interactive, hint: s.memory.cloud?.account ?? email });
           }
           setState("syncing");
           setMessage(null);
           const { result, memory, signature } = await runSync(live.current.lib.withBackend, savedRef.current!.memory, setProgress);
-          persist({ on: true, memory });
+          persist({ ...savedRef.current!, on: true, memory });
           // The library as sync left it: no need to sync again until it changes from here.
           syncedSig.current = signature;
           setProgress(null);
@@ -166,11 +180,12 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     syncRef.current = sync;
   }, [sync]);
 
+  const auto = !!saved?.on && saved.auto !== false;
   // When the library changes (here or in another tab), sync a few seconds later.
   const ready = lib.status.state === "ready";
   const sig = useMemo(() => (ready ? librarySignature(lib.snapshot) : null), [ready, lib.snapshot]);
   useEffect(() => {
-    if (!saved?.on || !sig) return;
+    if (!auto || !sig) return;
     if (syncedSig.current === null) {
       syncedSig.current = sig;
       // First look after loading: sync now.
@@ -181,14 +196,14 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     syncedSig.current = sig;
     const t = setTimeout(() => void sync(false), 6000);
     return () => clearTimeout(t);
-  }, [saved?.on, sig, sync]);
+  }, [auto, sig, sync]);
 
   // Every minute, and on coming back to the window, for changes made on other computers.
   useEffect(() => {
-    if (!saved?.on) return;
-    // After Google's access runs out, only a click can bring it back: no point asking every minute.
+    if (!auto) return;
+    // Without lasting access, only a click brings it back once it runs out: no point asking every minute.
     const look = () => {
-      if (document.visibilityState === "visible" && currentToken()) void sync(false);
+      if (document.visibilityState === "visible" && (currentToken() || staysConnected())) void sync(false);
     };
     const every = setInterval(look, 60_000);
     const onFocus = () => {
@@ -203,7 +218,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onFocus);
     };
-  }, [saved?.on, sync]);
+  }, [auto, sync]);
 
   const turnOnDrive = useCallback(async () => {
     const s = savedRef.current;
@@ -219,12 +234,22 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     if (!s) return;
     persist({ ...s, on: false });
     stopWaitingForDrive();
-    forgetToken();
+    forgetDrive();
     setState("synced");
     setMessage(null);
   }, [persist]);
 
-  const syncNow = useCallback(() => sync(true), [sync]);
+  // Pressed with the access gone but renewable: there's nothing to ask Google's window for.
+  const syncNow = useCallback(() => sync(!staysConnected()), [sync]);
+  const setAuto = useCallback(
+    (on: boolean) => {
+      const s = savedRef.current;
+      if (!s) return;
+      persist({ ...s, auto: on });
+      if (on) syncedSig.current = null;
+    },
+    [persist],
+  );
 
   const value = useMemo<SyncValue>(
     () => ({
@@ -239,8 +264,12 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       turnOnDrive,
       turnOffDrive,
       syncNow,
+      auto,
+      setAuto,
+      // Read again whenever a sync starts or ends, which is when it can change.
+      lasting: state !== "off" && staysConnected(),
     }),
-    [saved, desktop, newer, state, progress, message, turnOnDrive, turnOffDrive, syncNow],
+    [saved, auto, setAuto, desktop, newer, state, progress, message, turnOnDrive, turnOffDrive, syncNow],
   );
   return <SyncContext.Provider value={value}>{children}</SyncContext.Provider>;
 }

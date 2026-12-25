@@ -2,26 +2,29 @@
 
 import { useEffect, useState } from "react";
 import { AUTH_MESSAGE, finishInSameWindow } from "@/lib/sync/drive";
-import { driveLinkForMac, isForMac } from "@/lib/sync/handover";
+import { driveLinkForMac, isForMac, type DriveAnswer } from "@/lib/sync/handover";
 
 export function DriveAuthReply() {
   const [text, setText] = useState("Connecting Google Drive…");
   const [link, setLink] = useState<string | null>(null);
   useEffect(() => {
-    const p = new URLSearchParams(location.hash.slice(1));
-    // The token never stays in the address bar or history.
+    // Access comes after the #, a code for lasting access after the ?.
+    const p = new URLSearchParams(location.hash.length > 1 ? location.hash.slice(1) : location.search.slice(1));
+    // Neither ever stays in the address bar or history.
     history.replaceState(null, "", location.pathname);
     const state = p.get("state") ?? "";
     // Without the Drive box ticked, Google still answers, but with access that can't be used.
     const access = (p.get("scope") ?? "drive.file").includes("drive.file") ? p.get("access_token") : null;
     const expiresIn = Number(p.get("expires_in") ?? "3600");
-    const answer = access ? { access, expiresIn } : { error: p.get("error") ?? (p.get("access_token") ? "access_denied" : "failed") };
+    const code = p.get("code");
+    const ok = !!(access || code);
+    const answer: DriveAnswer = code ? { code } : access ? { access, expiresIn } : { error: p.get("error") ?? (p.get("access_token") ? "access_denied" : "failed") };
 
     if (isForMac(state)) {
       driveLinkForMac(state, answer).then(
         (to) => {
           setLink(to);
-          setText(access ? "Your browser may ask to open Crate. Allow it, and Google Drive is connected there." : "Google Drive wasn't connected. Go back to Crate to try again.");
+          setText(ok ? "Your browser may ask to open Crate. Allow it, and Google Drive is connected there." : "Google Drive wasn't connected. Go back to Crate to try again.");
           location.assign(to);
         },
         () => setText("This didn't work. Go back to Crate and press Turn on again."),
@@ -29,16 +32,18 @@ export function DriveAuthReply() {
       return;
     }
 
-    const back = finishInSameWindow(state, access, expiresIn);
-    if (back) return location.replace(back);
-    const ch = new BroadcastChannel(AUTH_MESSAGE);
-    ch.postMessage({ type: AUTH_MESSAGE, state, ...answer });
-    ch.close();
-    if (window.parent !== window) return;
-    const t = setTimeout(() => {
-      setText(access ? "Google Drive is connected. You can close this window." : "Google Drive wasn't connected. You can close this window.");
-      window.close();
-    }, 300);
+    let t = 0;
+    void finishInSameWindow(state, answer).then((back) => {
+      if (back) return location.replace(back);
+      const ch = new BroadcastChannel(AUTH_MESSAGE);
+      ch.postMessage({ type: AUTH_MESSAGE, state, ...answer });
+      ch.close();
+      if (window.parent !== window) return;
+      t = window.setTimeout(() => {
+        setText(ok ? "Google Drive is connected. You can close this window." : "Google Drive wasn't connected. You can close this window.");
+        window.close();
+      }, 300);
+    });
     return () => clearTimeout(t);
   }, []);
   return (

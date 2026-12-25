@@ -1,6 +1,7 @@
 "use client";
 
 import { useSync } from "@/components/sync/sync-context";
+import Link from "next/link";
 import { formatBytes } from "@crate/file-core";
 import { Button, Dialog, IconChip, Segmented, useToast } from "@crate/ui";
 import { CheckCircle2, CircleAlert, DatabaseBackup, Loader2 } from "lucide-react";
@@ -283,8 +284,8 @@ export function BackupBanner({ className = "" }: { className?: string }) {
           {health.state === "stale"
             ? `That was ${last ? new Date(last.at).toLocaleDateString(undefined, { dateStyle: "medium" }) : "a while ago"}.`
             : onDesktop()
-              ? "If this Mac is lost, so are they. A backup is one ZIP with everything in it."
-              : `Clearing this site's data deletes them.${kept === "refused" ? " The browser may also clear them if the disk runs low." : ""} A backup is one ZIP with everything in it.`}
+              ? "If this Mac is lost, so are they. Turn on Google Drive and there's always a copy there, or save one ZIP with everything in it."
+              : `Clearing this site's data deletes them.${kept === "refused" ? " The browser may also clear them if the disk runs low." : ""} Turn on Google Drive and there's always a copy there, or download one ZIP with everything in it.`}
         </p>
       </div>
       <div className="flex gap-2">
@@ -292,8 +293,13 @@ export function BackupBanner({ className = "" }: { className?: string }) {
           Tomorrow
         </Button>
         <Button size="sm" disabled={!!busy} onClick={() => void backUp()}>
-          Back up now
+          {onDesktop() ? "Save a backup" : "Download a backup"}
         </Button>
+        {sync.driveSetUp && !sync.driveOn ? (
+          <Link href="/app/account/#sync-title" className="inline-flex h-7 items-center rounded-sm bg-accent px-2.5 text-xs font-medium text-accent-ink outline-none hover:bg-accent-hover focus-visible:shadow-focus">
+            Use Google Drive
+          </Link>
+        ) : null}
       </div>
     </section>
   );
@@ -318,22 +324,38 @@ const EVERY: { value: Every; label: string }[] = [
   { value: "week", label: "Weekly" },
 ];
 
-/** What automatic backups will do here, in one plain line. */
+/** Settings → Storage: where the second copy lives. Crate is free and has no storage of its own, so it's the person's Google Drive. */
+export function DriveCopy() {
+  const sync = useSync();
+  const working = sync.driveOn && !!sync.lastSyncedAt && sync.state !== "reconnect" && sync.state !== "error";
+  return (
+    <span className="flex flex-wrap items-center justify-end gap-2">
+      <span className="inline-flex items-center gap-1.5 text-xs text-ink-2">
+        {working ? <CheckCircle2 size={14} aria-hidden className="text-ok" /> : <CircleAlert size={14} aria-hidden className="text-warn" />}
+        {working ? `Last saved there ${new Date(sync.lastSyncedAt!).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}` : sync.driveOn ? "Needs a look" : "Off"}
+      </span>
+      <Link href="/app/account/#sync-title" className="inline-flex h-7 items-center rounded-md border border-line px-3 text-sm text-ink outline-none hover:bg-hover focus-visible:shadow-focus">
+        {sync.driveOn ? "Open sync" : "Turn on"}
+      </Link>
+    </span>
+  );
+}
+
+/** What saving copies to a folder does, in one plain line. */
 export function autoBackupHint(kind: PlaceKind | null): string {
-  if (kind === "none") return "Your copy of the Mac app is older than this. The newest Crate for Mac has it.";
-  if (kind === "downloads") return "A full backup by itself, when something has changed. This browser can't save to a folder you choose, so each one goes to your downloads. Crate has to be open.";
-  return `A full backup by itself, into a folder you choose, when something has changed. Crate keeps the newest ${KEEP_BACKUPS} and removes its own older ones. Crate has to be open.`;
+  if (kind === "none") return onDesktop() ? "Your copy of the Mac app is older than this. The newest Crate for Mac has it." : "This browser can't save to a folder by itself. Download a backup above instead.";
+  return `Off unless you turn it on. A full backup by itself, into a folder you choose, when something has changed. Crate keeps the newest ${KEEP_BACKUPS} and removes its own older ones. Crate has to be open.`;
 }
 
 /** Settings → Storage: how often, where, and how the last one went. */
 export function AutoBackupControls() {
   const { automatic, busy } = useBackup();
   const { auto, kind, setEvery, changePlace, allowAgain, needsClick } = automatic;
-  if (kind === "none") return <span className="text-xs text-ink-3">Needs a newer app</span>;
+  if (kind === "none") return <span className="text-xs text-ink-3">{onDesktop() ? "Needs a newer app" : "Not in this browser"}</span>;
   const when = auto.at ? new Date(auto.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : null;
   return (
     <div className="flex max-w-[300px] flex-col gap-2 sm:items-end sm:text-right">
-      <Segmented<Every> label="Automatic backup" value={auto.every} onValueChange={(v) => void setEvery(v)} options={EVERY} />
+      <Segmented<Every> label="Copies in a folder" value={auto.every} onValueChange={(v) => void setEvery(v)} options={EVERY} />
       {auto.every !== "off" ? (
         <>
           {auto.problem ? (
@@ -343,7 +365,6 @@ export function AutoBackupControls() {
           ) : when ? (
             <p className="text-xs text-ink-2">Last one: {when}</p>
           ) : null}
-          {kind !== "downloads" ? (
             <div className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end">
               <span className="max-w-[180px] truncate text-xs text-ink-2" title={auto.place ?? undefined}>
                 {auto.place}
@@ -362,7 +383,6 @@ export function AutoBackupControls() {
                 Change folder…
               </Button>
             </div>
-          ) : null}
         </>
       ) : null}
     </div>

@@ -20,6 +20,10 @@ export const SETTINGS: readonly SettingEntry[] = [
   e("appearance", "When Crate opens", "start home last file launch"),
   e("appearance", "Density", "compact spacing rows height"),
   e("appearance", "Colours", "colors preset theme palette"),
+  e("appearance", "In dark mode", "night theme second"),
+  e("appearance", "Glass", "transparency see-through frosted solid blur"),
+  e("appearance", "Background colour", "color tint strength"),
+  e("appearance", "Corners", "round sharp square radius"),
   e("appearance", "Accent colour", "color highlight button blue"),
   e("appearance", "Blur previews", "privacy hide pictures"),
   e("appearance", "Add files", "upload import choose"),
@@ -35,7 +39,8 @@ export const SETTINGS: readonly SettingEntry[] = [
   e("ai", "AI", "claude ollama key api assistant model"),
   e("storage", "Your files", "count size space used"),
   e("storage", "Full backup", "zip export save copy download"),
-  e("storage", "Automatic backup", "daily weekly schedule"),
+  e("storage", "Copy in Google Drive", "cloud sync free storage"),
+  e("storage", "Copies in a folder", "automatic backup daily weekly schedule zip"),
   e("storage", "Restore from a backup", "import recover zip"),
   e("storage", "Duplicate files", "copies clean up free space"),
   e("storage", "Where files are kept", "location folder disk database"),
@@ -58,6 +63,7 @@ export const SETTINGS: readonly SettingEntry[] = [
   e("account", "Sync and cloud backup", "google drive phone devices"),
   e("account", "Working together", "team share live collaborate"),
   e("account", "What's stored where", "privacy data"),
+  e("about", "Crate website", "go to website home page site"),
   e("about", "About & licences", "version copyright open source creator"),
 ];
 

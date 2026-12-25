@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, IconChip } from "@crate/ui";
+import { Button, IconChip, Segmented } from "@crate/ui";
 import { Check, Cloud, HardDrive, Loader2, RefreshCw, Server } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useOnDesktop } from "@/lib/desktop/native";
@@ -71,7 +71,28 @@ export function SyncCard() {
               {sync.cloud.account ? <span className="block break-words">Google account: {sync.cloud.account}. Use the same one on every device.</span> : null}
             </p>
           ) : null}
-          {desktop && sync.driveSetUp ? <p className="mt-1 text-sm text-ink-3">In the Mac app, Google asks you to reconnect about once an hour, and each time Crate is opened.</p> : null}
+          {sync.driveOn && sync.lasting ? (
+            <p className="mt-1 text-sm text-ink-3">Stays connected. You won&apos;t be asked to reconnect while you keep using it.</p>
+          ) : sync.driveSetUp ? (
+            <p className="mt-1 text-sm text-ink-3">{desktop ? "In the Mac app, Google may ask you to reconnect about once an hour." : "Google may ask you to reconnect now and then."}</p>
+          ) : null}
+          {sync.driveOn ? (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+              <span className="min-w-0 text-sm">
+                <span className="block font-medium text-ink">Auto sync</span>
+                <span className="block text-ink-3">{sync.auto ? "After every change, and every minute while Crate is open." : "Only when you press Sync now."}</span>
+              </span>
+              <Segmented<"on" | "off">
+                label="Auto sync"
+                value={sync.auto ? "on" : "off"}
+                onValueChange={(v) => sync.setAuto(v === "on")}
+                options={[
+                  { value: "on", label: "On" },
+                  { value: "off", label: "Off" },
+                ]}
+              />
+            </div>
+          ) : null}
           <div className="mt-3 flex flex-wrap gap-2">
             {!sync.driveOn ? (
               <Button variant="primary" disabled={!sync.driveSetUp} onClick={() => void sync.turnOnDrive()}>

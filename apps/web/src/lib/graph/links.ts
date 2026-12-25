@@ -1,5 +1,5 @@
 /**
- * Links between files, for the Graph. Two kinds:
+ * Links between files, for the Graph (lib/graph/model.ts has the rest). Two kinds:
  * - drawn links: made by dragging one dot onto another, kept per device with the preferences
  *   as pairs of file ids;
  * - mentions: `[[File name]]` written inside a note, text file or document, found by reading it.
@@ -35,11 +35,4 @@ export function wikiNames(text: string): string[] {
   const out = new Set<string>();
   for (const m of text.matchAll(/\[\[([^[\]\n|]{1,200})(?:\|[^[\]\n]*)?\]\]/g)) out.add(m[1]!.trim());
   return [...out].filter(Boolean);
-}
-
-/** Matches a written name to a file: the full name, or the name without its extension, ignoring case. */
-export function matchName(name: string, files: readonly { id: string; name: string }[]): string | null {
-  const n = name.toLowerCase();
-  const stem = (s: string) => (s.includes(".") ? s.slice(0, s.lastIndexOf(".")) : s).toLowerCase();
-  return files.find((f) => f.name.toLowerCase() === n)?.id ?? files.find((f) => stem(f.name) === n)?.id ?? null;
 }

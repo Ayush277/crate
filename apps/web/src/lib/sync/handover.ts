@@ -16,6 +16,8 @@ const IV = 12;
 export interface DriveAnswer {
   access?: string;
   expiresIn?: number;
+  /** Instead of access: Google's code, to be traded for access that lasts (see keep.ts). */
+  code?: string;
   error?: string;
 }
 

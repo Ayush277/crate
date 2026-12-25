@@ -6,8 +6,8 @@ import { QuickActions } from "./quick-actions";
 import { SearchAndAi } from "./search-ai";
 import { CreatorCard } from "@/components/creator-card";
 import { Button, cx, Dialog, FormatGlyph, IconChip, Segmented, useToast } from "@crate/ui";
-import { AppWindowMac, CircleUserRound, Check, FileType2, HardDrive, Info, Keyboard, Monitor, Moon, Palette, Plug, Sparkles, Sun, X, type LucideIcon } from "lucide-react";
-import { BASE, isHex, presetById, readableAccent, THEME_PRESETS } from "@/lib/themes";
+import { AppWindowMac, CircleUserRound, Check, FileType2, Globe, HardDrive, Info, Keyboard, Monitor, Moon, Palette, Plug, Sparkles, Sun, X, type LucideIcon } from "lucide-react";
+import { BASE, isHex, OWN_THEME, ownPreset, presetById, readableAccent, THEME_PRESETS, type Corners, type Glass, type Look, type Tint } from "@/lib/themes";
 import { resolveTheme } from "@/lib/prefs";
 import { APP_FONTS, CODE_FONTS, DOC_FONTS, type FontChoice, type TextSize } from "@/lib/fonts";
 import { showWelcome } from "@/components/shell/welcome";
@@ -22,6 +22,7 @@ import { APP_VERSION } from "@/lib/version";
 import { formatBytes } from "@crate/file-core";
 import { licences } from "@/lib/licences";
 import { COPYRIGHT, REPO_URL } from "@/lib/creator";
+import { SITE_URL } from "@/lib/share";
 import { settingsSections, type SettingsSectionId } from "@/lib/places";
 import { LANGS, useT, type Lang } from "@/lib/i18n";
 import { defaultPrefs, PREFS_KEY, type DensityPref, type ThemePref } from "@/lib/prefs";
@@ -31,7 +32,7 @@ import { useLibrary } from "@/components/library/library-context";
 import { libraryUsage, placeWords, revealLibrary, useOnDesktop } from "@/lib/desktop/native";
 import { useConnections } from "@/components/connections/connections-context";
 import { connectedHref } from "@/lib/connections/connections";
-import { AutoBackupControls, autoBackupHint, BackupStatus, useBackup } from "@/components/backup/backup-context";
+import { AutoBackupControls, autoBackupHint, BackupStatus, DriveCopy, useBackup } from "@/components/backup/backup-context";
 import { useAccount } from "@/components/account/account-context";
 import { Avatar } from "@/components/account/avatar";
 import { DefaultAppsSetting } from "@/components/desktop/default-apps";
@@ -132,9 +133,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function ThemePresets() {
   const { prefs, setPrefs } = useShell();
+  const t = useT();
   return (
     <div role="radiogroup" aria-label="Colour preset" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-      {THEME_PRESETS.map((p) => {
+      {[...THEME_PRESETS, ownPreset(prefs.look.own)].map((p) => {
         const on = prefs.themePreset === p.id;
         const light = { ...BASE.light, ...p.light };
         const dark = { ...BASE.dark, ...p.dark };
@@ -144,7 +146,7 @@ function ThemePresets() {
             type="button"
             role="radio"
             aria-checked={on}
-            title={p.description}
+            title={t(p.description)}
             onClick={() => setPrefs({ themePreset: p.id })}
             className={cx("flex flex-col gap-1.5 rounded-md border p-2 text-left outline-none transition-shadow focus-visible:shadow-focus", on ? "border-accent shadow-1" : "border-line-subtle hover:border-line")}
           >
@@ -160,12 +162,82 @@ function ThemePresets() {
             </span>
             <span className="flex items-center gap-1 text-xs font-medium text-ink">
               {on ? <Check size={12} aria-hidden className="text-accent" /> : null}
-              {p.name}
+              {t(p.name)}
             </span>
           </button>
         );
       })}
+      {prefs.themePreset === OWN_THEME || prefs.look.darkPreset === OWN_THEME ? (
+        <label className="col-span-full flex items-center gap-2 text-sm text-ink-2">
+          <input
+            type="color"
+            aria-label={t("Colour of your own theme")}
+            value={prefs.look.own}
+            onChange={(e) => setPrefs({ look: { ...prefs.look, own: e.target.value.toUpperCase() } })}
+            className="size-8 cursor-pointer rounded-sm border border-line bg-surface p-0.5"
+          />
+          {t("Pick any colour. Your own theme is made from it.")}
+        </label>
+      ) : null}
     </div>
+  );
+}
+
+/** Glass, the colour behind it, corners, and a second theme for dark mode. */
+function LookRows() {
+  const { prefs, setPrefs } = useShell();
+  const t = useT();
+  const { look } = prefs;
+  const set = (patch: Partial<Look>) => setPrefs({ look: { ...look, ...patch } });
+  return (
+    <>
+      <Row label="In dark mode" hint="Use another theme when Crate is dark.">
+        <select aria-label={t("In dark mode")} value={look.darkPreset} onChange={(e) => set({ darkPreset: e.target.value })} className="h-8 rounded-sm border border-line bg-surface px-2 text-sm text-ink outline-none focus-visible:shadow-focus">
+          <option value="">{t("The same theme")}</option>
+          {[...THEME_PRESETS, ownPreset(look.own)].map((p) => (
+            <option key={p.id} value={p.id}>
+              {t(p.name)}
+            </option>
+          ))}
+        </select>
+      </Row>
+      <Row label="Glass" hint="How much shows through panels and menus.">
+        <Segmented<Glass>
+          label="Glass"
+          value={look.glass}
+          onValueChange={(glass) => set({ glass })}
+          options={[
+            { value: "clear", label: t("Clear") },
+            { value: "frosted", label: t("Frosted") },
+            { value: "solid", label: t("Solid") },
+          ]}
+        />
+      </Row>
+      <Row label="Background colour" hint="How much of the theme's colour is behind everything. Always one flat colour.">
+        <Segmented<Tint>
+          label="Background colour"
+          value={look.tint}
+          onValueChange={(tint) => set({ tint })}
+          options={[
+            { value: "none", label: t("None") },
+            { value: "soft", label: t("Soft") },
+            { value: "strong", label: t("Strong") },
+          ]}
+        />
+      </Row>
+      <Row label="Corners" hint="The shape of buttons, cards and panels.">
+        <Segmented<Corners>
+          label="Corners"
+          value={look.corners}
+          onValueChange={(corners) => set({ corners })}
+          options={[
+            { value: "sharp", label: t("Sharp") },
+            { value: "normal", label: t("Default") },
+            { value: "round", label: t("Round") },
+          ]}
+        />
+      </Row>
+    </>
   );
 }
 
@@ -218,7 +290,10 @@ function FontSelect({ label, fonts, value, sample, onChange }: { label: string; 
   );
 }
 
-const ACCENT_SUGGESTIONS = ["#2747D9", "#0E7C86", "#1F7A4D", "#B45309", "#C0265B", "#6D4AE0", "#111827"];
+const ACCENT_SUGGESTIONS = [
+  "#2747D9", "#0B74C4", "#0891B2", "#0E7C86", "#0F8A6A", "#1F7A4D", "#4D7C0F", "#8F6400", "#B45309", "#C2410C",
+  "#D1432F", "#B5172F", "#C0265B", "#C43379", "#93278F", "#7C3AED", "#6D4AE0", "#7A4A21", "#475569", "#111827",
+];
 
 function AccentPicker() {
   const { prefs, setPrefs } = useShell();
@@ -233,7 +308,7 @@ function AccentPicker() {
   );
   const dark = resolveTheme(prefs.theme, systemDark) === "dark";
   const mode = dark ? "dark" : "light";
-  const preset = presetById(prefs.themePreset);
+  const preset = presetById((dark && prefs.look.darkPreset) || prefs.themePreset, prefs.look.own);
   const surface = preset[mode]["--bg-surface"] ?? BASE[mode]["--bg-surface"];
   const current = prefs.accent || (preset[mode]["--accent"] ?? BASE[mode]["--accent"]);
   const fixed = prefs.accent ? readableAccent(prefs.accent, surface, mode) : null;
@@ -281,7 +356,7 @@ function AccentPicker() {
           </>
         ) : null}
       </div>
-      <div className="flex flex-wrap items-center gap-2" aria-label="Suggested colours">
+      <div className="flex flex-wrap items-center gap-2" aria-label="Suggested colours" role="group">
         {ACCENT_SUGGESTIONS.map((h) => swatch(h))}
       </div>
       {saved.length ? (
@@ -378,6 +453,7 @@ function Appearance() {
       <Row label="Colours" hint="A colour preset for the whole app, in light and dark. Every preset keeps text readable.">
         <ThemePresets />
       </Row>
+      <LookRows />
       <Row label="Accent colour" hint="Buttons, links, selection and focus. Crate darkens or lightens it if needed so text on it stays readable.">
         <AccentPicker />
       </Row>
@@ -551,15 +627,18 @@ function Storage() {
           {trashedFiles.length ? ` (+ ${bytes(sum(trashedFiles))} in Trash)` : ""}
         </span>
       </Row>
-      <Row label="Full backup" hint="One ZIP with every file in its folders, plus stars, PDF marks, the Planner and your look-and-feel settings. Any computer can open it. Earlier versions, saved signatures and AI keys aren't in it.">
+      <Row label="Copy in Google Drive" hint="Crate is free and has no storage of its own. With sync on, your files are always in your own Google Drive too, and nothing is downloaded to this device by itself.">
+        <DriveCopy />
+      </Row>
+      <Row label="Full backup" hint="Only when you ask. Save it anywhere, such as the desktop. One ZIP with every file in its folders, plus stars, PDF marks, the Planner and your look-and-feel settings. Any computer can open it. Earlier versions, saved signatures and AI keys aren't in it.">
         <span className="flex flex-wrap items-center justify-end gap-2">
           <BackupStatus />
           <Button size="sm" variant="primary" disabled={!!backup.busy || !lib.snapshot.files.length} onClick={() => void backup.backUp()}>
-            Back up now
+            {desktop ? "Save a backup" : "Download a backup"}
           </Button>
         </span>
       </Row>
-      <Row label="Automatic backup" hint={autoBackupHint(backup.automatic.kind)}>
+      <Row label="Copies in a folder" hint={autoBackupHint(backup.automatic.kind)}>
         <AutoBackupControls />
       </Row>
       <Row label="Restore from a backup" hint="Adds back what's missing. Files already here are never overwritten or deleted.">
@@ -793,6 +872,12 @@ function About() {
   const where = placeWords(useOnDesktop());
   return (
     <Section title="About & licences">
+      <Row label="Crate website" hint="What Crate does, the guide, downloads and news. Opens in a new tab.">
+        <a href={`${SITE_URL}/?site`} target="_blank" rel="noopener" className="inline-flex h-8 items-center gap-2 rounded-md border border-line px-3 text-sm text-ink outline-none hover:bg-hover focus-visible:shadow-focus">
+          <Globe size={14} aria-hidden />
+          Go to website
+        </a>
+      </Row>
       <dl className="mb-6 grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1.5 text-sm">
         <dt className="text-ink-3">Version</dt>
         <dd>{APP_VERSION}</dd>

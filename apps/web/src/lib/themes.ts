@@ -23,6 +23,50 @@ export const BASE: Record<Mode, Required<Pick<Vars, "--bg-app" | "--bg-surface" 
   dark: { "--bg-app": "#0D0E10", "--bg-surface": "#151619", "--text": "#EDEEF2", "--text-2": "#A8AAB6", "--text-3": "#8E909D", "--accent": "#7088FF", "--accent-ink": "#0B0F2A" },
 };
 
+const clamp = (n: number) => Math.max(0, Math.min(255, Math.round(n)));
+const toHex = (rgb: number[]) => `#${rgb.map((v) => clamp(v).toString(16).padStart(2, "0")).join("")}`.toUpperCase();
+const fromHex = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+/** Mixes `hex` toward white (t > 0) or black (t < 0). */
+export function shade(hex: string, t: number): string {
+  const rgb = fromHex(hex);
+  return toHex(rgb.map((v) => (t >= 0 ? v + (255 - v) * t : v * (1 + t))));
+}
+/** `a` with some of `b` in it. */
+function mix(a: string, b: string, t: number): string {
+  const [x, y] = [fromHex(a), fromHex(b)];
+  return toHex(x.map((v, i) => v + (y[i]! - v) * t));
+}
+
+/** Every colour of a theme, worked out from its background and accent, with text kept readable on both. */
+function fromTwo(app: string, accent: string, mode: Mode): Vars {
+  const light = mode === "light";
+  const surface = light ? "#FFFFFF" : shade(app, 0.035);
+  const text = (base: string, tint: number) => {
+    let c = mix(base, accent, tint);
+    for (let i = 0; i < 20 && Math.min(contrastRatio(c, app), contrastRatio(c, surface)) < 4.8; i++) c = shade(c, light ? -0.06 : 0.06);
+    return c;
+  };
+  const a = readableAccent(accent, surface, mode);
+  return {
+    "--bg-app": app,
+    "--bg-surface": surface,
+    "--bg-raised": light ? "#FFFFFF" : shade(app, 0.07),
+    "--bg-sunken": shade(app, light ? -0.04 : -0.3),
+    "--border-subtle": shade(app, light ? -0.065 : 0.1),
+    "--border": shade(app, light ? -0.13 : 0.15),
+    "--border-strong": shade(app, light ? -0.28 : 0.26),
+    "--text": mix(light ? "#121216" : "#F0F0F4", accent, 0.05),
+    "--text-2": text(light ? "#4B4B55" : "#ABABB7", 0.1),
+    "--text-3": text(light ? "#61616C" : "#8E8E9B", 0.1),
+    "--accent": a.accent,
+    "--accent-hover": a.hover,
+    "--accent-ink": a.ink,
+    "--bg-selected": `${a.accent}${light ? "14" : "24"}`,
+    "--icon-accent": a.accent,
+  };
+}
+const made = (id: string, name: string, description: string, light: [string, string], dark: [string, string]): ThemePreset => ({ id, name, description, light: fromTwo(...light, "light"), dark: fromTwo(...dark, "dark") });
+
 export const THEME_PRESETS: ThemePreset[] = [
   { id: "crate", name: "Crate", description: "Clear glass on a flat, pale blue. The default.", light: {}, dark: {} },
   {
@@ -153,20 +197,66 @@ export const THEME_PRESETS: ThemePreset[] = [
       "--accent": "#8FB3FF", "--accent-hover": "#B3CCFF", "--accent-ink": "#000000", "--bg-selected": "#8FB3FF33",
     },
   },
+  made("black", "Black", "Plain white, or true black for OLED screens, with Crate's blue.", ["#FAFAFA", "#2747D9"], ["#000000", "#8FA2FF"]),
+  made("sky", "Sky", "Clear daylight blue.", ["#EFF6FC", "#0B74C4"], ["#0B1219", "#66BEFF"]),
+  made("arctic", "Arctic", "Cold blue-greys, easy on the eyes for long hours.", ["#EDF1F6", "#3F6FA0"], ["#1B212B", "#8FBCE6"]),
+  made("storm", "Storm", "Quiet blue-grey with almost no colour.", ["#EEF0F3", "#475569"], ["#14181D", "#A9B8CC"]),
+  made("mint", "Mint", "Fresh green with a touch of blue.", ["#F0F7F4", "#0F8A6A"], ["#0C1512", "#5FE3BE"]),
+  made("olive", "Olive", "Dry leaves and moss.", ["#F5F6EC", "#5C6B12"], ["#12130B", "#C2D35A"]),
+  made("neon", "Neon", "Terminal green on near black.", ["#F3F7F2", "#1D7D2E"], ["#060807", "#5BFF7F"]),
+  made("gold", "Gold", "Honey and old paper.", ["#FAF6E9", "#8F6400"], ["#15120A", "#F2C14E"]),
+  made("coffee", "Coffee", "Milk and roasted brown.", ["#F7F2EC", "#7A4A21"], ["#15110D", "#D9A775"]),
+  made("coral", "Coral", "Warm red-orange, like a reef.", ["#FCF3F0", "#D1432F"], ["#17100E", "#FF8A73"]),
+  made("cherry", "Cherry", "Deep red on the palest pink.", ["#FBF2F3", "#B5172F"], ["#160D0F", "#FF6B7D"]),
+  made("sakura", "Sakura", "Blossom pink.", ["#FDF1F6", "#C43379"], ["#180F14", "#FFA6CF"]),
+  made("plum", "Plum", "Rich magenta-purple.", ["#F8F2F8", "#93278F"], ["#160F17", "#EE8BE8"]),
+  made("dusk", "Dusk", "Purple evenings with a pink light.", ["#F5F1F8", "#7547A8"], ["#1E1B29", "#F0A8C8"]),
 ];
 
-export const presetById = (id: string) => THEME_PRESETS.find((p) => p.id === id) ?? THEME_PRESETS[0]!;
+/** The person's own theme: everything from one colour they pick. */
+export const OWN_THEME = "own";
+export function ownPreset(colour: string): ThemePreset {
+  const c = isHex(colour) ? colour : BASE.light["--accent"];
+  return made(OWN_THEME, "Your own", "Made from a colour you pick.", [mix("#FFFFFF", c, 0.07), c], [mix("#0A0A0C", c, 0.08), c]);
+}
+
+export const presetById = (id: string, own = "") => (id === OWN_THEME ? ownPreset(own) : (THEME_PRESETS.find((p) => p.id === id) ?? THEME_PRESETS[0]!));
+
+// ---- Glass, colour behind it, and corners ---------------------------------------------------
+
+export type Glass = "clear" | "frosted" | "solid";
+export type Tint = "none" | "soft" | "strong";
+export type Corners = "sharp" | "normal" | "round";
+/** Choices on top of the colours. */
+export interface Look {
+  /** The colour "Your own" is made from. */
+  own: string;
+  /** Another theme for dark mode; empty for the same one. */
+  darkPreset: string;
+  glass: Glass;
+  tint: Tint;
+  corners: Corners;
+}
+
+export const defaultLook: Look = { own: "#7C3AED", darkPreset: "", glass: "clear", tint: "soft", corners: "normal" };
+
+const GLASS: Record<Exclude<Glass, "clear">, Record<string, string>> = {
+  frosted: { "--glass-sheet": "color-mix(in srgb, var(--solid-surface) 74%, transparent)", "--glass-tile": "color-mix(in srgb, var(--solid-raised) 84%, transparent)", "--glass-float": "93%" },
+  solid: { "--glass-sheet": "var(--solid-surface)", "--glass-tile": "var(--solid-raised)", "--glass-float": "100%" },
+};
+const TINT: Record<Exclude<Tint, "soft">, Record<Mode, string>> = { none: { light: "0%", dark: "0%" }, strong: { light: "20%", dark: "16%" } };
+const RADII = ["--radius-xs", "--radius-sm", "--radius-md", "--radius-lg", "--radius-xl"];
+const CORNERS: Record<Exclude<Corners, "normal">, number[]> = { sharp: [1, 2, 3, 4, 6], round: [6, 12, 15, 20, 26] };
+
+export function lookVars(look: Look, mode: Mode): Record<string, string> {
+  return {
+    ...(look.glass === "clear" ? {} : GLASS[look.glass]),
+    ...(look.tint === "soft" ? {} : { "--glass-tint": TINT[look.tint][mode] }),
+    ...(look.corners === "normal" ? {} : Object.fromEntries(RADII.map((r, i) => [r, `${CORNERS[look.corners as Exclude<Corners, "normal">][i]}px`]))),
+  };
+}
 
 // ---- Colour maths -------------------------------------------------------------------------
-
-const clamp = (n: number) => Math.max(0, Math.min(255, Math.round(n)));
-const toHex = (rgb: number[]) => `#${rgb.map((v) => clamp(v).toString(16).padStart(2, "0")).join("")}`.toUpperCase();
-const fromHex = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-/** Mixes `hex` toward white (t > 0) or black (t < 0). */
-export function shade(hex: string, t: number): string {
-  const rgb = fromHex(hex);
-  return toHex(rgb.map((v) => (t >= 0 ? v + (255 - v) * t : v * (1 + t))));
-}
 
 export const isHex = (s: string) => /^#[0-9a-f]{6}$/i.test(s);
 
@@ -190,9 +280,9 @@ export function readableAccent(hex: string, surface: string, mode: Mode): { acce
 }
 
 /** The CSS variables to set on <html> for a preset, mode and optional custom accent. Empty for the plain default. */
-export function themeVars(presetId: string, mode: Mode, customAccent: string): Record<string, string> {
-  const preset = presetById(presetId);
-  const vars: Record<string, string> = { ...preset[mode] };
+export function themeVars(presetId: string, mode: Mode, customAccent: string, look?: Look): Record<string, string> {
+  const preset = presetById((mode === "dark" && look?.darkPreset) || presetId, look?.own);
+  const vars: Record<string, string> = { ...preset[mode], ...(look ? lookVars(look, mode) : {}) };
   if (isHex(customAccent)) {
     const surface = vars["--bg-surface"] ?? BASE[mode]["--bg-surface"];
     const a = readableAccent(customAccent, surface, mode);
@@ -206,7 +296,7 @@ export function themeVars(presetId: string, mode: Mode, customAccent: string): R
 }
 
 /** Every variable any preset can set, so switching presets clears the old ones. */
-export const THEMED_VARS = [...new Set(THEME_PRESETS.flatMap((p) => [...Object.keys(p.light), ...Object.keys(p.dark)]).concat(["--accent", "--accent-hover", "--accent-ink", "--bg-selected"]))];
+export const THEMED_VARS = [...new Set(THEME_PRESETS.flatMap((p) => [...Object.keys(p.light), ...Object.keys(p.dark)]).concat(["--accent", "--accent-hover", "--accent-ink", "--bg-selected", "--glass-sheet", "--glass-tile", "--glass-float", "--glass-tint", ...RADII]))];
 
 /** Last applied variables, read by the boot script so the first paint already has them. */
 export const THEME_VARS_KEY = "crate.themeVars.v1";
@@ -224,4 +314,4 @@ export function applyThemeVars(mode: Mode, vars: Record<string, string>) {
 }
 
 /** Boot-script fragment: re-applies the stored variables when the mode still matches. Expects `t` to hold the resolved mode. */
-export const themeVarsBoot = `var tv=JSON.parse(localStorage.getItem(${JSON.stringify(THEME_VARS_KEY)})||"null");if(tv&&tv.mode===t){for(var k in tv.vars)document.documentElement.style.setProperty(k,tv.vars[k]);}`;
+export const themeVarsBoot = `var tv=JSON.parse(localStorage.getItem(${JSON.stringify(THEME_VARS_KEY)})||"null");if(tv&&tv.mode===t){for(var k in tv.vars)if(k.indexOf("--radius")||location.pathname.indexOf("/app")===0)document.documentElement.style.setProperty(k,tv.vars[k]);}`;

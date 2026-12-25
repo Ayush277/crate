@@ -10,6 +10,17 @@ export interface Release {
 
 export const WHATS_NEW: readonly Release[] = [
   {
+    id: "2026-12-25-c",
+    title: "A real map of your files",
+    items: [
+      { title: "Graph with names", note: "Every file, folder and tag by name, joined by what connects them. Filter it, colour it, or look only around one file.", href: "/app/graph/" },
+      { title: "More themes", note: "14 new ones, your own from any colour, another for dark mode, and choices for glass, background and corners.", href: "/app/settings/appearance/" },
+      { title: "No more backup downloads", note: "Crate no longer saves ZIP files by itself. Keep a copy in your Google Drive, or download a backup when you want one. If you had automatic copies on, turn them on again in Settings.", href: "/app/settings/storage/" },
+      { title: "Auto sync", note: "Google Drive syncs after every change, or only when you press Sync now. Your choice.", href: "/app/account/" },
+      { title: "The logo goes Home", note: "The website is in Settings, under About.", href: "/app/settings/about/" },
+    ],
+  },
+  {
     id: "2026-12-25-b",
     title: "A calmer, simpler Crate",
     items: [

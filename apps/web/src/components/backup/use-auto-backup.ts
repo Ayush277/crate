@@ -67,8 +67,6 @@ export function useAutoBackup({ begin, end, make, done, planner }: Tools): AutoB
         const now = Date.now();
         const was = readAuto();
         if (was.every === "off" || where === "none" || (!asked && !isDue(was, now))) return;
-        // A download needs the page in front; it waits for the next look.
-        if (!asked && where === "downloads" && document.visibilityState !== "visible") return;
         const samples = new Set(sampleFileIds());
         if (!live.current.files.some((f) => f.trashedAt === null && !samples.has(f.id))) return;
         if (!begin()) return;
@@ -86,7 +84,7 @@ export function useAutoBackup({ begin, end, make, done, planner }: Tools): AutoB
           setNeedsClick(false);
           done({ at: now, files: made.files, bytes: made.bytes });
           void logActivity("backup", name, `automatic backup, ${made.files} file${made.files === 1 ? "" : "s"}`);
-          if (asked) toast.show({ message: where === "downloads" ? "Your first automatic backup is in your downloads." : `Backed up to “${was.place}”. From now on this happens by itself.` });
+          if (asked) toast.show({ message: `Saved a copy in “${was.place}”. From now on this happens by itself.` });
         } catch (e) {
           const click = e instanceof NeedsClick;
           setNeedsClick(click);
@@ -95,8 +93,8 @@ export function useAutoBackup({ begin, end, make, done, planner }: Tools): AutoB
           if (quiet) return;
           toast.show(
             click
-              ? { message: "It's time for your automatic backup. Your browser needs your OK first.", action: { label: "Allow", onClick: () => void allowRef.current() }, duration: 15000 }
-              : { message: `The automatic backup couldn't be made. ${describeError(e)}`, tone: "danger", duration: 10000 },
+              ? { message: "It's time to save a copy in your folder. Your browser needs your OK first.", action: { label: "Allow", onClick: () => void allowRef.current() }, duration: 15000 }
+              : { message: `The copy for your folder couldn't be made. ${describeError(e)}`, tone: "danger", duration: 10000 },
           );
         } finally {
           end();
@@ -138,12 +136,12 @@ export function useAutoBackup({ begin, end, make, done, planner }: Tools): AutoB
         setNeedsClick(false);
         return keep({ ...was, every, problem: null });
       }
-      const place = kind === "downloads" ? null : (was.place ?? (await pick()));
-      if (kind !== "downloads" && !place) return;
+      const place = was.place ?? (await pick());
+      if (!place) return;
       keep({ ...readAuto(), every, place, problem: null });
       if (was.every === "off") await run(true);
     },
-    [kind, keep, pick, run],
+    [keep, pick, run],
   );
 
   const changePlace = useCallback(async () => {

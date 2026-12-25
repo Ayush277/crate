@@ -157,12 +157,12 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       document.documentElement.dataset.theme = resolveTheme(prefs.theme, mq.matches);
       document.documentElement.dataset.density = prefs.density;
       const mode = resolveTheme(prefs.theme, mq.matches);
-      applyThemeVars(mode, themeVars(prefs.themePreset, mode, prefs.accent));
+      applyThemeVars(mode, themeVars(prefs.themePreset, mode, prefs.accent, prefs.look));
     };
     apply();
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
-  }, [prefs.theme, prefs.density, prefs.themePreset, prefs.accent]);
+  }, [prefs.theme, prefs.density, prefs.themePreset, prefs.accent, prefs.look]);
 
   // Typefaces and text size, taken off again when leaving the app for the website.
   const { appFont, docFont, codeFont, textSize } = prefs;

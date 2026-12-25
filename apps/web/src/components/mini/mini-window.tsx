@@ -53,12 +53,12 @@ function useLook(prefs: Prefs, turn: unknown) {
     const apply = () => {
       const mode = resolveTheme(prefs.theme, mq.matches);
       document.documentElement.dataset.theme = mode;
-      applyThemeVars(mode, themeVars(prefs.themePreset, mode, prefs.accent));
+      applyThemeVars(mode, themeVars(prefs.themePreset, mode, prefs.accent, prefs.look));
     };
     apply();
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
-  }, [prefs.theme, prefs.themePreset, prefs.accent, turn]);
+  }, [prefs.theme, prefs.themePreset, prefs.accent, prefs.look, turn]);
   useEffect(() => applyFontVars(fontVars({ appFont: prefs.appFont, docFont: prefs.docFont, codeFont: prefs.codeFont, textSize: prefs.textSize })), [prefs.appFont, prefs.docFont, prefs.codeFont, prefs.textSize]);
 }
 
