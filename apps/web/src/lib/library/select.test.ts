@@ -1,7 +1,7 @@
 import type { FileRecord, Folder } from "@crate/file-core";
 import { describe, expect, it } from "vitest";
 import type { Item } from "./ops";
-import { describePicked, oneKind, pick, pickedNames } from "./select";
+import { describePicked, oneKind, pick, pickedNames, touching } from "./select";
 import type { Snapshot } from "./store";
 
 const T = 1_700_000_000_000;
@@ -44,5 +44,16 @@ describe("the words in the bar", () => {
     expect(describePicked(items, s)).toMatch(/^3 files · 1 folder · /);
     expect(pickedNames(items)).toBe("Interview preparation, Part 1.pdf, Part 2.pdf, Budget.xlsx");
     expect(pickedNames(items, 2)).toBe("Interview preparation, Part 1.pdf and 2 more");
+  });
+});
+
+describe("drawing a box around files", () => {
+  const row = (top: number) => ({ left: 0, right: 500, top, bottom: top + 40 });
+  const rows = [["a", row(0)], ["b", row(40)], ["c", row(80)]] as const;
+
+  it("takes everything the box touches, in order, and nothing it only meets at the edge", () => {
+    expect(touching({ left: 400, right: 600, top: 30, bottom: 90 }, rows)).toEqual(["a", "b", "c"]);
+    expect(touching({ left: 400, right: 600, top: 40, bottom: 80 }, rows)).toEqual(["b"]);
+    expect(touching({ left: 510, right: 600, top: 0, bottom: 120 }, rows)).toEqual([]);
   });
 });

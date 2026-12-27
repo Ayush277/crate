@@ -45,7 +45,7 @@ import {
 import type { Scalar } from "@/lib/sheets/formula";
 import { printHtml, sheetTableHtml } from "@/lib/print";
 import { buildPivot, type PivotSpec } from "@/lib/sheets/pivot";
-import { blockRects, cellCss, conditional, describeValidation, isValid, listOptions, newId, rowHeight, shiftRects, styleBlock, validationAt, withBorders, type BorderKind, type CellStyle, type CfRule, type Validation } from "@/lib/sheets/styles";
+import { blockRects, cellCss, conditional, describeValidation, isValid, listOptions, newId, rowHeight, shiftRects, styleBlock, validationAt, withBorders, withFill, type BorderKind, type CellStyle, type CfRule, type Validation } from "@/lib/sheets/styles";
 import { usePhone } from "./phone-bar";
 import { SheetPhoneBar } from "./sheet-phone-bar";
 import { FormatBar, PivotDialog, RulesDialog, ValidationDialog } from "./sheet-format";
@@ -919,7 +919,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
 
   // ---- Formatting, conditional formatting, drop-downs and pivots ----
   const restyle = (f: Parameters<typeof styleBlock>[2]) => commitRows(styleBlock(rows, block(), f));
-  const applyStyle = (patch: Partial<CellStyle>) => restyle((st) => ({ ...st, ...patch }));
+  const applyStyle = (patch: Partial<CellStyle>) => restyle((st) => ({ ...("fill" in patch ? withFill(st, patch.fill) : st), ...patch }));
   const borders = (kind: BorderKind) => restyle((st, pos) => withBorders(st, kind, pos));
   const clearFormat = () => restyle(() => undefined);
   const formatKey = (e: KeyboardEvent<HTMLElement>): boolean => {
@@ -1341,7 +1341,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
           onCopy={onCopy}
           onPaste={onPaste}
           data-lenis-prevent
-          className={cx("relative min-h-0 flex-1 overflow-auto bg-surface text-xs outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]", painter && "cursor-copy")}
+          className={cx("relative isolate min-h-0 flex-1 overflow-auto bg-surface text-xs outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]", painter && "cursor-copy")}
         >
           <div style={{ width: NUM_W + cv.getTotalSize(), height: HEAD_H + rv.getTotalSize(), position: "relative" }}>
             <div role="row" aria-rowindex={1} className="sticky top-0 z-20 flex" style={{ height: HEAD_H, width: NUM_W + cv.getTotalSize() }}>
@@ -1598,7 +1598,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
                           <>
                             <span className={cx("relative min-w-0 flex-1", st?.wrap ? "whitespace-pre-wrap break-words leading-[1.3]" : "truncate")}>
                               {link ? (
-                                <a href={link} target="_blank" rel="noopener noreferrer" tabIndex={-1} draggable={false} title={`Open ${link}`} className="text-accent underline underline-offset-2 hover:decoration-2">
+                                <a href={link} target="_blank" rel="noopener noreferrer" tabIndex={-1} draggable={false} title={`Open ${link}`} className={cx("underline underline-offset-2 hover:decoration-2", !(st?.fill || cfS?.fill) && "text-accent")}>
                                   {text}
                                 </a>
                               ) : (
@@ -1616,7 +1616,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
                                   setActive({ vr: v.index, c: c.index });
                                   openPick(v.index, c.index);
                                 }}
-                                className="relative ml-1 grid size-4 shrink-0 place-items-center rounded-sm text-ink-3 hover:bg-hover hover:text-ink"
+                                className={cx("relative ml-1 grid size-4 shrink-0 place-items-center rounded-sm hover:bg-hover", st?.fill || cfS?.fill ? "opacity-80 hover:opacity-100" : "text-ink-3 hover:text-ink")}
                               >
                                 <ChevronDown size={12} aria-hidden />
                               </button>

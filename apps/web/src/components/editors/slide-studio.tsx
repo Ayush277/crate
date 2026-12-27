@@ -966,7 +966,7 @@ function ColorMenu({ label, icon, value = null, clear, disabled, onPick, extra, 
         </Button>
       </MenuTrigger>
       <MenuContent label={label} {...(onClosed ? { onCloseAutoFocus: onClosed } : {})}>
-        <div role="group" aria-label={label} className="grid grid-cols-5 gap-1.5 p-1.5">
+        <div role="group" aria-label={label} className="crate-swatches grid grid-cols-5 gap-1.5 p-1.5">
           {PALETTE.map((c) => (
             <button key={c} type="button" aria-label={`Colour ${c}`} aria-pressed={value?.toLowerCase() === c.toLowerCase()} onClick={() => pick(c)} className="size-6 rounded-sm border border-line outline-none focus-visible:shadow-focus aria-pressed:shadow-focus" style={{ background: c }} />
           ))}

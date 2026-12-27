@@ -29,6 +29,7 @@ import { BackupProvider } from "@/components/backup/backup-context";
 import { SampleProvider } from "@/components/onboarding/sample";
 import { SyncProvider } from "@/components/sync/sync-context";
 import { FileNotices } from "./file-notices";
+import { lassoArea } from "@/components/library/use-lasso";
 import { Sidebar } from "./sidebar";
 import { PhoneNav } from "./phone-nav";
 import { TitleBar } from "./title-bar";
@@ -141,6 +142,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
         <main
           ref={mainRef}
           id="main"
+          {...lassoArea}
           tabIndex={-1}
           aria-labelledby={`tab-${tabs.activeId}`}
           role="tabpanel"

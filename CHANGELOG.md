@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Drag to select: press on an empty spot in the Library, a folder or Home and drag a box over files. It shows how many it has, scrolls the page near its edges, adds to the selection with Shift, ⌘ or Ctrl, and Escape puts things back. In lists, a row is picked up by its icon and name (or from anywhere once it's selected), so the rest of it can start a box. With a mouse or pen.
+- Sheets: choosing a cell colour sets the text to white or black, whichever can be read on it, and saves it with the cell. A text colour chosen by hand stays while it can be read. Grey or black text on a dark cell shows in white.
+- Sheets: the colour, emoji and other toolbar panels no longer go behind the column letters and the heading row.
+- Menus, search, toolbars and the sidebar have one highlight that glides to what's pointed at, and fills with colour when it's chosen. Colours and emoji swell under the pointer. Not with reduced motion.
 - Styles: Terminal, Blocks, Newspaper, Retro, Arcade, Sketchbook, Clay and Blueprint, beside Glass, which hasn't changed. Each has its own shapes, lines, buttons, typeface and colours, in light and dark, and works with every colour theme. In Settings → Appearance, the theme menu and ⌘K. Going back to Glass brings back the look it had. Files look the same to everyone else.
 - Selecting a file or folder shows its full name in a bar at the bottom of the page, with its kind, size and place. Names too long for their space keep their end, cards show up to three lines, and pointing at a cut name shows all of it.
 - Selecting: Select all, Deselect all, only files, only folders, all of one kind, and the ones not selected. The bar floats, so the list doesn't move.

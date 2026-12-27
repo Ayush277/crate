@@ -197,6 +197,31 @@ export function luminance(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+/** How far apart two colours are to read, from 1 (the same) to 21 (black on white). */
+export function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** Black in a file means "the usual text colour", so it may be swapped for one that can be read. */
+const isInk = (color: string | undefined) => !color || luminance(color) <= 0.012;
+/** The text colour a fill needs when nobody has chosen one: white on a dark fill, black on a light one. */
+export const inkOn = (fill: string) => (luminance(fill) > 0.3 ? "#111111" : "#FFFFFF");
+const READABLE = 3;
+
+/**
+ * A new fill, and the text colour that goes with it: white on dark red, black on yellow. White is
+ * saved with the cell, so Excel shows it too. A colour chosen by hand stays while it can be read.
+ */
+export function withFill(st: CellStyle | undefined, fill: string | undefined): CellStyle {
+  const { color, ...rest } = st ?? {};
+  const white = !!color && luminance(color) > 0.95;
+  const own = color && !isInk(color) && !(white && rest.fill) ? color : undefined;
+  if (!fill) return { ...rest, fill, color: own };
+  if (own && contrast(own, fill) >= READABLE) return { ...rest, fill, color: own };
+  return { ...rest, fill, color: inkOn(fill) === "#FFFFFF" ? "#FFFFFF" : undefined };
+}
+
 const FONT_STACKS: Record<string, string> = {
   Calibri: "Calibri, Carlito, var(--font-sans)",
   Arial: "Arial, Helvetica, sans-serif",
@@ -209,7 +234,7 @@ const FONT_STACKS: Record<string, string> = {
 };
 export const FONT_CHOICES = ["Calibri", "Arial", "Georgia", "Times New Roman", "Courier New", "Verdana", "Comic Sans MS"];
 
-/** Inline CSS for a cell. Near-black text without a fill uses the theme's ink so it stays readable in dark mode. */
+/** Inline CSS for a cell. Near-black text uses the theme's ink, or on a fill whichever of black and white can be read there. */
 export function cellCss(st: CellStyle | undefined, cf?: CfStyle | null): CSSProperties {
   const m: CellStyle = { ...st, ...(cf ?? {}) };
   const css: CSSProperties = {};
@@ -221,7 +246,9 @@ export function cellCss(st: CellStyle | undefined, cf?: CfStyle | null): CSSProp
   if (m.font) css.fontFamily = FONT_STACKS[m.font] ?? `'${m.font}', var(--font-sans)`;
   if (m.fill) {
     css.backgroundColor = m.fill;
-    css.color = m.color ?? (luminance(m.fill) > 0.35 ? "#111111" : "#F5F5F5");
+    // A rule's text colour wasn't picked for a fill set by hand (or the other way round), so it only counts if it can be read.
+    const mixed = !!cf?.color !== !!cf?.fill;
+    css.color = isInk(m.color) || (mixed && contrast(m.color!, m.fill) < READABLE) ? inkOn(m.fill) : m.color;
   } else if (m.color && luminance(m.color) > 0.012) css.color = m.color;
   const edge = (e: Edge | undefined) => (e ? `${e.w === "thick" ? 3 : e.w === "medium" || e.w === "double" ? 2 : 1}px ${e.w === "dashed" ? "dashed" : e.w === "dotted" ? "dotted" : e.w === "double" ? "double" : "solid"} ${e.c ?? "var(--ink)"}` : undefined);
   if (m.bd?.t) css.borderTop = edge(m.bd.t);

@@ -1,7 +1,7 @@
 "use client";
 
 import { CustomOr } from "@/components/library/custom-icon";
-import { cx, FileTypeIcon, IconChip, Kbd, Tooltip, NameText } from "@crate/ui";
+import { cx, FileTypeIcon, Glide, IconChip, Kbd, Tooltip, NameText } from "@crate/ui";
 import { ChevronDown, FolderSync, HardDrive, LifeBuoy, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useState, type MouseEvent, type ReactNode } from "react";
@@ -118,7 +118,8 @@ export function Sidebar({ variant }: { variant: Variant }) {
       <div className="shrink-0">
         <SearchButton rail={rail} variant={variant} />
       </div>
-      <div className="-mx-1 mt-1.5 min-h-0 flex-1 overflow-y-auto px-1 pb-3 pt-1">
+      <div className="relative -mx-1 mt-1.5 min-h-0 flex-1 overflow-y-auto px-1 pb-3 pt-1">
+        <Glide hover="a, button:not([aria-expanded])" />
         <ul className="flex flex-col gap-px">{item("home")}</ul>
         {NAV_GROUPS.map((g) => (
           <Group key={g.id} id={g.id} label={g.label} beta={g.beta} rail={rail} variant={variant} hasCurrent={g.places.some((id) => id === current)} folded={newcomer && g.id !== "files"}>
@@ -128,7 +129,8 @@ export function Sidebar({ variant }: { variant: Variant }) {
         <PinnedLinks rail={rail} variant={variant} />
         <ConnectedLinks rail={rail} variant={variant} />
       </div>
-      <div className="flex shrink-0 flex-col gap-px pt-2">
+      <div className="relative flex shrink-0 flex-col gap-px pt-2">
+        <Glide hover="a, button" />
         <ul className="flex flex-col gap-px">
           {item("trash")}
           {item("settings")}

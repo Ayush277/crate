@@ -15,6 +15,7 @@ import { markPage } from "@/lib/places";
 import { glyphExt } from "@/lib/library/glyph";
 import type { TextHit } from "@/lib/search/text";
 import { dropFolder, useItemDrag } from "./use-item-drag";
+import { picksUp, useLasso } from "./use-lasso";
 import { ActionMenuItems, useItemActions, useOpenItem, type Action, type ListContext } from "./item-actions";
 
 const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -100,6 +101,7 @@ function dateValue(i: Item, context: ListContext): number {
 /**
  * Files and folders as an ARIA grid: one tab stop, arrow keys move, Shift extends, Space has a quick
  * look, Shift+Space ticks or unticks, ⌘/Ctrl+A selects all, Enter opens, F2 renames, Delete moves to Trash, Shift+F10 opens actions.
+ * Dragging from an empty spot draws a box that selects what it touches (use-lasso.ts).
  */
 export function FileList({ items, context, view, label, selected, onSelect, sort, onSort, hits }: Props) {
   const { snapshot } = useLibrary();
@@ -117,6 +119,19 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
   const [anchor, setAnchor] = useState<number | null>(null);
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const rowRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const grid = useRef<HTMLDivElement>(null);
+  useLasso(grid, {
+    selected,
+    onSelect,
+    onDone: (ids) => {
+      if (!ids.length) return;
+      // The keyboard carries on from the box: Delete, Space and Shift+arrows work on what it chose.
+      const first = items.findIndex((x) => itemId(x) === ids[0]);
+      setFocus(first);
+      setAnchor(first);
+      rowRefs.current[first]?.focus({ preventScroll: true });
+    },
+  });
   const showLocation = context === "search" || context === "recent" || context === "starred" || context === "home";
   const fm = useMemo(() => folderMap(snapshot.folders), [snapshot.folders]);
 
@@ -270,7 +285,7 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
 
   /** Dragging a selected row takes the whole selection along; any other row goes alone. */
   const startDrag = (e: PointerEvent<HTMLDivElement>, i: number) => {
-    if (context === "trash" || context === "archive") return;
+    if (context === "trash" || context === "archive" || !picksUp(e.target)) return;
     const id = itemId(items[i]!);
     const alone = !selected.has(id);
     drag(e, alone ? [items[i]!] : selectedItems, () => {
@@ -343,6 +358,7 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
 
   return (
     <div
+      ref={grid}
       role="grid"
       data-ui={isRows(view) ? "rows" : "cards"}
       aria-label={label}
@@ -641,8 +657,10 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
         >
           <div role="gridcell" className="-ml-1 flex min-w-0 items-center gap-2.5">
             {tick}
-            <ItemGlyph item={item} />
-            <span className="min-w-0">
+            <span data-grab="" className="contents">
+              <ItemGlyph item={item} />
+            </span>
+            <span data-grab="" className="min-w-0">
               <NameText name={itemName(item)} />
               {/* Phones have no room for the columns, so the same facts sit under the name. */}
               {view === "compact" ? null : (

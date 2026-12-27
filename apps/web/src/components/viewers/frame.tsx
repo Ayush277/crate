@@ -2,7 +2,7 @@
 
 import type { LiveProvider } from "@/lib/live/provider";
 import { formatBytes, TEXT_VIEW_LIMIT, type FileRecord } from "@crate/file-core";
-import { Button, IconButton, cx } from "@crate/ui";
+import { Button, Glide, GLIDE_OVER, IconButton, cx } from "@crate/ui";
 import { AlertTriangle, Download, FileWarning, Info, Search, X } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -55,7 +55,8 @@ export function ViewerFrame({ toolbar, children, className, findable = false, on
     <NotesContext.Provider value={hasBar ? { panel, add: slot } : null}>
     <div ref={host} className="relative flex h-full min-h-0 flex-col">
       {hasBar ? (
-        <div role="toolbar" aria-label="Viewer" className="crate-toolbar crate-tools flex min-h-11 shrink-0 flex-wrap items-center max-md:flex-nowrap max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&>*]:shrink-0 gap-1 border-b border-line-subtle bg-raised px-2.5 py-1.5 text-xs text-ink-2">
+        <div role="toolbar" aria-label="Viewer" className="crate-toolbar crate-tools relative flex min-h-11 shrink-0 flex-wrap items-center max-md:flex-nowrap max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&>*]:shrink-0 gap-1 border-b border-line-subtle bg-raised px-2.5 py-1.5 text-xs text-ink-2">
+          <Glide hover={GLIDE_OVER} />
           {toolbar}
           {findable || onFind ? (
             <IconButton label="Find (⌘F)" size="sm" aria-pressed={finding} className={cx(!toolbar ? "" : "ml-auto")} onClick={() => (onFind ? onFind() : setFinding(!finding))}>

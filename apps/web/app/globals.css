@@ -782,14 +782,67 @@ a, button, summary, [role="button"], [role="tab"] { -webkit-tap-highlight-color:
 @keyframes crate-news-ring { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(14deg); } 20%, 40% { transform: rotate(-12deg); } 50% { transform: rotate(6deg); } }
 @media (prefers-reduced-motion: reduce) { .crate-news-ring { animation: none; } .crate-news-label { transition: none; } }
 
+/* The highlight in menus, search, toolbars and the sidebar (packages/ui/src/glide.tsx): one shape that
+   travels to what you point at. Its front edge leaves first and the back one springs after it. */
+.crate-glide {
+  position: absolute; pointer-events: none; opacity: 0; border-radius: var(--radius-sm);
+  background-color: color-mix(in srgb, var(--accent) 14%, transparent);
+  transition: top var(--glide-t), bottom var(--glide-b), left var(--glide-l), right var(--glide-r), opacity 140ms linear, background-color 120ms linear;
+}
+.crate-glide[data-on] { opacity: 1; }
+.crate-glide[data-danger] { background-color: color-mix(in srgb, var(--danger) 14%, transparent); }
+:is([role="menu"], [cmdk-list]) .crate-glide::before { content: ""; position: absolute; left: 0; top: 25%; bottom: 25%; width: 3px; border-radius: 2px; background: var(--accent); }
+.crate-glide[data-danger]::before { background: var(--danger) !important; }
+@layer base { [data-glides] :where(a, button) { position: relative; } }
+[data-glided]:not([aria-pressed="true"]) { background-color: transparent !important; }
+/* The choice itself answers too: its icon lifts and its name steps aside for the bar. Only paint moves. */
+.crate-choice > span:first-child, [cmdk-item] > span:first-child { transition: scale 260ms cubic-bezier(.3,1.8,.5,1), rotate 260ms cubic-bezier(.3,1.8,.5,1), color 120ms linear, background-color 120ms linear; }
+.crate-choice > span:nth-child(2) { transition: translate 260ms cubic-bezier(.3,1.5,.5,1); }
+.crate-choice[data-highlighted] > span:first-child { scale: 1.16; rotate: -5deg; color: var(--choice-icon, var(--accent)); }
+.crate-choice[data-highlighted] > span:nth-child(2) { translate: 3px 0; }
+.crate-choice[data-danger][data-highlighted] > span:first-child { color: inherit; }
+[cmdk-item][data-selected="true"] > span:first-child { scale: 1.08; }
+/* Picked: the highlight fills with colour, then the menu goes. */
+[role="menu"][data-chosen] > .crate-glide { background-color: var(--accent); }
+[role="menu"][data-chosen] > .crate-glide[data-danger] { background-color: var(--danger); }
+.crate-choice[data-chosen], .crate-choice[data-chosen] :is(span, svg) { color: var(--accent-ink) !important; }
+.crate-choice[data-chosen][data-danger], .crate-choice[data-chosen][data-danger] :is(span, svg) { color: var(--solid-raised) !important; }
+[role="menu"][data-chosen][data-state="closed"] { animation: crate-pop-out 110ms ease-in 60ms forwards; }
+.crate-tick { animation: crate-tick 280ms cubic-bezier(.3,1.9,.5,1); }
+@keyframes crate-tick { from { scale: 0; rotate: -40deg; } }
+/* Colours and emoji swell under the pointer, and their neighbours a little. */
+.crate-swatches > button { transition: scale 200ms cubic-bezier(.3,1.7,.5,1); }
+@media (hover: hover) {
+  .crate-swatches > button:hover { scale: 1.28; z-index: 1; position: relative; }
+  .crate-swatches > button:hover + button, .crate-swatches > button:has(+ button:hover) { scale: 1.1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crate-glide, .crate-choice > span, [cmdk-item] > span:first-child, .crate-swatches > button { transition: none; }
+  .crate-choice[data-highlighted] > span, [cmdk-item][data-selected="true"] > span:first-child, .crate-swatches > button { scale: none !important; rotate: none; translate: none; }
+  .crate-tick { animation: none; }
+}
+
 /* Dragging files: the folder they'd go into lights up. */
 [data-dragging], [data-dragging] * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
 [data-drop-over] { background-color: color-mix(in srgb, var(--accent) 16%, var(--bg-surface)) !important; box-shadow: 0 0 0 2px var(--accent) !important; }
 
+/* Drawing a box around files (library/use-lasso.ts), with how many it has. */
+[data-lasso], [data-lasso] * { cursor: default !important; user-select: none; -webkit-user-select: none; }
+.crate-lasso {
+  position: fixed; left: 0; top: 0; z-index: var(--z-dropdown); pointer-events: none;
+  border: 1.5px solid var(--accent); border-radius: 6px; background: color-mix(in srgb, var(--accent) 16%, transparent);
+  animation: crate-fade 90ms linear;
+}
+.crate-lasso::after {
+  content: attr(data-count); position: absolute; right: -10px; bottom: -10px; min-width: 20px; height: 20px; padding-inline: 6px; border-radius: 10px;
+  display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font: 600 11px/1 var(--font-sans); font-variant-numeric: tabular-nums;
+}
+.crate-lasso:not([data-count])::after, .crate-lasso[data-count=""]::after { display: none; }
+
 /* The bar that names what's selected (library/selection-bar.tsx). Messages wait above it, and it's out of the way of a drag. */
 .crate-pick > * { animation: crate-pick 220ms var(--ease-out) both; }
 @keyframes crate-pick { from { opacity: 0; transform: translateY(14px); } }
-[data-dragging] .crate-pick { visibility: hidden; }
+[data-dragging] .crate-pick, [data-lasso] .crate-pick { visibility: hidden; }
 /* Room to scroll the end of the page out from under the bar. */
 html[data-picked] [data-page] { padding-bottom: 176px; }
 html[data-picked] [data-messages] { bottom: calc(1rem + var(--phone-bar, 0px) + 108px); }

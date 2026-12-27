@@ -5,6 +5,7 @@ import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { Command, defaultFilter } from "cmdk";
 import { Search } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
+import { Glide } from "./glide.tsx";
 import { Kbd } from "./kbd.tsx";
 
 export interface PaletteItem {
@@ -118,7 +119,8 @@ export function CommandPalette({ open, onOpenChange, items, placeholder = "Type 
               <Kbd keys={["Esc"]} />
             </div>
             <div className="flex">
-            <Command.List className="max-h-[min(440px,60vh)] min-w-0 flex-1 overflow-y-auto p-2">
+            <Command.List className="relative max-h-[min(440px,60vh)] min-w-0 flex-1 overflow-y-auto p-2">
+              <Glide />
               <Command.Empty className="px-3 py-8 text-center text-sm text-ink-2">
                 No commands match “{query}”.
               </Command.Empty>
@@ -136,9 +138,8 @@ export function CommandPalette({ open, onOpenChange, items, placeholder = "Type 
                           close(false);
                           i.run();
                         }}
-                        className={`group/item relative flex cursor-default items-center gap-3 rounded-md px-2 text-sm text-ink transition-colors duration-100 data-[selected=true]:bg-selected ${i.detail ? "py-1.5" : "h-10"}`}
+                        className={`group/item relative flex cursor-default items-center gap-3 rounded-md px-2 text-sm text-ink ${i.detail ? "py-1.5" : "h-10"}`}
                       >
-                        <span aria-hidden className="absolute bottom-2 left-0 top-2 w-[2px] rounded-full bg-accent opacity-0 transition-opacity group-data-[selected=true]/item:opacity-100" />
                         <span className={`grid size-7 shrink-0 place-items-center rounded-md bg-sunken text-ink-2 transition-colors group-data-[selected=true]/item:bg-accent/10 group-data-[selected=true]/item:text-accent ${i.detail ? "self-start" : ""}`}>{i.icon}</span>
                         <span className="min-w-0 flex-1">
                           <span className="line-clamp-2 [overflow-wrap:anywhere]">

@@ -4,18 +4,27 @@ import * as DM from "@radix-ui/react-dropdown-menu";
 import { Check, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { cx } from "./cx.ts";
+import { Glide } from "./glide.tsx";
 import { Kbd } from "./kbd.tsx";
 
 export const Menu = DM.Root;
 export const MenuTrigger = DM.Trigger;
 
 const panel =
-  "z-[var(--z-dialog)] max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-[216px] overflow-y-auto overscroll-contain crate-float rounded-lg p-1.5 text-sm text-ink shadow-2 " +
+  "relative z-[var(--z-dialog)] max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-[216px] overflow-y-auto overscroll-contain crate-float rounded-lg p-1.5 text-sm text-ink shadow-2 " +
   "data-[state=open]:animate-[crate-pop_var(--motion-base)_var(--ease-out)] data-[state=closed]:animate-[crate-pop-out_110ms_ease-in_forwards]";
 
 const item =
-  "relative flex h-[30px] cursor-default select-none items-center gap-2.5 rounded-sm px-2 outline-none " +
-  "data-[highlighted]:bg-hover data-[disabled]:opacity-50";
+  "crate-choice relative flex h-[30px] cursor-default select-none items-center gap-2.5 rounded-sm px-2 outline-none data-[disabled]:opacity-50";
+
+/** Marks what was picked, so it fills with colour for a moment as the menu closes. */
+const chose = (e: Event) => {
+  const el = e.target;
+  if (!(el instanceof HTMLElement)) return;
+  el.dataset.chosen = "";
+  const menu = el.closest<HTMLElement>('[role="menu"]');
+  if (menu) menu.dataset.chosen = "";
+};
 
 export function MenuContent({
   children,
@@ -33,6 +42,7 @@ export function MenuContent({
   return (
     <DM.Portal>
       <DM.Content align={align} sideOffset={6} collisionPadding={10} className={cx(panel, className)} aria-label={label} {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}>
+        <Glide />
         {children}
       </DM.Content>
     </DM.Portal>
@@ -51,7 +61,15 @@ export interface MenuItemProps {
 
 export function MenuItem({ onSelect, icon, shortcut, danger, disabled, className, children }: MenuItemProps) {
   return (
-    <DM.Item onSelect={onSelect} disabled={disabled ?? false} className={cx(item, danger && "text-danger", className)}>
+    <DM.Item
+      onSelect={(e) => {
+        chose(e);
+        onSelect();
+      }}
+      disabled={disabled ?? false}
+      data-danger={danger ? "" : undefined}
+      className={cx(item, danger && "text-danger", className)}
+    >
       <span className="grid w-4 place-items-center text-ink-2">{icon}</span>
       <span className="flex-1">{children}</span>
       {shortcut ? <Kbd keys={shortcut} /> : null}
@@ -69,13 +87,13 @@ export function MenuRadioGroup<T extends string>({ value, onValueChange, options
   return (
     <DM.RadioGroup value={value} onValueChange={(v) => onValueChange(v as T)}>
       {options.map((o) => (
-        <DM.RadioItem key={o.value} value={o.value} className={item}>
+        <DM.RadioItem key={o.value} value={o.value} onSelect={chose} className={item}>
           <span className="grid w-4 place-items-center">
-            <DM.ItemIndicator>
+            <DM.ItemIndicator className="crate-tick">
               <Check size={14} aria-hidden />
             </DM.ItemIndicator>
           </span>
-          {o.label}
+          <span className="flex-1">{o.label}</span>
         </DM.RadioItem>
       ))}
     </DM.RadioGroup>
@@ -86,7 +104,7 @@ export function MenuRadioGroup<T extends string>({ value, onValueChange, options
 export function MenuSub({ label, icon, hint, children }: { label: string; icon?: ReactNode; /** What is chosen inside, when that's worth seeing. */ hint?: string | undefined; children: ReactNode }) {
   return (
     <DM.Sub>
-      <DM.SubTrigger className={cx(item, "data-[state=open]:bg-hover")}>
+      <DM.SubTrigger className={item}>
         <span className="grid w-4 place-items-center text-ink-2">{icon}</span>
         <span className="flex-1">{label}</span>
         {hint ? <span className="max-w-[96px] truncate text-xs text-ink-3">{hint}</span> : null}
@@ -94,6 +112,7 @@ export function MenuSub({ label, icon, hint, children }: { label: string; icon?:
       </DM.SubTrigger>
       <DM.Portal>
         <DM.SubContent sideOffset={4} alignOffset={-6} collisionPadding={10} className={panel}>
+          <Glide />
           {children}
         </DM.SubContent>
       </DM.Portal>
@@ -114,11 +133,11 @@ export function MenuCheckboxItem({ checked, onCheckedChange, children }: { check
   return (
     <DM.CheckboxItem checked={checked} onCheckedChange={onCheckedChange} onSelect={(e) => e.preventDefault()} className={item}>
       <span className="grid w-4 place-items-center">
-        <DM.ItemIndicator>
+        <DM.ItemIndicator className="crate-tick">
           <Check size={14} aria-hidden />
         </DM.ItemIndicator>
       </span>
-      {children}
+      <span className="flex-1">{children}</span>
     </DM.CheckboxItem>
   );
 }

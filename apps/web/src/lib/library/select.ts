@@ -25,6 +25,18 @@ export function oneKind(items: readonly Item[]): string | null {
   return k === "folder" ? "Folders" : (familyLabels.find(([f]) => f === k)?.[1] ?? null);
 }
 
+export interface Box {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/** The ids of everything a drawn box touches, in the order they're shown. */
+export function touching(box: Box, places: readonly (readonly [string, Box])[]): string[] {
+  return places.flatMap(([id, p]) => (p.left < box.right && p.right > box.left && p.top < box.bottom && p.bottom > box.top ? [id] : []));
+}
+
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** The line under the name: what it is, how much is in it, and where it is. */

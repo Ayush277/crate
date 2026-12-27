@@ -20,7 +20,7 @@ import {
 import { SaveSpot } from "@/components/editors/save-spot";
 import type { LiveProvider } from "@/lib/live/provider";
 import { LOCAL, marksFromDoc, pushMarks } from "@/lib/live/content";
-import { Button, cx, IconButton, Menu, MenuContent, MenuItem, MenuTrigger, Tooltip } from "@crate/ui";
+import { Button, cx, Glide, GLIDE_OVER, IconButton, Menu, MenuContent, MenuItem, MenuTrigger, Tooltip } from "@crate/ui";
 import { AlertTriangle, ArrowUpRight, Brush, Check, ChevronDown, Circle, Download, Eraser, FilePlus2, Highlighter, Loader2, Minus, MousePointer2, Pen, Redo2, Save, Shapes, Signature, Square, SquareDashed, StickyNote, Strikethrough, Trash2, Type, Underline, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useLibrary } from "@/components/library/library-context";
@@ -378,7 +378,8 @@ export function AnnotationToolbar({
   const sized = widthGroup(settings.tool) ?? (erasing ? "eraser" : null);
   const onPage = notes.list.filter((a) => a.page === page).length;
   return (
-    <div role="toolbar" aria-label="Annotation tools" className={cx("crate-tools flex min-h-11 shrink-0 flex-wrap items-center gap-1 border-b border-line-subtle px-2 py-1 text-xs text-ink-2", locked && "pointer-events-none opacity-50")}>
+    <div role="toolbar" aria-label="Annotation tools" className={cx("crate-tools relative flex min-h-11 shrink-0 flex-wrap items-center gap-1 border-b border-line-subtle px-2 py-1 text-xs text-ink-2", locked && "pointer-events-none opacity-50")}>
+      <Glide hover={GLIDE_OVER} />
       <ToolButton tool="select" current={settings.tool} onPick={pick} label="Select and move" icon={<MousePointer2 size={14} aria-hidden />} shortcut="V" />
       <ToolButton tool="pen" current={settings.tool} onPick={pick} label="Pen" icon={<Pen size={14} aria-hidden />} shortcut="P" />
       <ToolButton tool="marker" current={settings.tool} onPick={pick} label="Marker" icon={<Brush size={14} aria-hidden />} shortcut="M" />

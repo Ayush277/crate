@@ -10,6 +10,15 @@ export interface Release {
 
 export const WHATS_NEW: readonly Release[] = [
   {
+    id: "2026-12-28",
+    title: "Select by dragging",
+    items: [
+      { title: "Draw a box around files", note: "Press on an empty spot and drag. Everything the box touches is selected. Hold Shift to add to what you have.", href: "/app/library/" },
+      { title: "Text you can read on any colour", note: "Fill a cell, row or column in a sheet and its text turns white or black to suit. Excel shows it the same way." },
+      { title: "A highlight that follows you", note: "In menus, search, toolbars and the sidebar, one highlight glides to what you point at and fills with colour when you choose." },
+    ],
+  },
+  {
     id: "2026-12-25-d",
     title: "Crate in nine styles",
     items: [

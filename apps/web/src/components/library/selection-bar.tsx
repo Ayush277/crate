@@ -49,7 +49,8 @@ export function SelectionBar({ items, all, context, onSelect }: { items: Item[];
 
   // Then the list moves up if the selected row is behind it.
   useEffect(() => {
-    if (!last || !settled) return;
+    // Not while a box is being drawn: the page would move under it.
+    if (!last || !settled || document.documentElement.dataset.lasso !== undefined) return;
     const row = rowOf(last)?.getBoundingClientRect();
     const bar = document.querySelector(".crate-pick")?.getBoundingClientRect();
     if (!row || !bar || row.bottom <= bar.top || row.top > bar.bottom) return;

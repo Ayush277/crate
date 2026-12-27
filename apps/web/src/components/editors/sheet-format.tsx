@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, cx, Dialog, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@crate/ui";
+import { Button, cx, Dialog, Glide, GLIDE_OVER, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@crate/ui";
 import {
   AlignCenter,
   AlignLeft,
@@ -79,7 +79,7 @@ export function Popover({ trigger, children, label, width = 248 }: { trigger: (p
     <span ref={anchor} className="relative inline-flex">
       {trigger({ open, toggle: () => setOpen((o) => !o) })}
       {open ? (
-        <div ref={panel} role="dialog" aria-label={label} className="fixed z-[var(--z-dropdown)] rounded-md bg-raised p-2 text-sm text-ink shadow-2 animate-[crate-pop_var(--motion-base)_var(--ease-out)]" style={{ ...pos, width }}>
+        <div ref={panel} role="dialog" aria-label={label} className="fixed z-[var(--z-dialog)] rounded-md bg-raised p-2 text-sm text-ink shadow-2 animate-[crate-pop_var(--motion-base)_var(--ease-out)]" style={{ ...pos, width }}>
           {children(() => setOpen(false))}
         </div>
       ) : null}
@@ -101,7 +101,7 @@ function Swatches({ value, onPick, resetLabel }: { value: string | undefined; on
       <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(undefined)} className="mb-2 flex h-7 w-full items-center gap-2 rounded-sm px-2 text-xs hover:bg-hover">
         <span className="size-4 rounded-full border border-line bg-[linear-gradient(135deg,transparent_45%,#e5484d_45%,#e5484d_55%,transparent_55%)]" /> {resetLabel}
       </button>
-      <div className="grid grid-cols-8 gap-1">
+      <div className="crate-swatches grid grid-cols-8 gap-1">
         {SWATCHES.map((c) => (
           <button
             key={c}
@@ -110,7 +110,7 @@ function Swatches({ value, onPick, resetLabel }: { value: string | undefined; on
             title={c}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => onPick(c)}
-            className={cx("size-6 rounded-full border border-black/10 transition-transform focus-visible:shadow-focus", value?.toUpperCase() === c && "ring-2 ring-accent ring-offset-1 ring-offset-raised")}
+            className={cx("size-6 rounded-full border border-black/10 focus-visible:shadow-focus", value?.toUpperCase() === c && "ring-2 ring-accent ring-offset-1 ring-offset-raised")}
             style={{ background: c }}
           />
         ))}
@@ -194,7 +194,7 @@ function EmojiPanel({ onPick }: { onPick: (e: string, keepOpen: boolean) => void
         </div>
       ) : null}
       <p className="px-0.5 pb-1 text-2xs font-medium uppercase tracking-wider text-ink-3">{q.trim() ? `${list.length} found` : groups[tab]?.label}</p>
-      <div className="grid max-h-56 grid-cols-8 gap-0.5 overflow-y-auto" data-lenis-prevent>
+      <div className="crate-swatches grid max-h-56 grid-cols-8 gap-0.5 overflow-y-auto" data-lenis-prevent>
         {list.map((it) => (
           <button
             key={it.e}
@@ -202,7 +202,7 @@ function EmojiPanel({ onPick }: { onPick: (e: string, keepOpen: boolean) => void
             title={it.name === "recent" ? it.e : it.name}
             onMouseDown={(e) => e.preventDefault()}
             onClick={(ev) => onPick(it.e, ev.shiftKey)}
-            className="grid size-8 place-items-center rounded-sm text-lg transition-transform hover:bg-hover"
+            className="grid size-8 place-items-center rounded-sm text-lg hover:bg-hover"
           >
             {it.e}
           </button>
@@ -266,7 +266,8 @@ export function FormatBar(p: FormatBarProps) {
     );
   }
   return (
-    <div role="toolbar" aria-label="Format" className="crate-tools flex h-10 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-line-subtle bg-app px-2">
+    <div role="toolbar" aria-label="Format" className="crate-tools relative flex h-10 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-line-subtle bg-app px-2">
+      <Glide hover={GLIDE_OVER} />
       <Tog label={p.painter ? "Paint format: select cells to apply (Esc to stop)" : "Paint format: copy this cell's look to others"} on={p.painter} onClick={p.onPainter}>
         <Paintbrush size={15} aria-hidden />
       </Tog>

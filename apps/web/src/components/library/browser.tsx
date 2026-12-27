@@ -37,6 +37,7 @@ import { useShell } from "@/components/shell/shell-context";
 import { FileList, type LibraryView } from "./file-list";
 import { ListSkeleton } from "./list-skeleton";
 import { dropFolder } from "./use-item-drag";
+import { lassoArea } from "./use-lasso";
 import { Inspector } from "./inspector";
 import type { ListContext } from "./item-actions";
 import { SelectionBar } from "./selection-bar";
@@ -111,7 +112,7 @@ export function Browser({ title, crumbs, description, items, context, sortable, 
   return (
     <div className="flex h-full min-h-0">
       {/* A click on the empty page around the files lets go of the selection. The gutter stays, so choosing a file never makes room for a scrollbar. */}
-      <div className="min-w-0 flex-1 overflow-auto [scrollbar-gutter:stable]" onClick={(e) => selected.size > 0 && isEmptySpot(e) && setSelected(new Set())}>
+      <div {...lassoArea} className="min-w-0 flex-1 overflow-auto [scrollbar-gutter:stable]" onClick={(e) => selected.size > 0 && isEmptySpot(e) && setSelected(new Set())}>
         <div className={cx("mx-auto w-full max-w-[1200px] px-4 py-6 md:px-10 md:py-9", selectedItems.length > 0 && "!pb-44")}>
           {crumbs && crumbs.length ? (
             <nav aria-label={t("Folder path")} className="mb-1">
