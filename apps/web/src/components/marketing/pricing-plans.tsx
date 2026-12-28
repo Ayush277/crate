@@ -20,7 +20,7 @@ const PLANS = [
   },
   {
     name: "Crate Sync 10 GB",
-    price: { month: "₹79", year: "₹790" },
+    price: { month: "₹149", year: "₹1,490" },
     note: { month: "a month", year: "a year · 2 months free" },
     lead: "Your library on Crate's encrypted storage, on every computer.",
     points: ["10 GB on Crate Server", "Encrypted on your computer: only you can read it", "30 days of version history", "No Google account needed", "Everything in Free"],
@@ -30,7 +30,7 @@ const PLANS = [
   },
   {
     name: "Crate Sync 100 GB",
-    price: { month: "₹349", year: "₹3,490" },
+    price: { month: "₹699", year: "₹6,990" },
     note: { month: "a month", year: "a year · 2 months free" },
     lead: "Room for big libraries: video, scans and years of work.",
     points: ["100 GB on Crate Server", "Encrypted on your computer: only you can read it", "30 days of version history", "No Google account needed", "Everything in Free"],

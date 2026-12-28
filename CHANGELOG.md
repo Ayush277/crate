@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Crate Server plans, which aren't on sale yet, are now listed at ₹149 a month for 10 GB and ₹699 for 100 GB, or ₹1,490 and ₹6,990 a year.
 - Home shows your folders and your files, and everything opens with one click. Folders: pinned ones first, then the ones used last, with how many files are inside; drop files on one, or right-click for its actions. Files: Recent, Starred, Added, Edited or All files, one type at a time if you like, in seven orders, as large cards, a grid or a list. Home remembers its own choices, apart from the Library. A file added while Home is open comes first and is marked New until it's opened, and each card has a star. Ticks, ⌘, Ctrl and Shift still select.
 - Without an account you can add three files and have three tabs open (Home and the sample files count), to read. Editing, new files, new folders, files side by side, restoring a backup, Tools, Templates, the Planner, the Graph, connected folders, password locks and meeting notes now ask for a free account, as sharing, converting, PDF tools, Ask, Extract, Team and live editing already did. Locked places carry a small lock in the sidebar. A file in the Trash gives its place back. Files already in Crate can always be downloaded, deleted and backed up, and the Mac app isn't limited.
 - The bell goes quiet once a notification has been seen, and stays quiet when Crate is reloaded. Before, some came back as new each time. Saving the file you're working in doesn't light it, and opening a file counts as having seen that it arrived.

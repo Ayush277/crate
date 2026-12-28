@@ -4,7 +4,7 @@ import { SitePageLight } from "@/components/marketing/site/ui";
 
 export const metadata: Metadata = {
   title: "Pricing",
-  description: "Crate is free, with free sync through your own Google Drive. Crate Server sync, encrypted with version history, is coming from ₹79 a month.",
+  description: "Crate is free, with free sync through your own Google Drive. Crate Server sync, encrypted with version history, is coming from ₹149 a month.",
   alternates: { canonical: "/pricing/" },
 };
 

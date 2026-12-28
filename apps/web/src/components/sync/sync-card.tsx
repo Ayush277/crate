@@ -131,7 +131,7 @@ export function SyncCard() {
             </div>
           </div>
           <p className="mt-3 flex items-center gap-1.5 text-sm text-ink-2">
-            <Cloud size={13} aria-hidden /> From ₹79 a month
+            <Cloud size={13} aria-hidden /> From ₹149 a month
           </p>
           <div className="mt-3">
             <a href="/pricing/" className="inline-flex h-8 items-center rounded-md border border-line-subtle px-3 text-sm font-medium hover:bg-hover">
