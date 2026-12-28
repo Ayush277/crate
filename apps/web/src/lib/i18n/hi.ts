@@ -351,4 +351,5 @@ export const hi: Record<string, string> = {
   "Pure white or pure black. Nothing moves, glows or asks for attention.": "पूरा सफ़ेद या पूरा काला। कुछ हिलता नहीं, चमकता नहीं और ध्यान नहीं खींचता।",
   Nightfall: "नाइटफ़ॉल",
   "Blue glass over mountains at dusk, under the stars.": "तारों के नीचे, शाम के पहाड़ों पर नीला काँच।",
+  "Free with an account": "मुफ़्त खाते के साथ",
 };

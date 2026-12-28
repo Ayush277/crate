@@ -1,5 +1,7 @@
 "use client";
 
+import { useAccount } from "@/components/account/account-context";
+import SignUpWall from "@/components/account/sign-up-wall";
 import type { FileRecord } from "@crate/file-core";
 import { Button, cx, Dialog, Segmented, TextField, useToast } from "@crate/ui";
 import { Circle, Loader2, Pause, Play, Sparkles, Square } from "lucide-react";
@@ -29,7 +31,9 @@ const subscribe = (f: () => void) => (subs.add(f), () => void subs.delete(f));
 /** Mounted once in the app shell. */
 export function MeetingNotesHost() {
   const open = useSyncExternalStore(subscribe, () => openState, () => false);
-  return open ? <MeetingNotes onClose={closeMeetingNotes} /> : null;
+  const { guest } = useAccount();
+  if (!open) return null;
+  return guest ? <SignUpWall feature="create" onClose={closeMeetingNotes} /> : <MeetingNotes onClose={closeMeetingNotes} />;
 }
 
 type Capture = "off" | "listening" | "paused";

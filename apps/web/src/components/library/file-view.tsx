@@ -169,12 +169,18 @@ export function FileView() {
     );
   }
 
-  // Guests open two files; the next one asks them to sign up (decision 0073).
+  // Guests open three files; the next one asks them to sign up (decision 0073).
   if (guest && file.trashedAt === null && !guestMayOpen(file.id)) {
     return (
       <div className="mx-auto mt-10 max-w-[480px] rounded-lg bg-raised p-6 shadow-1">
         <p className="mb-4 text-sm text-ink-3 [overflow-wrap:anywhere]">{file.name}</p>
         <SignUpPrompt feature="files" />
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line-subtle pt-4">
+          <span className="text-xs text-ink-3">It&apos;s still your file, and you can take it with you.</span>
+          <Button size="sm" variant="ghost" icon={<Download size={14} aria-hidden />} onClick={() => void download(file)}>
+            Download
+          </Button>
+        </div>
       </div>
     );
   }
@@ -184,7 +190,7 @@ export function FileView() {
   const item = { type: "file" as const, file };
   const viewable = canView(file);
   const withIds = parseWith(hrefParam(href, "with"));
-  const beside = withIds.map((wid) => snapshot.files.find((f) => f.id === wid)).filter((f): f is NonNullable<typeof f> => !!f && canView(f));
+  const beside = withIds.map((wid) => snapshot.files.find((f) => f.id === wid)).filter((f): f is NonNullable<typeof f> => !!f && canView(f) && (!guest || guestMayOpen(f.id)));
   const setBeside = (ids: string[]) => navigate(splitHref(file.id, ids));
   // The top section can be folded away for every file; a slim bar keeps the name and a way back.
   // Focus mode and a hidden file bar both leave one slim line, and the file runs edge to edge.

@@ -2,7 +2,7 @@
 
 import { CustomOr } from "@/components/library/custom-icon";
 import { cx, FileTypeIcon, Glide, IconChip, Kbd, Tooltip, NameText } from "@crate/ui";
-import { ChevronDown, FolderSync, HardDrive, LifeBuoy, Search, X } from "lucide-react";
+import { ChevronDown, FolderSync, HardDrive, LifeBuoy, Lock, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useState, type MouseEvent, type ReactNode } from "react";
 import { hrefParam, NAV_GROUPS, normalizePath, places, placeForPath, type PlaceId } from "@/lib/places";
@@ -12,6 +12,8 @@ import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import { useShell } from "./shell-context";
 import { useOnDesktop } from "@/lib/desktop/native";
 import { SidebarAccount } from "@/components/account/sidebar-account";
+import { useAccount } from "@/components/account/account-context";
+import { LOCKED_PLACES } from "@/lib/account/guest";
 import { placeIcons } from "./use-commands";
 import { Wordmark } from "../wordmark";
 import { useLibrary } from "@/components/library/library-context";
@@ -69,6 +71,7 @@ export function Sidebar({ variant }: { variant: Variant }) {
   const current = place === "archive" ? "library" : place;
   const desktop = useOnDesktop();
   const newcomer = useNewcomer();
+  const { guest } = useAccount();
   const rail = variant === "auto" && prefs.sidebarCollapsed;
   const hidden = wordsHidden(rail, variant);
 
@@ -92,6 +95,7 @@ export function Sidebar({ variant }: { variant: Variant }) {
           <Icon size={14} />
         </IconChip>
         <span className={cx("truncate", hidden)}>{t(p.label)}</span>
+        {guest && LOCKED_PLACES[id] ? <LockMark hidden={hidden} /> : null}
       </Link>
     );
     return (
@@ -161,6 +165,17 @@ export function Sidebar({ variant }: { variant: Variant }) {
   );
 }
 
+/** Beside a place that opens with a free account. */
+function LockMark({ hidden }: { hidden: string }) {
+  const t = useT();
+  return (
+    <span className={cx("ml-auto shrink-0 text-ink-3", hidden)} title={t("Free with an account")}>
+      <Lock size={12} aria-hidden />
+      <span className="sr-only">{t("Free with an account")}</span>
+    </span>
+  );
+}
+
 /** True while there isn't a single file in Crate yet. */
 function useNewcomer(): boolean {
   const { snapshot, status } = useLibrary();
@@ -188,6 +203,7 @@ function ConnectedLinks({ rail, variant }: { rail: boolean; variant: Variant }) 
   const { path, href, navigate } = useShell();
   const { connections, backend } = useConnections();
   const newcomer = useNewcomer() && !connections.length;
+  const { guest } = useAccount();
   if (backend?.unsupported && !connections.length) return null;
   const onConnected = normalizePath(path) === "/app/connected/";
   const active = hrefParam(href, "c");
@@ -205,6 +221,7 @@ function ConnectedLinks({ rail, variant }: { rail: boolean; variant: Variant }) 
             <FolderSync size={14} />
           </IconChip>
           <span className={hide}>{connections.length ? t("All connected") : t("Connect a folder")}</span>
+          {guest ? <LockMark hidden={hide} /> : null}
         </Link>
       </li>
       {rail

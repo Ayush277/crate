@@ -24,7 +24,7 @@ export interface Tool {
   faq: { q: string; a: string }[];
   /** Everyday jobs, listed apart from the "open this kind of file" pages. */
   everyday?: boolean;
-  /** Where the page's button goes. Tools work without signing in, so those open the tool itself. */
+  /** Where the page's button goes. For a tool, the tool itself. */
   href?: string;
   /** The button's words. */
   cta?: string;
@@ -35,10 +35,10 @@ export interface Tool {
 }
 
 const PRIVATE = "No. Files open in your browser and are stored on your device. Nothing is uploaded to a server unless you choose to share or edit live, and live editing is end-to-end encrypted.";
-const FREE = "Yes, Crate is free. Open two files without an account; a free account (sign in with Google) opens everything else, PDF tools, converting and share links included. Nothing you save gets a watermark.";
+const FREE = "Yes, Crate is free. Open three files without an account; a free account (sign in with Google) opens everything else, PDF tools, converting and share links included. Nothing you save gets a watermark.";
 
 const LOCAL = "No. It's done in your browser, on your device. Nothing is uploaded.";
-const OPEN = "Yes. This tool is free and works without signing in. Results have no watermark.";
+const OPEN = "Yes. This tool is free: sign in with Google once and use it as often as you like. Results have no watermark.";
 
 export const TOOLS: Tool[] = [
   {
@@ -197,7 +197,7 @@ export const TOOLS: Tool[] = [
     title: "Compress a photo to 50 KB, 20 KB or 100 KB, free",
     name: "Photo size reducer",
     tag: "Photos · KB limit",
-    description: "Reduce a photo to under 20 KB, 50 KB, 100 KB or any limit you type, for exam, job and government forms. Free, no sign-up, and the photo isn't uploaded.",
+    description: "Reduce a photo to under 20 KB, 50 KB, 100 KB or any limit you type, for exam, job and government forms. Free, and the photo isn't uploaded.",
     lead: "Online forms often refuse a photo that's too large. Pick the limit, and Crate finds the best quality that fits under it.",
     formats: [],
     can: ["Limits of 20, 50, 100, 200 and 500 KB, or type your own", "Keep the photo's shape, or set an exact width and height in pixels", "See the result, its size and its pixels before you save", "Opens JPG, PNG, WebP and iPhone HEIC photos", "Take the photo with your camera"],
@@ -352,7 +352,7 @@ export const TOOLS: Tool[] = [
     title: "Free flashcard maker from your own notes",
     name: "Flashcards and quiz",
     tag: "Study",
-    description: "Turn your notes into flashcards and a quiz for free. Paste text or pick a PDF, Word or text file; cards you miss come back sooner. No sign-up.",
+    description: "Turn your notes into flashcards and a quiz for free. Paste text or pick a PDF, Word or text file; cards you miss come back sooner.",
     lead: "Paste your notes or pick a file. Crate finds the questions and definitions in it, and brings back the cards you miss.",
     formats: [],
     can: ["Finds “Term: meaning” lines, Q: and A: lines, and headings with text under them", "Change, add or remove cards before saving", "Review: cards you know come back after 1, 3, 7, 16 and 35 days", "A multiple-choice quiz from four cards or more", "Decks are ordinary CSV files you can open anywhere"],
@@ -369,7 +369,7 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: "expense-tracker-online",
-    title: "Free expense tracker online, no sign-up",
+    title: "Free expense tracker online with charts",
     name: "Expense tracker",
     tag: "Money · CSV",
     description: "Track daily expenses online for free: type an amount, tap a category, done. Monthly totals and charts, saved as a CSV file on your own device.",
@@ -391,7 +391,7 @@ export const TOOLS: Tool[] = [
     title: "Free online voice recorder",
     name: "Voice recorder",
     tag: "Microphone · Audio",
-    description: "Record your voice online for free, with pause and resume, and save it as an audio file. No sign-up, and the recording stays on your device.",
+    description: "Record your voice online for free, with pause and resume, and save it as an audio file. The recording stays on your device.",
     lead: "Press Record, pause when you need to, and keep the result as an ordinary audio file.",
     formats: [],
     can: ["Record, pause and go on", "Listen before you save", "Save in your library or download it"],

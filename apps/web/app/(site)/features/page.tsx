@@ -79,7 +79,7 @@ const GROUPS: { id: string; tag: string; title: string; dim: string; side: strin
     tag: "Everyday tools",
     title: "Yet another website for one small job?",
     dim: "It's in the sidebar.",
-    side: "Small tools in the sidebar. They work without signing in, and what they make is an ordinary file you can keep or download.",
+    side: "Small tools in the sidebar. They're free with a free account, and what they make is an ordinary file you can keep or download.",
     items: [
       { icon: ImageDown, title: "Photo under 50 KB", body: "Pick a limit such as 20, 50 or 100 KB, or exact pixels, and get the best photo that fits. For exam, job and government forms." },
       { icon: IdCard, title: "Passport photo and signature", body: "Crop to 35 × 45 mm, 2 × 2 in or your own size, and make a sheet to print. Clean the paper out from behind a signature." },

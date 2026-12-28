@@ -70,7 +70,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
         ) : (
           <div className="flex flex-wrap items-center gap-3">
             <Btn href={t.href ?? OPEN_HREF}>{t.cta ?? "Open Crate"}</Btn>
-            <span className="text-[13px] text-white/65">No account needed. Nothing is uploaded.</span>
+            <span className="text-[13px] text-white/65">Free with a free account. Nothing is uploaded.</span>
           </div>
         )
       }

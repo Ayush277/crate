@@ -351,4 +351,5 @@ export const fr: Record<string, string> = {
   "Pure white or pure black. Nothing moves, glows or asks for attention.": "Blanc pur ou noir pur. Rien ne bouge, ne brille ni ne réclame l’attention.",
   Nightfall: "Nuit tombante",
   "Blue glass over mountains at dusk, under the stars.": "Du verre bleu sur des montagnes au crépuscule, sous les étoiles.",
+  "Free with an account": "Gratuit avec un compte",
 };

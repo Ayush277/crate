@@ -38,7 +38,7 @@ interface AccountValue {
   removePicture: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   openFeedback: () => void;
-  /** Signed out on the website: two files, and the rest needs a free account (0073). Never in the Mac app. */
+  /** Signed out on the website: three files, and the rest needs a free account (0073). Never in the Mac app. */
   guest: boolean;
   /** True when the feature can be used; otherwise shows the sign-up prompt and returns false. */
   requireAccount: (feature: LockedFeature) => boolean;

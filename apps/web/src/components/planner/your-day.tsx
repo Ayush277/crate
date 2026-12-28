@@ -4,6 +4,7 @@ import { Button, cx, useToast } from "@crate/ui";
 import { Bell, Check, Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useAccount } from "@/components/account/account-context";
 import { useT } from "@/lib/i18n";
 import { dayKey, isDone, newTask, overdue, parseDay, parseQuickAdd, tasksOn, toggleDone, type Task } from "@/lib/planner/model";
 import { PLANNER_CHANGED, plannerStore } from "@/lib/planner/store";
@@ -19,6 +20,7 @@ const shortDay = (key: string) => parseDay(key).toLocaleDateString(undefined, { 
 export function YourDay({ className }: { className?: string }) {
   const t = useT();
   const toast = useToast();
+  const { requireAccount } = useAccount();
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [today, setToday] = useState("");
   const [text, setText] = useState("");
@@ -67,7 +69,7 @@ export function YourDay({ className }: { className?: string }) {
   };
   const add = (e: FormEvent) => {
     e.preventDefault();
-    if (!text.trim()) return;
+    if (!text.trim() || !requireAccount("planner")) return;
     const read = parseQuickAdd(text, today);
     const task = newTask({ ...read, title: read.title || text.trim(), date: read.date ?? today });
     setText("");

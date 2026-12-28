@@ -3,17 +3,17 @@
 import { Button, Dialog } from "@crate/ui";
 import { Check } from "lucide-react";
 import { useState } from "react";
-import { GUEST_FILE_LIMIT, LOCKED, type LockedFeature } from "@/lib/account/guest";
+import { GUEST_FILE_LIMIT, lockedPhrase, type LockedFeature } from "@/lib/account/guest";
 import { CrateScene } from "@/components/crate-scene";
 import { useAccount } from "./account-context";
 import { GoogleMark } from "./google-mark";
 import { StarRepo } from "./star-repo";
 
 const PERKS = [
-  "Open every file, in every studio",
-  "Live editing on documents, sheets, PDFs and code",
-  "Short share links, PDF tools, convert, Ask and Extract",
-  "A profile with your picture (GIFs too) and feedback",
+  "Every file you have, not just three",
+  "New documents, sheets, slides and notes, and every template",
+  "All the tools, the Planner and the Graph",
+  "Live editing, share links, PDF tools, converting, Ask and Extract",
 ];
 
 /** Shown when a guest reaches something that needs an account. Signing up is free. */
@@ -36,7 +36,7 @@ export function SignUpPrompt({ feature, onDone }: { feature: LockedFeature; onDo
       <div className="relative -mx-1 overflow-hidden rounded-xl bg-[#2747D9] px-5 pb-5 pt-4 text-center text-white">
         <CrateScene size={84} onBlue />
         <div className="relative mt-4">
-          <p className="text-lg font-semibold tracking-[-0.015em]">{feature === "files" ? `Guests can open ${GUEST_FILE_LIMIT} files` : `${LOCKED[feature]} needs a free account`}</p>
+          <p className="text-lg font-semibold tracking-[-0.015em]">{feature === "files" ? `You've opened your ${GUEST_FILE_LIMIT} free files` : `A free account unlocks ${lockedPhrase(feature)}`}</p>
           <p className="mx-auto mt-1 max-w-[40ch] text-sm text-white/80">Sign up free with Google to use all of Crate. Your files stay on this device either way.</p>
         </div>
       </div>

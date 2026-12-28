@@ -10,6 +10,14 @@ export interface Release {
 
 export const WHATS_NEW: readonly Release[] = [
   {
+    id: "2026-12-28-c",
+    title: "Three files without an account",
+    items: [
+      { title: "One more file to try", note: "You can open three files before signing up. It was two." },
+      { title: "The rest opens with a free account", note: "New files, Tools, Templates, the Planner and the Graph now need one, like sharing and PDF tools already did. Files you have stay on your device, and you can always download them." },
+    ],
+  },
+  {
     id: "2026-12-28-b",
     title: "Nightfall and Professional",
     items: [
@@ -123,7 +131,7 @@ export const WHATS_NEW: readonly Release[] = [
       { title: "A new look inside", note: "Clear glass panels, two-tone icons, a floating sidebar and top bar, and a redesigned profile, account menu and settings." },
       { title: "Phones: just the file", note: "A file you open to read fills the screen with nothing around it. A small button brings the tools back." },
       { title: "Drop a file on the website", note: "Every page for a kind of file, and the home page, opens your file straight into its own tab." },
-      { title: "No account to start", note: "Your first two files and the everyday tools need no account." },
+      { title: "No account to start", note: "Open your first files before you make an account." },
       { title: "A calmer start", note: "Someone new sees one place to put a file. Phones no longer show keyboard shortcuts." },
       { title: "Totals show straight away", note: "Excel files from billing apps and exports no longer open with empty formula cells." },
     ],

@@ -263,8 +263,8 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
   }, [lib, currentFolder, overlay]);
 
   const createNew = useCallback(
-    (kind: NewFileKind, folderId?: string | null) => setDialog({ kind: "newFile", fileKind: kind, folderId: folderId === undefined ? currentFolder : folderId }),
-    [currentFolder, setDialog],
+    (kind: NewFileKind, folderId?: string | null) => void (requireAccount("create") && setDialog({ kind: "newFile", fileKind: kind, folderId: folderId === undefined ? currentFolder : folderId })),
+    [currentFolder, setDialog, requireAccount],
   );
 
 
@@ -281,7 +281,7 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       openShare: (file: FileRecord) => requireAccount("share") && setDialog({ kind: "share", file }),
       openLive: (file: FileRecord) => requireAccount("live") && setDialog({ kind: "live", file }),
       openTags: (files) => setDialog({ kind: "tags", files }),
-      openLock: (files = [], folderId) => setDialog({ kind: "lock", files, folderId: folderId !== undefined ? folderId : files.length ? files[0]!.folderId : currentFolder }),
+      openLock: (files = [], folderId) => void (requireAccount("lock") && setDialog({ kind: "lock", files, folderId: folderId !== undefined ? folderId : files.length ? files[0]!.folderId : currentFolder })),
       openRename: (item) => setDialog({ kind: "rename", item }),
       openMove: (items) => setDialog({ kind: "move", items }),
       openNewFolder: (parentId, files) => setDialog({ kind: "newFolder", parentId: parentId === undefined ? currentFolder : parentId, ...(files ? { files } : {}) }),

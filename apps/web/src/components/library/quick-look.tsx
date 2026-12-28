@@ -181,7 +181,7 @@ function Closer({ item, note }: { item: Item; note?: string }) {
 function Look({ file }: { file: FileRecord }) {
   const { getBytes } = useLibrary();
   const { guest } = useAccount();
-  // Someone without an account sees the small picture, so passing by a file doesn't use up one of their two.
+  // Someone without an account sees the small picture, so passing by a file doesn't use up one of their three.
   const [small] = useState(() => guest && !guestFiles().includes(file.id) && !sampleFileIds().includes(file.id));
   const shows = !small && canView(file) && file.formatId !== "cratelock";
   const [blob, setBlob] = useState<Blob | null | "missing">(null);

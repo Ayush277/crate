@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Without an account you can open three files instead of two. New files, Tools, Templates, the Planner, the Graph, connected folders, password locks and meeting notes now ask for a free account, as sharing, converting, PDF tools, Ask, Extract, Team and live editing already did. Locked places carry a small lock in the sidebar. Files already in Crate can always be downloaded, deleted and backed up, and the Mac app isn't limited.
 - Professional, a style for work: pure white in light and pure black in dark, thin grey lines, black and white buttons, and nothing that moves, glows or slides out. The bell keeps red for what needs you.
 - Nightfall, another new style: blue glass over mountains at dusk, round icons, glowing buttons and cards lit from below, in dark and light. Glass hasn't changed.
 - The crate logo sits on the same line as the rest of the top bar, and over the icons below it, in the app and on the website.
