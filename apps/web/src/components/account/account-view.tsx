@@ -13,6 +13,7 @@ import { AppPage } from "@/components/shell/page";
 import { useShell } from "@/components/shell/shell-context";
 import { getClaudeKey, providerLabel } from "@/lib/ai/ai";
 import { useT } from "@/lib/i18n";
+import { dropDraft, readDraft } from "@/lib/account/sign-up-draft";
 import { LIMITS, profileProblems, type Profile, type ProfileEdit } from "@/lib/account/profile";
 import { useOnDesktop } from "@/lib/desktop/native";
 import { useAccount } from "./account-context";
@@ -130,7 +131,9 @@ function ProfilePage({ profile }: { profile: Profile }) {
     return !!profile.role || !!profile.organization || setUp;
   });
   useEffect(() => {
-    if (leaving) navigate("/app/");
+    if (!leaving) return;
+    dropDraft(); // This account already has a profile: nothing typed on the way in replaces it.
+    navigate("/app/");
   }, [leaving, navigate]);
   // From the website's "Give feedback": open it straight away.
   useEffect(() => {
@@ -308,7 +311,7 @@ function BluePanel({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-full p-3">
       <div data-theme="dark" className="relative grid min-h-[calc(100dvh-120px)] place-items-center overflow-hidden rounded-xl px-4 py-12 text-white [color-scheme:dark]">
-        <div aria-hidden className="absolute inset-0 bg-[#2747D9]" />
+        <div aria-hidden className="crate-dusk absolute inset-0" />
         <div className="relative flex w-full justify-center">{children}</div>
       </div>
     </div>
@@ -317,12 +320,14 @@ function BluePanel({ children }: { children: ReactNode }) {
 
 /**
  * The first visit after making an account: one calm step for a name and what you do, then into
- * Crate. Everything else about the profile can wait for the Profile page.
+ * Crate. Everything else about the profile can wait for the Profile page. What was typed on the sign-up
+ * page is filled in already, and with both there it's saved without asking again.
  */
 function Setup({ profile, onDone }: { profile: Profile; onDone: () => void }) {
   const { saveProfile } = useAccount();
   const { navigate } = useShell();
-  const [edit, setEdit] = useState<ProfileEdit>(() => pick(profile));
+  const [typed] = useState(readDraft);
+  const [edit, setEdit] = useState<ProfileEdit>(() => ({ ...pick(profile), ...(typed?.display_name ? { display_name: typed.display_name } : null), ...(typed?.role ? { role: typed.role } : null) }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const problems = profileProblems(edit);
@@ -343,6 +348,13 @@ function Setup({ profile, onDone }: { profile: Profile; onDone: () => void }) {
       setBusy(false);
     }
   };
+  const asked = useRef(false);
+  useEffect(() => {
+    if (asked.current) return;
+    asked.current = true;
+    dropDraft();
+    if (typed?.display_name && typed.role) void save(); // eslint-disable-line react-hooks/set-state-in-effect
+  });
   return (
     <BluePanel>
       <form

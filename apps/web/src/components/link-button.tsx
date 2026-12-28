@@ -15,6 +15,8 @@ export function LinkButton({ href, children }: { href: string; children: ReactNo
         e.preventDefault();
         navigate(href);
       }}
+      data-ui="button"
+      data-variant="primary"
       className="inline-flex h-8 items-center rounded-sm bg-accent px-3 text-sm font-medium text-accent-ink outline-none hover:bg-accent-hover focus-visible:shadow-focus"
     >
       {children}

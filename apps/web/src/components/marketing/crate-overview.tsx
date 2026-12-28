@@ -50,14 +50,14 @@ export function CrateOverview() {
             aria-controls={`kind-panel-${k.ext}`}
             tabIndex={i === at ? 0 : -1}
             onClick={() => pick(i)}
-            className={cx("flex flex-col items-start gap-3 rounded-[18px] border p-4 text-left outline-none transition-[background-color,border-color,box-shadow] duration-200 focus-visible:shadow-focus", i === at ? "border-white/50 bg-white/[0.14]" : "crate-pane hover:border-white/25 hover:bg-white/[0.1]")}
+            className={cx("flex flex-col items-start gap-3 rounded-[18px] border p-4 text-left outline-none transition-[background-color,border-color,box-shadow] duration-200 focus-visible:shadow-focus", i === at ? "border-[#8FB0FF]/70 bg-[#3357F0]/35 shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_14px_40px_-18px_#3F6BFF]" : "crate-pane hover:border-white/25 hover:bg-white/[0.1]")}
           >
             <FileTypeIcon ext={k.ext} family={k.family} size={50} />
             <span className="text-[15px] font-semibold tracking-[-0.01em] text-white">{k.name}</span>
           </button>
         ))}
       </div>
-      <div className="relative overflow-hidden rounded-[24px] border crate-pane p-6 text-white md:p-8">
+      <div className="relative overflow-hidden rounded-[24px] border crate-smoke p-6 text-white md:p-8">
         <div aria-hidden className="mx-auto w-fit">
           <CrateFill size={118} onBlue />
         </div>

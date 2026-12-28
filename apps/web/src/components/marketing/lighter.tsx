@@ -66,8 +66,8 @@ export function LighterSection() {
         <div className="grid gap-10 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] md:items-end">
           <div>
             <p className="text-[13px] font-medium uppercase tracking-[0.08em] text-white">Light on your computer</p>
-            <h2 id="lighter-title" className="mt-3 text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance text-white">
-              A whole office in a fraction of the memory
+            <h2 id="lighter-title" className="mt-3 text-[clamp(32px,4vw,48px)] font-medium leading-[1.04] tracking-[-0.042em] text-balance text-white">
+              Office apps slowing your laptop down? <span className="site-ink">Crate runs in a tab.</span>
             </h2>
             <p className="mt-4 max-w-[46ch] text-[16px] leading-[1.5] text-white/70">
               Office suites ask for gigabytes before you open a file. Crate runs in a browser tab you already have (or a 19 MB Mac app) and opens documents, sheets, slides and PDFs in one window.

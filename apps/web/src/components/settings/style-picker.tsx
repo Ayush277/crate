@@ -77,6 +77,13 @@ const DRAWINGS: Record<StyleId, Drawing> = {
     title: { fontWeight: 600, fontSize: 10.5, letterSpacing: "0.1em", borderBottom: "1px solid currentColor" },
     words: "LIBRARY",
   },
+  nightfall: {
+    desk: { background: "linear-gradient(180deg, #081048, #2C50D0 46%, #E8956A 76%, #0B1136 77%)" },
+    pane: { background: "color-mix(in srgb, var(--s) 86%, transparent)", backgroundImage: "radial-gradient(90% 60% at 50% 120%, rgb(60 108 255 / 0.75), transparent)", borderRadius: 9, boxShadow: "0 0 0 1px rgb(170 195 255 / 0.4)" },
+    button: { borderRadius: 99, background: "linear-gradient(180deg, #5C86FF, #2850E6)", boxShadow: "0 0 9px rgb(80 130 255 / 0.95)" },
+    title: { fontWeight: 600, letterSpacing: "-0.03em", color: "transparent", backgroundImage: "linear-gradient(90deg, #FFFFFF, #86A9FF)", WebkitBackgroundClip: "text", backgroundClip: "text" },
+    words: "Library",
+  },
 };
 
 /** The colours a style is drawn in: its own, in the light it's made for. */

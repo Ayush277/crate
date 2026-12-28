@@ -4,5 +4,5 @@ import { LoginView } from "@/components/account/login-view";
 export const metadata: Metadata = { title: "Sign in", robots: { index: false, follow: true } };
 
 export default function LoginPage() {
-  return <LoginView />;
+  return <LoginView mode="back" />;
 }

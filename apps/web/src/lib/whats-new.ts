@@ -10,6 +10,14 @@ export interface Release {
 
 export const WHATS_NEW: readonly Release[] = [
   {
+    id: "2026-12-28-b",
+    title: "Nightfall",
+    items: [
+      { title: "A tenth style", note: "Blue glass over mountains at dusk, with cards lit from below. Press the little night sky in the top bar to switch it on, and again to go back.", href: "/app/settings/appearance/" },
+      { title: "A new website and sign-in page", note: "Crate's website has a new look, and signing up has a page of its own. The name and role you type there go on your profile." },
+    ],
+  },
+  {
     id: "2026-12-28",
     title: "Select by dragging",
     items: [

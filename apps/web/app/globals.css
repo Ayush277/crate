@@ -150,29 +150,29 @@ html:has(> body > .crate-mini), body:has(> .crate-mini) { background: transparen
 @media (max-width: 639px) { .mouse-only, .mouse-only-block { display: none !important; } }
 
 /* ---------- The website ----------
- * White on black, and clear glass. No colour of its own: that comes from the file icons, which also
- * drift behind the panels so the glass has something to show through. No gradients.
+ * White on near black, and clear glass with a little of Crate's blue in it. The light behind it is in
+ * site.css, which only the website loads.
  */
-html:has(.site-desk) { background: #000; color-scheme: dark; }
+html:has(.site-desk) { background: #04050A; color-scheme: dark; }
 .site-desk {
   --logo: #3F5FF0;
   --accent: #FFFFFF; --accent-hover: #E4E4E7; --accent-ink: #0A0A0A;
-  --lit: inset 1px 1px 0 rgb(255 255 255 / 0.16), inset -1px -1px 0 rgb(255 255 255 / 0.04);
-  background: #000;
+  --lit: inset 0 1px 0 rgb(214 226 255 / 0.16);
+  background: #04050A;
 }
-.site-desk ::selection { background: rgb(255 255 255 / 0.28); }
+.site-desk ::selection { background: rgb(63 95 240 / 0.6); }
 /* A card. */
-.crate-pane { background-color: rgb(255 255 255 / 0.055); border-color: rgb(255 255 255 / 0.1); box-shadow: var(--lit); }
+.crate-pane { background-color: rgb(140 168 255 / 0.065); border-color: rgb(170 194 255 / 0.13); box-shadow: var(--lit); }
 /* The same card, over something: it blurs what lies behind. Few of these, so scrolling stays light. */
 .site-lens {
-  background-color: rgb(255 255 255 / 0.075); border-color: rgb(255 255 255 / 0.14);
-  box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.22), inset -1px -1px 0 rgb(255 255 255 / 0.06), 0 24px 48px -32px rgb(0 0 0 / 0.9);
+  background-color: rgb(140 168 255 / 0.1); border-color: rgb(190 208 255 / 0.2);
+  box-shadow: inset 0 1px 0 rgb(230 238 255 / 0.24), 0 24px 48px -32px rgb(0 0 0 / 0.9);
   -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
 }
 /* The bar at the top: dark enough to read over a white page passing under it. */
 .site-bar {
-  background-color: rgb(14 14 16 / 0.74); border-color: rgb(255 255 255 / 0.14);
-  box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.16), 0 16px 32px -20px rgb(0 0 0 / 0.9);
+  background-color: rgb(9 11 20 / 0.76); border-color: rgb(190 208 255 / 0.15);
+  box-shadow: inset 0 1px 0 rgb(214 226 255 / 0.16), 0 16px 32px -20px rgb(0 0 0 / 0.9);
   -webkit-backdrop-filter: blur(26px) saturate(1.7); backdrop-filter: blur(26px) saturate(1.7);
 }
 /* Wide while you're at the top, a small pill once the page moves. Its slot keeps one height, so nothing below shifts. */
@@ -180,17 +180,20 @@ html:has(.site-desk) { background: #000; color-scheme: dark; }
   height: 60px; max-width: 1180px; border-radius: 20px; padding-inline: 20px 12px;
   transition: height 420ms cubic-bezier(.2,.9,.25,1), max-width 520ms cubic-bezier(.2,.9,.25,1), border-radius 420ms, padding 420ms cubic-bezier(.2,.9,.25,1);
 }
-.site-nav[data-small] { height: 48px; max-width: 820px; border-radius: 24px; padding-inline: 18px 6px; }
+.site-nav[data-small] { height: 48px; max-width: 880px; border-radius: 24px; padding-inline: 18px 6px; }
 .site-nav-star { max-width: 140px; transition: max-width 420ms cubic-bezier(.2,.9,.25,1), opacity 200ms, margin 420ms; }
 .site-nav[data-small] .site-nav-star { max-width: 0; opacity: 0; margin-inline: -8px; visibility: hidden; }
-/* Big sections. */
-.crate-night { background-color: rgb(255 255 255 / 0.03); box-shadow: var(--lit), inset 0 0 0 1px rgb(255 255 255 / 0.07); }
-.crate-smoke { background-color: rgb(255 255 255 / 0.055); border-color: rgb(255 255 255 / 0.1); box-shadow: var(--lit); }
+/* Big sections, lit from above; and the cards in them, lit from below. */
+.crate-night { background: radial-gradient(78% 420px at 50% 0, rgb(38 70 240 / 0.34), rgb(22 40 170 / 0.14) 52%, transparent) rgb(120 150 255 / 0.03); box-shadow: inset 0 1px 0 rgb(170 196 255 / 0.4), inset 0 0 0 1px rgb(170 194 255 / 0.1); }
+.crate-smoke { background: radial-gradient(90% 62% at 50% 118%, rgb(48 88 255 / 0.4), transparent) rgb(9 12 24 / 0.72); border-color: rgb(170 194 255 / 0.15); box-shadow: var(--lit); }
 /* Cards you can press rise a little and light up. */
-.crate-lift { transition: translate 260ms cubic-bezier(.2,.8,.2,1), background-color 200ms, border-color 200ms; }
-.crate-lift:hover { translate: 0 -3px; background-color: rgb(255 255 255 / 0.1); border-color: rgb(255 255 255 / 0.26); }
+.crate-lift { position: relative; overflow: hidden; transition: translate 260ms cubic-bezier(.2,.8,.2,1), background-color 200ms, border-color 200ms; }
+.crate-lift > * { position: relative; }
+.crate-lift::before { content: ""; position: absolute; inset: 0; background: radial-gradient(95% 78% at 50% 122%, rgb(70 120 255 / 0.85), rgb(34 62 235 / 0.4) 48%, transparent); opacity: 0.35; transition: opacity 260ms; pointer-events: none; }
+.crate-lift:hover { translate: 0 -3px; border-color: rgb(170 198 255 / 0.5); }
+.crate-lift:hover::before { opacity: 1; }
 /* Where a file is dropped on the website: a dashed edge that lights up while one is held over the page. */
-.site-drop { border: 1.5px dashed rgb(255 255 255 / 0.26); background-color: rgb(0 0 0 / 0.28); transition: border-color 200ms, background-color 200ms, scale 260ms cubic-bezier(.2,.8,.2,1); }
+.site-drop { border: 1.5px dashed rgb(190 208 255 / 0.34); background-color: rgb(4 5 14 / 0.42); transition: border-color 200ms, background-color 200ms, scale 260ms cubic-bezier(.2,.8,.2,1); }
 .site-drop[data-over] { border-color: #fff; background-color: rgb(255 255 255 / 0.12); scale: 1.012; }
 /* File icons adrift. */
 .site-float { rotate: var(--turn); animation: site-float calc(9s + var(--i) * 1.3s) ease-in-out calc(var(--i) * -2.1s) infinite alternate; }
@@ -243,6 +246,9 @@ html:has(.site-desk) { background: #000; color-scheme: dark; }
 @media (prefers-reduced-transparency: reduce) {
   .site-lens, .site-bar, .site-get { background-color: #1A1A1C; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+/* Signing in inside the app: the same dark sun under a blue sky as the website's sign-in page. */
+.crate-dusk { background: radial-gradient(120% 92% at 50% 100%, #02051C 40%, #06124F 56%, #0A24B8 72%, #1553FF 86%, #55A5FF 100%); }
 
 /* Transparent-image backdrop for the image viewer. */
 .crate-checker {

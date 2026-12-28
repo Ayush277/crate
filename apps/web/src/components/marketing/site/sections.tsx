@@ -14,7 +14,7 @@ export function Faq({ limit, more = false }: { limit?: number; more?: boolean })
     <section id="faq" className="scroll-mt-24">
       <div className="mx-auto grid max-w-[1180px] gap-10 px-5 py-20 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:px-8">
         <div>
-          <h2 className={`text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance ${INK}`}>Questions</h2>
+          <h2 className={`text-[clamp(32px,4vw,48px)] font-medium leading-[1.04] tracking-[-0.042em] text-balance ${INK}`}>Still not sure?</h2>
           <p className={`mt-4 max-w-[36ch] text-[16px] ${INK2}`}>Straight answers, including the limits.</p>
           {more ? (
             <Link href="/guide/#faq" className="mt-5 inline-flex items-center gap-1.5 text-[15px] font-medium text-white hover:underline">
@@ -54,7 +54,7 @@ const COMPARE: { topic: string; usual: string; crate: string }[] = [
 export function Compare() {
   return (
     <Frame id="why" label="How Crate is different">
-      <Head tag="Not another office suite" title="Microsoft Office and WPS edit documents." dim="Crate holds everything you work with." side="Office suites are built to write documents, sheets and slides. Crate is built around all of your files, and keeps them on your device." />
+      <Head tag="Not another office suite" title="Paying for Office just to open a file?" dim="Crate is free." side="Office suites are built to write documents, sheets and slides. Crate is built around all of your files, and keeps them on your device." />
       <div className="overflow-x-auto border-t border-white/10">
         <table className="w-full min-w-[720px] border-collapse text-left text-[14.5px]">
           <thead>
@@ -96,11 +96,11 @@ export function Compare() {
   );
 }
 
-/** The last word on every page: the site's dark panel with one button. */
+/** The last word on every page: a dark bowl with light round its rim, and one button. */
 export function FinalCta() {
   return (
     <section className="px-2 pt-8 md:px-3">
-      <div className="relative overflow-hidden rounded-[28px] crate-night text-center text-white md:rounded-[44px]">
+      <div className="site-bowl rounded-[28px] text-center text-white md:rounded-[44px]">
         <Floats
           className="max-md:hidden"
           items={[
@@ -110,10 +110,10 @@ export function FinalCta() {
             { ext: "pptx", family: "slide", size: 70, at: "right-[17%] bottom-[12%]", turn: -9 },
           ]}
         />
-        <div className="relative mx-auto max-w-[1180px] px-5 py-24 md:px-8">
+        <div className="relative mx-auto max-w-[1180px] px-5 pb-40 pt-24 md:px-8 md:pb-56">
           <CrateAlive size={112} />
-          <h2 className="mx-auto mt-5 max-w-[16ch] text-[clamp(34px,4.6vw,56px)] font-semibold leading-[1] tracking-[-0.04em]">Open your first file in seconds</h2>
-          <p className="mx-auto mt-4 max-w-[44ch] text-[17px] text-white/55">In your browser, without an account. Or get the app for your Mac.</p>
+          <h2 className="mx-auto mt-5 max-w-[16ch] text-[clamp(34px,4.6vw,56px)] font-medium leading-[1.04] tracking-[-0.045em]">Which file is waiting for you? <span className="site-ink">Open it now.</span></h2>
+          <p className="mx-auto mt-4 max-w-[44ch] text-balance text-[17px] text-white/75">In your browser, without an account. Or get the app for your Mac.</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Btn href={OPEN_HREF} tone="light">
               Open Crate

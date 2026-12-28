@@ -38,7 +38,7 @@ const QUESTIONS = [
 
 export default function DownloadPage() {
   return (
-    <SitePageLight tag="Free during the beta" title="Crate for Mac." dim="Double-click a file, it's open." lead="The same workspace as the website, as an app on your Mac. Download it, drag it across, and make it the place your files open.">
+    <SitePageLight tag="Free during the beta" title="Hunting for the right app again?" dim="Crate for Mac opens it." lead="The same workspace as the website, as an app on your Mac. Download it, drag it across, and make it the place your files open.">
       <div aria-hidden className="pointer-events-none absolute -top-[330px] right-[8%] hidden lg:block xl:right-[14%]">
         <span className="pointer-events-auto">
           <CrateAlive size={150} />
@@ -52,12 +52,12 @@ export default function DownloadPage() {
       </div>
 
       <Frame id="install" label="How to install Crate" dark>
-        <Head dark tag="How to install" title="Try it here first." dim="Then do the same on your Mac." side="This is a working model, so nothing on your computer changes. Drag the crate, click the buttons, and you'll know every step." />
+        <Head dark tag="How to install" title="Not sure how to install it?" dim="Try it here first." side="This is a working model, so nothing on your computer changes. Drag the crate, click the buttons, and you'll know every step." />
         <MacInstaller />
       </Frame>
 
       <Frame label="What the Mac app adds">
-        <Head tag="Why the app" title="Everything on the website," dim="plus your Mac." />
+        <Head tag="Why the app" title="Why get the app?" dim="The whole website, plus your Mac." />
         <ul className="grid gap-4 px-6 pb-12 sm:grid-cols-2 md:px-12 md:pb-16 lg:grid-cols-5">
           {PERKS.map((p) => (
             <li key={p.title} className="rounded-[18px] border crate-pane p-5 crate-lift">
@@ -86,7 +86,7 @@ export default function DownloadPage() {
       <Frame label="Browser extension">
         <div className="grid items-center gap-8 px-6 py-12 md:grid-cols-[1.2fr_1fr] md:px-12 md:py-14">
           <div>
-            <h2 className={`text-balance text-[clamp(26px,3vw,36px)] font-semibold leading-[1.08] tracking-[-0.03em] ${INK}`}>Save from the web, straight into Crate</h2>
+            <h2 className={`text-balance text-[clamp(26px,3vw,36px)] font-semibold leading-[1.08] tracking-[-0.03em] ${INK}`}>Found something worth keeping? Save it into Crate</h2>
             <p className={`mt-3 max-w-[52ch] text-[16px] leading-[1.55] ${INK2}`}>A small extension for Chrome, Edge, Brave and Comet. Keep a page, a picture or a file without downloading it first. It works with Crate in the browser, not with the Mac app yet.</p>
           </div>
           <div className="md:justify-self-end">

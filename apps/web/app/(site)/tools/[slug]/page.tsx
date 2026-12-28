@@ -84,7 +84,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
       <Frame label={`What you can do with the ${t.name}`}>
         <div className="grid gap-10 p-6 md:grid-cols-2 md:p-10">
           <section>
-            <h2 className={`text-2xl font-semibold tracking-[-0.03em] ${INK}`}>What you can do</h2>
+            <h2 className={`text-2xl font-semibold tracking-[-0.03em] ${INK}`}>What can you do with it?</h2>
             <ul className={`mt-4 space-y-2.5 text-[16px] ${INK2}`}>
               {t.can.map((c) => (
                 <li key={c} className="flex gap-2.5">
@@ -95,7 +95,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
             </ul>
           </section>
           <section>
-            <h2 className={`text-2xl font-semibold tracking-[-0.03em] ${INK}`}>How it works</h2>
+            <h2 className={`text-2xl font-semibold tracking-[-0.03em] ${INK}`}>How does it work?</h2>
             <ol className={`mt-4 space-y-3 text-[16px] ${INK2}`}>
               {t.steps.map((s, i) => (
                 <li key={s} className="flex items-baseline gap-3">
@@ -134,7 +134,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
       </Frame>
       <Frame label="More free tools">
         <nav aria-label="More free tools" className="p-6 md:p-10">
-          <h2 className={`text-2xl font-semibold tracking-[-0.03em] ${INK}`}>More free tools in Crate</h2>
+          <h2 className={`text-2xl font-semibold tracking-[-0.03em] ${INK}`}>What else do you need to do?</h2>
           <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {others.map((o) => (
               <li key={o.slug}>

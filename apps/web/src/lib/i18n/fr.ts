@@ -347,4 +347,8 @@ export const fr: Record<string, string> = {
   "Soft, puffy shapes you could squeeze.": "Des formes douces et rebondies, à presser.",
   Blueprint: "Plan",
   "White lines on drafting blue, drawn to a grid.": "Des lignes blanches sur bleu d'architecte, tracées sur une grille.",
+  Nightfall: "Nuit tombante",
+  "Blue glass over mountains at dusk, under the stars.": "Du verre bleu sur des montagnes au crépuscule, sous les étoiles.",
+  "Turn Nightfall on": "Activer Nuit tombante",
+  "Turn Nightfall off": "Désactiver Nuit tombante",
 };

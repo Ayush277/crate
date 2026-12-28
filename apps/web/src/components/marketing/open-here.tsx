@@ -3,15 +3,16 @@
 import { FolderHeart, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cx } from "@crate/ui";
 import { handToCrate } from "@/lib/share-target";
 
 /**
  * "Drop your file here" on the website. The file goes straight into Crate, in this browser, and opens
  * in its own tab: nothing is uploaded and nobody has to sign in first. Dropping anywhere on the page works.
+ * `children` makes it one row of buttons instead of a box: the file button first, then those.
  */
-export function OpenHere({ what = "file", accept, sample = false, className }: { what?: string; accept?: string | undefined; sample?: boolean; className?: string }) {
+export function OpenHere({ what = "file", accept, sample = false, className, children }: { what?: string; accept?: string | undefined; sample?: boolean; className?: string; children?: ReactNode }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
@@ -76,6 +77,55 @@ export function OpenHere({ what = "file", accept, sample = false, className }: {
     };
   }, [router]);
 
+  const field = (
+    <input
+      ref={input}
+      type="file"
+      multiple
+      accept={accept}
+      tabIndex={-1}
+      aria-label={`Choose your ${what}`}
+      className="sr-only"
+      onChange={(e) => {
+        const files = [...(e.target.files ?? [])];
+        e.target.value = "";
+        open.current(files);
+      }}
+    />
+  );
+  const tryIt = (
+    <Link href="/app/?sample" className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-white underline underline-offset-2 outline-none focus-visible:shadow-focus">
+      <FolderHeart size={13} aria-hidden /> Try sample files
+    </Link>
+  );
+
+  if (children)
+    return (
+      <div className={className}>
+        <div className="flex flex-wrap items-center justify-center gap-3.5">
+          <button type="button" onClick={() => input.current?.click()} onPointerEnter={ready} onFocus={ready} disabled={!!busy} aria-busy={!!busy} className="site-btn site-btn-white max-w-full">
+            <Upload size={17} aria-hidden className="shrink-0" />
+            <span className="truncate">{busy ? `Opening ${busy}…` : `Open my ${what} now`}</span>
+          </button>
+          {children}
+        </div>
+        {error ? (
+          <p role="alert" className="mt-4 text-[14px] text-[#FFC9C9]">
+            {error}
+          </p>
+        ) : null}
+        <p className="mt-5 text-[13.5px] text-white/85">
+          <span className="pointer-coarse:hidden">Or drop it anywhere on this page. </span>No account needed for your first two files. {sample ? tryIt : null}
+        </p>
+        {over ? (
+          <div aria-hidden className="pointer-events-none fixed inset-3 z-[var(--z-toast)] grid place-items-center rounded-[28px] border-2 border-dashed border-white/80 bg-[#0B1FC4]/80">
+            <p className="text-[clamp(22px,3vw,36px)] font-medium tracking-[-0.03em] text-white">Let go to open it in Crate</p>
+          </div>
+        ) : null}
+        {field}
+      </div>
+    );
+
   return (
     <div className={cx("site-lens w-full rounded-[24px] border p-2", className)}>
       <div data-over={over || undefined} className="site-drop flex flex-col items-center gap-4 rounded-[17px] px-5 py-7 text-center sm:py-8">
@@ -105,27 +155,12 @@ export function OpenHere({ what = "file", accept, sample = false, className }: {
           {sample ? (
             <>
               {" "}
-              <Link href="/app/?sample" className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-white underline underline-offset-2 outline-none focus-visible:shadow-focus">
-                <FolderHeart size={13} aria-hidden /> Try sample files
-              </Link>
+              {tryIt}
             </>
           ) : null}
         </p>
       </div>
-      <input
-        ref={input}
-        type="file"
-        multiple
-        accept={accept}
-        tabIndex={-1}
-        aria-label={`Choose your ${what}`}
-        className="sr-only"
-        onChange={(e) => {
-          const files = [...(e.target.files ?? [])];
-          e.target.value = "";
-          open.current(files);
-        }}
-      />
+      {field}
     </div>
   );
 }

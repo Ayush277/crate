@@ -5,43 +5,31 @@ import { FileTypeIcon, FormatGlyph } from "@crate/ui";
 import type { FileFamily } from "@crate/design-system";
 import {
   ArrowRight,
-  BookOpen,
-  BookText,
-  Bot,
-  Command,
   FolderPlus,
   HardDrive,
-  Languages,
-  Laptop,
   Lock,
   PenLine,
-  Printer,
   Repeat2,
-  Search,
   ShieldCheck,
-  Smartphone,
-  SpellCheck,
   StickyNote,
   WifiOff,
-  Link2,
-  UserRound,
-  Star,
-  Gauge,
   Play,
   FolderOpen,
   Wand2,
-  Mic,
 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CrateOverview } from "@/components/marketing/crate-overview";
 import { DownloadButton } from "@/components/marketing/download-button";
-import { Floats, Grid, type Float } from "@/components/marketing/floats";
+import { CrateIso } from "@/components/marketing/crate-iso";
+import { Crosses, HeroArcs, HeroDawn } from "@/components/marketing/hero-sky";
 import { FormatRow, NewsPill } from "@/components/marketing/hero-fx";
 import { FirstVisit } from "@/components/marketing/first-visit";
 import { InstallSection } from "@/components/marketing/install-app";
 import { LighterSection } from "@/components/marketing/lighter";
+import { AllFeatures } from "@/components/marketing/all-features";
 import { AccountSection } from "@/components/marketing/account-section";
+import { People } from "@/components/marketing/people";
 import { OpenHere } from "@/components/marketing/open-here";
 import { LivePreview } from "@/components/marketing/live-preview";
 import { ProductVideo, WatchVideo } from "@/components/marketing/product-video";
@@ -51,7 +39,7 @@ import { FeatureTour } from "@/components/marketing/site/feature-tour";
 import { Compare, Faq, FinalCta } from "@/components/marketing/site/sections";
 import { OPEN_HREF } from "@/components/marketing/site/ui";
 
-/* The website is white on black, whatever the app's theme. */
+/* White on near black, whatever the app's theme. */
 const INK = "text-white";
 const INK2 = "text-white/70";
 
@@ -70,24 +58,12 @@ const formats: { family: FileFamily; ext: string }[] = [
   { family: "media", ext: "heic" },
 ];
 
-
-
-const HERO_FLOATS: Float[] = [
-  { ext: "xlsx", family: "sheet", size: 104, at: "left-[3%] top-[9%] max-lg:hidden", turn: -14 },
-  { ext: "pdf", family: "pdf", size: 84, at: "left-[11%] top-[33%] max-lg:hidden", turn: 11 },
-  { ext: "docx", family: "doc", size: 98, at: "right-[4%] top-[11%] max-lg:hidden", turn: 13 },
-  { ext: "pptx", family: "slide", size: 82, at: "right-[11%] top-[34%] max-lg:hidden", turn: -10 },
-  // Half behind the preview's glass edge.
-  { ext: "csv", family: "sheet", size: 110, at: "-left-6 bottom-[30%] md:left-[1%]", turn: -18 },
-  { ext: "epub", family: "doc", size: 110, at: "-right-6 bottom-[8%] md:right-[1%]", turn: 16 },
-];
-
-/** Peeking out from behind the three glass cards. */
-const GLANCE_FLOATS: Float[] = [
-  { ext: "xlsx", family: "sheet", size: 120, at: "left-[22%] -top-12", turn: -12 },
-  { ext: "docx", family: "doc", size: 120, at: "left-[56%] -bottom-10 max-md:top-[38%]", turn: 14 },
-  { ext: "pdf", family: "pdf", size: 120, at: "right-[4%] -top-12", turn: 10 },
-];
+/** Three things that are true of every copy of Crate. */
+const FACTS = [
+  ["200+", "Sheet formulas"],
+  ["0", "Uploads to open a file"],
+  ["Free", "During the beta"],
+] as const;
 
 const GLANCE: { icon: ReactNode; title: string; body: string; href: string; cta: string }[] = [
   { icon: <FolderOpen size={18} />, title: "Open anything", body: "PDFs, Word, Excel, PowerPoint, books, Markdown, data, photos, audio, video and archives, in one library with tabs.", href: "/formats/", cta: "Every format" },
@@ -230,10 +206,10 @@ function LiveFragment() {
 function Bento({ className, title, body, children, tone = "dark" }: { className?: string; title: string; body: string; children?: ReactNode; tone?: "dark" | "accent" }) {
   return (
     <div
-      className={`relative overflow-hidden rounded-[18px] p-6 ${tone === "accent" ? "border border-white/30 bg-white/[0.14] text-white" : "crate-smoke border text-white"} ${className ?? ""}`}
+      className={`relative overflow-hidden rounded-[18px] p-6 ${tone === "accent" ? "border border-white/25 bg-[linear-gradient(180deg,#2443D6,#3F6BFF_70%,#7DAAFF_130%)] text-white" : "crate-smoke border text-white"} ${className ?? ""}`}
     >
       <h3 className="text-[17px] font-semibold tracking-[-0.01em]">{title}</h3>
-      <p className={`mt-1.5 max-w-[42ch] text-[14px] leading-[1.45] ${tone === "accent" ? "text-white/80" : "text-white/55"}`}>{body}</p>
+      <p className={`mt-1.5 max-w-[42ch] text-[14px] leading-[1.45] ${tone === "accent" ? "text-white/90" : "text-white/65"}`}>{body}</p>
       {children}
     </div>
   );
@@ -346,6 +322,7 @@ const SITE_LD = [
     operatingSystem: "Any (web browser)",
     browserRequirements: "Requires a modern web browser",
     isAccessibleForFree: true,
+    audience: { "@type": "Audience", audienceType: "Students, job and exam applicants, office teams, small businesses, freelancers, teachers, accountants, writers and researchers" },
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     featureList: ["Open and edit Excel spreadsheets", "Open and edit Word documents", "View, annotate and sign PDFs", "View and present PowerPoint decks", "CSV, Markdown, JSON and text editors", "Daily planner with Google Calendar links", "Reduce photos to 50 KB and make passport photos", "Scan documents to PDF", "GST invoices and QR codes", "Flashcards and expense tracking", "Files stay on your device"],
   },
@@ -367,78 +344,109 @@ export default function HomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_LD).replace(/</g, "\\u003c") }} />
       <FirstVisit />
       <main className="relative">
-        {/* The headline and the preview share one backdrop: ruled squares, and file icons the glass shows through. */}
-        <div className="relative">
-          <div aria-hidden className="absolute inset-x-0 -top-[110px] bottom-[34%] overflow-hidden border-b border-white/[0.055]">
-            <Grid id="hero-grid" />
-          </div>
-          <div aria-hidden className="absolute inset-0 overflow-x-clip">
-            <Floats className="mx-auto max-w-[1320px]" items={HERO_FLOATS} />
-          </div>
-          <section id="home" className="relative mx-auto max-w-[1180px] px-5 pb-16 pt-12 text-center md:px-8 md:pt-16">
+        {/* The headline, then Crate itself with the light rising behind it. */}
+        <div className="relative overflow-x-clip">
+          <HeroArcs />
+          <section id="home" className="relative z-[1] mx-auto max-w-[1180px] px-5 pb-16 pt-14 text-center md:px-8 md:pb-20 md:pt-20">
             <NewsPill />
-            <h1 className="mx-auto mt-6 max-w-[17ch] text-[clamp(38px,5.2vw,68px)] font-semibold leading-[1.02] md:max-w-none tracking-[-0.05em] text-white">
-              <span className="block text-balance">Open all your files in one app.</span>
-              <span className="block text-balance text-white/55">Switch between them in tabs.</span>
+            <h1 className="mx-auto mt-7 max-w-[17ch] text-[clamp(38px,5.4vw,70px)] font-medium leading-[1.04] tracking-[-0.05em] text-white md:max-w-none">
+              <span className="block text-balance">Can’t open the file they sent you?</span>
+              <span className="site-ink block text-balance">Open it here, free.</span>
             </h1>
-            <p className="mx-auto mt-5 max-w-[58ch] text-[clamp(17px,1.5vw,19px)] leading-[1.45] text-white/75">
-              Excel, Word, PDF, PowerPoint and more, each in its own tab. Go from a sheet to a PDF to a document in one click, without opening another app.
+            <p className="mx-auto mt-5 max-w-[60ch] text-balance text-[clamp(16px,1.4vw,18px)] leading-[1.5] text-white/85">
+              Excel, Word, PDF, PowerPoint and more open right in your browser. No Office to buy, nothing to install, nothing uploaded. Read it, edit it, sign it and send it back.
             </p>
-            <OpenHere sample className="mx-auto mt-8 max-w-[620px]" />
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <Link href={OPEN_HREF} className="inline-flex h-12 items-center gap-2 rounded-[14px] border border-white/20 bg-white/10 px-6 text-[15px] font-semibold text-white outline-none transition-[background-color,scale] hover:bg-white/20 focus-visible:shadow-focus active:scale-[0.97]">
-                Open Crate <ArrowRight size={15} aria-hidden />
+            <OpenHere sample className="mt-9">
+              <Link href={OPEN_HREF} className="site-btn site-btn-blue">
+                Open Crate <ArrowRight size={16} aria-hidden />
               </Link>
-              <span className="mouse-only">
-                <DownloadButton />
-              </span>
-              <WatchVideo className="inline-flex h-12 items-center gap-2 rounded-[14px] px-4 text-[15px] font-medium text-white/80 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:shadow-focus">
-                <Play size={14} aria-hidden /> Watch the video
+              <WatchVideo className="site-btn text-white/90 hover:bg-white/10 hover:text-white">
+                <span className="grid size-6 place-items-center rounded-full border border-white/70">
+                  <Play size={10} fill="currentColor" aria-hidden className="translate-x-px" />
+                </span>
+                Watch the video
               </WatchVideo>
-            </div>
-            <p className="mt-5 text-[13px] text-white/65">Free during the beta · Your files stay on your device</p>
+            </OpenHere>
           </section>
 
-          <section aria-label="A working preview of Crate" className="relative mx-auto max-w-[1220px] px-3 md:px-6">
-            <div className="site-lens rounded-[30px] border p-2 md:p-3">
+          <section aria-label="A working preview of Crate" className="relative mx-auto max-w-[1180px] px-3 pb-20 md:px-6 md:pb-24">
+            <HeroDawn />
+            <div className="site-screen">
               <LivePreview />
             </div>
           </section>
         </div>
 
-        <div className="site-rise">
-        <section aria-labelledby="formats-strip" className="mx-auto max-w-[1180px] px-5 pb-16 pt-20 text-center md:px-8">
-          <h2 id="formats-strip" className={`text-[14px] font-medium ${INK2}`}>
-            Opens the files you already have
-          </h2>
-          <FormatRow formats={formats} />
+        <section aria-labelledby="formats-strip" className="site-strip relative mx-auto max-w-[1240px]">
+          <Crosses />
+          <div className="grid items-center lg:grid-cols-[minmax(0,1fr)_auto]">
+            <div className="min-w-0 px-5 py-7 md:px-8">
+              <h2 id="formats-strip" className="mb-3 text-[13px] text-white/65">
+                Got one of these? Crate opens it.
+              </h2>
+              <FormatRow formats={formats} />
+            </div>
+            <dl className="grid grid-cols-3 border-[rgb(190_208_255/0.1)] max-lg:border-t">
+              {FACTS.map(([figure, what]) => (
+                <div key={what} className="flex flex-col-reverse items-center justify-center gap-1 border-l border-[rgb(190_208_255/0.1)] px-3 py-7 text-center first:border-l-0 sm:px-8 lg:first:border-l">
+                  <dt className="text-[13px] text-white/65">{what}</dt>
+                  <dd className="site-ink text-[clamp(24px,2.6vw,34px)] font-medium leading-none tracking-[-0.04em]">{figure}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         </section>
 
+        <section id="people" aria-labelledby="people-title" className="mx-auto max-w-[1180px] scroll-mt-24 px-5 pb-24 pt-20 md:px-8 md:pt-24">
+          <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-end">
+            <h2 id="people-title" className={`text-[clamp(34px,4.4vw,56px)] font-medium leading-[1.04] tracking-[-0.045em] text-balance ${INK}`}>
+              Which one is you? <span className="site-ink block">See what Crate does for you.</span>
+            </h2>
+            <p className={`max-w-[46ch] text-[17px] leading-[1.5] md:justify-self-end ${INK2}`}>Everyone&apos;s files get messy in their own way. Pick yours, and start with the button at the end.</p>
+          </div>
+          <div className="mt-10">
+            <People />
+          </div>
+        </section>
+
+        <div className="site-rise">
         <section id="video" aria-labelledby="video-title" className="mx-auto max-w-[1180px] scroll-mt-24 px-5 pb-20 pt-6 md:px-8">
           <div className="grid gap-8 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:items-end">
-            <h2 id="video-title" className={`text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance ${INK}`}>
-              Watch how Crate works
+            <h2 id="video-title" className={`text-[clamp(32px,4vw,48px)] font-medium leading-[1.04] tracking-[-0.042em] text-balance ${INK}`}>
+              Too busy to learn a new app? <span className="site-ink">It takes 75 seconds.</span>
             </h2>
-            <p className={`max-w-[52ch] text-[17px] leading-[1.5] ${INK2}`}>What it is and how to use it, in 75 seconds. It has captions, and the sound is one press away.</p>
+            <p className={`max-w-[52ch] text-[17px] leading-[1.5] ${INK2}`}>What Crate is and how to use it. The video has captions, and the sound is one press away.</p>
           </div>
-          <ProductVideo className="mt-10" />
+          <div className="site-screen mt-10">
+            <ProductVideo />
+          </div>
         </section>
 
         <InstallSection />
 
         <section id="what" aria-labelledby="what-title" className="mx-auto max-w-[1180px] scroll-mt-24 px-5 py-20 md:px-8">
-          <div className="grid gap-8 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:items-end">
-            <h2 id="what-title" className={`text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance ${INK}`}>
-              Crate in ten seconds
-            </h2>
-            <p className={`max-w-[52ch] text-[17px] leading-[1.5] ${INK2}`}>
-              Most tools handle one kind of file and keep it on their servers. Crate opens every file you own in one workspace, with the right tools for each, and keeps them on your device.
-            </p>
+          <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+            <div>
+              <h2 id="what-title" className={`text-[clamp(34px,4.4vw,56px)] font-medium leading-[1.04] tracking-[-0.045em] text-balance ${INK}`}>
+                How many apps did you open today? <span className="site-ink block">One crate is enough.</span>
+              </h2>
+              <p className={`mt-5 max-w-[46ch] text-[17px] leading-[1.55] ${INK2}`}>
+                Most tools handle one kind of file and keep it on their servers. Crate opens every file you own in one workspace, with the right tools for each, and keeps them on your device.
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Link href={OPEN_HREF} className="site-btn site-btn-white">
+                  Open Crate
+                </Link>
+                <span className="mouse-only">
+                  <DownloadButton />
+                </span>
+              </div>
+            </div>
+            <CrateIso />
           </div>
           <div className="relative mt-14 grid gap-4 md:grid-cols-3">
-            <Floats items={GLANCE_FLOATS} />
             {GLANCE.map(({ icon, title, body, href, cta }) => (
-              <Link key={title} href={href} className="group relative rounded-[22px] border site-lens p-7 outline-none crate-lift focus-visible:shadow-focus">
+              <Link key={title} href={href} className="group relative rounded-[22px] border crate-smoke p-7 outline-none crate-lift focus-visible:shadow-focus">
                 <span className="grid size-10 place-items-center rounded-[11px] bg-white/10 text-white">{icon}</span>
                 <h3 className={`mt-5 text-[18px] font-semibold tracking-[-0.015em] ${INK}`}>{title}</h3>
                 <p className={`mt-1.5 text-[15px] leading-[1.5] ${INK2}`}>{body}</p>
@@ -452,11 +460,11 @@ export default function HomePage() {
 
         <section id="tools" aria-labelledby="tools-title" className="mx-auto max-w-[1180px] scroll-mt-24 px-5 pb-20 md:px-8">
           <div className="grid gap-8 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:items-end">
-            <h2 id="tools-title" className={`text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance ${INK}`}>
-              Small jobs, done in a minute
+            <h2 id="tools-title" className={`text-[clamp(32px,4vw,48px)] font-medium leading-[1.04] tracking-[-0.042em] text-balance ${INK}`}>
+              Sending your ID to a website you don&apos;t know? <span className="site-ink">Do it here instead.</span>
             </h2>
             <p className={`max-w-[52ch] text-[17px] leading-[1.5] ${INK2}`}>
-              The things you&apos;d normally look for another website to do. Your photos, papers and numbers stay on your device while Crate works on them.
+              Shrinking a photo for a form, resizing a signature, scanning a paper. Your photos, papers and numbers stay on your device while Crate works on them.
             </p>
           </div>
           <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -480,7 +488,7 @@ export default function HomePage() {
           <div className="relative overflow-hidden rounded-[28px] crate-night pb-24 pt-20 text-white md:rounded-[44px] md:pt-24">
           <div className="relative mx-auto max-w-[1180px] px-5 md:px-8">
             <div className="mx-auto max-w-[860px] text-center">
-              <h2 className="text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance">Everything a file needs, nothing it doesn&apos;t</h2>
+              <h2 className="text-[clamp(32px,4vw,48px)] font-medium leading-[1.04] tracking-[-0.042em] text-balance">One app to read it, another to change it? <span className="site-ink">Do both here.</span></h2>
               <p className="mx-auto mt-4 max-w-[56ch] text-[17px] leading-[1.5] text-white/55">Read, edit, annotate, convert and organise, all without uploading a byte.</p>
             </div>
 
@@ -524,32 +532,10 @@ export default function HomePage() {
               </Bento>
             </div>
 
-            <ul className="mt-16 grid gap-8 border-t border-white/[0.08] pt-10 sm:grid-cols-2 lg:grid-cols-4">
-              {[
-                [<Mic key="mi" size={18} />, "Speak to write", "Press Dictate and talk. To-dos become a checklist, points become bullets, the rest becomes paragraphs."],
-                [<BookOpen key="rm" size={18} />, "Read mode", "Full screen, warm or night pages, read aloud, and it opens where you stopped."],
-                [<Lock key="lo" size={18} />, "Locked folders", "Put files behind a password, encrypted on your device."],
-                [<Smartphone key="ip" size={18} />, "iPhone photos", "HEIC photos open here and convert to JPG."],
-                [<BookText key="ep" size={18} />, "EPUB books", "Read .epub files with chapters, in the size you like."],
-                [<Command key="k" size={18} />, "Keyboard first", "Every action is one palette away."],
-                [<Search key="s" size={18} />, "Search inside files", "Find the words in PDFs, Word files, sheets and slides, scanned pages included. Read on your device."],
-                [<Bot key="b" size={18} />, "Ask your files", "Answers with the passages they came from, using your own Claude key or a model on your computer."],
-                [<Printer key="pr" size={18} />, "Print or save as PDF", "From documents, notes and spreadsheets, through your browser's own print dialog."],
-                [<Languages key="la" size={18} />, "Your language", "Menus and settings in English, Hindi, Spanish or French."],
-                [<SpellCheck key="sc" size={18} />, "Spell check", "Underlines typos in documents, notes and cells, never in code or formulas."],
-                [<Laptop key="l" size={18} />, "Web and Mac", "Use Crate in your browser, or download the 19 MB Mac app."],
-                [<Link2 key="sl" size={18} />, "Short share links", "A 60-character link for chat and email. The file is encrypted before it's stored; the key is only in the link."],
-                [<UserRound key="pr" size={18} />, "Your profile", "Sign up with Google: your picture (GIFs too), role and organisation, beside your cursor and feedback."],
-                [<Star key="st" size={18} />, "Rate what you like", "Stars and the features you love, in about ten seconds. Shown on this page."],
-                [<Gauge key="ga" size={18} />, "Light on memory", "No gigabytes to install. Runs in a browser tab you already have open."],
-              ].map(([icon, title, body]) => (
-                <li key={String(title)}>
-                  <span className="grid size-9 place-items-center rounded-[10px] border border-white/10 bg-white/[0.04] text-white/80">{icon}</span>
-                  <h3 className="mt-4 text-[15px] font-semibold">{title}</h3>
-                  <p className="mt-1 text-[14px] leading-[1.45] text-white/50">{body}</p>
-                </li>
-              ))}
-            </ul>
+            <h2 className="mt-24 text-center text-[clamp(28px,3.4vw,42px)] font-medium leading-[1.06] tracking-[-0.04em] text-balance">
+              Need something else? <span className="site-ink">Look here first.</span>
+            </h2>
+            <AllFeatures />
           </div>
           </div>
         </section>
@@ -561,7 +547,7 @@ export default function HomePage() {
         <section id="how">
           <div className="mx-auto grid max-w-[1180px] gap-12 px-5 py-24 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:px-8">
             <div className="md:sticky md:top-28 md:self-start">
-              <h2 className={`text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance ${INK}`}>From a messy folder to finished work</h2>
+              <h2 className={`text-[clamp(32px,4vw,48px)] font-medium leading-[1.04] tracking-[-0.042em] text-balance ${INK}`}>Files scattered everywhere? <span className="site-ink">Bring them into one window.</span></h2>
               <p className={`mt-4 max-w-[44ch] text-[17px] leading-[1.5] ${INK2}`}>Four steps, one window. No converting back and forth between apps.</p>
               <ol className="mt-8 space-y-1">
                 {story.map((s, i) => (
@@ -590,8 +576,8 @@ export default function HomePage() {
 
         <section id="studios" className="px-2 md:px-3">
           <div className="mx-auto max-w-[1180px] rounded-[28px] border crate-pane px-5 py-20 md:rounded-[44px] md:px-12 md:py-24">
-            <h2 className={`max-w-[18ch] text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance ${INK}`}>A studio for each kind of file</h2>
-            <p className={`mt-4 max-w-[52ch] text-[17px] leading-[1.5] ${INK2}`}>Pick a file. See what Crate does with it.</p>
+            <h2 className={`max-w-[18ch] text-[clamp(32px,4vw,48px)] font-medium leading-[1.04] tracking-[-0.042em] text-balance ${INK}`}>Will it work with your file? <span className="site-ink">Pick one and see.</span></h2>
+            <p className={`mt-4 max-w-[52ch] text-[17px] leading-[1.5] ${INK2}`}>There&apos;s a studio for each kind, with the tools that kind needs.</p>
             <CrateOverview />
             <p className={`mt-6 text-[13px] ${INK2}`}>
               Every studio says what it can&apos;t keep before you save or export. <Link href="/formats/" className="font-medium text-white underline underline-offset-2">Read the format plan</Link>.
@@ -604,8 +590,8 @@ export default function HomePage() {
         <section id="open" aria-labelledby="open-title" className="px-2 md:px-3">
           <div className="mx-auto grid max-w-[1180px] gap-8 rounded-[28px] border crate-pane px-6 py-14 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:items-center md:rounded-[36px] md:px-12">
             <div>
-              <h2 id="open-title" className={`text-[clamp(30px,3.6vw,44px)] font-semibold leading-[1.04] tracking-[-0.035em] text-balance ${INK}`}>
-                Nothing hidden. <span className="text-white/55">Read every line.</span>
+              <h2 id="open-title" className={`text-[clamp(30px,3.6vw,44px)] font-medium leading-[1.04] tracking-[-0.042em] text-balance ${INK}`}>
+                Where do your files really go? <span className="site-ink">Nowhere. Check the code.</span>
               </h2>
               <p className={`mt-4 max-w-[52ch] text-[16px] leading-[1.55] ${INK2}`}>
                 Crate&apos;s code is public on GitHub, so anyone can check what it does with files: nothing leaves your device unless you send it. Follow the build, report a problem or ask for a feature.

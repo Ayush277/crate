@@ -12,14 +12,14 @@ export function AccountSection() {
         <div className="relative mx-auto grid max-w-[1180px] gap-12 px-5 py-24 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:px-8">
           <div>
             <p className="text-[13px] font-medium uppercase tracking-[0.08em] text-white/60">Free account</p>
-            <h2 id="account-title" className="mt-3 text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance">
-              One free account. Everything unlocked.
+            <h2 id="account-title" className="mt-3 text-[clamp(32px,4vw,48px)] font-medium leading-[1.04] tracking-[-0.042em] text-balance">
+              Tired of signing up just to try something? <span className="site-ink">Open two files first.</span>
             </h2>
             <p className="mt-4 max-w-[46ch] text-[16px] leading-[1.5] text-white/60">
-              Your first two files need no account. When you want more, one Google button makes it. Your files still stay on your device: the account adds your profile, every tool and your feedback, and never uploads a file.
+              They need no account. When you want more, one Google button makes a free one and unlocks everything. Your files still stay on your device: the account adds your profile, every tool and your feedback, and never uploads a file.
             </p>
             <div className="mt-8 grid max-w-[420px] gap-3">
-              <div className="rounded-[16px] border border-white/30 bg-white/15 p-5">
+              <div className="rounded-[16px] border border-[#8FB0FF]/40 bg-[#3357F0]/20 p-5">
                 <p className="flex items-center gap-2 text-[14px] font-semibold">
                   <Check size={14} aria-hidden /> Your free account
                 </p>
@@ -32,7 +32,7 @@ export function AccountSection() {
               </div>
             </div>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link href="/login/" className="inline-flex h-11 items-center rounded-[12px] bg-white px-5 text-[15px] font-medium text-[#0A0A0A] hover:bg-white/90">
+              <Link href="/signup/" className="inline-flex h-11 items-center rounded-[12px] bg-white px-5 text-[15px] font-medium text-[#0A0A0A] hover:bg-white/90">
                 Continue with Google
               </Link>
               <StarRepo dark />
@@ -42,7 +42,7 @@ export function AccountSection() {
           {/* A profile card, the way it appears beside feedback and live cursors. */}
           <div aria-hidden className="relative mx-auto w-full max-w-[420px] self-center">
             <div className="rounded-[22px] crate-smoke border p-6 shadow-[0_30px_80px_rgb(0_0_0/0.5)]">
-              <div className="h-20 rounded-[14px] bg-white/15" />
+              <div className="h-20 rounded-[14px] bg-[linear-gradient(100deg,#1B3BF0,#5C8DFF_60%,#CFE0FF)]" />
               <div className="-mt-10 flex items-end gap-4 px-2">
                 <span className="relative grid size-20 place-items-center">
                   <span className="absolute inset-0 rounded-full bg-white" />

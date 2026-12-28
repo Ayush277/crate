@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function ToolsPage() {
   return (
-    <SitePageLight tag="Free tools" title="Everyday file jobs," dim="free and private." lead="Each of these runs in your browser. Your files are handled on your device, not uploaded.">
+    <SitePageLight tag="Free tools" title="Another website asking for your file?" dim="Do it on your device." lead="Each of these runs in your browser. Your files are handled on your device, not uploaded.">
       <Group label="Everyday jobs" tools={everydayTools} />
       <Group id="files" label="Open and edit files" tools={fileTools} />
     </SitePageLight>

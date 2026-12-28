@@ -41,7 +41,7 @@ const HELP = [
 
 export default function WelcomePage() {
   return (
-    <SitePageLight tag="Start here" title="Welcome to Crate." dim="All your files, one place." lead="Open, edit and search your documents, spreadsheets and PDFs in one window. Look around with sample files first, or bring your own.">
+    <SitePageLight tag="Start here" title="First time here?" dim="Welcome to Crate." lead="Open, edit and search your documents, spreadsheets and PDFs in one window. Look around with sample files first, or bring your own.">
       <div className="relative mx-auto -mt-2 flex max-w-[1180px] flex-wrap gap-3 px-5 pb-8 md:px-8">
         <Btn href="/app/?sample">Try the sample workspace</Btn>
         <Btn href={OPEN_HREF} tone="ghost">
@@ -51,7 +51,7 @@ export default function WelcomePage() {
       </div>
 
       <Frame id="steps" label="Three first steps">
-        <Head tag="Three first steps" title="Set up in three steps." dim="Crate ticks them off as you go." />
+        <Head tag="Three first steps" title="What should you do first?" dim="Three steps, ticked off as you go." />
         <ol className="grid border-t border-white/10 md:grid-cols-3 md:divide-x md:divide-white/10 max-md:divide-y max-md:divide-white/10">
           {STEPS.map(({ icon: Icon, title, body }, i) => (
             <li key={title} className="p-8 md:p-10">
@@ -68,7 +68,7 @@ export default function WelcomePage() {
       </Frame>
 
       <Frame id="files" label="Where your files live">
-        <Head tag="Your files" title="Where your files live." dim="And how to keep them safe." />
+        <Head tag="Your files" title="Where do your files live?" dim="On your device. Keep them safe." />
         <div className="grid border-t border-white/10 md:grid-cols-3 md:divide-x md:divide-white/10 max-md:divide-y max-md:divide-white/10">
           {KEEP.map(({ icon: Icon, title, body }) => (
             <div key={title} className="p-8 md:p-10">

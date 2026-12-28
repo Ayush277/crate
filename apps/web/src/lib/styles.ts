@@ -5,7 +5,7 @@ import { defaultLook, type Look } from "./themes";
  * what's selected (app/app/styles.css). Each has colours made for it (STYLE_PRESETS in lib/themes.ts),
  * and any of the colour themes can be used with any style.
  */
-export const STYLE_IDS = ["glass", "terminal", "blocks", "newspaper", "retro", "arcade", "sketch", "clay", "blueprint"] as const;
+export const STYLE_IDS = ["glass", "terminal", "blocks", "newspaper", "retro", "arcade", "sketch", "clay", "blueprint", "nightfall"] as const;
 export type StyleId = (typeof STYLE_IDS)[number];
 
 export interface Style {
@@ -33,6 +33,7 @@ export const STYLES: readonly Style[] = [
   { id: "sketch", name: "Sketchbook", note: "Pencil lines and handwriting on dotted paper.", font: `"Shantell Sans Crate", ${SANS}`, display: true, best: "light" },
   { id: "clay", name: "Clay", note: "Soft, puffy shapes you could squeeze.", font: `"Nunito Crate", ${SANS}`, scale: 1.02, best: "light" },
   { id: "blueprint", name: "Blueprint", note: "White lines on drafting blue, drawn to a grid.", font: `"IBM Plex Sans Crate", ${SANS}`, best: "dark" },
+  { id: "nightfall", name: "Nightfall", note: "Blue glass over mountains at dusk, under the stars.", font: `var(--font-geist-sans), ${SANS}`, best: "dark" },
 ];
 export const styleById = (id: string): Style => STYLES.find((s) => s.id === id) ?? STYLES[0]!;
 

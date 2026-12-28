@@ -146,7 +146,7 @@ export function LivePreview() {
       aria-label="A working preview of Crate. It plays by itself; hover to try it."
       onPointerEnter={(e) => e.pointerType === "mouse" && setHovering(true)}
       onPointerLeave={() => setHovering(false)}
-      className="relative select-none overflow-hidden rounded-[20px] border border-white/10 bg-[#0B0B0C] text-[12px] text-white/80"
+      className="relative select-none overflow-hidden rounded-[20px] bg-[#07080D] text-[12px] text-white/80"
     >
       <div className="grid grid-cols-[200px_minmax(0,1fr)] max-md:grid-cols-1">
         <aside className="flex flex-col p-3 pr-2 max-md:hidden">
@@ -286,7 +286,7 @@ function Row({ n, cells, head, total, cell, onCell }: { n: number; cells: (strin
             key={j}
             data-demo={`cell-${id}`}
             onPointerEnter={() => onCell(id)}
-            className={`relative truncate border-b border-r border-white/[0.06] px-2 py-1.5 transition-[box-shadow,background-color] duration-200 ${typeof c === "number" ? "text-right tabular-nums" : ""} ${head || total ? "font-semibold text-white" : "text-white/75"} ${on ? "bg-white/15 shadow-[inset_0_0_0_2px_#ffffff]" : "hover:bg-white/[0.03]"}`}
+            className={`relative truncate border-b border-r border-white/[0.06] px-2 py-1.5 transition-[box-shadow,background-color] duration-200 ${typeof c === "number" ? "text-right tabular-nums" : ""} ${head || total ? "font-semibold text-white" : "text-white/75"} ${on ? "bg-[#3F5FF0]/25 shadow-[inset_0_0_0_2px_#7C9BFF]" : "hover:bg-white/[0.03]"}`}
           >
             {typeof c === "number" ? money(c) : c}
           </div>

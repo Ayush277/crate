@@ -38,7 +38,7 @@ const QUESTIONS = [
 
 export default function ExtensionPage() {
   return (
-    <SitePageLight tag="Browser extension" title="Save from the web," dim="straight into Crate." lead="A page, a picture or a file, kept with one click. No download folder in between.">
+    <SitePageLight tag="Browser extension" title="Lost that page you meant to save?" dim="Keep it in one click." lead="A page, a picture or a file, kept with one click. No download folder in between.">
       <div className="mx-auto -mt-2 flex max-w-[1180px] flex-wrap items-center gap-x-6 gap-y-3 px-5 pb-10 md:px-8">
         <a href={ZIP} download="crate-extension.zip" className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-semibold text-[#0A0A0A] outline-none transition-transform duration-200 hover:-translate-y-0.5 focus-visible:shadow-focus motion-reduce:transform-none">
           <Download size={17} aria-hidden /> Download the extension
@@ -47,7 +47,7 @@ export default function ExtensionPage() {
       </div>
 
       <Frame label="What it saves">
-        <Head tag="What it saves" title="Keep what you find," dim="the way you need it." />
+        <Head tag="What it saves" title="What can you keep?" dim="Whatever you find." />
         <ul className="grid gap-4 px-6 pb-12 sm:grid-cols-2 md:px-12 md:pb-16 lg:grid-cols-3">
           {SAVES.map((p) => (
             <li key={p.title} className="rounded-[18px] border crate-pane p-5 crate-lift">
@@ -62,7 +62,7 @@ export default function ExtensionPage() {
       </Frame>
 
       <Frame id="install" label="How to add it" dark>
-        <Head dark tag="How to add it" title="Four steps," dim="about two minutes." />
+        <Head dark tag="How to add it" title="Is it hard to add?" dim="Four steps, two minutes." />
         <ol className="grid gap-4 px-6 pb-12 md:grid-cols-2 md:px-12 md:pb-16">
           {STEPS.map((s, i) => (
             <li key={s.title} className="flex gap-4 rounded-[18px] border crate-pane p-5">

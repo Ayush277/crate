@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Nightfall, a tenth style: one window of blue glass over mountains at dusk, round icons, glowing buttons and cards lit from below, in dark and light. A small night sky in the top bar switches it on, spreading out from the button, and switches back to the look from before. Glass hasn't changed.
+- The crate logo sits on the same line as the rest of the top bar, and over the icons below it, in the app and on the website.
+- The website has a new look: near black with Crate's blue behind the product, guide lines, a drawing of files going into the crate, and a bowl of light at the end of each page. The file button, the preview, the video and dropping a file anywhere work as before.
+- The website's headings ask what people run into with their files, then answer it, starting with “Can't open the file they sent you? Open it here, free.” A new section asks “Which one is you?” and shows what Crate does for students, applicants, offices, shops, freelancers, teachers, accounts, writers and people at home, and every feature is listed by name with a link.
+- Sign up and Sign in are two pages with one card. The name and role typed at sign-up stay in the browser until Google has signed the person in, then go on the new profile.
 - Drag to select: press on an empty spot in the Library, a folder or Home and drag a box over files. It shows how many it has, scrolls the page near its edges, adds to the selection with Shift, ⌘ or Ctrl, and Escape puts things back. In lists, a row is picked up by its icon and name (or from anywhere once it's selected), so the rest of it can start a box. With a mouse or pen.
 - Sheets: choosing a cell colour sets the text to white or black, whichever can be read on it, and saves it with the cell. A text colour chosen by hand stays while it can be read. Grey or black text on a dark cell shows in white.
 - Sheets: the colour, emoji and other toolbar panels no longer go behind the column letters and the heading row.

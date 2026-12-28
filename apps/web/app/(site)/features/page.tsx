@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import {
+  FolderDown,
+  Timer,
   Archive,
   AudioLines,
   Bookmark,
@@ -49,6 +51,7 @@ import { FeatureTour } from "@/components/marketing/site/feature-tour";
 import { FinalCta } from "@/components/marketing/site/sections";
 import { Frame, Head, SitePageLight } from "@/components/marketing/site/ui";
 import { formats } from "@crate/file-core";
+import { STYLES } from "@/lib/styles";
 import { TEMPLATES } from "@/lib/templates/catalog";
 
 export const metadata: Metadata = { title: "Features", description: "Everything Crate does: open, edit, connect, plan and share every file you own, privately on your device.", alternates: { canonical: "/features/" } };
@@ -59,8 +62,8 @@ const GROUPS: { id: string; tag: string; title: string; dim: string; side: strin
   {
     id: "edit",
     tag: "Edit",
-    title: "Real editors,",
-    dim: "for every kind of file.",
+    title: "Only a preview again?",
+    dim: "These are real editors.",
     side: "Not previews. Each kind of file gets a studio with the tools it needs, and everything saves as you type.",
     items: [
       { icon: FileText, title: "Documents", body: "Banners, a page icon, to-dos, tables, page breaks, a table of contents and sums worked out as you type. Export to Word or PDF." },
@@ -74,8 +77,8 @@ const GROUPS: { id: string; tag: string; title: string; dim: string; side: strin
   {
     id: "everyday",
     tag: "Everyday tools",
-    title: "The small jobs,",
-    dim: "without another website.",
+    title: "Yet another website for one small job?",
+    dim: "It's in the sidebar.",
     side: "Small tools in the sidebar. They work without signing in, and what they make is an ordinary file you can keep or download.",
     items: [
       { icon: ImageDown, title: "Photo under 50 KB", body: "Pick a limit such as 20, 50 or 100 KB, or exact pixels, and get the best photo that fits. For exam, job and government forms." },
@@ -92,13 +95,17 @@ const GROUPS: { id: string; tag: string; title: string; dim: string; side: strin
       { icon: GraduationCap, title: "Flashcards and quiz", body: "Cards made from the questions and definitions in your own notes. The ones you miss come back sooner." },
       { icon: AudioLines, title: "Voice note", body: "Record, pause and save sound as a file. In the browser for now, not the Mac app." },
       { icon: Bookmark, title: "Read later", body: "Save links with a note and tick them off once read. Kept in a Markdown file in your library." },
+      { icon: CalendarDays, title: "Exam plan", body: "Your syllabus and the exam date become a plan for each day. If you fall behind, Catch up spreads what is left over the days you have." },
+      { icon: Timer, title: "Focus", body: "One file, a timer, and everything else out of the way until you're done." },
+      { icon: Smartphone, title: "Phone to computer", body: "Scan a code with your phone and its files land in Crate. No cable, app or account." },
+      { icon: FolderDown, title: "Collect files", body: "Send one link, and other people's files arrive in a folder of yours. They need no account and can't see anything else." },
     ],
   },
   {
     id: "read",
     tag: "Read & keep",
-    title: "Comfortable to read,",
-    dim: "easy to keep in order.",
+    title: "Lost your place in a long PDF?",
+    dim: "Crate remembers it.",
     side: "For long PDFs, books and documents, and for the files you'd like to keep to yourself.",
     items: [
       { icon: BookOpen, title: "Read mode", body: "Full screen, with warm, grey or night pages. Read aloud, let the page scroll by itself, and open the file again where you stopped." },
@@ -112,8 +119,8 @@ const GROUPS: { id: string; tag: string; title: string; dim: string; side: strin
   {
     id: "canvas",
     tag: "Connect & plan",
-    title: "Think in one place,",
-    dim: "not seven.",
+    title: "Notes here, plans there?",
+    dim: "Keep them beside the files.",
     side: "Link files and ideas, plan your week, and turn talk into notes, right beside the files they're about.",
     items: [
       { icon: Waypoints, title: "Canvas and connections", body: "Put files, notes and links on one board and connect them with labelled lines, like a mind map. Saved as JSON Canvas, so Obsidian opens it too." },
@@ -128,8 +135,8 @@ const GROUPS: { id: string; tag: string; title: string; dim: string; side: strin
   {
     id: "find",
     tag: "Find & share",
-    title: "Find anything.",
-    dim: "Share without uploading.",
+    title: "Can't remember the file's name?",
+    dim: "Search the words inside.",
     side: "Search reaches inside your files, and sharing keeps the file in the link instead of on a server.",
     items: [
       { icon: Command, title: "⌘K finds everything", body: "File names, the words inside files and every command, from anywhere in Crate." },
@@ -143,14 +150,14 @@ const GROUPS: { id: string; tag: string; title: string; dim: string; side: strin
   {
     id: "yours",
     tag: "Private & yours",
-    title: "Your device.",
-    dim: "Your look. Your rules.",
+    title: "Who else can see your files?",
+    dim: "Nobody, unless you share.",
     side: "Crate is a workspace on your device, not a cloud drive. Make it look and speak the way you like.",
     items: [
       { icon: ShieldCheck, title: "Nothing uploaded", body: "Files live in your browser's storage on your device. Crate runs no server that sees them." },
       { icon: WifiOff, title: "Works offline", body: "Once loaded, Crate keeps working without a connection." },
       { icon: Monitor, title: "Browser or Mac app", body: "Use it in any modern browser, or download the 19 MB Mac app: files open with a double-click and save back where they came from." },
-      { icon: Palette, title: "Themes and colours", body: "25 themes or your own from any colour, light or dark, clear or solid glass, corners, density, custom file icons and document banners." },
+      { icon: Palette, title: "Themes and colours", body: `${STYLES.length} styles that change the whole look, from Nightfall to Newspaper, 25 themes or your own from any colour, light or dark, corners, density and custom file icons.` },
       { icon: Languages, title: "Four languages", body: "Menus and settings in English, Hindi, Spanish and French." },
       { icon: Archive, title: "Archive, don't delete", body: "Clear old files out of the way and restore them whenever you like. Versions let you go back and compare." },
     ],
@@ -159,9 +166,9 @@ const GROUPS: { id: string; tag: string; title: string; dim: string; side: strin
 
 export default function FeaturesPage() {
   return (
-    <SitePageLight tag="Features" title={`${formats.length} formats, one workspace.`} dim="Here's everything it does." lead="Open, edit, connect, plan and share every file you own, privately, in your browser or on your Mac.">
+    <SitePageLight tag="Features" title="What can one app really do?" dim={`${formats.length} formats, and all of this.`} lead="Open, edit, connect, plan and share every file you own, privately, in your browser or on your Mac.">
       <Frame dark id="tour" label="Product tour">
-        <Head dark tag="Product tour" title="Seven demos," dim="about a minute." side="Each one is drawn from the real app. Pick a tab, or let it play." />
+        <Head dark tag="Product tour" title="Want to see it working?" dim="Seven demos, about a minute." side="Each one is drawn from the real app. Pick a tab, or let it play." />
         <div className="border-t border-white/[0.07]">
           <FeatureTour />
         </div>

@@ -51,7 +51,7 @@ function Wall() {
       <div className="mx-auto max-w-[1180px] px-5 py-20 md:px-8">
         <div className="grid gap-10 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
           <div>
-            <h2 id="feedback-title" className="text-[clamp(32px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-balance text-white">
+            <h2 id="feedback-title" className="text-[clamp(32px,4vw,48px)] font-medium leading-[1.04] tracking-[-0.042em] text-balance text-white">
               What people say
             </h2>
             {summary.count ? (

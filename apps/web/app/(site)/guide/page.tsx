@@ -31,7 +31,7 @@ const STUDIOS: { id: string; name: string; tips: ReactNode[] }[] = [
 
 export default function GuidePage() {
   return (
-    <SitePageLight tag="How to use" title="Get going in a minute." dim="Then go deeper." lead="Five steps to start, a few tips for each studio, and answers to the questions people ask.">
+    <SitePageLight tag="How to use" title="Never used Crate before?" dim="Get going in a minute." lead="Five steps to start, a few tips for each studio, and answers to the questions people ask.">
       <Frame id="start" label="Getting started">
         <ol className="grid border-t border-white/10 md:grid-cols-5 md:divide-x md:divide-white/10 max-md:divide-y max-md:divide-white/10">
           {START.map((s, i) => (
@@ -51,7 +51,7 @@ export default function GuidePage() {
       </Frame>
 
       <Frame id="studios" label="Tips for each studio">
-        <Head tag="Studio by studio" title="Tips for every studio." dim="The things worth knowing first." />
+        <Head tag="Studio by studio" title="Want to work faster?" dim="Tips for every studio." />
         <div className="grid border-t border-white/10 md:grid-cols-3">
           {STUDIOS.map((s) => (
             <section key={s.id} id={`guide-${s.id}`} aria-labelledby={`h-${s.id}`} className="border-b border-white/10 p-8 md:p-10 md:[&:not(:nth-child(3n))]:border-r">

@@ -299,7 +299,7 @@ export function BackupBanner({ className = "" }: { className?: string }) {
               : `Clearing this site's data deletes them.${kept === "refused" ? " The browser may also clear them if the disk runs low." : ""} Turn on Google Drive and there's always a copy there, or download one ZIP with everything in it.`}
         </p>
       </div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="ghost" onClick={remindLater}>
           Tomorrow
         </Button>
@@ -307,7 +307,7 @@ export function BackupBanner({ className = "" }: { className?: string }) {
           {onDesktop() ? "Save a backup" : "Download a backup"}
         </Button>
         {sync.driveSetUp && !sync.driveOn ? (
-          <Link href="/app/account/#sync-title" className="inline-flex h-7 items-center rounded-sm bg-accent px-2.5 text-xs font-medium text-accent-ink outline-none hover:bg-accent-hover focus-visible:shadow-focus">
+          <Link href="/app/account/#sync-title" data-ui="button" data-variant="primary" className="inline-flex h-7 items-center whitespace-nowrap rounded-sm bg-accent px-2.5 text-xs font-medium text-accent-ink outline-none hover:bg-accent-hover focus-visible:shadow-focus">
             Use Google Drive
           </Link>
         ) : null}

@@ -1,0 +1,145 @@
+/* ---------- The website's light ----------
+ * Near black, with Crate's blue rising behind the product, thin guide lines and bright edges. Loaded by the
+ * website and the sign-in pages only; the app never sees it. The glass itself is in globals.css.
+ *
+ * Everything here is painted once and left alone: no blur filters, so scrolling stays light.
+ */
+.site-desk {
+  --night: #04050A; --deep: 10 20 112; --royal: 27 59 255; --sky: 88 166 255; --ice: 217 233 255;
+  --hair: rgb(190 208 255 / 0.1);
+  /* Fine grain over the big washes, so dark blues don't show in steps. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Two lines down the whole page, either side of the column. */
+.site-rails { position: absolute; inset: 0 auto 0 50%; width: 1240px; translate: -50% 0; border-inline: 1px solid var(--hair); pointer-events: none; }
+@media (max-width: 1279px) { .site-rails { display: none; } }
+/* Where a line across meets them: a small cross. */
+.site-cross { position: absolute; width: 11px; height: 11px; margin: -5px; pointer-events: none; background: linear-gradient(rgb(255 255 255 / 0.75) 0 0) 50% 50% / 11px 1px no-repeat, linear-gradient(rgb(255 255 255 / 0.75) 0 0) 50% 50% / 1px 11px no-repeat; }
+/* Slanted hatching beside the headline, inside the lines. */
+.site-hatch { position: absolute; width: 52px; pointer-events: none; background: repeating-linear-gradient(135deg, rgb(190 208 255 / 0.12) 0 1px, transparent 1px 7px); border-inline: 1px solid var(--hair); }
+
+/* The light behind the product window: royal blue across, nearly white at both ends, gone before the next section. */
+.site-dawn {
+  position: absolute; left: 50%; top: -500px; width: 100vw; height: 1040px; translate: -50% 0; pointer-events: none;
+  background:
+    radial-gradient(26% 24% at 9% 61%, rgb(var(--ice) / 0.95), rgb(var(--sky) / 0.8) 34%, rgb(var(--royal) / 0.35) 68%, transparent),
+    radial-gradient(26% 24% at 91% 61%, rgb(var(--ice) / 0.95), rgb(var(--sky) / 0.8) 34%, rgb(var(--royal) / 0.35) 68%, transparent),
+    radial-gradient(62% 44% at 50% 62%, rgb(var(--royal)), rgb(20 44 214 / 0.8) 42%, rgb(var(--deep) / 0.5) 72%, transparent),
+    radial-gradient(90% 52% at 50% 62%, rgb(var(--deep) / 0.9), transparent);
+  -webkit-mask-image: linear-gradient(transparent, #000 32%, #000 62%, transparent 96%); mask-image: linear-gradient(transparent, #000 32%, #000 62%, transparent 96%);
+}
+/* Soft folds in it, like light through a curtain. */
+.site-dawn::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 5%, rgb(4 5 10 / 0.42) 9.5%, transparent 14%); -webkit-mask-image: linear-gradient(#000, transparent 70%); mask-image: linear-gradient(#000, transparent 70%); }
+.site-dawn::after, .site-bowl::after, .auth-sky::after, .auth-panel::after { content: ""; position: absolute; inset: 0; background: var(--grain); opacity: 0.09; mix-blend-mode: overlay; pointer-events: none; }
+@media (max-width: 767px) {
+  .site-dawn { top: -340px; height: 720px; width: 190vw; }
+}
+
+/* The same light at the top of the other pages, quieter and off to one side. */
+.site-head {
+  background: radial-gradient(46% 62% at 86% 22%, rgb(var(--sky) / 0.34), rgb(var(--royal) / 0.34) 30%, rgb(var(--deep) / 0.4) 62%, transparent), radial-gradient(60% 50% at 30% 0%, rgb(var(--deep) / 0.7), transparent);
+  -webkit-mask-image: linear-gradient(#000 50%, transparent); mask-image: linear-gradient(#000 50%, transparent);
+}
+
+/* Two thin circles round the headline, each with a light travelling along it. */
+.site-arcs { position: absolute; left: 50%; top: -40px; width: 1120px; height: 1120px; translate: -50% 0; pointer-events: none; overflow: visible; }
+.site-arcs circle { fill: none; stroke: rgb(190 208 255 / 0.13); stroke-width: 1; }
+.site-arcs .site-arc-light { stroke: rgb(230 239 255 / 0.95); stroke-width: 1.4; stroke-linecap: round; stroke-dasharray: 5 95; animation: site-arc 16s linear infinite; }
+.site-arcs .site-arc-light + .site-arc-light { animation-duration: 24s; animation-direction: reverse; animation-delay: -9s; }
+@keyframes site-arc { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -100; } }
+
+/* Headline words that fade from white into blue. */
+.site-ink { color: #C5D6FF; }
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .site-ink { color: transparent; background: linear-gradient(180deg, #FFFFFF 8%, #8FB0FF 96%); -webkit-background-clip: text; background-clip: text; padding-bottom: 0.08em; }
+}
+
+/* The product window: a bright edge that lights the page around it, fading as it goes down. */
+.site-screen {
+  position: relative; border-radius: 27px; padding: 7px;
+  background: linear-gradient(180deg, rgb(203 221 255 / 0.95), rgb(92 138 255 / 0.85) 12%, rgb(44 80 240 / 0.5) 46%, rgb(120 150 255 / 0.14) 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.85), 0 -24px 110px -22px rgb(70 125 255 / 0.75), 0 40px 90px -50px rgb(27 59 255 / 0.6);
+}
+@media (max-width: 767px) { .site-screen { border-radius: 24px; padding: 4px; } }
+
+/* Buttons: white for the one thing to do, blue glass beside it. */
+.site-btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 48px; padding-inline: 22px; border-radius: 13px; font-size: 15px; font-weight: 600; white-space: nowrap; outline: none; transition: background-color 200ms, box-shadow 200ms, filter 200ms, scale 200ms cubic-bezier(.2,.8,.2,1); }
+.site-btn:active { scale: 0.97; }
+.site-btn-white { color: #0A0A0A; background: #fff; box-shadow: 0 0 0 5px rgb(255 255 255 / 0.14), 0 12px 40px -10px rgb(150 185 255 / 0.7); }
+.site-btn-white:hover { background: #EAF0FF; box-shadow: 0 0 0 6px rgb(255 255 255 / 0.22), 0 14px 46px -8px rgb(150 185 255 / 0.95); }
+.site-btn-blue { color: #fff; background: linear-gradient(180deg, #4468F2, #2443D6); box-shadow: inset 0 1px 0 rgb(214 226 255 / 0.55), 0 0 0 1px rgb(150 182 255 / 0.5), 0 12px 34px -12px rgb(60 100 255 / 0.95); }
+.site-btn-blue:hover { filter: brightness(1.13); }
+.site-btn:focus-visible { box-shadow: 0 0 0 3px #04050A, 0 0 0 5px #fff; }
+
+/* Who it's for: people down the side, their problem and Crate's answer lit from below. */
+.site-who { display: inline-flex; align-items: center; gap: 11px; min-height: 40px; padding: 0 14px; border-radius: 12px; font-size: 14.5px; font-weight: 500; text-align: left; color: rgb(255 255 255 / 0.72); box-shadow: inset 0 0 0 1px rgb(190 208 255 / 0.14); outline: none; transition: color 160ms, background-color 160ms; }
+.site-who:hover { color: #fff; background: rgb(150 178 255 / 0.08); }
+.site-who[aria-selected="true"] { color: #fff; background: linear-gradient(180deg, #3558EC, #2443D6); box-shadow: inset 0 1px 0 rgb(214 226 255 / 0.5), 0 10px 28px -14px rgb(60 100 255 / 0.95); }
+.site-who:focus-visible { box-shadow: 0 0 0 3px #04050A, 0 0 0 5px #fff; }
+.site-for { border-color: rgb(190 208 255 / 0.2); background: radial-gradient(120% 70% at 78% 118%, #6FA6FF 0%, #2A5BFF 22%, #0B1FC4 46%, rgb(8 14 90 / 0.6) 68%, transparent 88%), #060812; }
+.site-for-one:not(.invisible) { animation: site-for 320ms cubic-bezier(.2, .8, .3, 1); }
+@keyframes site-for { from { opacity: 0; translate: 0 8px; } }
+@media (min-width: 1024px) { .site-who { flex: 1; min-height: 44px; box-shadow: none; } }
+@media (max-width: 767px) { .site-for { background-image: radial-gradient(170% 46% at 50% 108%, #6FA6FF 0%, #2A5BFF 24%, #0B1FC4 50%, rgb(8 14 90 / 0.6) 74%, transparent 94%); } .site-who { gap: 8px; padding-inline: 12px; font-size: 13.5px; } }
+@media (prefers-reduced-motion: reduce) { .site-for-one:not(.invisible) { animation: none; } .site-who { transition: none; } }
+
+/* The strip under the window: file kinds passing by, then three facts, ruled off like a table. */
+.site-strip { border-block: 1px solid var(--hair); background: linear-gradient(180deg, rgb(120 150 255 / 0.05), transparent); }
+.site-strip .site-belt { -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
+
+/* The bowl: black in the middle, then blue, sky and white at the rim. The end of every page. */
+.site-bowl {
+  position: relative; isolation: isolate; overflow: hidden; background-color: #04050A;
+  background-image: radial-gradient(94% 94% at 50% 0%, #04050A 58%, #060A3C 70%, #0B1FC4 81%, #2A62FF 89%, #7DB8FF 95.5%, #EAF3FF 101%);
+  box-shadow: inset 0 0 0 1px rgb(190 208 255 / 0.14);
+}
+@media (max-width: 767px) { .site-bowl { background-image: radial-gradient(170% 92% at 50% 0%, #04050A 60%, #060A3C 72%, #0B1FC4 83%, #2A62FF 91%, #7DB8FF 97%, #EAF3FF 102%); } }
+
+/* ----- The crate everything goes into (components/marketing/crate-iso.tsx). ----- */
+.iso { position: relative; width: 100%; max-width: 620px; margin-inline: auto; aspect-ratio: 620 / 560; }
+.iso > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.iso-run { stroke-dasharray: 7 93; animation: iso-run 3.4s linear calc(var(--i) * -0.85s) infinite; }
+@keyframes iso-run { from { stroke-dashoffset: 107; } to { stroke-dashoffset: 7; } }
+.iso-core { animation: iso-core 5s ease-in-out infinite alternate; }
+@keyframes iso-core { from { opacity: 0.72; } to { opacity: 1; } }
+.iso-tag { position: absolute; translate: -50% -100%; display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.25; animation: iso-tag 6s ease-in-out calc(var(--i) * -1.5s) infinite alternate; }
+@keyframes iso-tag { from { transform: translateY(3px); } to { transform: translateY(-5px); } }
+
+/* ----- Signing in ----- */
+.auth-sky { position: relative; isolation: isolate; background-color: #020726; }
+.auth-sky::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background:
+    radial-gradient(58% 40% at 44% -2%, #C6CEFF, #93A2FF 32%, rgb(74 100 255 / 0.55) 64%, transparent),
+    radial-gradient(48% 62% at -4% 44%, #0C50FF, rgb(12 60 255 / 0.65) 46%, transparent),
+    radial-gradient(48% 62% at 104% 36%, #2546F5, rgb(24 52 238 / 0.62) 48%, transparent),
+    radial-gradient(56% 34% at 50% 104%, #2C49FF, rgb(20 44 220 / 0.6) 50%, transparent),
+    linear-gradient(180deg, #1B3BFF, #0A1BA0 58%, #030A3E);
+}
+.auth-sky::after { position: fixed; z-index: -1; }
+.auth-card { background: #07080E; border-radius: 22px; box-shadow: 0 0 0 1px rgb(190 208 255 / 0.2), 0 50px 120px -40px rgb(0 4 40 / 0.9); }
+/* The bright half: light along the top, a dark sun rising from below. */
+.auth-panel {
+  position: relative; isolation: isolate; overflow: hidden; background-color: #02051C;
+  background-image:
+    radial-gradient(44% 24% at 0% 0%, rgb(178 220 255 / 0.95), transparent),
+    radial-gradient(44% 24% at 100% 0%, rgb(150 205 255 / 0.9), transparent),
+    radial-gradient(118% 88% at 50% 92%, #01030F 38%, #030A34 54%, #0A24B8 70%, #1553FF 82%, #55A5FF 96%, #A5D6FF 108%);
+}
+.auth-panel::after { z-index: -1; }
+.auth-field { width: 100%; height: 46px; border-radius: 10px; border: 1px solid rgb(190 208 255 / 0.16); background-color: #14161F; padding-inline: 14px; font-size: 15px; color: #fff; outline: none; transition: border-color 160ms, box-shadow 160ms; }
+.auth-field::placeholder { color: rgb(255 255 255 / 0.5); }
+.auth-field:hover { border-color: rgb(190 208 255 / 0.34); }
+.auth-field:focus-visible { border-color: #5B86FF; box-shadow: 0 0 0 3px rgb(63 95 240 / 0.45); }
+.auth-go { color: #fff; background: #1F5BFF; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 14px 34px -14px rgb(31 91 255 / 0.95); transition: background-color 200ms, scale 200ms cubic-bezier(.2,.8,.2,1); }
+.auth-go:hover { background: #3C70FF; }
+.auth-go:active { scale: 0.985; }
+
+@media (prefers-reduced-motion: reduce) {
+  .site-arc-light, .iso-run, .iso-core, .iso-tag { animation: none !important; }
+  .site-btn, .auth-go { transition: none; }
+}
+@media (prefers-contrast: more) {
+  .site-ink { color: #fff; background: none; }
+}

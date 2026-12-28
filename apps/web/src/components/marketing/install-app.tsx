@@ -326,8 +326,8 @@ export function InstallSection() {
       <div className="crate-install-card crate-night mx-auto grid max-w-[1180px] gap-10 overflow-hidden rounded-[28px] px-6 py-14 text-white md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center md:rounded-[36px] md:px-12">
         <div className="text-center md:text-left">
           <p className="text-[13px] font-medium uppercase tracking-[0.14em] text-white">New · Crate as an app</p>
-          <h2 id="install-title" className="mt-3 text-[clamp(30px,3.6vw,46px)] font-semibold leading-[1.04] tracking-[-0.035em] text-balance">
-            Double-click a file. <span className="text-white/55">Crate opens it.</span>
+          <h2 id="install-title" className="mt-3 text-[clamp(30px,3.6vw,46px)] font-medium leading-[1.04] tracking-[-0.042em] text-balance">
+            Double-clicked a file and nothing could open it? <span className="site-ink">Crate can.</span>
           </h2>
           <p className="mx-auto mt-4 max-w-[46ch] text-[16px] leading-[1.55] text-white/70 md:mx-0">
             Install Crate once and it becomes the app your Excel, Word, PDF, PowerPoint and Markdown files open in. No Excel, Word and Preview running side by side.

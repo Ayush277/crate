@@ -5,6 +5,7 @@ import { SmoothScroll } from "../motion/smooth-scroll";
 import Link from "next/link";
 import { everydayTools, TOOLS } from "@/lib/seo";
 import { useRouter } from "next/navigation";
+import { accountsEnabled } from "@/lib/account/config";
 import { isSignedInHere } from "@/lib/account/session-hint";
 import { useEffect, useState, type ReactNode } from "react";
 import { Wordmark } from "../wordmark";
@@ -57,7 +58,7 @@ export function SiteHeader() {
     router.prefetch("/app/");
     const onClick = (e: globalThis.MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      const a = (e.target as Element | null)?.closest?.('a[href="/login/"]');
+      const a = (e.target as Element | null)?.closest?.('a[href="/login/"], a[href="/signup/"]');
       if (!a || !isSignedInHere()) return;
       e.preventDefault();
       router.push("/app/");
@@ -71,7 +72,7 @@ export function SiteHeader() {
     <CreatorBar />
     <header className="sticky top-3 z-[var(--z-sticky)] mt-2 h-[60px] px-3">
       <div data-small={small || undefined} className="site-nav site-bar mx-auto flex items-center gap-4 border text-white">
-        <Link href="/" aria-label="Crate home" className="rounded-xs outline-none focus-visible:shadow-focus">
+        <Link href="/" aria-label="Crate home" className="flex rounded-xs outline-none focus-visible:shadow-focus">
           <Wordmark />
         </Link>
         <nav aria-label="Site" className="mx-auto flex gap-0.5 max-md:hidden">
@@ -81,9 +82,14 @@ export function SiteHeader() {
             </Link>
           ))}
         </nav>
-        <span className="site-nav-star max-lg:hidden">
+        <span className="site-nav-star max-xl:hidden">
           <StarRepo dark compact label="Star" className="h-9 rounded-[10px]" />
         </span>
+        {accountsEnabled ? (
+          <Link href="/login/" className="-mx-1 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[13px] font-medium text-white/80 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:shadow-focus max-lg:hidden">
+            Sign in
+          </Link>
+        ) : null}
         <span className="max-sm:hidden max-md:ml-auto">
           <DownloadButton size="sm" className={small ? "[--r:18px]" : undefined}>
             Download
@@ -113,6 +119,11 @@ export function SiteHeader() {
               {n.label}
             </Link>
           ))}
+          {accountsEnabled ? (
+            <Link href="/login/" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-[9px] px-3 py-2 text-sm text-white/80 hover:bg-white/10">
+              Sign in
+            </Link>
+          ) : null}
           <StarRepo dark compact label="Star Crate on GitHub" className="mx-1 my-1" />
           <SocialIcons tone="dark" size="sm" className="px-2 pb-1 pt-2" />
         </nav>
@@ -129,7 +140,7 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-[1180px] flex-wrap items-start justify-between gap-10 px-5 pt-16 text-sm md:px-8">
         <div>
           <Wordmark className="!text-white" />
-          <p className="mt-3 max-w-[36ch] text-[13px] text-white/55">All your files in one app, each in its own tab. Free to use, and your files stay on your device.</p>
+          <p className="mt-3 max-w-[36ch] text-[13px] text-white/55">Can&apos;t open the file they sent you? Crate opens it, and all your others, each in its own tab. Free to use, and your files stay on your device.</p>
         </div>
         <nav aria-label="Footer" className="flex flex-wrap gap-10 md:gap-14">
           <ul className="space-y-2">
@@ -187,13 +198,16 @@ export function SiteFooter() {
 /** A plain website page; the header and footer come from the site layout around it. */
 export function SitePage({ title, lead, children }: { title: string; lead: ReactNode; children: ReactNode }) {
   return (
-    <main className="mx-auto max-w-[1180px] px-5 py-14 md:px-8 md:py-20">
-      <h1 className="text-[clamp(32px,4.4vw,48px)] font-semibold leading-[1.02] tracking-[-0.035em] text-ink">{title}</h1>
-      <p className="mt-3 max-w-[62ch] text-lg text-ink-2" style={{ animationDelay: "70ms" }}>
-        {lead}
-      </p>
-      <div className="mt-10" style={{ animationDelay: "140ms" }}>
-        {children}
+    <main className="relative">
+      <div className="site-head pointer-events-none absolute inset-x-0 -top-[110px] h-[620px]" aria-hidden />
+      <div className="relative mx-auto max-w-[1180px] px-5 py-14 md:px-8 md:py-20">
+        <h1 className="text-[clamp(32px,4.4vw,48px)] font-medium leading-[1.04] tracking-[-0.042em] text-ink">{title}</h1>
+        <p className="mt-3 max-w-[62ch] text-lg text-ink-2" style={{ animationDelay: "70ms" }}>
+          {lead}
+        </p>
+        <div className="mt-10" style={{ animationDelay: "140ms" }}>
+          {children}
+        </div>
       </div>
     </main>
   );

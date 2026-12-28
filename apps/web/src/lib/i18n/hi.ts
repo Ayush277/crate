@@ -347,4 +347,8 @@ export const hi: Record<string, string> = {
   "Soft, puffy shapes you could squeeze.": "नरम, फूले हुए आकार, जैसे दबाए जा सकें।",
   Blueprint: "ब्लूप्रिंट",
   "White lines on drafting blue, drawn to a grid.": "नीले नक्शे पर सफ़ेद लाइनें, ग्रिड पर बनी।",
+  Nightfall: "नाइटफ़ॉल",
+  "Blue glass over mountains at dusk, under the stars.": "तारों के नीचे, शाम के पहाड़ों पर नीला काँच।",
+  "Turn Nightfall on": "नाइटफ़ॉल चालू करें",
+  "Turn Nightfall off": "नाइटफ़ॉल बंद करें",
 };

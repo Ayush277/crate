@@ -18,7 +18,7 @@ const FAQ = [
 
 export default function PricingPage() {
   return (
-    <SitePageLight tag="Pricing" title="Crate is free." dim="Sync is up to you." lead="Every file type, every editor and Google Drive sync cost nothing. Pay only if you want Crate to keep your library on its own encrypted storage.">
+    <SitePageLight tag="Pricing" title="What does it cost?" dim="Nothing. Crate is free." lead="Every file type, every editor and Google Drive sync cost nothing. Pay only if you want Crate to keep your library on its own encrypted storage.">
       <PricingPlans />
       <section aria-labelledby="pricing-faq" className="mx-auto max-w-[860px] px-5 pb-20 pt-6 md:px-8">
         <h2 id="pricing-faq" className="text-[26px] font-semibold tracking-[-0.03em] text-white">Questions</h2>

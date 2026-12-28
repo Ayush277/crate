@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Feather, GraduationCap, Briefcase, Users, ShieldCheck, Layers } from "lucide-react";
+import { Feather, ShieldCheck, Layers } from "lucide-react";
+import { People } from "@/components/marketing/people";
 import { BeforeAfter } from "@/components/marketing/site/before-after";
 import { Compare, FinalCta } from "@/components/marketing/site/sections";
 import { Frame, Head, SitePageLight } from "@/components/marketing/site/ui";
@@ -12,15 +13,9 @@ const REASONS = [
   { icon: Feather, title: "Light on your computer", body: "Crate runs in a browser tab you already have. The Mac app is a 19 MB download, and in testing it used about 0.2 GB of memory right after launch on a MacBook Air. Microsoft 365 lists 4 GB as its minimum." },
 ];
 
-const WHO = [
-  { icon: GraduationCap, title: "Students", body: "Notes, readings, PDFs to mark up and a planner for deadlines, in one place." },
-  { icon: Briefcase, title: "Freelancers", body: "Contracts to sign, budgets to keep and client files that stay private." },
-  { icon: Users, title: "Small teams", body: "Edit live together and share read-only links, without moving files to a cloud drive." },
-];
-
 export default function WhyPage() {
   return (
-    <SitePageLight tag="Why Crate" title="Fewer apps." dim="More finished work." lead="Most tools handle one kind of file and keep it on their servers. Crate handles all of them, and keeps them on your device.">
+    <SitePageLight tag="Why Crate" title="How many apps does one job need?" dim="With Crate, one." lead="Most tools handle one kind of file and keep it on their servers. Crate handles all of them, and keeps them on your device.">
       <Frame label="Reasons">
         <div className="grid border-t border-white/10 md:grid-cols-3 md:divide-x md:divide-white/10 max-md:divide-y max-md:divide-white/10">
           {REASONS.map(({ icon: Icon, title, body }) => (
@@ -33,22 +28,16 @@ export default function WhyPage() {
         </div>
       </Frame>
       <Frame dark id="before-after" label="Before and after">
-        <Head dark tag="Before vs after" title="Same files," dim="a very different afternoon." side="Drag the handle to compare." />
+        <Head dark tag="Before vs after" title="Does your afternoon look like this?" dim="Same files, one window." side="Drag the handle to compare." />
         <div className="border-t border-white/[0.07]">
           <BeforeAfter />
         </div>
       </Frame>
       <Compare />
       <Frame id="who" label="Who it's for">
-        <Head tag="Who it's for" title="Made for people" dim="with a lot of files." />
-        <div className="grid border-t border-white/10 md:grid-cols-3 md:divide-x md:divide-white/10 max-md:divide-y max-md:divide-white/10">
-          {WHO.map(({ icon: Icon, title, body }) => (
-            <div key={title} className="p-8 md:p-12">
-              <Icon size={22} aria-hidden className="text-white" />
-              <h3 className="mt-6 text-[19px] font-semibold text-white">{title}</h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-white/70">{body}</p>
-            </div>
-          ))}
+        <Head tag="Who it's for" title="Which one is you?" dim="See what Crate does for you." />
+        <div className="border-t border-white/10 p-4 md:p-8">
+          <People />
         </div>
       </Frame>
       <FinalCta />

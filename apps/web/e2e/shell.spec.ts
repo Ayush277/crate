@@ -15,7 +15,7 @@ const heading = (page: Page) => page.locator("main h2").first();
 test.describe("marketing site", () => {
   test("home links into the app and the format plan", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Open Excel, Word, PDF and PowerPoint files");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Can’t open the file they sent you?");
     await page.getByRole("contentinfo").getByRole("link", { name: "Supported files" }).click();
     await expect(page).toHaveURL(/\/formats\/$/);
     const plan = page.getByRole("table");
@@ -32,9 +32,9 @@ test.describe("marketing site", () => {
     await tour.getByRole("tab", { name: /Planner/ }).click();
     await expect(tour.getByRole("tab", { name: /Planner/ })).toHaveAttribute("aria-selected", "true");
     for (const [path, h1] of [
-      ["/features/", /formats, one workspace/],
+      ["/features/", /What can one app really do/],
       ["/guide/", /Get going in a minute/],
-      ["/why/", /Fewer apps/],
+      ["/why/", /How many apps does one job need/],
     ] as const) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(h1);

@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b>Open all your files in one app. Switch between them in tabs.</b><br>
+  <b>Can't open the file they sent you? Open it here, free.</b><br>
   Excel, Word, PDF, PowerPoint, notes and data files, opened and edited in one calm workspace.<br>
   Your files stay on your device unless you choose to send them. Free: try two files with no account, or sign up free with Google for everything.<br>
   <b><a href="https://cratefiles.vercel.app">Open it in your browser</a> · <a href="https://cratefiles.vercel.app/download/">Download for Mac</a></b>
@@ -22,6 +22,7 @@
   <a href="https://cratefiles.vercel.app">Live site</a> ·
   <a href="#get-the-mac-app">Mac app</a> ·
   <a href="#run-it">Run it</a> ·
+  <a href="#which-one-is-you">Who it's for</a> ·
   <a href="#whats-new">What's new</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="https://cratefiles.vercel.app/privacy/">Privacy</a>
@@ -32,6 +33,20 @@
 </p>
 
 ---
+
+## Which one is you?
+
+| You | What happens | What Crate does |
+| --- | --- | --- |
+| **Students** | An exam in two weeks and forty PDFs to read | A plan for every day, flashcards from your notes, read aloud, a focus timer |
+| **Job and exam applicants** | The form rejects your photo again | Photos under 50 KB, passport photos, signatures, marksheets scanned to PDF, last dates |
+| **Office teams** | Ten windows open for one report | Excel, Word, PowerPoint and PDF in tabs or side by side, search inside files, live editing |
+| **Shops and small businesses** | Every bill typed by hand | GST invoices with a UPI code, expenses, due dates, files that sort themselves |
+| **Freelancers** | A contract, a brief and a budget from one client | Sign PDFs, invoices, share links with a password and an end date, locked folders |
+| **Teachers** | Thirty assignments in thirty chats | One link collects them in a folder, mark on the PDF, marks in a sheet, quick quizzes |
+| **Accounts and finance** | 94856.xlsx, final.xlsx or final (2).xlsx | Names from what's inside, duplicates found, scanned bills searched, older versions |
+| **Writers and researchers** | Notes in one app, sources in another | Split view, canvas and graph, books, answers from your own files |
+| **Everyone at home** | Where did that insurance paper go? | Scan it once and find it by any word, expiry dates, phone to computer without a cable |
 
 ## What's new
 
@@ -128,7 +143,7 @@ On an Intel Mac, Windows or a Chromebook, install Crate from the browser instead
 - **Works without a connection.** After it has been opened once, Crate opens with no internet.
 - **Files are untrusted.** Nothing inside a file is ever run: no scripts in PDFs or SVGs, no macros, no remote images.
 - **Honest labels.** Each format is tested before it's marked available, the notes say where that was only on sample files, and anything that isn't kept is listed.
-- **Made for focus.** Tabs you can pin and group, side-by-side files, an Archive for old files, focus mode, a command palette (⌘K), keyboard shortcuts for everything, nine styles that change the whole look (Terminal, Newspaper, Retro, Clay and more) in light and dark, ten typefaces, a bell that turns red, yellow or green by how much it matters, and names on every tool when you hover. On a phone, a file you open to read fills the whole screen.
+- **Made for focus.** Tabs you can pin and group, side-by-side files, an Archive for old files, focus mode, a command palette (⌘K), keyboard shortcuts for everything, ten styles that change the whole look (Nightfall, Terminal, Newspaper, Retro, Clay and more) in light and dark, ten typefaces, a bell that turns red, yellow or green by how much it matters, and names on every tool when you hover. On a phone, a file you open to read fills the whole screen.
 
 ## Run it
 

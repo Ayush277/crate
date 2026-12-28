@@ -275,6 +275,13 @@ export const STYLE_PRESETS: ThemePreset[] = [
     light: set(["#E9F0FB", "#F7FAFF", "#FFFFFF", "#DCE7F8", "#C4D5F0", "#7C9FDB", "#1B4FA8", "#0B2A63", "#2C4F92", "#44629C", "#1B4FA8", "#143F8A", "#FFFFFF", "#1B4FA81C"], { "--desk": "#EEF4FD" }),
     dark: set(["#0C3A8A", "#0F4196", "#1650AF", "#0A3177", "#3A69BC", "#7FA6E8", "#D6E5FF", "#FFFFFF", "#D9E6FF", "#BBD0F8", "#FFFFFF", "#DCE8FF", "#0C3A8A", "#FFFFFF2B"], { "--desk": "#0B3682", "--ok": "#8DF0BE", "--warn": "#FFD980", "--danger": "#FFB0A8" }),
   },
+  {
+    id: "nightfall",
+    name: "Nightfall",
+    description: "The colours made for the Nightfall style.",
+    light: set(["#EDF2FF", "#FBFCFF", "#FFFFFF", "#E1E9FC", "#D3DEF8", "#B6C6EF", "#6C88D2", "#0A1433", "#36446B", "#4A5880", "#2450E0", "#1A3DB8", "#FFFFFF", "#2450E01C"], { "--desk": "#B9D0FF" }),
+    dark: set(["#080E24", "#0E1636", "#141E46", "#050918", "#1C2853", "#2A3A72", "#6E8CE6", "#F3F6FF", "#BCC8EA", "#9AA8D2", "#82A6FF", "#A6C0FF", "#04102E", "#82A6FF2E"], { "--desk": "#050A22" }),
+  },
 ];
 
 /** The person's own theme: everything from one colour they pick. */
