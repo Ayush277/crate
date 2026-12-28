@@ -44,7 +44,7 @@ test.describe("library", () => {
     await expect(page.locator("main")).toContainText("4 files");
 
     await page.getByRole("navigation", { name: "Workspace" }).getByRole("link", { name: "Home" }).click();
-    await expect(page.getByRole("grid", { name: "Recently added" }).locator("[data-item-id]")).toHaveCount(4);
+    await expect(page.getByRole("grid", { name: "Recent" }).locator("[data-item-id]")).toHaveCount(4);
   });
 
   test("renames with F2, refusing names already in use", async ({ page }) => {

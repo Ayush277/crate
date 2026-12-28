@@ -38,8 +38,10 @@ export const prefsSchema = z.object({
   startAt: z.enum(["last", "home"]).catch("last"),
   sidebarCollapsed: z.boolean().catch(false),
   libraryView: z.enum(["list", "compact", "grid", "gallery"]).catch("list"),
-  /** Which list Home shows: files to go back to, edited last, or added last. */
-  homeTab: z.enum(["continue", "edited", "added"]).catch("continue"),
+  /** Home's files: which ones, in what order, and how they're drawn (apart from the Library's own view). */
+  homeTab: z.enum(["recent", "starred", "added", "edited", "all"]).catch("recent"),
+  homeSort: z.enum(["latest", "oldest", "name", "nameDesc", "largest", "smallest", "kind"]).catch("latest"),
+  homeView: z.enum(["list", "compact", "grid", "gallery"]).catch("gallery"),
   /** How many times each tool was opened, so the ones used most come first. */
   toolUses: z.record(z.string(), z.number()).catch({}),
   sortKey: z.enum(["name", "modified", "size", "kind"]).catch("name"),
@@ -129,7 +131,9 @@ export const defaultPrefs: Prefs = {
   startAt: "last",
   sidebarCollapsed: false,
   libraryView: "list",
-  homeTab: "continue",
+  homeTab: "recent",
+  homeSort: "latest",
+  homeView: "gallery",
   toolUses: {},
   sortKey: "name",
   sortDir: "asc",

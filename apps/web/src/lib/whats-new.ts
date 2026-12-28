@@ -10,6 +10,15 @@ export interface Release {
 
 export const WHATS_NEW: readonly Release[] = [
   {
+    id: "2026-12-29",
+    title: "Your files, right on Home",
+    items: [
+      { title: "One click opens", note: "Files you add show on Home straight away, marked New until you open them. Click one to open it, or press its star to keep it.", href: "/app/" },
+      { title: "Recent, Starred, Added, Edited, All files", note: "Choose which files Home shows, only one type if you like, in the order you want, as cards or a list. Home remembers it, apart from the Library.", href: "/app/" },
+      { title: "Folders on Home", note: "Open a folder in one click, drop files on it, or make a new one. Pinned folders come first.", href: "/app/" },
+    ],
+  },
+  {
     id: "2026-12-28-d",
     title: "Three tabs to read, without an account",
     items: [

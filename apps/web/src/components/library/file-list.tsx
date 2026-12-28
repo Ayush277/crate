@@ -77,6 +77,21 @@ interface Props {
   onSort?: ((key: SortKey) => void) | undefined;
   /** Search results: where the words were found inside each file. */
   hits?: ReadonlyMap<string, TextHit> | undefined;
+  /** Home: a click opens (ticks and modifier keys still select), and a star is one click away. */
+  quick?: boolean;
+  /** More to say about a file, by id. */
+  notes?: ReadonlyMap<string, FileNote> | undefined;
+  /** Another name for the date column. */
+  dateLabel?: string | undefined;
+}
+
+export interface FileNote {
+  /** Shown on large cards in place of the date. */
+  text: string;
+  /** How far through the file someone read, 0 to 1. */
+  read: number | null;
+  /** Added lately and not opened yet. */
+  isNew: boolean;
 }
 
 const dateColumn: Record<ListContext, { label: string; key: SortKey | null }> = {
@@ -92,7 +107,8 @@ const dateColumn: Record<ListContext, { label: string; key: SortKey | null }> = 
 function dateValue(i: Item, context: ListContext): number {
   if (i.type === "folder") return context === "trash" ? (i.folder.trashedAt ?? i.folder.createdAt) : context === "archive" ? (i.folder.archivedAt ?? i.folder.createdAt) : i.folder.createdAt;
   if (context === "archive") return i.file.archivedAt ?? i.file.modifiedAt;
-  if (context === "recent") return i.file.openedAt ?? i.file.modifiedAt;
+  // On Home, a file added and not opened yet is recent too.
+  if (context === "recent") return Math.max(i.file.openedAt ?? 0, i.file.createdAt);
   if (context === "trash") return i.file.trashedAt ?? i.file.modifiedAt;
   if (context === "home") return i.file.createdAt;
   return i.file.modifiedAt;
@@ -103,8 +119,8 @@ function dateValue(i: Item, context: ListContext): number {
  * look, Shift+Space ticks or unticks, ⌘/Ctrl+A selects all, Enter opens, F2 renames, Delete moves to Trash, Shift+F10 opens actions.
  * Dragging from an empty spot draws a box that selects what it touches (use-lasso.ts).
  */
-export function FileList({ items, context, view, label, selected, onSelect, sort, onSort, hits }: Props) {
-  const { snapshot } = useLibrary();
+export function FileList({ items, context, view, label, selected, onSelect, sort, onSort, hits, quick = false, notes, dateLabel }: Props) {
+  const { snapshot, setStarred } = useLibrary();
   const { openQuickLook } = useLibraryUI();
   const actionsFor = useItemActions(context);
   const openItem = useOpenItem();
@@ -277,11 +293,16 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
       if (next.has(id)) next.delete(id);
       else next.add(id);
       onSelect(next);
+    } else if (quick) {
+      open(items[i]!);
+      return;
     } else {
       onSelect(new Set([id]));
     }
     setAnchor(i);
   };
+
+  const star = (item: Item) => item.type === "file" && void setStarred([item.file], !item.file.starred);
 
   /** Dragging a selected row takes the whole selection along; any other row goes alone. */
   const startDrag = (e: PointerEvent<HTMLDivElement>, i: number) => {
@@ -305,7 +326,7 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
   // Runs after every render on purpose: the handlers close over this render's state.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
-    api.current = { onKeyDown, onClick, open, openMenu, setFocus, setMenuFor, onSelect, toggle, startDrag };
+    api.current = { onKeyDown, onClick, open, openMenu, setFocus, setMenuFor, onSelect, toggle, startDrag, star };
   });
   const registerRow = useCallback((i: number, el: HTMLDivElement | null) => {
     rowRefs.current[i] = el;
@@ -352,8 +373,8 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
 
   const listCols = cx(
     "grid items-center gap-3 px-3",
-    "grid-cols-[minmax(0,1fr)_32px] md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_80px_150px_32px]",
-    showLocation && "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_80px_150px_32px]",
+    "grid-cols-[minmax(0,1fr)_32px] md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_80px_164px_32px]",
+    showLocation && "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_80px_164px_32px]",
   );
 
   return (
@@ -373,14 +394,14 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
             {header(onSort ? "kind" : null, "Kind", "max-md:hidden")}
             {showLocation ? header(null, "Location", "max-lg:hidden") : null}
             {header(onSort ? "size" : null, "Size", "max-md:hidden justify-end")}
-            {header(onSort ? date.key : null, date.label, "max-md:hidden")}
+            {header(onSort ? date.key : null, dateLabel ?? date.label, "max-md:hidden")}
             <div role="columnheader">
               <span className="sr-only">Actions</span>
             </div>
           </div>
         </div>
       ) : null}
-      <div role="rowgroup" className={cx(view === "grid" && "grid grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-2", view === "gallery" && "grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3")}>
+      <div role="rowgroup" className={cx(view === "grid" && "grid grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-2", view === "gallery" && "grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3", quick && view === "gallery" && "max-md:grid-cols-2")}>
         {items.map((item, i) => {
           const id = itemId(item);
           return (
@@ -392,6 +413,8 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
               context={context}
               listCols={listCols}
               hit={hits?.get(id)}
+              quick={quick}
+              note={notes?.get(id)}
               location={showLocation ? locationOf(item) : null}
               isSel={selected.has(id)}
               ticking={selected.size > 0}
@@ -432,6 +455,7 @@ interface RowApi {
   onSelect: (ids: Set<string>) => void;
   toggle: (i: number) => void;
   startDrag: (e: PointerEvent<HTMLDivElement>, i: number) => void;
+  star: (item: Item) => void;
 }
 
 interface RowProps {
@@ -442,6 +466,8 @@ interface RowProps {
   listCols: string;
   location: string | null;
   hit?: TextHit | undefined;
+  quick: boolean;
+  note?: FileNote | undefined;
   isSel: boolean;
   isFocus: boolean;
   /** Something is selected, so every tick box shows (otherwise only on hover). */
@@ -457,12 +483,14 @@ interface RowProps {
  * One file or folder. Memoised with only primitive or stable props, so selecting, focusing or opening
  * a menu re-renders the rows that changed rather than the whole library (5,000 rows took about a second).
  */
-const Row = memo(function Row({ item, index: i, view, context, listCols, location, hit, isSel, isFocus, ticking, menuActions, registerRow, focusRow, api }: RowProps) {
+const Row = memo(function Row({ item, index: i, view, context, listCols, location, hit, quick, note, isSel, isFocus, ticking, menuActions, registerRow, focusRow, api }: RowProps) {
   const id = itemId(item);
   // Handlers always reach the list's latest state through api, which it refreshes after every render.
   const call = () => api.current!;
       const warn = item.type === "file" ? item.file.detectionWarning : undefined;
       const starred = item.type === "file" && item.file.starred;
+      // Buttons that lie on a card's picture carry their own ground, so they show on a white page too.
+      const overPicture = quick && !isRows(view) && "bg-surface/90 shadow-0";
       const menu = (
         <Menu open={menuActions !== null} onOpenChange={(o) => call().setMenuFor(o ? id : null)}>
           <MenuTrigger asChild>
@@ -479,6 +507,7 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
                 "grid size-7 place-items-center rounded-sm text-ink-3 hover:bg-hover hover:text-ink focus-visible:shadow-focus focus-visible:outline-none",
                 "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 data-[state=open]:opacity-100 max-md:opacity-100 [@media(hover:none)]:opacity-100",
                 isSel && "opacity-100",
+                overPicture,
               )}
             >
               <MoreHorizontal size={16} aria-hidden />
@@ -519,6 +548,30 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
           <Check size={12} strokeWidth={3} aria-hidden />
         </button>
       );
+      // On Home the star is a button. Elsewhere it only marks a starred file.
+      const star = !quick ? (
+        starred ? <Star size={12} aria-label="Starred" className={cx("shrink-0 fill-current text-warn", !isRows(view) && "mt-[3px]")} /> : null
+      ) : item.type === "file" ? (
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-pressed={starred}
+          aria-label={`${starred ? "Remove star from" : "Star"} ${itemName(item)}`}
+          title={starred ? "Remove star" : "Star"}
+          onClick={(e) => {
+            e.stopPropagation();
+            call().star(item);
+          }}
+          className={cx(
+            "grid size-7 shrink-0 place-items-center rounded-sm outline-none transition-opacity hover:text-warn focus-visible:shadow-focus",
+            starred ? "text-warn" : "text-ink-3 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 max-md:opacity-100 [@media(hover:none)]:opacity-100",
+            overPicture,
+          )}
+        >
+          <Star size={14} aria-hidden className={cx(starred && "fill-current")} />
+        </button>
+      ) : null;
+      const fresh = note?.isNew ? <span className="shrink-0 rounded-full bg-accent/12 px-1.5 py-px text-2xs font-medium text-accent">New</span> : null;
       const common = {
         ref: (el: HTMLDivElement | null) => registerRow(i, el),
         role: "row",
@@ -534,7 +587,7 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
           call().onKeyDown(e, i);
         },
         onClick: (e: MouseEvent) => call().onClick(e, i),
-        onDoubleClick: () => (context === "trash" ? undefined : call().open(item)),
+        onDoubleClick: () => (context === "trash" || quick ? undefined : call().open(item)),
         onContextMenu: (e: MouseEvent) => {
           e.preventDefault();
           call().openMenu(i);
@@ -549,38 +602,53 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
             {...common}
             data-ui="card"
             className={cx(
-              "group relative flex cursor-default flex-col overflow-hidden rounded-lg outline-none transition-shadow duration-200 focus-visible:shadow-focus",
+              "group relative flex flex-col overflow-hidden rounded-lg outline-none focus-visible:shadow-focus",
+              quick ? "crate-tile cursor-pointer" : "cursor-default transition-shadow duration-200",
               isSel ? "bg-selected shadow-[0_0_0_1.5px_var(--accent)]" : "bg-surface shadow-0 hover:shadow-2",
             )}
           >
             <div role="gridcell" className="flex min-w-0 flex-col">
-              <div className="h-32 bg-sunken">
+              <div className="relative h-32 bg-sunken">
                 <CardPicture item={item} size="md">
                   <span className="scale-125 transition-transform duration-300 ease-out">
                     <ItemGlyph item={item} large />
                   </span>
                 </CardPicture>
+                {note?.read != null ? (
+                  <span aria-hidden className="absolute inset-x-0 bottom-0 h-1 bg-ink/10">
+                    <span className="block h-full rounded-r-full bg-accent" style={{ width: `${Math.max(3, note.read * 100)}%` }} />
+                  </span>
+                ) : null}
               </div>
               <div className="flex min-w-0 flex-col gap-1 p-3">
                 <span className="flex min-w-0 items-start gap-1">
                   <span data-full-name={itemName(item)} className="line-clamp-3 text-sm font-medium [overflow-wrap:anywhere]">
                     {itemName(item)}
                   </span>
-                  {starred ? <Star size={12} aria-label="Starred" className="mt-[3px] shrink-0 fill-current text-warn" /> : null}
+                  {quick ? null : star}
                   {warn ? (
                     <span title={warn} className="mt-[3px] shrink-0 text-warn">
                       <AlertTriangle size={12} aria-label={warn} />
                     </span>
                   ) : null}
                 </span>
-                <span className="truncate text-xs text-ink-2">
-                  {kindOf(item)}
-                  {item.type === "file" ? ` · ${formatBytes(item.file.size)}` : ""}
+                <span className="flex min-w-0 items-center gap-1.5 text-xs text-ink-2">
+                  {fresh}
+                  <span className="truncate">
+                    {kindOf(item)}
+                    {item.type === "file" ? ` · ${formatBytes(item.file.size)}` : ""}
+                  </span>
                 </span>
                 <span className="truncate text-xs text-ink-3">
-                  {location ? `${location} · ` : ""}
-                  {context === "trash" ? "Deleted " : ""}
-                  {formatDate(dateValue(item, context))}
+                  {note ? (
+                    note.text
+                  ) : (
+                    <>
+                      {location ? `${location} · ` : ""}
+                      {context === "trash" ? "Deleted " : ""}
+                      {formatDate(dateValue(item, context))}
+                    </>
+                  )}
                 </span>
                 {hit ? <HitLine hit={hit} className="line-clamp-2 text-xs" /> : null}
               </div>
@@ -588,8 +656,9 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
             <div role="gridcell" className="absolute left-2 top-2">
               {tick}
             </div>
-            <div role="gridcell" className="absolute right-1.5 top-1.5">
+            <div role="gridcell" className="absolute right-1.5 top-1.5 flex gap-1">
               {menu}
+              {quick ? star : null}
             </div>
           </div>
         );
@@ -602,7 +671,8 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
             {...common}
             data-ui="card"
             className={cx(
-              "group relative flex cursor-default flex-col gap-2 rounded-lg p-2.5 outline-none transition-shadow duration-200 focus-visible:shadow-focus",
+              "group relative flex flex-col gap-2 rounded-lg p-2.5 outline-none focus-visible:shadow-focus",
+              quick ? "crate-tile cursor-pointer" : "cursor-default transition-shadow duration-200",
               isSel ? "bg-selected shadow-[0_0_0_1.5px_var(--accent)]" : "bg-surface shadow-0 hover:shadow-2",
             )}
           >
@@ -618,16 +688,19 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
                 <span data-full-name={itemName(item)} className="line-clamp-3 text-sm font-medium [overflow-wrap:anywhere]">
                   {itemName(item)}
                 </span>
-                {starred ? <Star size={12} aria-label="Starred" className="mt-[3px] shrink-0 fill-current text-warn" /> : null}
+                {quick ? null : star}
                 {warn ? (
                   <span title={warn} className="mt-[3px] shrink-0 text-warn">
                     <AlertTriangle size={12} aria-label={warn} />
                   </span>
                 ) : null}
               </span>
-              <span className="truncate text-xs text-ink-2">
-                {kindOf(item)}
-                {item.type === "file" ? ` · ${formatBytes(item.file.size)}` : ""}
+              <span className="flex min-w-0 items-center gap-1.5 text-xs text-ink-2">
+                {fresh}
+                <span className="truncate">
+                  {kindOf(item)}
+                  {item.type === "file" ? ` · ${formatBytes(item.file.size)}` : ""}
+                </span>
               </span>
               {context === "trash" ? <span className="-mt-2 truncate text-xs text-ink-3">Deleted {formatDate(dateValue(item, context))}</span> : null}
               {hit ? <HitLine hit={hit} className="line-clamp-2 text-xs" /> : null}
@@ -635,8 +708,9 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
             <div role="gridcell" className="absolute left-2 top-2">
               {tick}
             </div>
-            <div role="gridcell" className="absolute right-1.5 top-1.5">
+            <div role="gridcell" className="absolute right-1.5 top-1.5 flex gap-1">
               {menu}
+              {quick ? star : null}
             </div>
           </div>
         );
@@ -648,7 +722,8 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
           {...common}
           className={cx(
             listCols,
-            "group cursor-default rounded-sm outline-none",
+            "group rounded-sm outline-none",
+            quick ? "cursor-pointer" : "cursor-default",
             view === "compact" ? "min-h-7 text-xs" : "min-h-[var(--row-h)] text-sm max-md:min-h-[52px]",
             hit && "py-1.5",
             "focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]",
@@ -672,7 +747,8 @@ const Row = memo(function Row({ item, index: i, view, context, listCols, locatio
               )}
             </span>
             {item.type === "file" && item.file.tags?.length ? <TagChips tags={item.file.tags} /> : null}
-            {starred ? <Star size={12} aria-label="Starred" className="shrink-0 fill-current text-warn" /> : null}
+            {fresh}
+            {star}
             {warn ? (
               <span title={warn} className="shrink-0 text-warn">
                 <AlertTriangle size={13} aria-label={warn} />

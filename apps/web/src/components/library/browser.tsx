@@ -305,11 +305,11 @@ const VIEWS = [
   { value: "gallery", label: "Gallery", Icon: GalleryVerticalEnd },
 ] as const;
 
-/** How files are shown, in one menu: saved, and used by the Library, folders and Home. */
-export function ViewSwitch({ details = false }: { /** Also offers the details panel, on pages that have one. */ details?: boolean }) {
+/** How files are shown, in one menu: saved, once for the Library and its folders and once for Home. */
+export function ViewSwitch({ details = false, place = "libraryView" }: { /** Also offers the details panel, on pages that have one. */ details?: boolean; place?: "libraryView" | "homeView" }) {
   const t = useT();
   const { prefs, setPrefs } = useShell();
-  const now = VIEWS.find((v) => v.value === prefs.libraryView) ?? VIEWS[0];
+  const now = VIEWS.find((v) => v.value === prefs[place]) ?? VIEWS[0];
   return (
     <Menu>
       <MenuTrigger asChild>
@@ -318,7 +318,7 @@ export function ViewSwitch({ details = false }: { /** Also offers the details pa
         </Button>
       </MenuTrigger>
       <MenuContent label={t("View")} align="end">
-        <MenuRadioGroup<LibraryView> value={prefs.libraryView} onValueChange={(libraryView) => setPrefs({ libraryView })} options={VIEWS.map((v) => ({ value: v.value, label: t(v.label) }))} />
+        <MenuRadioGroup<LibraryView> value={prefs[place]} onValueChange={(v) => setPrefs({ [place]: v })} options={VIEWS.map((v) => ({ value: v.value, label: t(v.label) }))} />
         <MenuSeparator />
         <MenuCheckboxItem checked={prefs.blurPreviews} onCheckedChange={(blurPreviews) => setPrefs({ blurPreviews })}>
           {t("Blur previews")}

@@ -69,7 +69,7 @@
 Everything is in the [changelog](CHANGELOG.md).
 
 <p align="center">
-  <img src="docs/assets/crate-home.png" alt="Crate's Home page: a greeting, buttons to make each kind of file, first steps and your files" width="880">
+  <img src="docs/assets/crate-home.png" alt="Crate's Home page: a greeting, buttons to make each kind of file, your folders, and your files with tabs, type, sort and view" width="880">
 </p>
 
 <p align="center">
@@ -125,6 +125,7 @@ Eighteen of them, under **Tools** in the sidebar, free with a free account. They
 - **Sync through your own Google Drive.** Turn it on in Profile → Sync. Files go from your browser to a “Crate” folder in your Drive, and Crate can't see anything else there. Sign in on another device to open them.
 - **Backups when you want them.** Download everything as one ZIP, or have copies added to a folder you choose, daily or weekly. Nothing is saved by itself unless you turn it on.
 - **A graph of your files.** Every file, folder and tag by name, joined by mentions, canvases, tags and shared words, with filters, colour groups and a local view, in the manner of Obsidian.
+- **A Home that opens things.** Your folders and files, one click each: Recent, Starred, Added, Edited or All files, by type, in seven orders, as cards or a list.
 - **Plan beside your files.** Planner for days, weeks and months, organizer pages, canvases that link files and notes, templates, and today's tasks on Home.
 - **Copy text from a photo.** Printed English words, read on your device.
 - **Lock files with a password.** One encrypted file (AES-256-GCM) that hides names as well as contents. A forgotten password can't be recovered.
