@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="240" viewBox="0 0 880 240" role="img" aria-label="Crate: everything in one workspace">
-  <title>Crate: everything in one workspace</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="240" viewBox="0 0 880 240" role="img" aria-label="Crate: all your files in one app">
+  <title>Crate: all your files in one app</title>
   <style>
 .m { transform-box: fill-box; transform-origin: 50% 80%; animation: hop 5.0s cubic-bezier(.2,.8,.2,1) infinite; }
 .box { opacity: 0; transform-box: fill-box; transform-origin: center; animation: box 5.0s cubic-bezier(.2,.8,.2,1) infinite; }

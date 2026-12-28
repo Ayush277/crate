@@ -29,7 +29,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/crate-home.png" alt="Crate's Home page: a greeting, buttons to make each kind of file, first steps and today's tasks" width="880">
+  <a href="https://cratefiles.vercel.app"><img src="docs/assets/crate-site.png" alt="Crate's website: Can't open the file they sent you? Open it here, free. Below it, a spreadsheet open in Crate with four other files in tabs" width="880"></a>
 </p>
 
 ---
@@ -50,6 +50,10 @@
 
 ## What's new
 
+- **Eleven styles.** The usual clear panels, Professional in pure white or pure black, Nightfall over mountains at dusk, and eight more, each in light and dark.
+- **A new website**, with a 75-second video of what Crate does and how to use it, and a page for signing up.
+- **Easier to select.** Drag a box over files, see a file's full name when you click it, and select or deselect everything from one bar.
+- **Sheets you can read.** Fill a cell with any colour and its text turns white or black to match.
 - **Files sort themselves.** A bill, marksheet or rental agreement you add goes into the folder it belongs in, with an Undo. Choose the folders and add your own rules in **Tools → Sort into folders**.
 - **Important dates.** Crate finds due dates, last dates and expiry dates inside your files and shows them on Home before they arrive.
 - **Browser extension.** Save a web page, a picture or a file straight into Crate, from Chrome, Edge, Brave or Comet. [Get it here](https://cratefiles.vercel.app/extension/).
@@ -60,9 +64,18 @@
 - **Google Drive sync.** Keep a copy in your own Drive and open the same files on your other devices.
 - **Quick look and find duplicates.** Space to look at a file without opening it, and spare copies cleared up.
 - **Crate outside its window, on the Mac.** A menu bar panel, ⌥ Space search, a drop shelf, Finder actions, copy history and desktop widgets.
-- **Works without internet**, opens where you left off, and has a new look: clear panels on one flat colour.
+- **Works without internet**, and opens where you left off.
 
 Everything is in the [changelog](CHANGELOG.md).
+
+<p align="center">
+  <img src="docs/assets/crate-home.png" alt="Crate's Home page: a greeting, buttons to make each kind of file, first steps and your files" width="880">
+</p>
+
+<p align="center">
+  <img src="docs/assets/crate-nightfall.png" alt="The Nightfall style: Home over dark mountains at dusk" width="436">
+  <img src="docs/assets/crate-professional.png" alt="The Professional style: an Excel file open in Crate, in pure white" width="436">
+</p>
 
 ## A studio for each kind of file
 
