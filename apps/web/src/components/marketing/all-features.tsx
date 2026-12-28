@@ -52,7 +52,7 @@ const GROUPS: { title: string; items: Entry[] }[] = [
       ["Works offline", "/features/#yours"],
       ["Locked folders", "/tools/password-protect-files/"],
       ["Ask your files", "/features/#find"],
-      [`${STYLES.length} styles, Nightfall included`, "/features/#yours"],
+      [`${STYLES.length} styles, plain to Nightfall`, "/features/#yours"],
       ["Four languages", "/features/#yours"],
       ["Mac app", "/download/"],
       ["Browser extension", "/extension/"],

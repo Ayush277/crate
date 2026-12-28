@@ -11,9 +11,10 @@ export interface Release {
 export const WHATS_NEW: readonly Release[] = [
   {
     id: "2026-12-28-b",
-    title: "Nightfall",
+    title: "Nightfall and Professional",
     items: [
-      { title: "A tenth style", note: "Blue glass over mountains at dusk, with cards lit from below. Press the little night sky in the top bar to switch it on, and again to go back.", href: "/app/settings/appearance/" },
+      { title: "Professional, a style for work", note: "Pure white or pure black, thin lines, and nothing that moves or glows. Choose it under Settings, Appearance, Style, or in the Theme menu.", href: "/app/settings/appearance/" },
+      { title: "Nightfall, a style for evenings", note: "Blue glass over mountains at dusk, with cards lit from below. It is in the Theme menu too.", href: "/app/settings/appearance/" },
       { title: "A new website and sign-in page", note: "Crate's website has a new look, and signing up has a page of its own. The name and role you type there go on your profile." },
     ],
   },

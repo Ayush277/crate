@@ -347,8 +347,8 @@ export const es: Record<string, string> = {
   "Soft, puffy shapes you could squeeze.": "Formas blandas y mullidas que darían ganas de apretar.",
   Blueprint: "Plano",
   "White lines on drafting blue, drawn to a grid.": "Líneas blancas sobre azul de plano, dibujadas en cuadrícula.",
+  Professional: "Profesional",
+  "Pure white or pure black. Nothing moves, glows or asks for attention.": "Blanco puro o negro puro. Nada se mueve, brilla ni pide atención.",
   Nightfall: "Anochecer",
   "Blue glass over mountains at dusk, under the stars.": "Cristal azul sobre montañas al anochecer, bajo las estrellas.",
-  "Turn Nightfall on": "Activar Anochecer",
-  "Turn Nightfall off": "Desactivar Anochecer",
 };

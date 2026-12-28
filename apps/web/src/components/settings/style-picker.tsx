@@ -32,6 +32,12 @@ const DRAWINGS: Record<StyleId, Drawing> = {
     title: { fontWeight: 600, letterSpacing: "-0.02em" },
     words: "Library",
   },
+  pro: {
+    pane: { boxShadow: "0 0 0 1px #D9D9D9", borderRadius: 4 },
+    button: { borderRadius: 3 },
+    title: { fontWeight: 600, letterSpacing: "-0.02em" },
+    words: "Library",
+  },
   terminal: { pane: { boxShadow: line(1) }, button: {}, title: { fontWeight: 700, fontSize: 11 }, words: "~/library█" },
   blocks: {
     pane: { borderRadius: 4, boxShadow: `${line(1.5)}, 3px 3px 0 1px var(--l)` },

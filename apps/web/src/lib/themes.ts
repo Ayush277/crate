@@ -220,6 +220,13 @@ const set = (v: [app: string, surface: string, raised: string, sunken: string, s
 /** Each style's own colours (lib/styles.ts), under the style's id. --desk is what lies behind the panes. */
 export const STYLE_PRESETS: ThemePreset[] = [
   {
+    id: "pro",
+    name: "Professional",
+    description: "The colours made for the Professional style.",
+    light: set(["#FFFFFF", "#FFFFFF", "#FFFFFF", "#F5F5F5", "#E9E9E9", "#D9D9D9", "#8C8C8C", "#0A0A0A", "#454545", "#636363", "#0A0A0A", "#333333", "#FFFFFF", "#0A0A0A12"], { "--desk": "#FFFFFF" }),
+    dark: set(["#000000", "#000000", "#0D0D0D", "#141414", "#222222", "#303030", "#757575", "#F5F5F5", "#BDBDBD", "#9C9C9C", "#FFFFFF", "#DADADA", "#000000", "#FFFFFF21"], { "--desk": "#000000" }),
+  },
+  {
     id: "terminal",
     name: "Terminal",
     description: "The colours made for the Terminal style.",

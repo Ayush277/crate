@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Nightfall, a tenth style: one window of blue glass over mountains at dusk, round icons, glowing buttons and cards lit from below, in dark and light. A small night sky in the top bar switches it on, spreading out from the button, and switches back to the look from before. Glass hasn't changed.
+- Professional, a style for work: pure white in light and pure black in dark, thin grey lines, black and white buttons, and nothing that moves, glows or slides out. The bell keeps red for what needs you.
+- Nightfall, another new style: blue glass over mountains at dusk, round icons, glowing buttons and cards lit from below, in dark and light. Glass hasn't changed.
 - The crate logo sits on the same line as the rest of the top bar, and over the icons below it, in the app and on the website.
 - The website has a new look: near black with Crate's blue behind the product, guide lines, a drawing of files going into the crate, and a bowl of light at the end of each page. The file button, the preview, the video and dropping a file anywhere work as before.
 - The website's headings ask what people run into with their files, then answer it, starting with “Can't open the file they sent you? Open it here, free.” A new section asks “Which one is you?” and shows what Crate does for students, applicants, offices, shops, freelancers, teachers, accounts, writers and people at home, and every feature is listed by name with a link.

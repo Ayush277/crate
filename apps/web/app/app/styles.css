@@ -45,6 +45,42 @@ html:is([data-style="terminal"], [data-style="retro"], [data-style="arcade"]) {
   .crate-lasso { border-radius: 0; }
 }
 
+/* ----- Professional: one flat page, pure white or pure black, thin grey lines, and nothing that moves. ----- */
+html[data-style="pro"] {
+  --radius-xs: 3px; --radius-sm: 6px; --radius-md: 7px; --radius-lg: 9px; --radius-xl: 10px;
+  /* The one colour left is the logo's own. */
+  --logo: #2747D9;
+  --elev-0: 0 0 0 1px var(--border-subtle); --elev-1: 0 0 0 1px var(--border-subtle); --elev-2: 0 0 0 1px var(--border);
+  --elev-3: 0 0 0 1px var(--border), 0 14px 36px -16px rgb(0 0 0 / 0.28);
+  &[data-theme="dark"] { --logo: #5B78FF; }
+  .crate-desk { gap: 0; padding: 0; }
+  #stage { gap: 0; padding-top: 0; }
+  .crate-phone-nav { border-radius: 0; }
+  aside { border-radius: 0; box-shadow: none; border-right: 1px solid var(--border-subtle); }
+  [data-ui="bar"] { margin-inline: 0; border-radius: 0; box-shadow: none; border-bottom: 1px solid var(--border-subtle); }
+  .crate-sheet { border-radius: 0; box-shadow: none; }
+  [data-ui="title"] { font-weight: 600; letter-spacing: -0.02em; .text-accent { color: inherit; } }
+  [data-ui="hero"] { padding-inline: 0; background: transparent; box-shadow: none; > span:first-child { display: none; } }
+  /* Outlined icons without a box behind them. */
+  .crate-chip, .crate-chip:is([data-active], [data-tone]) { color: inherit; background: transparent; box-shadow: none; }
+  .crate-chip > svg, .crate-duo { fill: none; }
+  .group:hover > .crate-chip:not([data-active]) { color: inherit; background: transparent; }
+  [data-ui="side"] [aria-current="page"] { background: var(--bg-selected); box-shadow: none; font-weight: 600; }
+  [data-tab][data-on] { background: var(--bg-selected); box-shadow: none; font-weight: 600; }
+  [data-ui="button"][data-variant] { box-shadow: none; &[data-variant="secondary"] { box-shadow: inset 0 0 0 1px var(--border); } &:focus-visible { box-shadow: var(--focus-ring); } }
+  .crate-glide { background-color: var(--bg-selected); &::before { display: none; } }
+  /* The bell keeps red for what needs you. The rest is a plain count, and no notice slides out of it. */
+  :is(.crate-tone-fill, .crate-tone-dot, .crate-tone-chip, .crate-tone-text, .crate-bell):is([data-tone="soon"], [data-tone="good"]) { --tone: var(--text); --tone-ink: var(--solid-app); --tone-text: var(--text-2); }
+  .crate-bell svg { fill: none; }
+  .crate-news-label, .crate-scene-orbit, .crate-scene-ring, .crate-scene-shadow { display: none; }
+  /* Still: things appear where they are and stay there. Spinners and progress keep going. */
+  .crate-arrive, .crate-news-ring, .crate-pick > *, .crate-tick, .crate-filling-level, .crate-filling-file, .crate-scene-float { animation: none !important; }
+  .crate-tile, .crate-tile:hover, .crate-tile:active { transition: none; translate: none; scale: none; }
+  .crate-tile:hover { background-color: var(--bg-sunken); }
+  .crate-glide, .crate-choice > span, [cmdk-item] > span:first-child, .crate-swatches > button { transition: none; }
+  .crate-choice[data-highlighted] > span, [cmdk-item][data-selected="true"] > span:first-child, .crate-swatches > button { scale: none !important; rotate: none; translate: none; }
+}
+
 /* ----- Terminal: one-line boxes, a prompt before each title and a cursor after it. ----- */
 html[data-style="terminal"] {
   --elev-0: 0 0 0 1px var(--border-subtle); --elev-1: 0 0 0 1px var(--border); --elev-2: 0 0 0 1px var(--accent);
@@ -400,7 +436,7 @@ html[data-style="blueprint"] {
   [data-ui="toast"] { background: var(--solid-raised); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
 }
 
-/* ----- Nightfall: one window of blue glass over mountains at dusk, lit from inside. The only style that's see-through. ----- */
+/* ----- Nightfall: blue glass over mountains at dusk, lit from inside. The only style that's see-through. ----- */
 html[data-style="nightfall"] {
   --radius-sm: 10px; --radius-md: 13px; --radius-lg: 18px; --radius-xl: 22px;
   /* A strong blue (or whatever the theme's colour is) that white can be read on. */
@@ -417,21 +453,13 @@ html[data-style="nightfall"] {
   &:where([data-theme="light"]) .crate-desk { background-image: url("./nightfall-day.svg"); }
   .crate-glass { --bg-surface: color-mix(in srgb, var(--solid-surface) 74%, transparent); --bg-sunken: color-mix(in srgb, var(--solid-sunken) 70%, transparent); --border-subtle: var(--hair); }
   .crate-sheet, .crate-desk > aside, [data-ui="bar"] { background-color: var(--pane); }
-  /* The sidebar, the top bar and the page join into one window, with the sky all round it. */
-  @media (min-width: 768px) {
-    --pad: clamp(10px, 2vw, 38px);
-    .crate-desk:has([data-ui="bar"]) {
-      gap: 0; padding: var(--pad);
-      &::before {
-        content: ""; position: absolute; inset: var(--pad); z-index: -1; border-radius: var(--radius-xl); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
-        box-shadow: 0 0 0 1px color-mix(in srgb, #C4D6FF 42%, transparent), 0 30px 80px -20px rgb(1 5 34 / 0.85), 0 0 60px -6px color-mix(in srgb, var(--vivid) 60%, transparent);
-      }
-    }
-    #stage:has(> [data-ui="bar"]) { gap: 0; }
-    .crate-desk > aside { border-radius: var(--radius-xl) 0 0 var(--radius-xl); box-shadow: inset -1px 0 0 var(--hair); }
-    [data-ui="bar"] { border-radius: 0 var(--radius-xl) 0 0; box-shadow: inset 0 -1px 0 var(--hair); }
-    #main.crate-sheet { border-radius: 0 0 var(--radius-xl) 0; box-shadow: none; }
-  }
+  /* The whole screen, edge to edge like the other flat styles; the sky shows faintly through it. */
+  .crate-desk { gap: 0; padding: 0; }
+  #stage { gap: 0; padding-top: 0; }
+  .crate-phone-nav { border-radius: 0; }
+  .crate-desk > aside { border-radius: 0; box-shadow: inset -1px 0 0 var(--hair); }
+  [data-ui="bar"] { margin-inline: 0; border-radius: 0; box-shadow: inset 0 -1px 0 var(--hair); }
+  .crate-sheet { border-radius: 0; box-shadow: none; }
   [data-ui="title"] {
     font-weight: 600; letter-spacing: -0.04em; font-size: calc(25px * var(--app-text, 1)); line-height: 1.25; padding-bottom: 0.06em;
     &:not([data-name]) { -webkit-text-fill-color: transparent; background: linear-gradient(95deg, var(--text) 25%, var(--accent)) 0 0 / 100% 100%; -webkit-background-clip: text; background-clip: text; }
@@ -469,15 +497,15 @@ html[data-style="nightfall"] {
   @media (prefers-reduced-transparency: reduce) {
     --pane: var(--solid-app);
     .crate-glass { --bg-surface: var(--solid-surface); --bg-sunken: var(--solid-sunken); }
-    .crate-desk::before { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
   }
 }
 @supports (color: oklch(from red l c h)) {
   html[data-style="nightfall"] { --vivid: oklch(from var(--accent) 0.52 calc(c * 1.6) h); --vivid-ink: #FFFFFF; &[data-theme="light"] { --vivid: var(--accent); } }
 }
 
-/* Whatever edge a style gives something, the ring that shows where the keyboard is goes over it. */
-html[data-style] :is([data-ui="side"] :is(a, button), [data-ui="button"], [data-ui="segmented"] [role="radio"], .crate-field, .crate-tile, select, input):focus-visible { box-shadow: var(--focus-ring) !important; }
+/* Whatever edge a style gives something, the ring that shows where the keyboard is goes over it. Boxes
+   that never have a ring, like the one in ⌘K, stay without: their cursor shows it. */
+html[data-style] :is([data-ui="side"] :is(a, button), [data-ui="button"], [data-ui="segmented"] [role="radio"], .crate-field, .crate-tile, :is(select, input)[class*="shadow-focus"]):focus-visible { box-shadow: var(--focus-ring) !important; }
 
 @media (prefers-reduced-motion: reduce) {
   html[data-style] {
@@ -490,24 +518,3 @@ html[data-style] :is([data-ui="side"] :is(a, button), [data-ui="button"], [data-
   html[data-style] :is(.crate-sheet, .crate-desk, aside, [data-ui="bar"]) { background-image: none; }
   html[data-style] [data-ui="title"] { background: none; -webkit-text-fill-color: currentColor; }
 }
-
-/* ---------- The night sky in the top bar (shell/nightfall-switch.tsx) ----------
- * It's there in every style. Pressing it turns Nightfall on, spreading out from the button (lib/reveal.ts).
- */
-.crate-moon {
-  position: relative; isolation: isolate; overflow: hidden; flex-shrink: 0; width: 48px; height: 26px; margin-inline: 8px 4px; border-radius: 999px; outline: none; cursor: pointer;
-  background: linear-gradient(180deg, #0A1450, #2F55DC 50%, #F0A075 92%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28); transition: box-shadow 260ms, scale 140ms var(--ease-out);
-}
-.crate-moon:active { scale: 0.94; }
-.crate-moon:hover, .crate-moon[aria-pressed="true"] { box-shadow: inset 0 0 0 1px rgb(224 234 255 / 0.65), 0 0 16px -1px rgb(74 124 255 / 0.9); }
-.crate-moon:focus-visible { box-shadow: var(--focus-ring); }
-.crate-moon::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.55; transition: opacity 300ms; background: radial-gradient(circle at 60% 24%, #FFF 0.8px, transparent 1.3px), radial-gradient(circle at 76% 46%, #FFF 0.6px, transparent 1.1px), radial-gradient(circle at 86% 20%, #FFF 0.9px, transparent 1.4px), radial-gradient(circle at 34% 18%, #FFF 0.7px, transparent 1.2px), radial-gradient(circle at 16% 36%, #FFF 0.8px, transparent 1.3px); }
-.crate-moon[aria-pressed="true"]::before { opacity: 1; }
-.crate-moon::after { content: ""; position: absolute; inset: 58% 0 0; background: #060B2A; clip-path: polygon(0 62%, 12% 26%, 22% 52%, 36% 6%, 50% 58%, 60% 34%, 74% 70%, 86% 20%, 100% 56%, 100% 100%, 0 100%); }
-.crate-moon > i { position: absolute; left: 5px; top: 4px; width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 36% 32%, #FFF, #DCE7FF 55%, #9DBBFF); box-shadow: 0 0 9px 1px rgb(210 225 255 / 0.85); transition: translate 460ms cubic-bezier(.3, 1.35, .5, 1); }
-.crate-moon[aria-pressed="true"] > i { translate: 23px 0; }
-@media (max-width: 639px) { .crate-moon { width: 40px; margin-inline: 2px; } .crate-moon[aria-pressed="true"] > i { translate: 15px 0; } }
-html[data-reveal]::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
-html[data-reveal]::view-transition-new(root) { animation: crate-reveal 700ms cubic-bezier(.45, 0, .2, 1); mix-blend-mode: normal; }
-@keyframes crate-reveal { from { clip-path: circle(0 at var(--reveal-x) var(--reveal-y)); } to { clip-path: circle(var(--reveal-r) at var(--reveal-x) var(--reveal-y)); } }
-@media (prefers-reduced-motion: reduce) { .crate-moon, .crate-moon > i { transition: none; } }

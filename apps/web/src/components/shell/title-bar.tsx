@@ -11,7 +11,6 @@ import { useShell } from "./shell-context";
 import { TabStrip } from "./tab-strip";
 import { useT } from "@/lib/i18n";
 import { useOnline } from "@/lib/use-online";
-import { NightfallSwitch } from "./nightfall-switch";
 import { NotificationBell } from "./notifications";
 import { AccountButton } from "@/components/account/account-button";
 
@@ -33,8 +32,8 @@ function Offline() {
 }
 
 /**
- * One bar of glass above the page: the sidebar button and history, the open tabs, then the bell, night sky, theme
- * and account. On a phone the tabs drop to a second row, and only when there's more than one.
+ * One bar of glass above the page: the sidebar button and history, the open tabs, then the bell, theme and
+ * account. On a phone the tabs drop to a second row, and only when there's more than one.
  */
 export function TitleBar() {
   const t = useT();
@@ -81,7 +80,6 @@ export function TitleBar() {
           <Search size={17} aria-hidden />
         </IconButton>
         <NotificationBell />
-        <NightfallSwitch />
         <Menu>
           <Tooltip content={t("Theme")}>
             <MenuTrigger asChild>
