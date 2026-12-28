@@ -1,5 +1,6 @@
 "use client";
 
+import { letGuest } from "@/lib/account/guest";
 import { LinkButton } from "@/components/link-button";
 import { Button, EmptyState, TextField } from "@crate/ui";
 import { Loader2, Radio, TriangleAlert } from "lucide-react";
@@ -102,7 +103,7 @@ export function JoinView() {
         if (meta.kind === "txt" && /\.[a-z0-9]{1,8}$/i.test(base)) ext = "";
       }
       const fileName = !ext || base.toLowerCase().endsWith(ext) ? base : `${base}${ext}`;
-      const file = await lib.createFile(fileName, null, blob);
+      const file = await letGuest(() => lib.createFile(fileName, null, blob));
       saveLive({ fileId: file.id, relay: invite.relay, room: invite.room, key: invite.key, sign: invite.sign, role: invite.sign ? "editor" : "viewer", name: file.name, kind: meta.kind, since: Date.now() });
       if (typed !== null) setPrefs({ liveName: typed.trim() });
       navigate(fileHref(file.id));

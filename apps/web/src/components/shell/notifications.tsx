@@ -173,7 +173,7 @@ export function NotificationBell() {
   // Nothing until it has all been looked up, so the bell doesn't light for something already read.
   const news = useMemo(() => (ready ? list.filter((n) => fresh.has(newsKey(n))) : []), [ready, list, fresh]);
   const count = open ? 0 : news.length;
-  const tone = open ? null : (worst(news) ?? worst(list.filter((n) => n.stays)));
+  const tone = open ? null : worst(news);
 
   // Nothing is "new" to someone on their first visit.
   const checked = useRef(false);
@@ -281,7 +281,7 @@ export function NotificationBell() {
                   return (
                     <section key={tone} className="pb-1.5 last:pb-0">
                       <div className="flex h-8 items-center gap-2 px-2.5">
-                        <span aria-hidden data-tone={tone} className="crate-tone-dot size-2 rounded-full" />
+                        {some.some((n) => marked.has(newsKey(n)) || fresh.has(newsKey(n))) ? <span aria-hidden data-tone={tone} className="crate-tone-dot size-2 rounded-full" /> : null}
                         <h3 className="flex-1 text-xs font-medium text-ink-2">
                           {toneLabel(t, tone)} <span className="tabular-nums text-ink-3">{some.length}</span>
                         </h3>

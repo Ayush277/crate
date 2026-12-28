@@ -6,9 +6,10 @@ import { Button, cx, IconButton, NameText } from "@crate/ui";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useAccount } from "@/components/account/account-context";
+import { useShell } from "@/components/shell/shell-context";
+import { fileHref } from "@/lib/places";
 import { canView, ReadOnlyViewer } from "@/components/viewers/viewer";
 import { ViewerSkeleton } from "@/components/viewers/skeleton";
-import { guestFiles, sampleFileIds } from "@/lib/account/guest";
 import { descendantFolderIds, folderHidden, folderMap, itemId, itemName, type Item } from "@/lib/library/ops";
 import { canPreview, FilePreview } from "./file-preview";
 import { useOpenItem } from "./item-actions";
@@ -181,8 +182,9 @@ function Closer({ item, note }: { item: Item; note?: string }) {
 function Look({ file }: { file: FileRecord }) {
   const { getBytes } = useLibrary();
   const { guest } = useAccount();
-  // Someone without an account sees the small picture, so passing by a file doesn't use up one of their three.
-  const [small] = useState(() => guest && !guestFiles().includes(file.id) && !sampleFileIds().includes(file.id));
+  const { tabs } = useShell();
+  // Someone without an account reads in one of their three tabs; here they see the small picture.
+  const small = guest && !tabs.tabs.some((t) => t.href === fileHref(file.id));
   const shows = !small && canView(file) && file.formatId !== "cratelock";
   const [blob, setBlob] = useState<Blob | null | "missing">(null);
   useEffect(() => {

@@ -19,7 +19,7 @@ import {
 } from "react";
 import { defaultPrefs, loadPrefs, resolveTheme, savePrefs, type Prefs } from "@/lib/prefs";
 import { isMacPlatform } from "@/lib/shortcuts";
-import { activeTab, HOME, initialTabs, parseTabs, TABS_KEY, tabsReducer, type TabsAction, type TabsState } from "@/lib/tabs";
+import { activeTab, hasRoom, HOME, initialTabs, isFileHref, MAX_TABS, parseTabs, TABS_KEY, tabsReducer, type TabsAction, type TabsState } from "@/lib/tabs";
 import { hrefParam, normalizeHref, normalizePath, placeForPath } from "@/lib/places";
 import { growInto, shrinkFrom } from "@/lib/grow";
 
@@ -32,6 +32,11 @@ interface ShellValue {
   prefsPersisted: boolean;
   tabs: TabsState;
   dispatchTabs: Dispatch<TabsAction>;
+  /** How many tabs may be open at once: fewer for someone without an account. */
+  setTabLimit: (most: number) => void;
+  /** The page that was asked for when no more tabs may be open; the account says so (sign-up-wall.tsx). */
+  noRoomFor: string | null;
+  setNoRoomFor: (href: string | null) => void;
   overlay: Overlay;
   setOverlay: (o: Overlay) => void;
   mac: boolean;
@@ -108,12 +113,31 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   const [focus, setFocus] = useState(false);
   const [reading, setReading] = useState(false);
   const [mac, setMac] = useState(true);
-  const [tabs, dispatchTabs] = useReducer(
+  const [tabLimit, setTabLimit] = useState(MAX_TABS);
+  const [noRoomFor, setNoRoomFor] = useState<string | null>(null);
+  const [tabs, changeTabs] = useReducer(
     (s: TabsState, a: TabsAction | { type: "replace"; state: TabsState }) =>
-      a.type === "replace" ? a.state : tabsReducer(s, a),
+      a.type === "replace" ? tabsReducer(a.state, { type: "fit" }, tabLimit) : tabsReducer(s, a, tabLimit),
     path,
     initialTabs,
   );
+
+  // The tabs as they'll be once everything asked for so far has been done.
+  const tabsRef = useRef(tabs);
+  const limitRef = useRef(tabLimit);
+  useEffect(() => {
+    tabsRef.current = tabs;
+  }, [tabs]);
+  useEffect(() => {
+    limitRef.current = tabLimit;
+    changeTabs({ type: "fit" });
+  }, [tabLimit]);
+  const dispatchTabs = useCallback((a: TabsAction) => {
+    const wanted = a.type === "open" ? a.href : a.type === "reopen" ? tabsRef.current.closed.at(-1)?.href : undefined;
+    if (wanted && limitRef.current < MAX_TABS && !hasRoom(tabsRef.current, wanted, limitRef.current)) return setNoRoomFor(normalizeHref(wanted));
+    tabsRef.current = tabsReducer(tabsRef.current, a, limitRef.current);
+    changeTabs(a);
+  }, []);
 
   const lastActive = useRef(tabs.activeId);
   const hrefNow = useRef(href);
@@ -140,7 +164,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       router.replace(last);
     }
     lastActive.current = restored.activeId; // restoring is not a tab switch
-    dispatchTabs({ type: "replace", state: restored });
+    changeTabs({ type: "replace", state: restored });
     try {
       sessionStorage.setItem(OPENED, "1");
     } catch {
@@ -193,8 +217,15 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     }
     const real = window.location;
     const settled = normalizePath(real.pathname) === path && new URLSearchParams(real.search).toString() === new URLSearchParams(search).toString();
-    if (loaded && settled) dispatchTabs({ type: "navigate", href });
-  }, [href, path, search, loaded]);
+    if (!loaded || !settled) return;
+    // A link to a file when no more tabs may be open: back to the tab it was followed from.
+    if (isFileHref(href) && limitRef.current < MAX_TABS && !hasRoom(tabsRef.current, href, limitRef.current)) {
+      setNoRoomFor(href);
+      router.replace(activeTab(tabsRef.current).href);
+      return;
+    }
+    dispatchTabs({ type: "navigate", href });
+  }, [href, path, search, loaded, router, dispatchTabs]);
 
   // …and switching tabs drives the URL. Always push, even if the URL already matches, so a
   // navigation still in flight from the previous tab cannot land in the newly active one.
@@ -219,26 +250,22 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     }
   }, [tabs, loaded]);
 
-  const tabsRef = useRef(tabs);
-  useEffect(() => {
-    tabsRef.current = tabs;
-  }, [tabs]);
-
   const navigate = useCallback(
     (href: string) => {
       setOverlay((o) => (o === "drawer" ? null : o));
       const to = normalizeHref(href);
       // A file or page already open in another tab is switched to, not opened a second time.
       const s = tabsRef.current;
+      if (isFileHref(to) && limitRef.current < MAX_TABS && !hasRoom(s, to, limitRef.current)) return setNoRoomFor(to);
       const other = activeTab(s).href === to ? undefined : s.tabs.find((t) => t.href === to);
       change(hrefNow.current, to, () => (other ? dispatchTabs({ type: "activate", id: other.id }) : router.push(to)));
     },
-    [router],
+    [router, dispatchTabs],
   );
 
   const value = useMemo<ShellValue>(
-    () => ({ prefs, setPrefs, prefsPersisted, tabs, dispatchTabs, overlay, setOverlay, mac, path, href, navigate, focus, setFocus, reading, setReading }),
-    [prefs, setPrefs, prefsPersisted, tabs, overlay, mac, path, href, navigate, focus, reading],
+    () => ({ prefs, setPrefs, prefsPersisted, tabs, dispatchTabs, setTabLimit, noRoomFor, setNoRoomFor, overlay, setOverlay, mac, path, href, navigate, focus, setFocus, reading, setReading }),
+    [prefs, setPrefs, prefsPersisted, tabs, dispatchTabs, noRoomFor, overlay, mac, path, href, navigate, focus, reading],
   );
 
   return (

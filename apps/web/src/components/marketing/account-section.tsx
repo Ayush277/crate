@@ -13,10 +13,10 @@ export function AccountSection() {
           <div>
             <p className="text-[13px] font-medium uppercase tracking-[0.08em] text-white/60">Free account</p>
             <h2 id="account-title" className="mt-3 text-[clamp(32px,4vw,48px)] font-medium leading-[1.04] tracking-[-0.042em] text-balance">
-              Tired of signing up just to try something? <span className="site-ink">Open three files first.</span>
+              Tired of signing up just to try something? <span className="site-ink">Read three files first.</span>
             </h2>
             <p className="mt-4 max-w-[46ch] text-[16px] leading-[1.5] text-white/60">
-              They need no account. When you want more, one Google button makes a free one and unlocks everything else. Your files still stay on your device: the account adds your profile, every tool and your feedback, and never uploads a file.
+              They need no account. When you want to edit, make something new or open more, one Google button makes a free one and unlocks everything else. Your files still stay on your device: the account adds your profile, every tool and your feedback, and never uploads a file.
             </p>
             <div className="mt-8 grid max-w-[420px] gap-3">
               <div className="rounded-[16px] border border-[#8FB0FF]/40 bg-[#3357F0]/20 p-5">
@@ -24,7 +24,8 @@ export function AccountSection() {
                   <Check size={14} aria-hidden /> Your free account
                 </p>
                 <ul className="mt-3 grid gap-1.5 text-[13px] text-white/75">
-                  <li>Every file, every studio</li>
+                  <li>Every file, and editing in every studio</li>
+                  <li>New files and folders</li>
                   <li>Live editing, share links, PDF tools</li>
                   <li>Convert, Ask and Extract, Team</li>
                   <li>Your profile and feedback</li>

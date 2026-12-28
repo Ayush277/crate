@@ -1,5 +1,6 @@
 "use client";
 
+import { guestNow, stopGuest, uploadsLeft } from "@/lib/account/guest";
 import { copyName, detectFormat, formatBytes, splitName, HASH_LIMIT_BYTES, sha256Hex, SNIFF_BYTES, uniqueName, validateName, sanitizeName, type AnnotationSet, type FileRecord, type Folder } from "@crate/file-core";
 import { useToast } from "@crate/ui";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -237,7 +238,10 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   );
 
   const doImport = useCallback(
-    async (files: File[], folderId: string | null, folderFor?: (index: number) => string | null): Promise<ImportOutcome[]> => {
+    async (chosen: File[], folderId: string | null, folderFor?: (index: number) => string | null): Promise<ImportOutcome[]> => {
+      // Someone without an account keeps three files of their own: the first that fit come in.
+      const files = guestNow() ? chosen.slice(0, uploadsLeft(snapRef.current.files)) : chosen;
+      if (files.length < chosen.length) stopGuest("uploads");
       if (files.length === 0) return [];
       if (abortRef.current) {
         toast.show({ message: "Wait for the current import to finish." });
@@ -307,6 +311,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
 
   const createFolder = useCallback(
     async (raw: string, parentId: string | null): Promise<Folder | { error: string }> => {
+      if (stopGuest("folders")) return { error: "New folders need a free account." };
       const invalid = validateName(raw);
       if (invalid) return { error: invalid };
       const name = sanitizeName(raw);
@@ -400,6 +405,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
 
   const duplicate = useCallback(
     async (file: FileRecord) => {
+      if (stopGuest("create")) return;
       try {
         const store = need();
         const bytes = await store.getBytes(file);
@@ -467,6 +473,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         if (i.type === "file") return { type: "file", file: snapRef.current.files.find((f) => f.id === i.file.id) ?? i.file };
         return { type: "folder", folder: snapRef.current.folders.find((f) => f.id === i.folder.id) ?? i.folder };
       });
+      const back = fresh.filter((i) => i.type === "file" && i.file.origin !== "crate" && i.file.trashedAt !== null).length;
+      if (guestNow() && back > uploadsLeft(snapRef.current.files)) return void stopGuest("uploads");
       const plan = planRestore(snapRef.current, fresh);
       if (await apply(plan)) {
         void logActivity("restore", listNames(items));
@@ -607,6 +615,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
 
   const createFile = useCallback(
     async (requested: string, folderId: string | null, data: Blob): Promise<FileRecord> => {
+      if (stopGuest("create")) throw new Error("New files need a free account.");
       const store = need();
       const name = uniqueName(sanitizeName(requested), takenNames(snapRef.current, folderId));
       const head = new Uint8Array(await data.slice(0, SNIFF_BYTES).arrayBuffer());
@@ -639,7 +648,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
 
   const zipItems = useCallback(
     async (items: Item[]) => {
-      if (!items.length) return;
+      if (!items.length || stopGuest("create")) return;
       toast.show({ message: "Making the ZIP…" });
       try {
         const { makeZip, zipPaths } = await import("@/lib/library/zip");
@@ -684,6 +693,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
 
   const restoreVersion = useCallback(
     async (file: FileRecord, versionId: string) => {
+      if (stopGuest("edit")) return;
       try {
         const v = await getVersion(versionId);
         if (!v || v.fileId !== file.id) throw new Error("That version is no longer kept.");

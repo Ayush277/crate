@@ -10,7 +10,9 @@ import { loadSupabase } from "@/lib/account/load";
 import { accountsEnabled } from "@/lib/account/config";
 import * as api from "@/lib/account/api";
 import type { Profile, ProfileEdit } from "@/lib/account/profile";
-import type { LockedFeature } from "@/lib/account/guest";
+import { GUEST_TABS, setGuestGate, type LockedFeature } from "@/lib/account/guest";
+import { MAX_TABS } from "@/lib/tabs";
+import { useShell } from "@/components/shell/shell-context";
 import { forgetProfile, saveProfile, savedProfile, savedUser } from "@/lib/account/session-hint";
 
 const FeedbackDialog = lazy(() => import("./feedback-dialog"));
@@ -38,7 +40,7 @@ interface AccountValue {
   removePicture: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   openFeedback: () => void;
-  /** Signed out on the website: three files, and the rest needs a free account (0073). Never in the Mac app. */
+  /** Signed out on the website: three tabs and three files to read, and the rest needs a free account (0073). Never in the Mac app. */
   guest: boolean;
   /** True when the feature can be used; otherwise shows the sign-up prompt and returns false. */
   requireAccount: (feature: LockedFeature) => boolean;
@@ -60,6 +62,13 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const [admin, setAdmin] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [wall, setWall] = useState<LockedFeature | null>(null);
+  const { setTabLimit, noRoomFor, setNoRoomFor } = useShell();
+  const guest = status === "signed-out" && !onDesktop();
+  useEffect(() => {
+    setTabLimit(guest ? GUEST_TABS : MAX_TABS);
+    setGuestGate(guest ? setWall : null);
+    return () => setGuestGate(null);
+  }, [guest, setTabLimit]);
 
   useEffect(() => {
     if (!accountsEnabled) return;
@@ -211,14 +220,14 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         await api.deleteAccount(sb, id);
       },
       openFeedback: () => setFeedbackOpen(true),
-      guest: status === "signed-out" && !onDesktop(),
+      guest,
       requireAccount: (feature) => {
-        if (status !== "signed-out" || onDesktop()) return true;
+        if (!guest) return true;
         setWall(feature);
         return false;
       },
     };
-  }, [status, user, profile, admin, need]);
+  }, [status, user, profile, admin, need, guest]);
 
   return (
     <AccountContext.Provider value={value}>
@@ -228,9 +237,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
           <FeedbackDialog onClose={() => setFeedbackOpen(false)} />
         </Suspense>
       ) : null}
-      {wall ? (
+      {guest && (wall || noRoomFor) ? (
         <Suspense fallback={null}>
-          <SignUpWall feature={wall} onClose={() => setWall(null)} />
+          <SignUpWall feature={noRoomFor ? "tabs" : wall!} wanted={noRoomFor} onClose={() => (setWall(null), setNoRoomFor(null))} />
         </Suspense>
       ) : null}
     </AccountContext.Provider>

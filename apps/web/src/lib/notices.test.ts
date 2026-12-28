@@ -1,6 +1,6 @@
 import type { FileRecord } from "@crate/file-core";
 import { describe, expect, it } from "vitest";
-import { byTone, fileNews, isSpokenFor, marksOf, newsKey, parseKept, SAME_MS, someNames, spokenFor, withNotice, withoutGone, withRead, worst, type Kept, type Notice } from "./notices";
+import { among, byTone, fileNews, isSpokenFor, marksOf, newsKey, parseKept, SAME_MS, someNames, spokenFor, withNotice, withoutGone, withRead, worst, type Kept, type Notice } from "./notices";
 
 const T = 1_700_000_000_000;
 const none: Kept = { list: [], seen: [], told: [] };
@@ -31,13 +31,27 @@ describe("what's kept", () => {
     expect(read.seen).not.toContain(newsKey(later.list[0]!));
   });
 
-  it("drops what's more than 30 days old, and forgets having read what's gone", () => {
+  it("drops what's more than 30 days old", () => {
     const k = withNotice(withNotice(none, n("a"), T), n("b"), T + 31 * 86_400_000);
     expect(k.list.map((x) => x.id)).toEqual(["b"]);
-    const read = withRead(k, [n("a"), ...k.list]);
-    expect(withoutGone(read, k.list).seen).toEqual(k.list.map(newsKey));
-    const same = withRead(none, k.list);
-    expect(withoutGone(same, k.list)).toBe(same);
+  });
+
+  it("remembers what was read while it's gone for a moment, and forgets it after a day", () => {
+    const read = withRead(none, [n("sync"), n("b")]);
+    const gone = withoutGone(read, [n("b")], T);
+    expect(gone.seen).toEqual(read.seen);
+    expect(gone.away).toEqual({ sync: T });
+    expect(withoutGone(gone, [n("b")], T + 1000)).toBe(gone);
+    expect(withoutGone(gone, [n("sync"), n("b")], T + 1000).away).toBeUndefined();
+    expect(withoutGone(gone, [n("b")], T + SAME_MS + 1).seen).toEqual([newsKey(n("b"))]);
+    expect(withoutGone(read, [n("sync"), n("b")], T)).toBe(read);
+  });
+
+  it("counts an earlier time round as read too", () => {
+    const read = among([newsKey(n("late", { since: 20261227 }))]);
+    expect(read(n("late", { since: 20261226 }))).toBe(true);
+    expect(read(n("late", { since: 20261228 }))).toBe(false);
+    expect(read(n("other"))).toBe(false);
   });
 
   it("survives storage it can't read", () => {

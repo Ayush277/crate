@@ -23,8 +23,6 @@ export interface Notice {
   since?: number;
   /** Already said in another way (a message, or by the person doing it), so it only colours the bell. */
   quiet?: boolean;
-  /** Keeps a dot on the bell until it's put right, even once it's been read. */
-  stays?: boolean;
 }
 
 export interface Kept {
@@ -33,17 +31,29 @@ export interface Kept {
   seen: string[];
   /** Its label has slid out beside the bell. */
   told: string[];
+  /** When something that was read stopped being there, by its id. */
+  away?: Readonly<Record<string, number>>;
 }
 
 const KEY = "crate.notices.v1";
 const MOST = 60;
 const KEEP_MS = 30 * 86_400_000;
-/** The same thing within this long is still the same news. */
-export const SAME_MS = 30 * 60_000;
+/** The same thing within this long is still the same news, and so is a problem that comes back. */
+export const SAME_MS = 24 * 3_600_000;
 const NOTHING: Kept = { list: [], seen: [], told: [] };
 const ORDER: Record<Tone, number> = { bad: 0, soon: 1, good: 2 };
 
 export const newsKey = (n: Notice) => `${n.id}@${n.since ?? 0}`;
+const splitKey = (key: string): [string, number] => [key.slice(0, key.lastIndexOf("@")), Number(key.slice(key.lastIndexOf("@") + 1)) || 0];
+/** Whether one is among these keys, or an earlier time round of one that is. */
+export function among(keys: readonly string[]): (n: Notice) => boolean {
+  const last = new Map<string, number>();
+  for (const key of keys) {
+    const [id, since] = splitKey(key);
+    last.set(id, Math.max(last.get(id) ?? 0, since));
+  }
+  return (n) => (last.get(n.id) ?? -1) >= (n.since ?? 0);
+}
 /** Red first, then yellow, then green; newest first within each. What has no time was there before any of it. */
 export const byTone = (a: Notice, b: Notice) => ORDER[a.tone] - ORDER[b.tone] || (b.at ?? Infinity) - (a.at ?? Infinity) || 0;
 /** The most serious of these, or null when there are none. */
@@ -57,7 +67,9 @@ const isNotice = (v: unknown): v is Notice => {
 export function parseKept(raw: string | null): Kept {
   try {
     const v = JSON.parse(raw ?? "null") as Partial<Kept> | null;
-    return v ? { list: Array.isArray(v.list) ? v.list.filter(isNotice) : [], seen: texts(v.seen), told: texts(v.told) } : NOTHING;
+    if (!v) return NOTHING;
+    const away = Object.entries(v.away && typeof v.away === "object" ? v.away : {}).filter((e): e is [string, number] => typeof e[1] === "number");
+    return { list: Array.isArray(v.list) ? v.list.filter(isNotice) : [], seen: texts(v.seen), told: texts(v.told), ...(away.length ? { away: Object.fromEntries(away) } : {}) };
   } catch {
     return NOTHING;
   }
@@ -76,12 +88,28 @@ export function withRead(k: Kept, shown: readonly Notice[]): Kept {
   const join = (had: string[]) => [...new Set([...had, ...shown.map(newsKey)])].slice(-LAST);
   return { ...k, seen: join(k.seen), told: join(k.told) };
 }
-/** Forgets having read what's no longer there, so it's news if it ever comes back. The same object when there's nothing to forget. */
-export function withoutGone(k: Kept, present: readonly Notice[]): Kept {
-  const keys = new Set(present.map(newsKey));
-  const seen = k.seen.filter((x) => keys.has(x));
-  const told = k.told.filter((x) => keys.has(x));
-  return seen.length === k.seen.length && told.length === k.told.length ? k : { ...k, seen, told };
+/**
+ * Forgets having read what has been gone for a day, so it's news if it ever comes back. Not sooner: on
+ * opening Crate some things take a moment to be looked up, and a problem can come and go. The same object
+ * when there's nothing to change.
+ */
+export function withoutGone(k: Kept, present: readonly Notice[], now = Date.now()): Kept {
+  const here = new Set(present.map((n) => n.id));
+  const was = k.away ?? {};
+  const away: Record<string, number> = {};
+  const gone = new Set<string>();
+  for (const id of new Set([...k.seen, ...k.told].map((key) => splitKey(key)[0]))) {
+    if (here.has(id)) continue;
+    const at = was[id] ?? now;
+    if (now - at > SAME_MS) gone.add(id);
+    else away[id] = at;
+  }
+  const ids = Object.keys(away);
+  if (!gone.size && ids.length === Object.keys(was).length && ids.every((id) => was[id] === away[id])) return k;
+  const stay = (key: string) => !gone.has(splitKey(key)[0]);
+  const { away: _old, ...rest } = k;
+  void _old;
+  return { ...rest, seen: k.seen.filter(stay), told: k.told.filter(stay), ...(ids.length ? { away } : {}) };
 }
 
 let kept: Kept | null = null;
@@ -123,15 +151,22 @@ export function onNotices(fn: () => void): () => void {
 export const noticesNow = (): Kept => (kept ??= load());
 export const noNotices = (): Kept => NOTHING;
 
-/** Puts something in the bell. `files` are the ones it's about, so they aren't also reported as added or changed. */
-export function say(n: Omit<Notice, "at" | "since">, files?: readonly string[]): void {
+/**
+ * Puts something in the bell. `files` are the ones it's about, so they aren't also reported as added or
+ * changed. `seen` is for what happened in front of the person: it's in the list, and the bell stays quiet.
+ */
+export function say(n: Omit<Notice, "at" | "since">, files?: readonly string[], seen = false): void {
   if (typeof window === "undefined") return;
   if (files) spokenFor(files);
-  change((k) => withNotice(k, n, Date.now()));
+  change((k) => {
+    const next = withNotice(k, n, Date.now());
+    return seen ? withRead(next, next.list.slice(0, 1)) : next;
+  });
 }
 export const readNotices = (shown: readonly Notice[]) => change((k) => withRead(k, shown));
 export const forgetGone = (present: readonly Notice[]) => {
-  if (withoutGone(noticesNow(), present) !== noticesNow()) change((k) => withoutGone(k, present));
+  const now = Date.now();
+  if (withoutGone(noticesNow(), present, now) !== noticesNow()) change((k) => withoutGone(k, present, now));
 };
 export const labelShown = (list: readonly Notice[]) => change((k) => ({ ...k, told: [...new Set([...k.told, ...list.map(newsKey)])].slice(-LAST) }));
 /** Takes what has been said in one colour off the list. What still needs doing stays until it's done. */

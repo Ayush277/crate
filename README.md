@@ -5,7 +5,7 @@
 <p align="center">
   <b>Can't open the file they sent you? Open it here, free.</b><br>
   Excel, Word, PDF, PowerPoint, notes and data files, opened and edited in one calm workspace.<br>
-  Your files stay on your device unless you choose to send them. Free: open three files with no account, or sign up free with Google for everything.<br>
+  Your files stay on your device unless you choose to send them. Free: read three files with no account, or sign up free with Google for everything.<br>
   <b><a href="https://cratefiles.vercel.app">Open it in your browser</a> · <a href="https://cratefiles.vercel.app/download/">Download for Mac</a></b>
 </p>
 
@@ -186,9 +186,9 @@ Then in Crate open **Team**, put `ws://localhost:8787` in Relay and choose **Che
 
 ## Accounts (optional)
 
-The [live site](https://cratefiles.vercel.app) has accounts turned on: **Continue with Google** on the Account page signs you up or in, and without an account you can open three files. Deleting your account removes your profile, pictures, feedback and short links. What's stored, and where, is in the [privacy policy](https://cratefiles.vercel.app/privacy/).
+The [live site](https://cratefiles.vercel.app) has accounts turned on: **Continue with Google** on the Account page signs you up or in, and without an account you can add and read three files, in up to three tabs. Deleting your account removes your profile, pictures, feedback and short links. What's stored, and where, is in the [privacy policy](https://cratefiles.vercel.app/privacy/).
 
-A copy of Crate without an account service works fully with no account. A copy with one adds **Sign in with Google** and a guest mode: three files without signing up, everything after a free sign-up (and a nudge to star the repo). Files already in Crate can always be downloaded, deleted and backed up. The Mac app has no such limit. Signed-in people also get **short share links**, encrypted before they are stored. Accounts give a profile (name, what you do, organisation, bio, website and a picture or animated GIF) shown in the title bar, sidebar, website header, feedback and live editing, plus public star-and-comment feedback for people with a picture. Files are never uploaded to the account (Drive sync, if you turn it on, uses your own Google Drive) and AI keys stay on each device. It runs on Supabase's free plan, and the database rules in [supabase/migrations](supabase/migrations) are tested with `npx vitest run supabase`.
+A copy of Crate without an account service works fully with no account. A copy with one adds **Sign in with Google** and a guest mode: three files to read, in three tabs, without signing up, and everything after a free sign-up (and a nudge to star the repo). Files already in Crate can always be downloaded, deleted and backed up. The Mac app has no such limit. Signed-in people also get **short share links**, encrypted before they are stored. Accounts give a profile (name, what you do, organisation, bio, website and a picture or animated GIF) shown in the title bar, sidebar, website header, feedback and live editing, plus public star-and-comment feedback for people with a picture. Files are never uploaded to the account (Drive sync, if you turn it on, uses your own Google Drive) and AI keys stay on each device. It runs on Supabase's free plan, and the database rules in [supabase/migrations](supabase/migrations) are tested with `npx vitest run supabase`.
 
 ## Check it
 

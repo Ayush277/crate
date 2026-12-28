@@ -4,7 +4,7 @@ import { useToast } from "@crate/ui";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { useShell } from "@/components/shell/shell-context";
-import { SAMPLE_KEY, sampleFileIds } from "@/lib/account/guest";
+import { letGuest, SAMPLE_KEY, sampleFileIds } from "@/lib/account/guest";
 import { describeError } from "@/lib/library/import";
 import { folderMap, fileLive } from "@/lib/library/ops";
 import { hrefParam, folderHref, normalizePath } from "@/lib/places";
@@ -60,18 +60,21 @@ export function SampleProvider({ children }: { children: ReactNode }) {
     setBusy(true);
     try {
       const files = await sampleFiles();
-      let root = await createFolder(SAMPLE_FOLDER, null);
-      for (let n = 2; "error" in root && n < 20; n++) root = await createFolder(`${SAMPLE_FOLDER} (${n})`, null);
-      if ("error" in root) throw new Error(root.error);
-      const next = { folder: root.id, files: [] as string[] };
-      for (const f of files) next.files.push((await createFile(f.name, root.id, f.data)).id);
+      const next = await letGuest(async () => {
+        let root = await createFolder(SAMPLE_FOLDER, null);
+        for (let n = 2; "error" in root && n < 20; n++) root = await createFolder(`${SAMPLE_FOLDER} (${n})`, null);
+        if ("error" in root) throw new Error(root.error);
+        const made = { folder: root.id, files: [] as string[] };
+        for (const f of files) made.files.push((await createFile(f.name, root.id, f.data)).id);
+        return made;
+      });
       try {
         localStorage.setItem(SAMPLE_KEY, JSON.stringify(next));
       } catch {
         /* storage blocked: they count as ordinary files */
       }
       setMade(next);
-      navigate(folderHref(root.id));
+      navigate(folderHref(next.folder));
     } catch (e) {
       toast.show({ message: `The sample couldn't be made. ${describeError(e)}`, tone: "danger" });
     } finally {

@@ -4,10 +4,11 @@ import { splitName } from "@crate/file-core";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useBackup, useBackupNeed } from "@/components/backup/backup-context";
 import { useFileDates } from "@/components/dates/use-file-dates";
+import { useLibrary } from "@/components/library/library-context";
 import { useSync, type DriveSyncState } from "@/components/sync/sync-context";
 import { onDesktop } from "@/lib/desktop/native";
 import { translate, type T } from "@/lib/i18n";
-import { byTone, forgetGone, newsKey, noNotices, noticesNow, onNotices, someNames, type Notice } from "@/lib/notices";
+import { among, byTone, forgetGone, newsKey, noNotices, noticesNow, onNotices, someNames, type Notice } from "@/lib/notices";
 import { fileHref } from "@/lib/places";
 import { addDays, dayKey, isDone, overdue, parseDay, tasksOn, type Task } from "@/lib/planner/model";
 import { onPlannerChange, plannerStore } from "@/lib/planner/store";
@@ -90,11 +91,11 @@ export function useNotices(version: boolean): { list: Notice[]; fresh: ReadonlyS
     const and = t("and");
     const more = (n: number) => t("{n} more", { n });
 
-    if (sync.state === "reconnect") out.push({ id: "sync:reconnect", tone: "bad", about: "sync", title: t("Google Drive sync is paused"), note: t("Reconnect it so your devices stay the same."), href: SYNC, stays: true, quiet: true });
-    else if (sync.state === "error" && online) out.push({ id: "sync:error", tone: "bad", about: "sync", title: t("The last sync didn't finish"), ...(sync.message ? { note: sync.message } : {}), href: SYNC, stays: true });
+    if (sync.state === "reconnect") out.push({ id: "sync:reconnect", tone: "bad", about: "sync", title: t("Google Drive sync is paused"), note: t("Reconnect it so your devices stay the same."), href: SYNC, quiet: true });
+    else if (sync.state === "error" && online) out.push({ id: "sync:error", tone: "bad", about: "sync", title: t("The last sync didn't finish"), ...(sync.message ? { note: sync.message } : {}), href: SYNC });
     else if (sync.state === "synced" && sync.message) out.push({ id: "sync:left", tone: "bad", about: "sync", title: t("Some files didn't sync"), note: sync.message, href: SYNC, quiet: true });
 
-    if (auto.every !== "off" && auto.problem) out.push({ id: "backup:problem", tone: "bad", about: "backup", title: t("The automatic backup needs a look"), note: auto.problem, href: "/app/settings/storage/", stays: true, quiet: true });
+    if (auto.every !== "off" && auto.problem) out.push({ id: "backup:problem", tone: "bad", about: "backup", title: t("The automatic backup needs a look"), note: auto.problem, href: "/app/settings/storage/", quiet: true });
     else if (needs)
       out.push({
         id: `backup:${needs}`,
@@ -141,7 +142,7 @@ export function useNotices(version: boolean): { list: Notice[]; fresh: ReadonlyS
     }
     if (near.length > DATES) out.push({ id: "dates:more", tone: "soon", about: "date", title: t("{n} more dates this week", { n: near.length - DATES }), href: toolHref("dates"), since: near.length, quiet: true });
 
-    if (version) out.push({ id: "version", tone: "good", about: "update", title: t("A new version of Crate is ready"), stays: true });
+    if (version) out.push({ id: "version", tone: "good", about: "update", title: t("A new version of Crate is ready") });
     const release = WHATS_NEW[0]!;
     if (planner && planner.today < addDays(release.id.slice(0, 10), RELEASE_DAYS)) out.push({ id: `news:${release.id}`, tone: "good", about: "crate", title: release.title, note: t("See what's new in Crate.") });
     return out;
@@ -155,8 +156,13 @@ export function useNotices(version: boolean): { list: Notice[]; fresh: ReadonlyS
   }, [list, ready]);
 
   const { seen, told } = kept;
+  const { files } = useLibrary().snapshot;
   return useMemo(() => {
-    const read = new Set(seen);
-    return { list, fresh: new Set(list.map(newsKey).filter((k) => !read.has(k))), told: new Set([...told, ...seen]), ready };
-  }, [list, seen, told, ready]);
+    const read = among(seen);
+    const said = among([...told, ...seen]);
+    // A file that has been opened since has been seen, however it was opened.
+    const opened = new Map(files.map((f) => [`file:${f.id}`, f.openedAt ?? 0]));
+    const seenIt = (n: Notice) => read(n) || (n.at !== undefined && (opened.get(n.id) ?? 0) >= n.at);
+    return { list, fresh: new Set(list.filter((n) => !seenIt(n)).map(newsKey)), told: new Set(list.filter((n) => said(n) || seenIt(n)).map(newsKey)), ready };
+  }, [list, seen, told, ready, files]);
 }

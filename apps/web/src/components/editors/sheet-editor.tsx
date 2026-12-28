@@ -1,5 +1,6 @@
 "use client";
 
+import { useAccount } from "@/components/account/account-context";
 import { MacroDialog } from "./sheet-macros";
 import { splitName, uniqueName, type FileRecord } from "@crate/file-core";
 import { Button, cx, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, TextField, useToast } from "@crate/ui";
@@ -179,6 +180,7 @@ interface Active {
 }
 
 function Workspace({ file, blob, loaded, initial, editable, session, onReload, room }: { file: FileRecord; blob: Blob; loaded: LoadedBook; initial: BookModel; editable: boolean; session: Session<BookModel>; onReload: () => void; room: LiveProvider | null }) {
+  const { guest } = useAccount();
   const { prefs, setPrefs } = useShell();
   const [book, setBook] = useState(initial);
   const [past, setPast] = useState<BookModel[]>([]);
@@ -1217,7 +1219,7 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
             extra={hits.length ? <span className="px-1 text-ink-3">{`${columnName(hits[Math.min(findAt, hits.length - 1)]!.c)}${visible[hits[Math.min(findAt, hits.length - 1)]!.vr]! + 1}`}</span> : null}
           />
         ) : null}
-        {!editable && workbook ? (
+        {!editable && workbook && !guest ? (
           <div role="note" className="flex flex-wrap items-start gap-3 border-b border-line-subtle bg-sunken px-3 py-2 text-xs text-ink-2">
             <span className="min-w-[240px] flex-1">
               <span className="font-medium text-ink">Read-only.</span> This file has parts Crate can&apos;t write back, so <span className="font-medium text-ink">{file.name}</span> stays as it is and you edit a copy. The copy keeps {book.source === "ods" ? KEPT_PLAIN : KEPT}.{" "}

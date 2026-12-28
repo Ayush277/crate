@@ -10,6 +10,14 @@ export interface Release {
 
 export const WHATS_NEW: readonly Release[] = [
   {
+    id: "2026-12-28-d",
+    title: "Three tabs to read, without an account",
+    items: [
+      { title: "A simpler free limit", note: "Without an account you can add three files and have three tabs open, to read. Editing, new files and new folders need a free account. Your files stay on your device, and you can always download them." },
+      { title: "Seen means seen", note: "Once you've looked at a notification, its colour leaves the bell and doesn't come back when Crate reloads." },
+    ],
+  },
+  {
     id: "2026-12-28-c",
     title: "Three files without an account",
     items: [

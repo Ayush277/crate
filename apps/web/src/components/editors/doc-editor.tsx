@@ -660,7 +660,7 @@ function DocToolbar({
   return (
     <>
       {readOnly ? (
-        <span className="text-ink-2">Read-only while in the Trash</span>
+        <span className="text-ink-2">Read only</span>
       ) : (
         <>
       <SaveStatus session={session} sep />

@@ -1,14 +1,12 @@
 "use client";
 
 import { useAccount } from "@/components/account/account-context";
-import { SignUpPrompt } from "@/components/account/sign-up-wall";
-import { guestMayOpen } from "@/lib/account/guest";
 import { formatBytes, getFormat, isAvailable, type FileRecord } from "@crate/file-core";
 import { Button, cx, EmptyState, FileTypeIcon, IconButton, Kbd, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Segmented, Tooltip, NameText } from "@crate/ui";
 import { canAnnotate, canToggleEdit, canView, FileViewer, viewOnly } from "@/components/viewers/viewer";
 import { ViewerSkeleton } from "@/components/viewers/skeleton";
 import { QuietView, Reader, readerKind, type Neighbours } from "@/components/reader/reader";
-import { ArrowRightLeft, BookOpen, ChevronDown, ChevronRight, ChevronUp, Columns2, Download, Expand, Eye, FileQuestion, Highlighter, Layers, Maximize2, Link2, MessagesSquare, MessageSquareText, Minimize2, MoreHorizontal, PanelRight, Pencil, RotateCcw, Star, Radio, Waypoints } from "lucide-react";
+import { ArrowRightLeft, BookOpen, ChevronDown, ChevronRight, ChevronUp, Columns2, Download, Expand, Eye, FileQuestion, Highlighter, Layers, Maximize2, Link2, MessagesSquare, LockKeyhole, MessageSquareText, Minimize2, MoreHorizontal, PanelRight, Pencil, RotateCcw, Star, Radio, Waypoints } from "lucide-react";
 import { useHandheld } from "@/lib/handheld";
 import { canFullscreen, isFullscreen, leaveFullscreen, toggleFullscreen } from "@/lib/fullscreen";
 import { extractable } from "@/lib/search/extract";
@@ -70,7 +68,7 @@ export function FileView() {
   }, []);
   const { snapshot, status, download, setStarred, restore, markOpened } = useLibrary();
   const ui = useLibraryUI();
-  const { guest } = useAccount();
+  const { guest, requireAccount } = useAccount();
   const id = hrefParam(href, "id");
   const file = snapshot.files.find((f) => f.id === id);
   const liveRec = useLiveFiles().find((r) => r.fileId === id && file?.trashedAt === null);
@@ -99,9 +97,9 @@ export function FileView() {
     if (!file || status.state === "loading" || settled.current === file.id) return;
     settled.current = file.id;
     if (!handheld || !prefs.phoneRead) return;
-    const tools = withTools.has(file.id) || startsEditing.current === file.id || HANDS_ON.has(file.formatId) || !canView(file) || file.trashedAt !== null || !!liveRec || parseWith(hrefParam(href, "with")).length > 0 || (guest && !guestMayOpen(file.id));
+    const tools = withTools.has(file.id) || startsEditing.current === file.id || HANDS_ON.has(file.formatId) || !canView(file) || file.trashedAt !== null || !!liveRec || parseWith(hrefParam(href, "with")).length > 0;
     setReading(!tools);
-  }, [file, status.state, handheld, prefs.phoneRead, liveRec, href, guest, setReading]);
+  }, [file, status.state, handheld, prefs.phoneRead, liveRec, href, setReading]);
   useEffect(() => {
     if (id && reading) withTools.delete(id);
     else if (id && read.current === id) withTools.add(id);
@@ -169,28 +167,14 @@ export function FileView() {
     );
   }
 
-  // Guests open three files; the next one asks them to sign up (decision 0073).
-  if (guest && file.trashedAt === null && !guestMayOpen(file.id)) {
-    return (
-      <div className="mx-auto mt-10 max-w-[480px] rounded-lg bg-raised p-6 shadow-1">
-        <p className="mb-4 text-sm text-ink-3 [overflow-wrap:anywhere]">{file.name}</p>
-        <SignUpPrompt feature="files" />
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line-subtle pt-4">
-          <span className="text-xs text-ink-3">It&apos;s still your file, and you can take it with you.</span>
-          <Button size="sm" variant="ghost" icon={<Download size={14} aria-hidden />} onClick={() => void download(file)}>
-            Download
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
   const live = fileLive(fm, file);
+  // Without an account files are for reading (decision 0073), except one they were invited to edit together.
+  const readOnly = guest && !room;
   const path = folderPath(fm, file.folderId);
   const item = { type: "file" as const, file };
   const viewable = canView(file);
-  const withIds = parseWith(hrefParam(href, "with"));
-  const beside = withIds.map((wid) => snapshot.files.find((f) => f.id === wid)).filter((f): f is NonNullable<typeof f> => !!f && canView(f) && (!guest || guestMayOpen(f.id)));
+  const withIds = guest ? [] : parseWith(hrefParam(href, "with"));
+  const beside = withIds.map((wid) => snapshot.files.find((f) => f.id === wid)).filter((f): f is NonNullable<typeof f> => !!f && canView(f));
   const setBeside = (ids: string[]) => navigate(splitHref(file.id, ids));
   // The top section can be folded away for every file; a slim bar keeps the name and a way back.
   // Focus mode and a hidden file bar both leave one slim line, and the file runs edge to edge.
@@ -211,7 +195,9 @@ export function FileView() {
       </Button>
     </Tooltip>
   ) : null;
+  const pickBeside = () => void (requireAccount("beside") && setPicking(true));
   const setMode = (mode: "view" | "edit") => {
+    if (mode === "edit" && readOnly) return void requireAccount("edit");
     setModeFor({ id: file.id, mode });
     saveLeft(file.id, { edit: mode === "edit" });
   };
@@ -309,7 +295,13 @@ export function FileView() {
               <div className="crate-actions flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto [scrollbar-width:none] max-md:w-full [&>*]:shrink-0">
                 {live ? (
                   <>
-                    {canToggleEdit(file) ? (
+                    {readOnly && !viewOnly(file) ? (
+                      <Tooltip content="You're reading. Sign up free to edit your files.">
+                        <Button size="sm" variant="ghost" icon={<LockKeyhole size={14} aria-hidden />} onClick={() => requireAccount("edit")}>
+                          Read only
+                        </Button>
+                      </Tooltip>
+                    ) : canToggleEdit(file) ? (
                       modeToggle
                     ) : viewOnly(file) ? (
                       <Tooltip content="Crate can show this kind of file but not change it. Download it to edit it in another app.">
@@ -326,7 +318,7 @@ export function FileView() {
                     ) : null}
                     {beside.length ? (
                       <>
-                        <Button size="sm" variant="ghost" aria-pressed icon={<Columns2 size={14} aria-hidden />} onClick={() => setPicking(true)}>
+                        <Button size="sm" variant="ghost" aria-pressed icon={<Columns2 size={14} aria-hidden />} onClick={pickBeside}>
                           Side by side ({beside.length + 1})
                         </Button>
                         <LayoutToggle value={layout} onChange={setLayout} />
@@ -400,7 +392,7 @@ export function FileView() {
                             Focus on this file
                           </MenuItem>
                           {live ? (
-                            <MenuItem icon={<Columns2 size={14} aria-hidden />} onSelect={() => setPicking(true)}>
+                            <MenuItem icon={<Columns2 size={14} aria-hidden />} onSelect={pickBeside}>
                               Side by side…
                             </MenuItem>
                           ) : null}
@@ -442,7 +434,7 @@ export function FileView() {
               {liveRec && room && !bare ? <LiveBar rec={liveRec} room={room} onInvite={() => ui.openLive(file)} /> : null}
               <SaveSlot.Provider value={wide ? saveSlot : null}>
                 <Reader file={file} kind={readerKind(file)} neighbours={neighbours} onEdit={live && canToggleEdit(file) ? () => (setMode("edit"), setReading(false)) : undefined}>
-                  <FileViewer key={`${file.id}:${file.storage}`} file={file} editing={editingId === file.id && !bare} live={live && !inReader} room={room} />
+                  <FileViewer key={`${file.id}:${file.storage}`} file={file} editing={editingId === file.id && !bare && !readOnly} live={live && !inReader && !readOnly} room={room} />
                 </Reader>
                 {quiet ? <QuietView /> : null}
               </SaveSlot.Provider>

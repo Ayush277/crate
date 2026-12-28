@@ -6,7 +6,7 @@ import { useLibrary } from "@/components/library/library-context";
 import { sampleFileIds } from "@/lib/account/guest";
 import { useT } from "@/lib/i18n";
 import { fileNews, isSpokenFor, marksOf, say, someNames, type Marks } from "@/lib/notices";
-import { fileHref, folderHref } from "@/lib/places";
+import { fileHref, folderHref, hrefParam } from "@/lib/places";
 import { SAMPLE_FOLDER } from "@/lib/sample";
 
 /** Changes this close together are said together. */
@@ -54,7 +54,8 @@ export function FileNotices() {
         say({ id: `files:${came[0]!.id}`, tone: "good", about: "files", title: t("{n} files were added", { n: came.length }), note: names(came), href: folderHref(place), quiet: true });
       }
       if (saved.length > EACH) say({ id: `files:${saved[0]!.id}`, tone: "good", about: "files", title: t("{n} files were updated", { n: saved.length }), note: names(saved), href: "/app/recent/", quiet: true });
-      else for (const f of saved) say({ id: `file:${f.id}`, tone: "good", about: "files", title: t("“{name}” was updated", { name: f.name }), note: t("In {folder}", { folder: folder(f.folderId) }), href: fileHref(f.id), quiet: true });
+      // The file on screen is the one being worked on: that isn't news.
+      else for (const f of saved) say({ id: `file:${f.id}`, tone: "good", about: "files", title: t("“{name}” was updated", { name: f.name }), note: t("In {folder}", { folder: folder(f.folderId) }), href: fileHref(f.id), quiet: true }, undefined, hrefParam(window.location.pathname + window.location.search, "id") === f.id);
     };
     window.clearTimeout(w.timer);
     w.timer = window.setTimeout(tell, WAIT_MS);

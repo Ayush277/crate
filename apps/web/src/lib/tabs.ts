@@ -36,6 +36,7 @@ export type TabsAction =
   | { type: "close"; id: string }
   | { type: "closeOthers"; id: string } // keep only this tab
   | { type: "closeRight"; id: string }
+  | { type: "fit" } // close what is over the limit, keeping the active tab
   | { type: "reopen" }
   | { type: "cycle"; dir: 1 | -1 }
   | { type: "move"; id: string; before: string | null } // to just before that tab, or to the end
@@ -58,7 +59,7 @@ export function initialTabs(href: string = HOME): TabsState {
   return { tabs: [{ id: "t1", href: normalizeHref(href) }], activeId: "t1", closed: [], seq: 1, groups: [] };
 }
 
-const isFileHref = (href: string) => href.startsWith("/app/file/?");
+export const isFileHref = (href: string) => href.startsWith("/app/file/?");
 
 /**
  * Keeps the invariants after any change: pinned tabs first and never grouped, each group's tabs
@@ -94,7 +95,11 @@ export function activeTab(s: TabsState): Tab {
   return s.tabs.find((t) => t.id === s.activeId) ?? s.tabs[0]!;
 }
 
-export function tabsReducer(s: TabsState, a: TabsAction): TabsState {
+/** Whether a page is open already, or could have a tab of its own. */
+export const hasRoom = (s: TabsState, href: string, max = MAX_TABS) => s.tabs.length < max || s.tabs.some((t) => t.href === normalizeHref(href));
+
+/** `max` is how many tabs may be open: fewer for someone without an account (lib/account/guest.ts). */
+export function tabsReducer(s: TabsState, a: TabsAction, max = MAX_TABS): TabsState {
   switch (a.type) {
     case "navigate": {
       const href = normalizeHref(a.href);
@@ -105,8 +110,9 @@ export function tabsReducer(s: TabsState, a: TabsAction): TabsState {
       // Opening a file gets its own tab (or switches to the tab it's already open in), so Home or the
       // page you came from stays open behind it. If no more tabs fit, the current tab moves instead.
       if (isFileHref(href)) {
-        const opened = tabsReducer(s, { type: "open", href });
+        const opened = tabsReducer(s, { type: "open", href }, max);
         if (opened !== s) return opened;
+        if (max < MAX_TABS) return s;
       }
       // A page already open in another tab is switched to, so copies of it don't pile up.
       const twin = s.tabs.find((t) => t.href === href);
@@ -118,7 +124,7 @@ export function tabsReducer(s: TabsState, a: TabsAction): TabsState {
       // One tab per file or page: opening one that is already open switches to it.
       const existing = s.tabs.find((t) => t.href === href);
       if (existing) return tidy({ ...s, activeId: existing.id });
-      if (s.tabs.length >= MAX_TABS) return s;
+      if (s.tabs.length >= max) return s;
       const seq = s.seq + 1;
       // A new tab opened from a grouped tab joins its group; from a pinned tab, it goes after the pins.
       const from = activeTab(s);
@@ -157,8 +163,15 @@ export function tabsReducer(s: TabsState, a: TabsAction): TabsState {
     case "reopen": {
       const last = s.closed[s.closed.length - 1];
       if (!last) return s;
-      const next = tabsReducer({ ...s, closed: s.closed.slice(0, -1) }, { type: "open", href: last.href });
-      return next;
+      if (!hasRoom(s, last.href, max)) return s;
+      return tabsReducer({ ...s, closed: s.closed.slice(0, -1) }, { type: "open", href: last.href }, max);
+    }
+    case "fit": {
+      if (s.tabs.length <= max) return s;
+      const spare = s.tabs.filter((t) => t.id !== s.activeId).slice(0, max - 1);
+      const tabs = s.tabs.filter((t) => t.id === s.activeId || spare.includes(t));
+      const gone = s.tabs.filter((t) => !tabs.includes(t));
+      return tidy({ ...s, tabs, closed: [...s.closed, ...gone.map(strip)].slice(-MAX_CLOSED) });
     }
     case "cycle": {
       const i = s.tabs.findIndex((t) => t.id === s.activeId);

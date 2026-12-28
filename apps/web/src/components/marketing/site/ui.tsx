@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
  * glass, and Crate's blue behind it (app/site.css).
  */
 
-/** Where "Open Crate" goes: straight in. Crate asks for a free account at the third file, not at the door. */
+/** Where "Open Crate" goes: straight in. Crate asks for a free account when someone wants more than reading three files, not at the door. */
 export const OPEN_HREF = "/app/";
 
 export const INK = "text-white";

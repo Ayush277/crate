@@ -1,33 +1,53 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { GUEST_FILE_LIMIT, guestFiles, guestMayOpen, LOCKED, LOCKED_PLACES, SAMPLE_KEY } from "./guest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { GUEST_TABS, GUEST_UPLOADS, guestNow, letGuest, LOCKED, LOCKED_PLACES, lockedPhrase, setGuestGate, stopGuest, uploadsLeft } from "./guest";
 import { places } from "../places";
+import { hasRoom, initialTabs, tabsReducer, type TabsState } from "../tabs";
 
-const kept = new Map<string, string>();
-beforeEach(() => {
-  kept.clear();
-  vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
-});
+const file = (origin: string, trashedAt: number | null = null) => ({ origin, trashedAt }) as unknown as Parameters<typeof uploadsLeft>[0][number];
+const open = (s: TabsState, href: string) => tabsReducer(s, { type: "open", href }, GUEST_TABS);
+const hrefs = (s: TabsState) => s.tabs.map((t) => t.href);
+
+afterEach(() => setGuestGate(null));
 
 describe("without an account", () => {
-  it("opens three files and no more", () => {
-    expect(GUEST_FILE_LIMIT).toBe(3);
-    expect(["a", "b", "c", "d"].map(guestMayOpen)).toEqual([true, true, true, false]);
-    expect(guestFiles()).toEqual(["a", "b", "c"]);
+  it("has three tabs open and no more, whatever is in them", () => {
+    const full = open(open(initialTabs("/app/"), "/app/file/?id=a"), "/app/file/?id=sample");
+    expect(full.tabs).toHaveLength(3);
+    expect(open(full, "/app/library/")).toBe(full);
+    expect(hasRoom(full, "/app/file/?id=b", GUEST_TABS)).toBe(false);
+    expect(hasRoom(full, "/app/file/?id=a", GUEST_TABS)).toBe(true);
+    // Nor does another file take the place of an open one.
+    expect(tabsReducer(full, { type: "navigate", href: "/app/file/?id=b" }, GUEST_TABS)).toBe(full);
+    const closed = tabsReducer(full, { type: "close", id: full.activeId }, GUEST_TABS);
+    expect(hrefs(open(closed, "/app/file/?id=b"))).toContain("/app/file/?id=b");
   });
 
-  it("keeps opening the same three", () => {
-    ["a", "b", "c", "d"].forEach(guestMayOpen);
-    expect(["c", "a", "b"].map(guestMayOpen)).toEqual([true, true, true]);
+  it("closes what's over three, keeping the tab in front", () => {
+    let s = initialTabs("/app/");
+    for (const id of ["a", "b", "c", "d"]) s = tabsReducer(s, { type: "open", href: `/app/file/?id=${id}` });
+    const fit = tabsReducer(s, { type: "fit" }, GUEST_TABS);
+    expect(fit.tabs).toHaveLength(3);
+    expect(fit.activeId).toBe(s.activeId);
+    expect(tabsReducer(s, { type: "fit" })).toBe(s);
   });
 
-  it("gives someone who had used up two one more", () => {
-    kept.set("crate.guest.opened", JSON.stringify(["a", "b"]));
-    expect(["c", "d"].map(guestMayOpen)).toEqual([true, false]);
+  it("adds three files, not counting what Crate made or what's in the Trash", () => {
+    expect(GUEST_UPLOADS).toBe(3);
+    expect(uploadsLeft([])).toBe(3);
+    expect(uploadsLeft([file("upload"), file("crate"), file("upload", 1)])).toBe(2);
+    expect(uploadsLeft(Array.from({ length: 5 }, () => file("upload")))).toBe(0);
   });
 
-  it("doesn't count the sample files", () => {
-    kept.set(SAMPLE_KEY, JSON.stringify({ files: ["s1", "s2"] }));
-    expect(["s1", "a", "s2", "b", "c", "d"].map(guestMayOpen)).toEqual([true, true, true, true, true, false]);
+  it("asks to sign up, except while Crate makes something for them", async () => {
+    expect(stopGuest("folders")).toBe(false);
+    const ask = vi.fn();
+    setGuestGate(ask);
+    expect(stopGuest("folders")).toBe(true);
+    expect(ask).toHaveBeenCalledWith("folders");
+    await letGuest(async () => expect(stopGuest("create")).toBe(false));
+    expect(guestNow()).toBe(true);
+    await expect(letGuest(() => Promise.reject(new Error("no")))).rejects.toThrow();
+    expect(guestNow()).toBe(true);
   });
 
   it("marks only places that exist, with a name for the prompt", () => {
@@ -35,6 +55,8 @@ describe("without an account", () => {
       expect(places.some((p) => p.id === place)).toBe(true);
       expect(LOCKED[feature!]).toBeTruthy();
     }
-    for (const open of ["home", "library", "recent", "starred", "trash", "settings"]) expect(LOCKED_PLACES[open]).toBeUndefined();
+    for (const free of ["home", "library", "recent", "starred", "trash", "settings"]) expect(LOCKED_PLACES[free]).toBeUndefined();
+    expect(lockedPhrase("folders")).toBe("new folders");
+    expect(lockedPhrase("planner")).toBe("Planner");
   });
 });

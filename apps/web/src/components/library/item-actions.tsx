@@ -1,5 +1,6 @@
 "use client";
 
+import { stopGuest } from "@/lib/account/guest";
 import { Smile } from "lucide-react";
 import { openIconPicker } from "./custom-icon";
 import { cx, MenuItem, MenuSeparator, MenuSub } from "@crate/ui";
@@ -140,7 +141,7 @@ export function useItemActions(context: ListContext) {
       a.push({ id: "rename", label: t("Rename…"), icon: <Pencil size={14} aria-hidden />, separatorBefore: true, run: () => ui.openRename(single) });
     }
     const shown = files.filter((f) => canView(f));
-    if (!single && shown.length >= 2) a.push({ id: "sideBySide", label: `Open ${Math.min(shown.length, 4)} side by side`, icon: <Columns2 size={14} aria-hidden />, run: () => navigate(splitHref(shown[0]!.id, shown.slice(1).map((f) => f.id))) });
+    if (!single && shown.length >= 2) a.push({ id: "sideBySide", label: `Open ${Math.min(shown.length, 4)} side by side`, icon: <Columns2 size={14} aria-hidden />, run: () => void (stopGuest("beside") || navigate(splitHref(shown[0]!.id, shown.slice(1).map((f) => f.id)))) });
     if (context === "library" && files.length >= 1 && files.length === items.length && !single) {
       a.push({ id: "newFolderWith", label: `New folder with these ${files.length}…`, icon: <FolderPlus size={14} aria-hidden />, separatorBefore: true, run: () => ui.openNewFolder(undefined, files.map((f) => f.id)) });
     }

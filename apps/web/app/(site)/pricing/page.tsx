@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 const FAQ = [
-  { q: "Is Crate free?", a: "Yes. Opening, editing and organising files is free, and so is sync through your own Google Drive. You can open three files without an account; a free Google account unlocks the rest." },
+  { q: "Is Crate free?", a: "Yes. Opening, editing and organising files is free, and so is sync through your own Google Drive. Without an account you can read three files, in up to three tabs; a free Google account unlocks editing and the rest." },
   { q: "What's the difference between the two kinds of sync?", a: "Google Drive sync saves your library in a “Crate” folder in your own Drive, using Google's free 15 GB. Crate Server sync keeps it on Crate's storage instead, encrypted on your computer first so only you can read it, with 30 days of version history and no Google account needed." },
   { q: "Can I use both?", a: "Yes. Turn on either or both in Profile → Sync." },
   { q: "When can I buy a Crate Server plan?", a: "Not yet: payments aren't open, and nothing is charged. Watch the GitHub repository's releases to hear when it opens." },

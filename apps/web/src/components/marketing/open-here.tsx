@@ -115,7 +115,7 @@ export function OpenHere({ what = "file", accept, sample = false, className, chi
           </p>
         ) : null}
         <p className="mt-5 text-[13.5px] text-white/85">
-          <span className="pointer-coarse:hidden">Or drop it anywhere on this page. </span>No account needed for your first three files. {sample ? tryIt : null}
+          <span className="pointer-coarse:hidden">Or drop it anywhere on this page. </span>Read your first three files with no account. {sample ? tryIt : null}
         </p>
         {over ? (
           <div aria-hidden className="pointer-events-none fixed inset-3 z-[var(--z-toast)] grid place-items-center rounded-[28px] border-2 border-dashed border-white/80 bg-[#0B1FC4]/80">
@@ -151,7 +151,7 @@ export function OpenHere({ what = "file", accept, sample = false, className, chi
           </p>
         ) : null}
         <p className="text-[13px] text-white/65">
-          No account needed for your first three files. Nothing is uploaded.
+          Read your first three files with no account. Nothing is uploaded.
           {sample ? (
             <>
               {" "}

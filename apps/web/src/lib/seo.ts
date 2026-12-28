@@ -35,7 +35,7 @@ export interface Tool {
 }
 
 const PRIVATE = "No. Files open in your browser and are stored on your device. Nothing is uploaded to a server unless you choose to share or edit live, and live editing is end-to-end encrypted.";
-const FREE = "Yes, Crate is free. Open three files without an account; a free account (sign in with Google) opens everything else, PDF tools, converting and share links included. Nothing you save gets a watermark.";
+const FREE = "Yes, Crate is free. Read three files without an account; a free account (sign in with Google) opens everything else, editing, PDF tools, converting and share links included. Nothing you save gets a watermark.";
 
 const LOCAL = "No. It's done in your browser, on your device. Nothing is uploaded.";
 const OPEN = "Yes. This tool is free: sign in with Google once and use it as often as you like. Results have no watermark.";

@@ -284,7 +284,7 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       openLock: (files = [], folderId) => void (requireAccount("lock") && setDialog({ kind: "lock", files, folderId: folderId !== undefined ? folderId : files.length ? files[0]!.folderId : currentFolder })),
       openRename: (item) => setDialog({ kind: "rename", item }),
       openMove: (items) => setDialog({ kind: "move", items }),
-      openNewFolder: (parentId, files) => setDialog({ kind: "newFolder", parentId: parentId === undefined ? currentFolder : parentId, ...(files ? { files } : {}) }),
+      openNewFolder: (parentId, files) => void (requireAccount("folders") && setDialog({ kind: "newFolder", parentId: parentId === undefined ? currentFolder : parentId, ...(files ? { files } : {}) })),
       openQuickLook: (look) => setDialog({ kind: "quickLook", look }),
       confirmDeleteForever: (items) => setDialog({ kind: "deleteForever", items }),
       confirmEmptyTrash: () => setDialog({ kind: "emptyTrash" }),

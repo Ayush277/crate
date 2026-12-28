@@ -1,5 +1,6 @@
 "use client";
 
+import { guestNow } from "@/lib/account/guest";
 import { detectFormat, getFormat, type FileRecord } from "@crate/file-core";
 import { Button, EmptyState, FormatGlyph, TextField, useToast } from "@crate/ui";
 import { Download, FolderInput, FolderOpen, Link2Off, LockKeyhole } from "lucide-react";
@@ -178,6 +179,12 @@ export function SharedView() {
   const visitor = !lib.snapshot.files.some((f) => f.id !== saved?.id);
   const short = isStoredLink(window.location.hash.slice(1) || atLoad);
   const save = async () => {
+    // For someone without an account it counts as one of the files they may add.
+    if (guestNow()) {
+      const [r] = await lib.importFiles([new File([blob], file.name, { type: blob.type })], null);
+      if (r?.status === "added") setSaved(r.record);
+      return;
+    }
     const made = await lib.createFile(file.name, null, blob);
     setSaved(made);
   };

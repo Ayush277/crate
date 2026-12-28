@@ -969,7 +969,7 @@ function Account() {
       <SyncRow />
       <Row
         label="Working together"
-        hint="Live editing works without an account: share an edit or view-only link to a document, Markdown or text file. Changes are encrypted on each device and passed on by a relay your team runs. Choose it in Team."
+        hint="Share an edit or view-only link to a document, Markdown or text file. Changes are encrypted on each device and passed on by a relay your team runs. Choose it in Team."
       >
         <Link href="/app/team/" className="inline-flex h-8 items-center rounded-md border border-line px-3 text-sm text-ink outline-none hover:bg-hover focus-visible:shadow-focus">
           {t("Open Team")}

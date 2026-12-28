@@ -1,5 +1,6 @@
 "use client";
 
+import { stopGuest } from "@/lib/account/guest";
 import { useSync } from "@/components/sync/sync-context";
 import Link from "next/link";
 import { formatBytes } from "@crate/file-core";
@@ -197,7 +198,7 @@ export function BackupProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<BackupValue>(
-    () => ({ health: now ? backupHealth(snapshot, last, now) : { state: "empty" }, last, kept, busy, later: laterUntil > now, remindLater, backUp, pickRestore: () => input.current?.click(), automatic }),
+    () => ({ health: now ? backupHealth(snapshot, last, now) : { state: "empty" }, last, kept, busy, later: laterUntil > now, remindLater, backUp, pickRestore: () => void (stopGuest("restore") || input.current?.click()), automatic }),
     [snapshot, last, now, kept, busy, laterUntil, remindLater, backUp, automatic],
   );
 
