@@ -320,12 +320,12 @@ function MeetingNotes({ onClose }: { onClose: () => void }) {
                 <li key={f.id}>
                   <button type="button" onClick={() => (onClose(), navigate(fileHref(f.id)))} className="flex w-full items-center gap-2 px-3 py-2 text-left outline-none hover:bg-sunken focus-visible:shadow-focus">
                     <span className="min-w-0 flex-1 truncate">{f.name.replace(/\.md$/, "")}</span>
-                    <span className="text-xs text-ink-3">{folderPath(fm, f.folderId).map((x) => x.name).join(" / ") || "Library"}</span>
+                    <span className="text-xs text-ink-3">{folderPath(fm, f.folderId).map((x) => x.name).join(" / ") || "Files"}</span>
                   </button>
                 </li>
               ))
             ) : (
-              <li className="p-3 text-xs text-ink-3">Saved meeting notes appear here. Search the Library to find words inside them.</li>
+              <li className="p-3 text-xs text-ink-3">Saved meeting notes appear here. Search Files to find words inside them.</li>
             )}
           </ul>
         )}

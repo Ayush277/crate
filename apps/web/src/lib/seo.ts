@@ -383,7 +383,7 @@ export const TOOLS: Tool[] = [
       { q: "Is it free?", a: OPEN },
     ],
     everyday: true,
-    href: "/app/tools/?t=money",
+    href: "/app/money/",
     cta: "Add an expense",
   },
   {

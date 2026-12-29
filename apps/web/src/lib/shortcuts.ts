@@ -27,6 +27,9 @@ export type ShortcutId =
   | "goGraph"
   | "goAsk"
   | "goTeam"
+  | "goMoney"
+  | "goSaved"
+  | "goBoards"
   | "goSettings"
   | "addFiles"
   | "newFolder"
@@ -75,8 +78,11 @@ export const shortcuts: readonly Shortcut[] = [
   { id: "goHome", label: "Go to Home", group: "Go to", chords: [g, { code: "KeyH" }] },
   { id: "goRecent", label: "Go to Recent", group: "Go to", chords: [g, { code: "KeyR" }] },
   { id: "goStarred", label: "Go to Starred", group: "Go to", chords: [g, { code: "KeyS" }] },
-  { id: "goLibrary", label: "Go to Library", group: "Go to", chords: [g, { code: "KeyL" }] },
-  { id: "goPlanner", label: "Go to Planner", group: "Go to", chords: [g, { code: "KeyD" }] },
+  { id: "goLibrary", label: "Go to Files", group: "Go to", chords: [g, { code: "KeyL" }] },
+  { id: "goPlanner", label: "Go to Plan", group: "Go to", chords: [g, { code: "KeyD" }] },
+  { id: "goMoney", label: "Go to Money", group: "Go to", chords: [g, { code: "KeyE" }] },
+  { id: "goSaved", label: "Go to Saved", group: "Go to", chords: [g, { code: "KeyW" }] },
+  { id: "goBoards", label: "Go to Boards", group: "Go to", chords: [g, { code: "KeyB" }] },
   { id: "goGraph", label: "Go to Graph", group: "Go to", chords: [g, { code: "KeyN" }] },
   { id: "goTemplates", label: "Go to Templates", group: "Go to", chords: [g, { code: "KeyP" }] },
   { id: "goTools", label: "Go to Tools", group: "Go to", chords: [g, { code: "KeyO" }] },

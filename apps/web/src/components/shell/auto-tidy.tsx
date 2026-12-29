@@ -85,7 +85,7 @@ export function AutoTidy() {
       if (!list.length) return;
       const moved = list.filter((l) => l.fromFolder !== l.toFolder);
       const named = list.filter((l) => l.from !== l.to);
-      const called = (id: string | null) => live.current.snapshot.folders.find((f) => f.id === id)?.name ?? "Library";
+      const called = (id: string | null) => live.current.snapshot.folders.find((f) => f.id === id)?.name ?? "Files";
       const into = [...new Set(moved.map((m) => m.toFolder))];
       const files = (n: number) => `${n} ${n === 1 ? "file" : "files"}`;
       const one = list[0]!;

@@ -36,7 +36,7 @@ describe("choosing several at once", () => {
 describe("the words in the bar", () => {
   it("say what one thing is and where", () => {
     expect(describePicked([items[3]!], s)).toMatch(/in Interview preparation$/);
-    expect(describePicked([items[0]!], s)).toBe("Folder · 1 file · in Library");
+    expect(describePicked([items[0]!], s)).toBe("Folder · 1 file · in Files");
     expect(describePicked([], s)).toBe("");
   });
 

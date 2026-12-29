@@ -12,7 +12,7 @@ import { useT } from "@/lib/i18n";
 import { mostUsed, TOOL_GROUPS, TOOLS, toolHref, type ToolId } from "@/lib/tools/list";
 
 const loading = () => <Loader2 size={18} aria-label="Loading" className="m-8 animate-spin text-ink-3 motion-reduce:animate-none" />;
-const views: Record<ToolId, ComponentType> = {
+const views: Partial<Record<ToolId, ComponentType>> = {
   phone: dynamic(() => import("./phone-tool"), { ssr: false, loading }),
   collect: dynamic(() => import("./collect-tool"), { ssr: false, loading }),
   focus: dynamic(() => import("./focus-tool"), { ssr: false, loading }),
@@ -23,9 +23,7 @@ const views: Record<ToolId, ComponentType> = {
   passport: dynamic(() => import("./passport-tool"), { ssr: false, loading }),
   qr: dynamic(() => import("./qr-tool"), { ssr: false, loading }),
   voice: dynamic(() => import("./voice-tool"), { ssr: false, loading }),
-  links: dynamic(() => import("./links-tool"), { ssr: false, loading }),
   invoice: dynamic(() => import("./invoice-tool"), { ssr: false, loading }),
-  money: dynamic(() => import("./money-tool"), { ssr: false, loading }),
   cards: dynamic(() => import("./cards-tool"), { ssr: false, loading }),
   names: dynamic(() => import("./names-tool"), { ssr: false, loading }),
   sort: dynamic(() => import("./sort-tool"), { ssr: false, loading }),
@@ -80,8 +78,15 @@ export function ToolsPage() {
     return () => clearTimeout(timer);
   }, [id, setPrefs]);
 
-  if (tool) {
-    const View = views[tool.id];
+  // An address from before Money and Saved had places of their own.
+  const moved = tool && !views[tool.id] ? toolHref(tool.id) : null;
+  useEffect(() => {
+    if (moved) navigate(moved);
+  }, [moved, navigate]);
+
+  const View = tool ? views[tool.id] : undefined;
+  if (moved) return null;
+  if (tool && View) {
     return (
       <AppPage
         title={tool.label}

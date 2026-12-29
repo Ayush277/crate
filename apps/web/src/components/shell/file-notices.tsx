@@ -47,7 +47,7 @@ export function FileNotices() {
       w.added.clear();
       w.changed.clear();
       const names = (list: FileRecord[]) => someNames(list.map((f) => f.name), (n) => t("{n} more", { n }), t("and"));
-      const folder = (id: string | null) => snapshot.folders.find((f) => f.id === id)?.name ?? t("Library");
+      const folder = (id: string | null) => snapshot.folders.find((f) => f.id === id)?.name ?? t("Files");
       if (came.length === 1) say({ id: `file:${came[0]!.id}`, tone: "good", about: "files", title: t("“{name}” was added", { name: came[0]!.name }), note: t("In {folder}", { folder: folder(came[0]!.folderId) }), href: fileHref(came[0]!.id), quiet: true });
       else if (came.length) {
         const place = came.every((f) => f.folderId === came[0]!.folderId) ? came[0]!.folderId : null;

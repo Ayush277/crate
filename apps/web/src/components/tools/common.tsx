@@ -3,7 +3,7 @@
 import { formatBytes, type FileRecord } from "@crate/file-core";
 import { Button, cx, Dialog, inputClass, useToast } from "@crate/ui";
 import { Camera, Download, FolderOpen, Library, Loader2, Save } from "lucide-react";
-import { useCallback, useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type RefObject } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { PickFiles } from "@/components/library/pick-files";
 import { useShell } from "@/components/shell/shell-context";
@@ -198,64 +198,4 @@ export function useBlobUrl(blob: Blob | null): string | null {
   return url;
 }
 
-const KEYS = "crate:tool-files";
-const remembered = (): Record<string, string> => {
-  try {
-    return JSON.parse(localStorage.getItem(KEYS) ?? "{}") as Record<string, string>;
-  } catch {
-    return {};
-  }
-};
-
-/**
- * A library file a tool keeps its data in. It's an ordinary file: it can be renamed, moved, edited or
- * put in Trash (a new one starts then). `update` always works on what's in the file right now.
- */
-export function useToolFile(key: string, name: string, type: string) {
-  const { status, snapshot, getBytes, createFile, saveContent } = useLibrary();
-  const file = (() => {
-    if (status.state !== "ready") return null;
-    const id = remembered()[key];
-    const live = snapshot.files.filter((f) => f.trashedAt === null);
-    return live.find((f) => f.id === id) ?? live.find((f) => f.name.toLowerCase() === name.toLowerCase()) ?? null;
-  })();
-  const [text, setText] = useState<{ of: string; value: string } | null>(null);
-  const of = file ? `${file.id}:${file.modifiedAt}` : "none";
-  useEffect(() => {
-    if (status.state !== "ready") return;
-    let gone = false;
-    const read = async () => ((file ? await (await getBytes(file))?.text() : "") ?? "");
-    void read().then((value) => !gone && setText({ of, value }));
-    return () => {
-      gone = true;
-    };
-    // The key holds everything about the file that matters here.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [of, status.state, getBytes]);
-
-  const latest = useRef(file);
-  useEffect(() => {
-    latest.current = file;
-  });
-  const queue = useRef<Promise<unknown>>(Promise.resolve());
-  const update = useCallback(
-    (change: (text: string) => string): Promise<void> => {
-      const work = async () => {
-        const now = latest.current;
-        const old = now ? await getBytes(now) : null;
-        if (now && !old) throw new Error(`The contents of “${now.name}” are missing.`);
-        const next = change(old ? await old.text() : "");
-        const data = new Blob([next], { type });
-        const saved = now ? await saveContent(now, data, now.modifiedAt) : await createFile(name, null, data);
-        latest.current = saved;
-        localStorage.setItem(KEYS, JSON.stringify({ ...remembered(), [key]: saved.id }));
-        setText({ of: `${saved.id}:${saved.modifiedAt}`, value: next });
-      };
-      const run = queue.current.then(work, work);
-      queue.current = run.catch(() => undefined);
-      return run;
-    },
-    [createFile, getBytes, key, name, saveContent, type],
-  );
-  return { file, text: text?.value ?? null, update };
-}
+export { useKeptFile as useToolFile } from "@/components/library/use-data-file";

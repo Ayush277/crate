@@ -44,6 +44,9 @@ import {
   LifeBuoy,
   Lock,
   Wrench,
+  Wallet,
+  Bookmark,
+  SquareKanban,
 } from "lucide-react";
 import { useCallback, useEffect, useEffectEvent, useMemo } from "react";
 import { translate } from "@/lib/i18n";
@@ -77,9 +80,22 @@ export const placeIcons: Record<PlaceId, typeof Home> = {
   templates: LayoutTemplate,
   tools: Wrench,
   planner: CalendarDays,
+  money: Wallet,
+  saved: Bookmark,
+  boards: SquareKanban,
   graph: Waypoints,
   trash: Trash2,
   settings: Settings,
+};
+
+/** What else people call a place. */
+const PLACE_WORDS: Partial<Record<PlaceId, string[]>> = {
+  library: ["library", "documents"],
+  money: ["expenses", "spending", "budget", "bills", "limit"],
+  planner: ["planner", "tasks", "calendar", "todo", "reminders"],
+  saved: ["youtube", "watch later", "read later", "podcasts", "links", "playlists", "bookmarks"],
+  boards: ["canvas", "mind map", "whiteboard", "ai board"],
+  team: ["work together", "approvals"],
 };
 
 function isTyping(el: Element | null): boolean {
@@ -117,6 +133,9 @@ export function useShortcutActions(): Record<ShortcutId, () => void> {
       goTools: go("tools"),
       goPlanner: go("planner"),
       goGraph: go("graph"),
+      goMoney: go("money"),
+      goSaved: go("saved"),
+      goBoards: go("boards"),
       goAsk: go("ask"),
     goTeam: go("team"),
       goSettings: go("settings"),
@@ -185,7 +204,7 @@ export function usePaletteItems(): PaletteItem[] {
       // Every file is searchable; most recent first, and the palette caps how many it renders.
       .sort((a, b) => (b.openedAt ?? b.createdAt) - (a.openedAt ?? a.createdAt))
       .map((f) => {
-        const where = folderPath(fm, f.folderId).map((x) => x.name).join(" / ") || "Library";
+        const where = folderPath(fm, f.folderId).map((x) => x.name).join(" / ") || "Files";
         return {
           id: `file-${f.id}`,
           group: "Files",
@@ -205,7 +224,7 @@ export function usePaletteItems(): PaletteItem[] {
         group: "Folders",
         bulk: true,
         label: f.name,
-        hint: folderPath(fm, f.parentId).map((x) => x.name).join(" / ") || "Library",
+        hint: folderPath(fm, f.parentId).map((x) => x.name).join(" / ") || "Files",
         icon: <Folder size={16} aria-hidden />,
         run: () => navigate(folderHref(f.id)),
       }));
@@ -233,7 +252,7 @@ export function usePaletteItems(): PaletteItem[] {
         group: "Go to",
         // Translated, with the English name kept as a keyword so typing either finds it.
         label: translate(prefs.language, p.label),
-        keywords: [p.label],
+        keywords: [p.label, ...(PLACE_WORDS[p.id] ?? [])],
         icon: <Icon size={16} aria-hidden />,
         shortcut: keys(p.shortcut),
         run: () => navigate(p.href),

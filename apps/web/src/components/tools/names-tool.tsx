@@ -88,7 +88,7 @@ export default function NamesTool() {
   const silent = rows.length - shown.length - rows.filter((r) => r.waiting && !shown.includes(r)).length;
   const going = shown.filter(ticked);
   const askable = rows.filter((r) => (read(r.file)?.pages.join("").trim().length ?? 0) > 20);
-  const place = (f: FileRecord) => folderPath(fm, f.folderId).map((x) => x.name).join(" / ") || "Library";
+  const place = (f: FileRecord) => folderPath(fm, f.folderId).map((x) => x.name).join(" / ") || "Files";
 
   const rename = async () => {
     setBusy("rename");

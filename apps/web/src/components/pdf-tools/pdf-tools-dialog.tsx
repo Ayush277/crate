@@ -176,7 +176,7 @@ export default function PdfToolsDialog({ file, mode: startMode = "pages", onClos
   const order = useMemo(() => pages ?? Array.from({ length: count }, (_, from) => ({ from, turn: 0 as Turn })), [pages, count]);
   const changed = order.length !== count || order.some((p, i) => p.from !== i || p.turn !== 0);
   const base = baseName(file);
-  const folder = file.folderId ? (snapshot.folders.find((f) => f.id === file.folderId)?.name ?? "Library") : "Library";
+  const folder = file.folderId ? (snapshot.folders.find((f) => f.id === file.folderId)?.name ?? "Files") : "Files";
 
   const parts = useMemo((): { groups: number[][] } | { error: string } | null => {
     if (!count || mode !== "split") return null;

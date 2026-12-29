@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, cx, IconButton, Segmented } from "@crate/ui";
-import { AlarmClock, ArrowDownToLine, Bell, CalendarClock, ChevronRight, Cloud, DatabaseBackup, FileText, ListTodo, Package } from "lucide-react";
+import { AlarmClock, ArrowDownToLine, Bell, CalendarClock, ChevronRight, Cloud, DatabaseBackup, FileText, ListTodo, Package, Wallet } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { showUpdate, useUpdate } from "@/lib/desktop/updates";
 import { useOnDesktop } from "@/lib/desktop/native";
@@ -51,7 +51,7 @@ function useNewerBuild(off: boolean): boolean {
   return newer;
 }
 
-const ICONS: Record<About, typeof Bell> = { files: FileText, sync: Cloud, backup: DatabaseBackup, reminder: AlarmClock, date: CalendarClock, tasks: ListTodo, update: ArrowDownToLine, crate: Package };
+const ICONS: Record<About, typeof Bell> = { files: FileText, sync: Cloud, backup: DatabaseBackup, reminder: AlarmClock, date: CalendarClock, tasks: ListTodo, money: Wallet, update: ArrowDownToLine, crate: Package };
 /** What each one is about, on the notice itself. */
 function aboutLabel(t: T, about: About): string {
   switch (about) {
@@ -66,7 +66,9 @@ function aboutLabel(t: T, about: About): string {
     case "date":
       return t("Date in a file");
     case "tasks":
-      return t("Planner");
+      return t("Plan");
+    case "money":
+      return t("Money");
     case "update":
       return t("Update");
     case "crate":

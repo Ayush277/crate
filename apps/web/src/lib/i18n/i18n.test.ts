@@ -35,7 +35,7 @@ describe("translations", () => {
   });
 
   it("falls back to English and fills placeholders", () => {
-    expect(translate("fr", "Library")).toBe("Bibliothèque");
+    expect(translate("fr", "Files")).toBe("Fichiers");
     expect(translate("hi", "Something new")).toBe("Something new");
     expect(translate("en", "{n} people", { n: 3 })).toBe("3 people");
   });

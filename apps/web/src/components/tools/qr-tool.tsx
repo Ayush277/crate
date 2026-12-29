@@ -169,7 +169,7 @@ function Read() {
                 <Button icon={<ExternalLink size={14} aria-hidden />} onClick={() => window.open(web, "_blank", "noopener,noreferrer")}>
                   Open {new URL(web).hostname}
                 </Button>
-                <Button variant="ghost" icon={<Bookmark size={14} aria-hidden />} onClick={() => navigate(`/app/tools/?t=links&add=${encodeURIComponent(web)}`)}>
+                <Button variant="ghost" icon={<Bookmark size={14} aria-hidden />} onClick={() => navigate(`/app/saved/?add=${encodeURIComponent(web)}`)}>
                   Read later
                 </Button>
               </>

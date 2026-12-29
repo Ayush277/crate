@@ -294,7 +294,7 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
 
   const close = () => setDialog(null);
   const target = onto === undefined ? currentFolder : onto;
-  const targetName = target ? (lib.snapshot.folders.find((f) => f.id === target)?.name ?? "Library") : "Library";
+  const targetName = target ? (lib.snapshot.folders.find((f) => f.id === target)?.name ?? "Files") : "Files";
 
   return (
     <Ctx.Provider value={value}>
@@ -330,7 +330,7 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       {dialog?.kind === "add" ? (
         <AddDialog
           folderId={dialog.folderId}
-          folderName={lib.snapshot.folders.find((f) => f.id === dialog.folderId)?.name ?? "Library"}
+          folderName={lib.snapshot.folders.find((f) => f.id === dialog.folderId)?.name ?? "Files"}
           onPick={() => {
             const { folderId } = dialog;
             close();
@@ -479,7 +479,7 @@ function NewFolderDialog({ parentId, preselected, onClose }: { parentId: string 
     const q = filter.trim().toLowerCase();
     return (q ? files.filter((f) => f.name.toLowerCase().includes(q)) : files).slice(0, 300);
   }, [files, filter]);
-  const where = (folderId: string | null) => (folderId ? folderPath(fm, folderId).map((f) => f.name).join(" / ") : "Library");
+  const where = (folderId: string | null) => (folderId ? folderPath(fm, folderId).map((f) => f.name).join(" / ") : "Files");
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const r = await createFolder(name, target);
@@ -578,7 +578,7 @@ function MoveDialog({ items, onClose }: { items: Item[]; onClose: () => void }) 
     const blocked = new Set<string>();
     for (const i of items) if (i.type === "folder") for (const id of descendantFolderIds(snapshot.folders, i.folder.id)) blocked.add(id);
     const live = snapshot.folders.filter((f) => f.trashedAt === null && !folderHidden(fm, f.id) && !blocked.has(f.id));
-    const out: { id: string | null; name: string; depth: number }[] = [{ id: null, name: "Library", depth: 0 }];
+    const out: { id: string | null; name: string; depth: number }[] = [{ id: null, name: "Files", depth: 0 }];
     const walk = (parent: string | null, depth: number) => {
       for (const f of live.filter((x) => x.parentId === parent).sort((a, b) => a.name.localeCompare(b.name))) {
         out.push({ id: f.id, name: f.name, depth });
@@ -790,8 +790,8 @@ function useFolderChoices(): { id: string | null; label: string }[] {
   return useMemo(() => {
     const fm = folderMap(snapshot.folders);
     const live = snapshot.folders.filter((f) => !folderHidden(fm, f.id));
-    const label = (id: string) => ["Library", ...folderPath(fm, id).map((f) => f.name)].join(" / ");
-    return [{ id: null, label: "Library" }, ...live.map((f) => ({ id: f.id, label: label(f.id) })).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))];
+    const label = (id: string) => ["Files", ...folderPath(fm, id).map((f) => f.name)].join(" / ");
+    return [{ id: null, label: "Files" }, ...live.map((f) => ({ id: f.id, label: label(f.id) })).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))];
   }, [snapshot.folders]);
 }
 

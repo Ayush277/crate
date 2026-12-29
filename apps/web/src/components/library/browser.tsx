@@ -36,7 +36,7 @@ import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import { useShell } from "@/components/shell/shell-context";
 import { FileList, type LibraryView } from "./file-list";
 import { ListSkeleton } from "./list-skeleton";
-import { dropFolder } from "./use-item-drag";
+import { dropFolder, dropTrash } from "./use-item-drag";
 import { lassoArea } from "./use-lasso";
 import { Inspector } from "./inspector";
 import type { ListContext } from "./item-actions";
@@ -335,19 +335,21 @@ export function ViewSwitch({ details = false, place = "libraryView" }: { /** Als
   );
 }
 
-/** Everything, Recent, Starred and Archived: the Library's own views, side by side. */
+/** Everything, Recent, Starred, Archived, Trash and connected folders: all your files, side by side. */
 function LibraryViews({ current }: { current: string }) {
   const t = useT();
   const { navigate } = useShell();
+  const views = [...LIBRARY_VIEWS.map((v) => ({ ...v, href: places.find((p) => p.id === v.id)!.href })), { id: "connected", label: "Connected", href: "/app/connected/" }];
   return (
     <nav aria-label={t("Library views")} className="flex shrink-0 rounded-md bg-sunken p-0.5 max-md:w-full max-md:overflow-x-auto max-md:[scrollbar-width:none]">
-      {LIBRARY_VIEWS.map((v) => {
-        const href = places.find((p) => p.id === v.id)!.href;
+      {views.map((v) => {
+        const href = v.href;
         const on = v.id === current;
         return (
           <Link
             key={v.id}
             href={href}
+            {...(v.id === "trash" ? dropTrash : v.id === "library" ? dropFolder(null) : {})}
             aria-current={on ? "page" : undefined}
             onClick={(e) => {
               if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;

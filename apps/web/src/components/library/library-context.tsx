@@ -62,6 +62,8 @@ interface LibraryValue {
   /** Runs `fn` on the store itself (sync), then reloads the library and tells other tabs. */
   withBackend: <T>(fn: (store: LibraryBackend) => Promise<T>) => Promise<T>;
   createFolder: (name: string, parentId: string | null) => Promise<Folder | { error: string }>;
+  /** The archived folder where Crate keeps its own notes (limits, playlists, team lists), made when it's first needed. They sync and back up like any file. */
+  dataFolder: () => Promise<string>;
   rename: (item: Item, name: string) => Promise<string | null>;
   /** Gives several files new names, new folders or both at once, adding “(2)” where a name is taken. Their "changed" date stays. Returns what changed. */
   tidyMany: (list: { id: string; name?: string; folderId?: string | null }[]) => Promise<Tidied[]>;
@@ -120,6 +122,7 @@ export function useLibrary(): LibraryValue {
 }
 
 const CHANNEL = "crate.library";
+export const DATA_FOLDER = "Crate data";
 const emptySnapshot: Snapshot = { files: [], folders: [] };
 
 function merge(s: Snapshot, plan: Pick<Plan, "files" | "folders">): Snapshot {
@@ -322,6 +325,22 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     [apply],
   );
 
+  const makingData = useRef<Promise<string> | null>(null);
+  const dataFolder = useCallback((): Promise<string> => {
+    const find = () => snapRef.current.folders.find((f) => f.parentId === null && f.trashedAt === null && !!f.archivedAt && f.name.startsWith(DATA_FOLDER))?.id;
+    const there = find();
+    if (there) return Promise.resolve(there);
+    return (makingData.current ??= (async () => {
+      if (stopGuest("folders")) throw new Error("This needs a free account.");
+      const now = Date.now();
+      const folder: Folder = { id: crypto.randomUUID(), name: uniqueName(DATA_FOLDER, takenNames(snapRef.current, null)), parentId: null, createdAt: now, trashedAt: null, archivedAt: now };
+      if (!(await apply({ files: [], folders: [folder] }))) throw new Error("Crate couldn't make a place for this.");
+      return folder.id;
+    })().finally(() => {
+      makingData.current = null;
+    }));
+  }, [apply]);
+
   const rename = useCallback(
     async (item: Item, raw: string): Promise<string | null> => {
       const invalid = validateName(raw);
@@ -366,7 +385,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       if (!files.length || !(await apply({ files, folders: [] }))) return [];
       keepFirstNames(done.filter((d) => d.from !== d.to));
       void (async () => {
-        const called = (id: string | null) => (id ? (snapRef.current.folders.find((f) => f.id === id)?.name ?? "folder") : "Library");
+        const called = (id: string | null) => (id ? (snapRef.current.folders.find((f) => f.id === id)?.name ?? "folder") : "Files");
         for (const d of done) {
           if (d.from !== d.to) await logActivity("rename", d.from, `to “${d.to}”`);
           if (d.fromFolder !== d.toFolder) await logActivity("move", d.to, `to ${called(d.toFolder)}`);
@@ -395,7 +414,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       const plan = planMove(snapRef.current, items, target, Date.now());
       if ("error" in plan) return plan.error;
       if (!(await apply(plan))) return "Couldn't move.";
-      const dest = target ? (snapRef.current.folders.find((f) => f.id === target)?.name ?? "folder") : "Library";
+      const dest = target ? (snapRef.current.folders.find((f) => f.id === target)?.name ?? "folder") : "Files";
       void logActivity("move", listNames(items), `to ${dest}`);
       toast.show({ message: [`Moved ${plural(items.length, "item")} to ${dest}.`, ...plan.notes].join(" ") });
       return null;
@@ -743,6 +762,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       importFiles: doImport,
       withBackend,
       createFolder,
+      dataFolder,
       rename,
       renameMany,
       tidyMany,
@@ -771,7 +791,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       drafts,
       annotations,
     }),
-    [status, snapshot, storageKind, job, doImport, withBackend, createFolder, rename, renameMany, tidyMany, dropEmptyFolders, move, duplicate, setStarred, setTags, zipItems, setTemplate, setDashboard, trash, restore, archive, unarchive, deleteForever, emptyTrash, markOpened, getBytes, download, eraseAll, createFile, saveContent, restoreVersion, checkpoint, drafts, annotations],
+    [status, snapshot, storageKind, job, doImport, withBackend, createFolder, dataFolder, rename, renameMany, tidyMany, dropEmptyFolders, move, duplicate, setStarred, setTags, zipItems, setTemplate, setDashboard, trash, restore, archive, unarchive, deleteForever, emptyTrash, markOpened, getBytes, download, eraseAll, createFile, saveContent, restoreVersion, checkpoint, drafts, annotations],
   );
 
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;

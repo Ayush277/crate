@@ -63,7 +63,7 @@ export default function DuplicatesTool() {
 
   const going = (g: DuplicateGroup, f: FileRecord) => picked.get(f.id) ?? (f !== g.files[0] && !found?.why.has(f.id));
   const spare = found?.groups.flatMap((g) => g.files.filter((f) => going(g, f))) ?? [];
-  const place = (f: FileRecord) => folderPath(fm, f.folderId).map((x) => x.name).join(" / ") || "Library";
+  const place = (f: FileRecord) => folderPath(fm, f.folderId).map((x) => x.name).join(" / ") || "Files";
 
   if (failed) {
     return (

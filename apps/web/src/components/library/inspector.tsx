@@ -90,7 +90,7 @@ export function Inspector({ items, context }: { items: Item[]; context: "library
   const location =
     folderPath(fm, item.type === "file" ? item.file.folderId : item.folder.parentId)
       .map((f) => f.name)
-      .join(" / ") || "Library";
+      .join(" / ") || "Files";
 
   if (item.type === "folder") {
     const count = snapshot.files.filter((f) => f.folderId === item.folder.id && f.trashedAt === null).length;

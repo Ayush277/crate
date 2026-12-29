@@ -49,7 +49,7 @@ export function describePicked(items: readonly Item[], s: Snapshot): string {
   }
   const item = items[0]!;
   const fm = folderMap(s.folders);
-  const where = folderPath(fm, item.type === "file" ? item.file.folderId : item.folder.parentId).map((f) => f.name).join(" / ") || "Library";
+  const where = folderPath(fm, item.type === "file" ? item.file.folderId : item.folder.parentId).map((f) => f.name).join(" / ") || "Files";
   if (item.type === "file") return [getFormat(item.file.formatId).kind, formatBytes(item.file.size), `in ${where}`].join(" · ");
   const inside = (list: readonly { trashedAt: number | null }[]) => list.filter((x) => x.trashedAt === null).length;
   const files = inside(s.files.filter((f) => f.folderId === item.folder.id));

@@ -189,7 +189,7 @@ export function TemplateStudio() {
               ))}
             </ul>
           ) : filter === "Yours" ? (
-            <EmptyState icon={<LayoutTemplate size={20} aria-hidden />} title="No templates of your own yet" actions={<LinkButton href="/app/library/">Go to Library</LinkButton>}>
+            <EmptyState icon={<LayoutTemplate size={20} aria-hidden />} title="No templates of your own yet" actions={<LinkButton href="/app/library/">Go to Files</LinkButton>}>
               Right-click a file in your library and choose Save as template.
             </EmptyState>
           ) : null}

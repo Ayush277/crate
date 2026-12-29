@@ -158,7 +158,7 @@ export function FileView() {
           icon={<FileQuestion size={18} aria-hidden />}
           title="This file isn't in your library"
           actions={
-            <LinkButton href="/app/library/">Go to Library</LinkButton>
+            <LinkButton href="/app/library/">Go to Files</LinkButton>
           }
         >
           It may have been deleted forever, or it was added in another browser. Crate keeps files on the device where you added them.
@@ -274,7 +274,7 @@ export function FileView() {
                   </div>
                   <p className={cx("flex min-w-0 items-center gap-x-1.5 text-xs text-ink-3", viewable ? "overflow-hidden whitespace-nowrap leading-[1.35]" : "mt-0.5 flex-wrap")}>
                     <span className={cx("flex items-center gap-1", focus && "hidden")}>
-                      {[{ label: "Library", href: "/app/library/" }, ...path.map((f) => ({ label: f.name, href: folderHref(f.id) }))].map((c, i) => (
+                      {[{ label: "Files", href: "/app/library/" }, ...path.map((f) => ({ label: f.name, href: folderHref(f.id) }))].map((c, i) => (
                         <span key={c.href} className="flex items-center gap-1">
                           {i > 0 ? <ChevronRight size={11} aria-hidden /> : null}
                           <Link href={c.href} className="rounded-xs hover:text-ink hover:underline focus-visible:shadow-focus focus-visible:outline-none">

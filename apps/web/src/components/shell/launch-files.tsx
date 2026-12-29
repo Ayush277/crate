@@ -111,7 +111,7 @@ export function LaunchFiles() {
     void takeShared().then(({ files, link }) => {
       waiting.current.push(...files.map((file) => ({ file })));
       void drain();
-      if (link) live.current.navigate(`/app/tools/?t=links&add=${encodeURIComponent(link.url)}&title=${encodeURIComponent(link.title)}`);
+      if (link) live.current.navigate(`/app/saved/?add=${encodeURIComponent(link.url)}&title=${encodeURIComponent(link.title)}`);
     }, failed);
   }, [drain]);
 

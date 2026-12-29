@@ -55,7 +55,7 @@ export function TeamView() {
               title="Nothing shared live yet"
               actions={
                 <Button size="sm" onClick={() => navigate("/app/library/")}>
-                  {t("Go to Library")}
+                  {t("Go to Files")}
                 </Button>
               }
             >

@@ -1,11 +1,11 @@
 "use client";
 
 import { CustomOr } from "@/components/library/custom-icon";
-import { cx, FileTypeIcon, Glide, IconChip, Kbd, Tooltip, NameText } from "@crate/ui";
-import { ChevronDown, FolderSync, HardDrive, LifeBuoy, Lock, Search, X } from "lucide-react";
+import { cx, FileTypeIcon, Glide, IconChip, Kbd, Menu, MenuCheckboxItem, MenuContent, MenuLabel, MenuTrigger, Tooltip, NameText } from "@crate/ui";
+import { ChevronDown, FolderSync, HardDrive, LifeBuoy, Lock, Search, SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
-import { useState, type MouseEvent, type ReactNode } from "react";
-import { hrefParam, NAV_GROUPS, normalizePath, places, placeForPath, type PlaceId } from "@/lib/places";
+import type { MouseEvent, ReactNode } from "react";
+import { HIDEABLE, hrefParam, NAV, navPlace, normalizePath, places, placeForPath, type PlaceId } from "@/lib/places";
 import { connectedHref } from "@/lib/connections/connections";
 import { useConnections } from "@/components/connections/connections-context";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
@@ -18,7 +18,7 @@ import { placeIcons } from "./use-commands";
 import { Wordmark } from "../wordmark";
 import { useLibrary } from "@/components/library/library-context";
 import { FolderGlyph } from "@/components/library/file-list";
-import { dropFolder, dropTrash } from "@/components/library/use-item-drag";
+import { dropFolder } from "@/components/library/use-item-drag";
 import { getFormat } from "@crate/file-core";
 import { fileHref, folderHref } from "@/lib/places";
 import { useT } from "@/lib/i18n";
@@ -36,11 +36,10 @@ const rowClass = (rail: boolean, variant: Variant, active = false) =>
   );
 
 /** A named group that folds away. In the narrow rail it's a line and the icons, always open. */
-function Group({ id, label, beta, rail, variant, hasCurrent, folded = false, children }: { /** Starts closed, whatever was chosen before: for someone with no files yet. */ folded?: boolean; id: string; label: string; beta?: boolean | undefined; rail: boolean; variant: Variant; hasCurrent?: boolean; children: ReactNode }) {
+function Group({ id, label, rail, variant, hasCurrent, children }: { id: string; label: string; rail: boolean; variant: Variant; hasCurrent?: boolean; children: ReactNode }) {
   const t = useT();
   const { prefs, setPrefs } = useShell();
-  const [peek, setPeek] = useState(false);
-  const closed = (folded ? !peek : prefs.navClosed.includes(id)) && !hasCurrent;
+  const closed = prefs.navClosed.includes(id) && !hasCurrent;
   const heading = cx(rail && "hidden", variant === "auto" && !rail && "max-lg:hidden");
   return (
     <section aria-label={t(label)}>
@@ -48,11 +47,10 @@ function Group({ id, label, beta, rail, variant, hasCurrent, folded = false, chi
       <button
         type="button"
         aria-expanded={!closed}
-        onClick={() => (folded ? setPeek(!peek) : setPrefs({ navClosed: closed ? prefs.navClosed.filter((x) => x !== id) : [...prefs.navClosed.filter((x) => x !== id), id] }))}
+        onClick={() => setPrefs({ navClosed: closed ? prefs.navClosed.filter((x) => x !== id) : [...prefs.navClosed.filter((x) => x !== id), id] })}
         className={cx("group/head mt-4 flex h-6 w-full items-center gap-1.5 rounded-sm px-2.5 text-2xs font-medium text-ink-3 outline-none hover:text-ink-2 focus-visible:shadow-focus", heading)}
       >
         {t(label)}
-        {beta ? <span className="rounded-full bg-hover px-1.5 text-2xs font-normal text-ink-2">{t("Beta")}</span> : null}
         <ChevronDown size={12} aria-hidden className={cx("ml-auto", closed ? "-rotate-90" : "opacity-0 group-hover/head:opacity-100 group-focus-visible/head:opacity-100")} />
       </button>
       <ul className={cx("mt-1 flex flex-col gap-px", closed && (rail ? "" : variant === "auto" ? "lg:hidden" : "hidden"))}>{children}</ul>
@@ -61,17 +59,16 @@ function Group({ id, label, beta, rail, variant, hasCurrent, folded = false, chi
 }
 
 /**
- * Places navigation: Search, Home, then groups. Three layouts from one component: full (≥1024 and not
+ * Places navigation: Search, one place for each job, then what you pinned or connected. Three layouts from one component: full (≥1024 and not
  * collapsed), rail (768–1023, or collapsed), drawer content (<768).
  */
 export function Sidebar({ variant }: { variant: Variant }) {
   const t = useT();
   const { path, prefs, mac, navigate } = useShell();
-  const place = placeForPath(path);
-  const current = place === "archive" ? "library" : place;
+  const current = normalizePath(path) === "/app/connected/" ? "library" : navPlace(placeForPath(path));
   const desktop = useOnDesktop();
-  const newcomer = useNewcomer();
   const { guest } = useAccount();
+  const shown = NAV.filter((id) => !prefs.hiddenPlaces.includes(id));
   const rail = variant === "auto" && prefs.sidebarCollapsed;
   const hidden = wordsHidden(rail, variant);
 
@@ -88,7 +85,7 @@ export function Sidebar({ variant }: { variant: Variant }) {
           navigate(p.href);
         }}
         aria-current={active ? "page" : undefined}
-        {...(id === "library" ? dropFolder(null) : id === "trash" ? dropTrash : {})}
+        {...(id === "library" ? dropFolder(null) : {})}
         className={rowClass(rail, variant, active)}
       >
         <IconChip active={active}>
@@ -124,19 +121,13 @@ export function Sidebar({ variant }: { variant: Variant }) {
       </div>
       <div className="relative -mx-1 mt-1.5 min-h-0 flex-1 overflow-y-auto px-1 pb-3 pt-1">
         <Glide hover="a, button:not([aria-expanded])" />
-        <ul className="flex flex-col gap-px">{item("home")}</ul>
-        {NAV_GROUPS.map((g) => (
-          <Group key={g.id} id={g.id} label={g.label} beta={g.beta} rail={rail} variant={variant} hasCurrent={g.places.some((id) => id === current)} folded={newcomer && g.id !== "files"}>
-            {g.places.map(item)}
-          </Group>
-        ))}
+        <ul className="flex flex-col gap-px">{shown.map(item)}</ul>
         <PinnedLinks rail={rail} variant={variant} />
         <ConnectedLinks rail={rail} variant={variant} />
       </div>
       <div className="relative flex shrink-0 flex-col gap-px pt-2">
         <Glide hover="a, button" />
         <ul className="flex flex-col gap-px">
-          {item("trash")}
           {item("settings")}
         </ul>
         {/* On wider screens your picture is already in the top corner. */}
@@ -155,6 +146,7 @@ export function Sidebar({ variant }: { variant: Variant }) {
             <HardDrive size={14} aria-hidden className="crate-duo shrink-0" />
             <span className={cx("truncate", hidden)}>{desktop ? "Local · this Mac" : "Local · this browser"}</span>
           </Link>
+          <ChoosePlaces className={foot} />
           <Link href="/welcome/" target="_blank" title={t("Help & website")} className={foot}>
             <LifeBuoy size={14} aria-hidden className="crate-duo" />
             <span className="sr-only">{t("Help & website")}</span>
@@ -176,10 +168,30 @@ function LockMark({ hidden }: { hidden: string }) {
   );
 }
 
-/** True while there isn't a single file in Crate yet. */
-function useNewcomer(): boolean {
-  const { snapshot, status } = useLibrary();
-  return status.state === "ready" && snapshot.files.length === 0;
+/** Which places the sidebar shows. A hidden one still opens from search. */
+function ChoosePlaces({ className }: { className: string }) {
+  const t = useT();
+  const { prefs, setPrefs } = useShell();
+  return (
+    <Menu>
+      <MenuTrigger asChild>
+        <button type="button" title={t("Choose what the menu shows")} aria-label={t("Choose what the menu shows")} className={className}>
+          <SlidersHorizontal size={14} aria-hidden className="crate-duo" />
+        </button>
+      </MenuTrigger>
+      <MenuContent align="start" label={t("Choose what the menu shows")}>
+        <MenuLabel>{t("Show in the menu")}</MenuLabel>
+        {HIDEABLE.map((id) => {
+          const on = !prefs.hiddenPlaces.includes(id);
+          return (
+            <MenuCheckboxItem key={id} checked={on} onCheckedChange={() => setPrefs((now) => ({ hiddenPlaces: on ? [...now.hiddenPlaces, id] : now.hiddenPlaces.filter((x) => x !== id) }))}>
+              {t(places.find((p) => p.id === id)!.label)}
+            </MenuCheckboxItem>
+          );
+        })}
+      </MenuContent>
+    </Menu>
+  );
 }
 
 /** Files, words inside them, and every command. */
@@ -201,10 +213,9 @@ function SearchButton({ rail, variant }: { rail: boolean; variant: Variant }) {
 function ConnectedLinks({ rail, variant }: { rail: boolean; variant: Variant }) {
   const t = useT();
   const { path, href, navigate } = useShell();
-  const { connections, backend } = useConnections();
-  const newcomer = useNewcomer() && !connections.length;
-  const { guest } = useAccount();
-  if (backend?.unsupported && !connections.length) return null;
+  const { connections } = useConnections();
+  // Connecting a first folder starts in Files.
+  if (!connections.length) return null;
   const onConnected = normalizePath(path) === "/app/connected/";
   const active = hrefParam(href, "c");
   const go = (to: string) => (e: MouseEvent) => {
@@ -214,14 +225,13 @@ function ConnectedLinks({ rail, variant }: { rail: boolean; variant: Variant }) 
   };
   const hide = wordsHidden(rail, variant);
   return (
-    <Group id="connected" label="Connected folders" rail={rail} variant={variant} hasCurrent={onConnected} folded={newcomer}>
+    <Group id="connected" label="Connected folders" rail={rail} variant={variant} hasCurrent={onConnected}>
       <li>
         <Link href="/app/connected/" onClick={go("/app/connected/")} aria-current={onConnected && !active ? "page" : undefined} className={rowClass(rail, variant, onConnected && !active)}>
           <IconChip active={onConnected && !active}>
             <FolderSync size={14} />
           </IconChip>
-          <span className={hide}>{connections.length ? t("All connected") : t("Connect a folder")}</span>
-          {guest ? <LockMark hidden={hide} /> : null}
+          <span className={hide}>{t("All connected")}</span>
         </Link>
       </li>
       {rail

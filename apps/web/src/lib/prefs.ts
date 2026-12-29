@@ -67,6 +67,8 @@ export const prefsSchema = z.object({
   addDirect: z.boolean().catch(false),
   /** Blur the pictures of files' contents in lists until pointed at, for shared screens. */
   blurPreviews: z.boolean().catch(false),
+  /** Places left out of the sidebar, because this person doesn't use them. */
+  hiddenPlaces: z.array(z.string().max(20)).max(20).catch([]),
   /** The sidebar groups that are folded away. */
   navClosed: z.array(z.string().max(20)).max(20).catch([]),
   /** How PDFs open: a comfortable reading size, the whole page, the page's width, or a fixed zoom. */
@@ -149,6 +151,7 @@ export const defaultPrefs: Prefs = {
   graph: defaultGraph,
   addDirect: false,
   blurPreviews: false,
+  hiddenPlaces: [],
   navClosed: [],
   pdfView: "auto",
   sheetTools: true,

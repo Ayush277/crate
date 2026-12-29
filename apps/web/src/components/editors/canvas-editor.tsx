@@ -518,7 +518,7 @@ function Workspace({ file, initial, dropped, session, onReload }: { file: FileRe
                   editing={editing === n.id}
                   matched={!!query.trim() && matches.includes(n)}
                   file={fileFor(n)}
-                  folder={n.type === "file" ? folderPath(fm, fileFor(n)?.folderId ?? null).map((x) => x.name).join(" / ") || "Library" : undefined}
+                  folder={n.type === "file" ? folderPath(fm, fileFor(n)?.folderId ?? null).map((x) => x.name).join(" / ") || "Files" : undefined}
                   onDown={onNodeDown}
                   onEdit={() => setEditing(n.id)}
                   onDone={(patch) => {
@@ -858,7 +858,7 @@ function FilePicker({ exclude, onClose, onPick }: { exclude: string; onClose: ()
               <input type="checkbox" checked={chosen.has(f.id)} onChange={() => setChosen((c) => (c.has(f.id) ? new Set([...c].filter((x) => x !== f.id)) : new Set([...c, f.id])))} className="accent-[var(--accent)]" />
               <FileTypeIcon ext={f.name.split(".").pop() ?? ""} family={getFormat(f.formatId).family} size={18} />
               <span className="min-w-0 flex-1 truncate">{f.name}</span>
-              <span className="truncate text-xs text-ink-3">{folderPath(fm, f.folderId).map((x) => x.name).join(" / ") || "Library"}</span>
+              <span className="truncate text-xs text-ink-3">{folderPath(fm, f.folderId).map((x) => x.name).join(" / ") || "Files"}</span>
             </label>
           </li>
         ))}

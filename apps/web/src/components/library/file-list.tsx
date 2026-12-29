@@ -316,7 +316,7 @@ export function FileList({ items, context, view, label, selected, onSelect, sort
     });
   };
 
-  const locationOf = (item: Item) => folderPath(fm, item.type === "file" ? item.file.folderId : item.folder.parentId).map((f) => f.name).join(" / ") || "Library";
+  const locationOf = (item: Item) => folderPath(fm, item.type === "file" ? item.file.folderId : item.folder.parentId).map((f) => f.name).join(" / ") || "Files";
   const menuIndex = menuFor === null ? -1 : items.findIndex((x) => itemId(x) === menuFor);
   const menuItem = menuIndex >= 0 ? items[menuIndex]! : null;
   const menuActions = menuItem ? actionsFor(selected.has(itemId(menuItem)) ? selectedItems : [menuItem], quickLook) : null;

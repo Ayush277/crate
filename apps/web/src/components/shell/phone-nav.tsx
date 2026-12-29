@@ -1,11 +1,11 @@
 "use client";
 
 import { cx } from "@crate/ui";
-import { House, Library, Plus, Search, Wrench } from "lucide-react";
+import { CalendarDays, House, Library, Menu as MenuIcon, Plus, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
 import { useT } from "@/lib/i18n";
-import { places, placeForPath, type PlaceId } from "@/lib/places";
+import { navPlace, places, placeForPath, type PlaceId } from "@/lib/places";
 import { NewMenu } from "./new-menu";
 import { useShell } from "./shell-context";
 
@@ -14,9 +14,9 @@ const cell = "flex h-full flex-1 flex-col items-center justify-center gap-0.5 ro
 /** Along the bottom of a phone's screen, within the thumb's reach. An open file has its own tools there instead. */
 export function PhoneNav() {
   const t = useT();
-  const { path, navigate, overlay, setOverlay } = useShell();
-  const place = placeForPath(path);
-  const now = place === "archive" || place === "recent" || place === "starred" ? "library" : place;
+  const { path, prefs, navigate, overlay, setOverlay } = useShell();
+  const now = navPlace(placeForPath(path));
+  const third = prefs.hiddenPlaces.includes("money") ? "planner" : "money";
 
   // Messages and floating panels sit above the bar (globals.css).
   useEffect(() => {
@@ -60,11 +60,11 @@ export function PhoneNav() {
           }
         />
       </div>
-      <button type="button" aria-label={t("Search files and commands")} aria-expanded={overlay === "palette"} onClick={() => setOverlay("palette")} className={cx(cell, "text-ink-2")}>
-        <Search size={20} aria-hidden />
-        {t("Search")}
+      {go(third, third === "money" ? <Wallet size={20} aria-hidden /> : <CalendarDays size={20} aria-hidden />)}
+      <button type="button" aria-label={t("Open navigation")} aria-expanded={overlay === "drawer"} onClick={() => setOverlay("drawer")} className={cx(cell, now && !["home", "library", third].includes(now) ? "font-medium text-accent" : "text-ink-2")}>
+        <MenuIcon size={20} aria-hidden />
+        {t("More")}
       </button>
-      {go("tools", <Wrench size={20} aria-hidden />)}
     </nav>
   );
 }

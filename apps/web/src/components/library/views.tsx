@@ -50,7 +50,7 @@ export function LibraryView() {
           icon={<FolderX size={18} aria-hidden />}
           title={t("This folder isn't available")}
           actions={
-            <LinkButton href="/app/library/">Go to Library</LinkButton>
+            <LinkButton href="/app/library/">Go to Files</LinkButton>
           }
         >
           It may have been moved to Trash or deleted.
@@ -60,8 +60,8 @@ export function LibraryView() {
   }
 
   const path = folderPath(fm, currentFolder);
-  const crumbs = currentFolder ? [{ label: t("Library"), href: "/app/library/" }, ...path.slice(0, -1).map((f) => ({ label: f.name, href: folderHref(f.id) }))] : [];
-  const title = path.at(-1)?.name ?? "Library";
+  const crumbs = currentFolder ? [{ label: t("Files"), href: "/app/library/" }, ...path.slice(0, -1).map((f) => ({ label: f.name, href: folderHref(f.id) }))] : [];
+  const title = path.at(-1)?.name ?? "Files";
   const live = snapshot.files.filter((f) => fileActive(fm, f));
   const archived = snapshot.files.filter((f) => fileLive(fm, f) && !fileActive(fm, f)).length;
 
@@ -99,7 +99,7 @@ export function RecentView() {
       items={items}
       context="recent"
       empty={
-        <EmptyState icon={<Clock size={18} aria-hidden />} title={t("Nothing opened yet")} actions={<LinkButton href="/app/library/">{t("Go to Library")}</LinkButton>}>
+        <EmptyState icon={<Clock size={18} aria-hidden />} title={t("Nothing opened yet")} actions={<LinkButton href="/app/library/">{t("Go to Files")}</LinkButton>}>
           Files you open will appear here.
         </EmptyState>
       }
@@ -118,7 +118,7 @@ export function StarredView() {
       items={items}
       context="starred"
       empty={
-        <EmptyState icon={<Star size={18} aria-hidden />} title={t("No starred files")} actions={<LinkButton href="/app/library/">{t("Go to Library")}</LinkButton>}>
+        <EmptyState icon={<Star size={18} aria-hidden />} title={t("No starred files")} actions={<LinkButton href="/app/library/">{t("Go to Files")}</LinkButton>}>
           Star a file from its actions menu or details panel to keep it here.
         </EmptyState>
       }
@@ -137,7 +137,7 @@ export function ArchiveView() {
       items={items}
       context="archive"
       empty={
-        <EmptyState icon={<Archive size={18} aria-hidden />} title={t("Nothing archived")} actions={<LinkButton href="/app/library/">{t("Go to Library")}</LinkButton>}>
+        <EmptyState icon={<Archive size={18} aria-hidden />} title={t("Nothing archived")} actions={<LinkButton href="/app/library/">{t("Go to Files")}</LinkButton>}>
           Archive old files from their actions menu to tidy your Library without deleting anything.
         </EmptyState>
       }
@@ -164,7 +164,7 @@ export function TrashView() {
         ) : null
       }
       empty={
-        <EmptyState icon={<Trash2 size={18} aria-hidden />} title={t("Trash is empty")} actions={<LinkButton href="/app/library/">{t("Go to Library")}</LinkButton>}>
+        <EmptyState icon={<Trash2 size={18} aria-hidden />} title={t("Trash is empty")} actions={<LinkButton href="/app/library/">{t("Go to Files")}</LinkButton>}>
           Files and folders you delete go here first, so you can restore them.
         </EmptyState>
       }

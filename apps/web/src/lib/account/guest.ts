@@ -5,7 +5,7 @@ import type { FileRecord } from "@crate/file-core";
  * three files and have three tabs open, to read. Everything else (more of either, editing, new files and
  * folders, Tools, Templates, the Planner, the Graph, connected folders, live editing, sharing, converting,
  * PDF tools, Ask, Extract, Team) asks them to sign up, which is free. Every tab counts, Home and the sample
- * files included. Whatever is locked, the files stay on the person's own device, and downloading, deleting
+ * files included. Money, Saved and Boards need an account too. Whatever is locked, the files stay on the person's own device, and downloading, deleting
  * and backing them up never needs an account.
  */
 
@@ -34,7 +34,10 @@ export const LOCKED = {
   restore: "Restoring a backup",
   tools: "Tools",
   templates: "Templates",
-  planner: "Planner",
+  planner: "Plan",
+  money: "Money",
+  saved: "Saved",
+  boards: "Boards",
   graph: "Graph",
   connected: "Connected folders",
   lock: "Password locks",
@@ -57,6 +60,9 @@ export const LOCKED_PLACES: Readonly<Partial<Record<string, LockedFeature>>> = {
   planner: "planner",
   graph: "graph",
   team: "team",
+  money: "money",
+  saved: "saved",
+  boards: "boards",
 };
 
 /** The name as it reads inside a sentence: places keep their capital, the rest is lower case. */

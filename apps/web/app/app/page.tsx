@@ -10,6 +10,8 @@ import { useAccount } from "@/components/account/account-context";
 import { ComingUp } from "@/components/dates/coming-up";
 import { BackupBanner } from "@/components/backup/backup-context";
 import { CrateAlive } from "@/components/crate-alive";
+import { MonthSoFar } from "@/components/home/month-so-far";
+import { OneBox } from "@/components/home/one-box";
 import { HomeFiles } from "@/components/home/home-files";
 import { HomeFolders } from "@/components/home/home-folders";
 import { YourDay } from "@/components/planner/your-day";
@@ -161,6 +163,7 @@ export default function HomePage() {
   return (
     <AppPage title="Home" heading={null}>
       <HomeHero {...totals} empty={empty} />
+      <OneBox className="mt-3" />
       {empty ? null : (
         <div className="mt-3">
           <StartNew />
@@ -177,6 +180,7 @@ export default function HomePage() {
           <FirstSteps />
           <div className="mt-8 grid items-start gap-x-6 gap-y-8 lg:grid-cols-[repeat(auto-fit,minmax(360px,1fr))]">
             <YourDay />
+            <MonthSoFar />
             <ComingUp />
           </div>
         </>

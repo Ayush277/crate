@@ -146,7 +146,7 @@ export function HomeFiles({ snapshot, loading }: { snapshot: Snapshot; loading: 
                 </button>
                 {more && matching.length > MANY ? (
                   <Link href="/app/library/" className={cx(textLink, "px-2 py-1")}>
-                    {t("The rest are in the Library")}
+                    {t("The rest are in Files")}
                   </Link>
                 ) : null}
               </div>

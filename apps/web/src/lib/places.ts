@@ -1,6 +1,6 @@
 import type { ShortcutId } from "./shortcuts.ts";
 
-export type PlaceId = "home" | "recent" | "starred" | "library" | "planner" | "graph" | "templates" | "tools" | "ask" | "team" | "archive" | "trash" | "settings";
+export type PlaceId = "home" | "recent" | "starred" | "library" | "money" | "planner" | "saved" | "boards" | "graph" | "templates" | "tools" | "ask" | "team" | "archive" | "trash" | "settings";
 
 export interface Place {
   id: PlaceId;
@@ -13,10 +13,13 @@ export const places: readonly Place[] = [
   { id: "home", label: "Home", href: "/app/", shortcut: "goHome" },
   { id: "recent", label: "Recent", href: "/app/recent/", shortcut: "goRecent" },
   { id: "starred", label: "Starred", href: "/app/starred/", shortcut: "goStarred" },
-  { id: "library", label: "Library", href: "/app/library/", shortcut: "goLibrary" },
-  { id: "ask", label: "Ask", href: "/app/ask/", shortcut: "goAsk" },
+  { id: "library", label: "Files", href: "/app/library/", shortcut: "goLibrary" },
+  { id: "money", label: "Money", href: "/app/money/", shortcut: "goMoney" },
+  { id: "planner", label: "Plan", href: "/app/planner/", shortcut: "goPlanner" },
+  { id: "saved", label: "Saved", href: "/app/saved/", shortcut: "goSaved" },
+  { id: "boards", label: "Boards", href: "/app/boards/", shortcut: "goBoards" },
   { id: "team", label: "Team", href: "/app/team/", shortcut: "goTeam" },
-  { id: "planner", label: "Planner", href: "/app/planner/", shortcut: "goPlanner" },
+  { id: "ask", label: "Ask", href: "/app/ask/", shortcut: "goAsk" },
   { id: "graph", label: "Graph", href: "/app/graph/", shortcut: "goGraph" },
   { id: "templates", label: "Templates", href: "/app/templates/", shortcut: "goTemplates" },
   { id: "tools", label: "Tools", href: "/app/tools/", shortcut: "goTools" },
@@ -25,17 +28,20 @@ export const places: readonly Place[] = [
   { id: "settings", label: "Settings", href: "/app/settings/", shortcut: "goSettings" },
 ];
 
-/** The sidebar, in groups. Archived files are a view of the Library, at the top of it. */
-export const NAV_GROUPS: readonly { id: string; label: string; places: readonly PlaceId[]; /** Still being tried out. */ beta?: true }[] = [
-  { id: "files", label: "Files", places: ["library", "recent", "starred"] },
-  { id: "create", label: "Create", places: ["templates", "tools", "ask"] },
-  { id: "plan", label: "Plan", places: ["planner", "graph", "team"], beta: true },
-];
+/** The sidebar: one place for each job. Everything else opens from search and from the place that needs it. */
+export const NAV: readonly PlaceId[] = ["home", "library", "money", "planner", "saved", "boards", "team"];
+/** The ones people can hide when they don't use them. */
+export const HIDEABLE: readonly PlaceId[] = ["money", "planner", "saved", "boards", "team"];
+/** Where a page belongs in the sidebar when it isn't there itself. */
+const PARENT: Partial<Record<PlaceId, PlaceId>> = { recent: "library", starred: "library", archive: "library", trash: "library", graph: "boards", ask: "home", tools: "home", templates: "home" };
+export const navPlace = (id: PlaceId | null): PlaceId | null => (id ? (PARENT[id] ?? id) : null);
+
 export const LIBRARY_VIEWS: readonly { id: PlaceId; label: string }[] = [
   { id: "library", label: "All files" },
   { id: "recent", label: "Recent" },
   { id: "starred", label: "Starred" },
   { id: "archive", label: "Archived" },
+  { id: "trash", label: "Trash" },
 ];
 
 export const settingsSections = [

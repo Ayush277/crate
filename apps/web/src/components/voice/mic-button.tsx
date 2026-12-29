@@ -2,9 +2,10 @@
 
 import { cx, IconButton, useToast } from "@crate/ui";
 import { Mic, MicOff } from "lucide-react";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { applyVoiceCommands, ERRORS, joinSpoken, recognitionCtor, voiceLang, VOICE_LANGS, type Recognition } from "@/lib/voice";
 
+const never = () => () => undefined;
 /** Only one microphone listens at a time, across the whole app. */
 let current: { stop: () => void } | null = null;
 
@@ -23,8 +24,10 @@ export function MicButton({ onText, onInterim, size = "sm", className, label = "
   });
   useEffect(() => () => rec.current?.abort(), []);
 
-  const Ctor = typeof window === "undefined" ? null : recognitionCtor();
-  const lang = VOICE_LANGS.find((l) => l.id === voiceLang())?.label ?? "";
+  // The page is drawn before the browser and its language are known, and must start out the same.
+  const here = useSyncExternalStore(never, () => true, () => false);
+  const Ctor = here ? recognitionCtor() : null;
+  const lang = here ? (VOICE_LANGS.find((l) => l.id === voiceLang())?.label ?? "") : "";
 
   const stop = () => {
     rec.current?.stop();
@@ -72,7 +75,7 @@ export function MicButton({ onText, onInterim, size = "sm", className, label = "
 
   return (
     <IconButton
-      label={listening ? `Stop listening (${lang})` : `${label}: speak to type (${lang}). Your browser's speech service does the recognition.`}
+      label={listening ? `Stop listening (${lang})` : `${label}: speak to type${lang ? ` (${lang})` : ""}. Your browser's speech service does the recognition.`}
       size={size}
       aria-pressed={listening}
       onMouseDown={(e) => e.preventDefault()}
@@ -85,7 +88,7 @@ export function MicButton({ onText, onInterim, size = "sm", className, label = "
           <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-danger/40 motion-reduce:animate-none" />
           <Mic size={size === "xs" ? 13 : 14} aria-hidden />
         </span>
-      ) : Ctor === null && typeof window !== "undefined" ? (
+      ) : Ctor === null && here ? (
         <MicOff size={size === "xs" ? 13 : 14} aria-hidden />
       ) : (
         <Mic size={size === "xs" ? 13 : 14} aria-hidden />

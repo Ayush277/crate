@@ -5,10 +5,12 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useBackup, useBackupNeed } from "@/components/backup/backup-context";
 import { useFileDates } from "@/components/dates/use-file-dates";
 import { useLibrary } from "@/components/library/library-context";
+import { useMoney } from "@/components/money/use-money";
 import { useSync, type DriveSyncState } from "@/components/sync/sync-context";
 import { onDesktop } from "@/lib/desktop/native";
 import { translate, type T } from "@/lib/i18n";
 import { among, byTone, forgetGone, newsKey, noNotices, noticesNow, onNotices, someNames, type Notice } from "@/lib/notices";
+import { daysTo, monthReport, nearLimit } from "@/lib/money/month";
 import { fileHref } from "@/lib/places";
 import { addDays, dayKey, isDone, overdue, parseDay, tasksOn, type Task } from "@/lib/planner/model";
 import { onPlannerChange, plannerStore } from "@/lib/planner/store";
@@ -24,6 +26,7 @@ const DATES = 4;
 const RELEASE_DAYS = 10;
 
 const PLANNER = "/app/planner/";
+const MONEY = "/app/money/";
 const SYNC = "/app/account/#sync-title";
 const clock = (t: string) => {
   const [h, m] = t.split(":").map(Number);
@@ -84,6 +87,7 @@ export function useNotices(version: boolean): { list: Notice[]; fresh: ReadonlyS
   const needs = need?.state ?? null;
   const changed = need?.files ?? 0;
   const { auto } = useBackup().automatic;
+  const { entries, settings, show } = useMoney();
 
   const now = useMemo(() => {
     const t: T = (text, vars) => translate(lang, text, vars);
@@ -134,6 +138,26 @@ export function useNotices(version: boolean): { list: Notice[]; fresh: ReadonlyS
         });
     }
 
+    if (planner) {
+      const { today } = planner;
+      for (const b of settings.bills) {
+        const left = daysTo(b.due, today);
+        if (left > 1) continue;
+        const name = b.amount ? `${b.name}, ${show(b.amount)}` : b.name;
+        out.push({ id: `bill:${b.id}:${b.due}`, tone: left < 1 ? "bad" : "soon", about: "money", title: left < 0 ? t("Late: {name}", { name }) : left === 0 ? t("Today: {name}", { name }) : t("Tomorrow: {name}", { name }), note: t("A bill to pay"), href: MONEY, since: left < 0 ? 2 : 1 - left });
+      }
+      const month = today.slice(0, 7);
+      if (settings.limit || Object.values(settings.limits).some(Boolean)) {
+        const r = monthReport(entries, month, today, settings.limit, settings.limits);
+        for (const [name, spent, limit] of [["", r.spent, settings.limit] as const, ...r.groups.map((g) => [g.name, g.amount, g.limit] as const)]) {
+          const near = nearLimit(spent, limit);
+          if (near === "fine") continue;
+          const of = name || t("this month");
+          out.push({ id: `limit:${month}:${name}`, tone: near === "over" ? "bad" : "soon", about: "money", title: near === "over" ? t("Over the limit for {name}", { name: of }) : t("Close to the limit for {name}", { name: of }), note: t("{spent} of {limit}", { spent: show(spent), limit: show(limit) }), href: MONEY, since: near === "over" ? 1 : 0, quiet: true });
+        }
+      }
+    }
+
     const near = dates?.filter((d) => !d.hidden && d.left <= AHEAD) ?? [];
     for (const d of near.slice(0, DATES)) {
       const what = d.left === 0 ? t("Today: {name}", { name: d.what }) : d.left === 1 ? t("Tomorrow: {name}", { name: d.what }) : t("In {n} days: {name}", { n: d.left, name: d.what });
@@ -146,7 +170,7 @@ export function useNotices(version: boolean): { list: Notice[]; fresh: ReadonlyS
     const release = WHATS_NEW[0]!;
     if (planner && planner.today < addDays(release.id.slice(0, 10), RELEASE_DAYS)) out.push({ id: `news:${release.id}`, tone: "good", about: "crate", title: release.title, note: t("See what's new in Crate.") });
     return out;
-  }, [lang, planner, dates, sync, online, needs, changed, auto.every, auto.problem, version]);
+  }, [lang, planner, dates, sync, online, needs, changed, auto.every, auto.problem, version, entries, settings, show]);
 
   const ready = planner !== null && dates !== null;
   const list = useMemo(() => [...now, ...kept.list].sort(byTone), [now, kept.list]);

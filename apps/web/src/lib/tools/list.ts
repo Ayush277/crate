@@ -35,4 +35,6 @@ export function mostUsed(uses: Readonly<Record<string, number>>, count = 4): Too
   return used.reduce((n, t) => n + uses[t.id]!, 0) < 3 ? [] : used.slice(0, count).map((t) => t.id);
 }
 
-export const toolHref = (id: ToolId) => `/app/tools/?t=${id}`;
+/** Two of them grew into places of their own. */
+const MOVED: Partial<Record<ToolId, string>> = { money: "/app/money/", links: "/app/saved/" };
+export const toolHref = (id: ToolId) => MOVED[id] ?? `/app/tools/?t=${id}`;

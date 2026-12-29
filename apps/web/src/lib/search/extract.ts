@@ -48,11 +48,16 @@ function cap(pages: string[]): string[] {
   });
 }
 
-async function pdfText(blob: Blob, opts: ExtractOptions): Promise<Extracted> {
+/** Opens a PDF for reading. The caller destroys the task when it's done. */
+export async function openPdf(blob: Blob, password?: string) {
   const pdfjs = await import("pdfjs-dist");
   const ASSETS = "/vendor/pdfjs";
   pdfjs.GlobalWorkerOptions.workerSrc = `${ASSETS}/pdf.worker.min.mjs`;
-  const task = pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), cMapUrl: `${ASSETS}/cmaps/`, standardFontDataUrl: `${ASSETS}/standard_fonts/`, wasmUrl: `${ASSETS}/wasm/`, iccUrl: `${ASSETS}/iccs/`, enableXfa: false });
+  return pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), cMapUrl: `${ASSETS}/cmaps/`, standardFontDataUrl: `${ASSETS}/standard_fonts/`, wasmUrl: `${ASSETS}/wasm/`, iccUrl: `${ASSETS}/iccs/`, enableXfa: false, ...(password ? { password } : {}) });
+}
+
+async function pdfText(blob: Blob, opts: ExtractOptions): Promise<Extracted> {
+  const task = await openPdf(blob);
   const doc = await task.promise;
   try {
     const pages: string[] = [];

@@ -3,7 +3,7 @@
 import { Button, cx, useToast } from "@crate/ui";
 import { ArrowUp, ClipboardCopy, FileText, KeyRound, Loader2, MessageSquareText, Square, X } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AppPage } from "@/components/shell/page";
 import { useShell } from "@/components/shell/shell-context";
 import { useLibrary } from "@/components/library/library-context";
@@ -117,6 +117,15 @@ export function AskView() {
       stop.current = null;
     }
   };
+
+  // A question sent on from the box on Home is asked once, as soon as the files' text is in.
+  const came = hrefParam(href, "q");
+  const asked = useRef<string | null>(null);
+  useEffect(() => {
+    if (!came || asked.current === came || (!index.status.ready && index.status.total > 0)) return;
+    asked.current = came;
+    void ask(came);
+  });
 
   const open = (src: Source) => {
     if (src.page) markPage(src.fileId, src.page);
