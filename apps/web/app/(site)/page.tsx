@@ -18,6 +18,7 @@ import { TourDemo } from "@/components/marketing/tour-demo";
 import { ProductVideo, WatchVideo } from "@/components/marketing/product-video";
 import { FeedbackWall } from "@/components/account/feedback-wall";
 import { StarRepo } from "@/components/account/star-repo";
+import { StarNote } from "@/components/marketing/star-note";
 import { Faq, FinalCta } from "@/components/marketing/site/sections";
 
 /* White on near black, whatever the app's theme. */
@@ -224,8 +225,10 @@ export default function HomePage() {
                 Crate&apos;s code is public on GitHub, so anyone can check what it does with files: nothing leaves your device unless you send it. Follow the build, report a problem or ask for a feature.
               </p>
             </div>
-            <div className="flex flex-wrap gap-3 md:justify-end">
-              <StarRepo className="h-11 rounded-[12px]" />
+            <div className="flex flex-wrap gap-x-7 gap-y-6 pt-20 md:justify-end md:pt-16">
+              <StarNote side="above" words="A star helps a lot!" wait={300}>
+                <StarRepo className="h-11 rounded-[12px]" />
+              </StarNote>
               <Link href="/open-source/" className="inline-flex h-11 items-center gap-2 rounded-[12px] border border-white/15 bg-white/[0.06] px-5 text-[15px] font-medium text-white hover:bg-white/[0.12]">
                 Code and licences <ArrowRight size={15} aria-hidden />
               </Link>

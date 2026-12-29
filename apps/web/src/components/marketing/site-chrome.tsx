@@ -4,7 +4,7 @@ import { COPYRIGHT, creator, REPO_URL } from "@/lib/creator";
 import { SmoothScroll } from "../motion/smooth-scroll";
 import Link from "next/link";
 import { everydayTools, TOOLS } from "@/lib/seo";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { accountsEnabled } from "@/lib/account/config";
 import { isSignedInHere } from "@/lib/account/session-hint";
 import { useEffect, useState, type ReactNode } from "react";
@@ -12,6 +12,7 @@ import { Wordmark } from "../wordmark";
 import { CreatorCard, SocialIcons } from "../creator-card";
 import { StarRepo } from "../account/star-repo";
 import { DownloadButton } from "./download-button";
+import { StarNote } from "./star-note";
 import { OPEN_HREF } from "./site/ui";
 
 const nav: { href: string; label: string }[] = [
@@ -52,6 +53,7 @@ export function SiteHeader() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
   const router = useRouter();
+  const home = usePathname() === "/";
   // Someone already signed in on this device skips the sign-in page and lands on Home straight away.
   useEffect(() => {
     if (!isSignedInHere()) return;
@@ -83,7 +85,13 @@ export function SiteHeader() {
           ))}
         </nav>
         <span className="site-nav-star max-xl:hidden">
-          <StarRepo dark compact label="Star" className="h-9 rounded-[10px]" />
+          {home ? (
+            <StarNote words="Like Crate? Star it!" wait={1400}>
+              <StarRepo dark compact label="Star" className="h-9 rounded-[10px]" />
+            </StarNote>
+          ) : (
+            <StarRepo dark compact label="Star" className="h-9 rounded-[10px]" />
+          )}
         </span>
         {accountsEnabled ? (
           <Link href="/login/" className="-mx-1 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[13px] font-medium text-white/80 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:shadow-focus max-lg:hidden">

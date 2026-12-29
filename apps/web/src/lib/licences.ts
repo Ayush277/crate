@@ -66,6 +66,7 @@ export const licences: readonly LicenceEntry[] = [
   { name: "@huggingface/transformers", licence: "Apache-2.0", url: "https://github.com/huggingface/transformers.js", use: "Voice typing on this device" },
   { name: "onnxruntime-web", licence: "MIT", url: "https://github.com/microsoft/onnxruntime", use: "Running the voice typing model on this device" },
   { name: "Whisper (base)", licence: "Apache-2.0", url: "https://huggingface.co/onnx-community/whisper-base", use: "OpenAI's speech model, downloaded only when you ask for voice typing on this device" },
+  { name: "Caveat (@fontsource/caveat)", licence: "OFL-1.1", url: "https://github.com/googlefonts/caveat", use: "The handwritten note on the website" },
   { name: "qrcode-generator", licence: "MIT", url: "https://github.com/kazuhikoarase/qrcode-generator", use: "Making QR codes" },
   { name: "jsqr", licence: "Apache-2.0", url: "https://github.com/cozmo/jsQR", use: "Reading QR codes" },
   { name: "libheif-js", licence: "LGPL-3.0", url: "https://github.com/catdad-experiments/libheif-js", use: "Opening iPhone photos (HEIC). An unchanged, separate file, loaded only when a photo needs it" },

@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>Nobody reads all 40 pages. Crate does.</b><br>
-  Drop in any file and ask: PDF, Word, Excel, PowerPoint, a scan or a photo. Crate finds the line that matters and opens it, so you can see it for yourself.<br>
+  Drop in all your files: PDF, Word, Excel, PowerPoint, scans and photos. Search once, with no AI, or ask a question, and see the exact line in every file that has it.<br>
   Your files stay on your device unless you choose to send them. Free: read three files with no account, or sign up free with Google for everything.<br>
   <b><a href="https://cratefiles.vercel.app">Open it in your browser</a> · <a href="https://cratefiles.vercel.app/download/">Download for Mac</a></b>
 </p>
@@ -45,6 +45,10 @@ Is the answer spread over several files? Turn it into a board: each file becomes
 The menu has three places: Home, Files and Boards. A spending diary, a planner, saved videos and pages, and a team space are extras. Add the ones you use in Settings.
 
 ## What's new
+
+<p align="center">
+  <img src="docs/assets/crate-search.png" alt="Crate's Home after typing ferry: the word is marked in a page of a PDF and in a row of an Excel sheet, matched word for word without AI" width="880">
+</p>
 
 - **Search shows the words themselves.** Marked in the real page, table row or photo, from the box on Home, with no AI.
 - **Tabs for a lot of files.** They shrink as you open more, and one button lists them all by name. Up to 50.

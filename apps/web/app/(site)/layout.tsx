@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import "@fontsource/caveat/latin-600.css";
 import "../site.css";
 import { SiteFooter, SiteHeader } from "@/components/marketing/site-chrome";
 

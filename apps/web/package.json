@@ -102,6 +102,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@fontsource/caveat": "^6.0.1",
     "@huggingface/transformers": "4.4.0",
     "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4.3.5",

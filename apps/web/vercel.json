@@ -2,5 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "cd ../.. && npm ci",
-  "buildCommand": "node scripts/vercel-build.mjs"
+  "buildCommand": "node scripts/vercel-build.mjs",
+  "git": { "deploymentEnabled": { "**": false, "main": true } },
+  "redirects": [
+    { "source": "/video/:old(what-is-crate|crate-shows-the-proof)-small.mp4", "destination": "/video/crate-in-a-minute-small.mp4", "permanent": false },
+    { "source": "/video/:old(what-is-crate|crate-shows-the-proof).mp4", "destination": "/video/crate-in-a-minute.mp4", "permanent": false },
+    { "source": "/video/:old(what-is-crate|crate-shows-the-proof).webp", "destination": "/video/crate-in-a-minute.webp", "permanent": false }
+  ]
 }

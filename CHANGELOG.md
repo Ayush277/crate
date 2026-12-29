@@ -8,6 +8,8 @@
 - The website's first screen: a headline that changes, and a demo that plays by itself, from dropping in 100 files to asking one a question. It can be paused, and it stays still for anyone who asked for less motion.
 - A list of everything Crate does, counted, on the Features page. Every demo and the video end by saying how small a part of it they showed.
 - A new video, 64 seconds, with a voice and captions.
+- A pen note on the website: a ring drawn around the Star button, an arrow and a few words by hand. It lies over the page, so nothing moves, and it's gone for good once the button is pressed.
+- Lighter to host: only `main` is published now, not every branch, and two older videos are gone (their addresses lead to the new one).
 - Crate is for one thing now: drop in any file, ask, and see the line the answer came from.
   - The menu has three places: Home, Files and Boards. Money, Plan, Saved and Team are extras. Turn on the ones you use in Settings, Extras, or with the small sliders button in the menu. Everything in them is still there.
   - Home is one box to ask or add with, your files, and what needs you today. The row of tiles for making files moved into New.

@@ -214,3 +214,28 @@
 @keyframes tour-changed { 30% { background: rgb(80 220 140 / 0.35); } }
 @keyframes tour-blink { 50% { opacity: 0; } }
 @keyframes tour-fill { from { transform: scaleX(0); } }
+
+/* The pen note around a Star button (star-note.tsx). */
+.star-note { position: absolute; inset: 0; z-index: 2; pointer-events: none; color: #FFD84D; transition: opacity 200ms; }
+.star-note svg { overflow: visible; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.star-ring { position: absolute; left: -15px; top: -12px; width: calc(100% + 30px); height: calc(100% + 24px); }
+.star-say { position: absolute; left: 46%; top: calc(100% + 13px); display: flex; align-items: flex-end; width: max-content; }
+.star-say > b { margin: 0 0 -9px 3px; font: 600 27px/1 "Caveat", "Segoe Print", "Bradley Hand", cursive; letter-spacing: 0.005em; white-space: nowrap; rotate: -4deg; }
+.star-doodle { margin: 0 0 2px 7px; rotate: 9deg; }
+/* Above the button the arrow comes down to it instead. */
+.star-note-above .star-say { left: 20px; top: auto; bottom: calc(100% + 12px); align-items: flex-start; }
+.star-note-above .star-arrow { transform: scaleY(-1); }
+.star-note-above .star-say > b { margin: -4px 0 0 3px; }
+.star-note-above .star-doodle { margin-top: -10px; }
+/* The bar shrinks once the page scrolls, and other things pass under it. */
+.site-bar[data-small] .star-note { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .star-ink { stroke-dasharray: 1 1.2; animation: star-ink 700ms cubic-bezier(.5,.1,.3,1) both; }
+  .star-say > b { animation: star-write 620ms cubic-bezier(.4,.1,.4,1) 1550ms both; }
+  .star-arrow, .star-doodle { animation: star-nudge 3.6s ease-in-out 3200ms infinite; }
+  .star-doodle { animation-name: star-turn; }
+}
+@keyframes star-ink { from { stroke-dashoffset: 1.02; opacity: 0; } 4% { opacity: var(--o, 1); } to { stroke-dashoffset: 0; } }
+@keyframes star-write { from { clip-path: inset(-20% 100% -30% 0); } to { clip-path: inset(-20% -6% -30% 0); } }
+@keyframes star-nudge { 0%, 62%, 100% { translate: 0; } 70%, 86% { translate: -4px -5px; } 78%, 94% { translate: 0; } }
+@keyframes star-turn { 0%, 62%, 100% { rotate: 9deg; } 74% { rotate: -14deg; } 88% { rotate: 22deg; } }
