@@ -20,7 +20,7 @@ const SUPABASE_STANDIN = `
   grant execute on function auth.uid() to anon, authenticated;
   create schema storage;
   create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-  create table storage.objects (id bigserial primary key, bucket_id text, name text, owner uuid, owner_id text default current_setting('request.jwt.claim.sub', true));
+  create table storage.objects (id bigserial primary key, bucket_id text, name text, metadata jsonb, owner uuid, owner_id text default current_setting('request.jwt.claim.sub', true));
   create function storage.foldername(name text) returns text[] language sql immutable as $$
     select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1]
   $$;
@@ -61,6 +61,7 @@ beforeAll(async () => {
   await db.exec(SUPABASE_STANDIN);
   await db.exec(readFileSync(new URL("./migrations/20261212000000_accounts.sql", import.meta.url), "utf8"));
   await db.exec(readFileSync(new URL("./migrations/20261213000000_short_links.sql", import.meta.url), "utf8"));
+  await db.exec(readFileSync(new URL("./migrations/20261229000000_privacy_and_limits.sql", import.meta.url), "utf8"));
   // Three Google sign-ups: Asha with a Google picture, Ben without, and an admin.
   await db.query("insert into auth.users (id, raw_user_meta_data) values ($1, $2), ($3, $4), ($5, $6)", [
     ASHA, { full_name: "Asha Rao", picture: GOOGLE_PIC },
@@ -72,7 +73,7 @@ beforeAll(async () => {
 
 describe("accounts schema", () => {
   it("creates a profile on first sign-in, keeping only a Google picture", async () => {
-    const rows = await as<{ id: string; display_name: string; avatar_url: string | null }>("anon", "select id, display_name, avatar_url from public.profiles order by display_name");
+    const rows = await as<{ id: string; display_name: string; avatar_url: string | null }>(ADMIN, "select id, display_name, avatar_url from public.profiles order by display_name");
     expect(rows).toEqual([
       { id: ASHA, display_name: "Asha Rao", avatar_url: GOOGLE_PIC },
       { id: BEN, display_name: "Ben Ito", avatar_url: null },
@@ -80,11 +81,28 @@ describe("accounts schema", () => {
     ]);
   });
 
+  it("shows other people's profiles only beside feedback the website shows", async () => {
+    const ids = async (who: string) => (await as<{ id: string }>(who, "select id from public.profiles order by id")).map((r) => r.id);
+    expect(await ids("anon")).toEqual([]);
+    expect(await ids(BEN)).toEqual([BEN]);
+    expect(await ids(ADMIN)).toEqual([ASHA, BEN, ADMIN]);
+    await as(ASHA, "insert into public.feedback (user_id, stars) values ($1, 5)", [ASHA]);
+    expect(await ids("anon")).toEqual([ASHA]);
+    expect(await ids(BEN)).toEqual([ASHA, BEN]);
+    expect(await as("anon", "select f.stars, p.display_name from public.feedback f join public.profiles p on p.id = f.user_id")).toEqual([{ stars: 5, display_name: "Asha Rao" }]);
+    await fails("anon", "select bio from public.profiles");
+    await fails("anon", "select * from public.profiles");
+    await as(ADMIN, "update public.feedback set hidden = true where user_id = $1", [ASHA]);
+    expect(await ids("anon")).toEqual([]);
+    expect(await ids(BEN)).toEqual([BEN]);
+    await as(ASHA, "delete from public.feedback where user_id = $1", [ASHA]);
+  });
+
   it("lets people edit only their own profile, within limits", async () => {
     await as(ASHA, "update public.profiles set role = 'Designer', organization = 'Northwind', website = 'https://asha.example' where id = $1", [ASHA]);
     const changed = await as(ASHA, "update public.profiles set role = 'Hacker' where id = $1 returning id", [BEN]);
     expect(changed).toEqual([]);
-    expect((await as<{ role: string }>("anon", "select role from public.profiles where id = $1", [BEN]))[0]!.role).toBe("");
+    expect((await as<{ role: string }>(BEN, "select role from public.profiles where id = $1", [BEN]))[0]!.role).toBe("");
     await fails(ASHA, "update public.profiles set display_name = repeat('x', 61) where id = $1", [ASHA]);
     await fails(ASHA, "update public.profiles set website = 'javascript:alert(1)' where id = $1", [ASHA]);
     await fails(ASHA, "update public.profiles set avatar_url = 'https://evil.example/pixel.gif' where id = $1", [ASHA]);
@@ -159,11 +177,26 @@ describe("accounts schema", () => {
     expect(await as(ASHA, "delete from storage.objects where bucket_id = 'shares' returning name", [])).toEqual([{ name: "abcdEFGH1234-_xy" }]);
   });
 
+  it("stops one person from filling the storage", async () => {
+    const share = "insert into storage.objects (bucket_id, name, metadata) values ('shares', $1, jsonb_build_object('size', $2::bigint))";
+    const id = (n: number) => String(n).padStart(16, "0");
+    for (let i = 0; i < 10; i++) await as(ASHA, share, [id(i), 10 * 1024 * 1024]);
+    await fails(ASHA, share, [id(10), 1]);
+    await as(BEN, share, [id(11), 1]);
+    await as(ASHA, "delete from storage.objects where bucket_id = 'shares' and name = $1", [id(0)]);
+    await as(ASHA, share, [id(12), 1]);
+    for (let i = 0; i < 199; i++) await as(BEN, share, [id(100 + i), 1]);
+    await fails(BEN, share, [id(400), 1]);
+    for (let i = 0; i < 10; i++) await as(BEN, "insert into storage.objects (bucket_id, name) values ('avatars', $1)", [`${BEN}/${i}.png`]);
+    await fails(BEN, "insert into storage.objects (bucket_id, name) values ('avatars', $1)", [`${BEN}/x.png`]);
+    await as("postgres", "delete from storage.objects");
+  });
+
   it("deletes an account with its profile and feedback, and only your own", async () => {
     await fails("anon", "select public.delete_my_account()");
     await as(ASHA, "select public.delete_my_account()");
-    expect(await as("anon", "select id from public.profiles where id = $1", [ASHA])).toEqual([]);
+    expect(await as(ADMIN, "select id from public.profiles where id = $1", [ASHA])).toEqual([]);
     expect(await as("anon", "select id from public.feedback where user_id = $1", [ASHA])).toEqual([]);
-    expect(await as("anon", "select id from public.profiles where id = $1", [BEN])).toHaveLength(1);
+    expect(await as(ADMIN, "select id from public.profiles where id = $1", [BEN])).toHaveLength(1);
   });
 });

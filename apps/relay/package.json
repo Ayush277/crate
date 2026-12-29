@@ -6,7 +6,7 @@
   "description": "Crate's live collaboration relay: passes end-to-end encrypted edits between people in a room. It can't read them.",
   "type": "module",
   "scripts": {
-    "start": "node src/main.ts"
+    "start": "node --max-old-space-size=384 src/main.ts"
   },
   "engines": {
     "node": ">=22.18"

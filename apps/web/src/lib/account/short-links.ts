@@ -28,6 +28,8 @@ export async function createShortLink(sb: SupabaseClient, name: string, bytes: U
   if (body.length > SHORT_MAX_BYTES) throw new ShareError("Links carry files up to 10 MB once compressed. Send the file itself instead.");
   const id = toBase64Url(random(12));
   const { error } = await sb.storage.from(BUCKET).upload(id, body.buffer, { contentType: "application/octet-stream", upsert: false });
+  // The storage's own rule says no once someone has 100 MB or 200 files of links.
+  if (error && /row-level security/i.test(error.message)) throw new ShareError("Your links have reached the most one account can keep: 100 MB, or 200 links. Delete some you no longer need, or send the file itself.");
   if (error) throw new ShareError("The link couldn't be made. Check the connection and try again.");
   return { id, fragment: `${STORED_PREFIX}${id}.${key}` };
 }

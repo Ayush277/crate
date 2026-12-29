@@ -10,6 +10,8 @@
 - A new video, 64 seconds, with a voice and captions.
 - Themes show properly in the Professional style: the menu, the bar and the page take the theme's background, and icons and the page you're on take its colour. Professional's own colours stay plain white and soft black. Nightfall's sky takes the theme's colour too.
 - Fixed: a theme kept the accent colour picked before it, and pressing a theme in dark mode did nothing when another theme was set for the dark. Colours now change at once instead of fading part by part.
+- Safer: other websites can't show Crate inside their own page, and the camera and microphone stay with Crate alone. The live-editing relay limits what one person, and everyone together, can hold, so nobody can fill it up for the rest. Packages with known problems are replaced.
+- With the database change of 2026-12-29: a profile can be read only by its owner and Crate's admin, unless its owner has feedback on the website; then the name, picture, role and organisation beside it stay public. One account can keep 100 MB, or 200 files, of share links.
 - A pen note on the website: a ring drawn around the Star button, an arrow and a few words by hand. It comes five seconds after the page opens and leaves four seconds later. It lies over the page, so nothing moves, and it never comes back once the button is pressed.
 - Lighter to host: only `main` is published now, not every branch, and two older videos are gone (their addresses lead to the new one).
 - Crate is for one thing now: drop in any file, ask, and see the line the answer came from.

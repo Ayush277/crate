@@ -38,7 +38,8 @@ export const viewport: Viewport = {
 };
 
 /**
- * The static export can't send headers, so the policy rides in a meta tag (frame-ancestors can't).
+ * The static export can't send headers, so the policy rides in a meta tag. Who may put
+ * Crate in a frame (only Crate) can't be said there: vercel.json sends that, with a few other headers.
  * Nothing may load from another site, and the only connections allowed elsewhere are to the AI the
  * person chose (Anthropic's API or Ollama on this computer). Inline scripts are allowed because Next.js inlines its boot data; the Mac app's header
  * policy (tauri.conf.json) additionally pins them by hash. Not in development, where hot reload needs eval.
