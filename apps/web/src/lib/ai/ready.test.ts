@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FIRST, readyFor } from "./ready";
 import { jobSoon, onJob, takeJob } from "./soon";
-import { EXTRAS, NAV, navPlace, places } from "../places";
+import { EXTRAS, NAV, navPlace, places, withEveryExtra } from "../places";
 
 describe("ready jobs", () => {
   it("says what the first few give you, for every kind of file that has them", () => {
@@ -31,5 +31,12 @@ describe("the menu", () => {
     expect(NAV).toEqual(["home", "library", "boards"]);
     const extras = EXTRAS.map((e) => e.id);
     for (const p of places) expect([...NAV, ...extras, "settings"]).toContain(navPlace(p.id));
+  });
+
+  it("turns every extra on for an admin, after the ones already there", () => {
+    const all = EXTRAS.map((e) => e.id);
+    expect(withEveryExtra(null)).toEqual(all);
+    expect(withEveryExtra(["team"])).toEqual(["team", ...all.filter((id) => id !== "team")]);
+    expect(withEveryExtra(all)).toEqual(all);
   });
 });

@@ -7,6 +7,7 @@
   - Home is one box to ask or add with, your files, and what needs you today. The row of tiles for making files moved into New.
   - An open file has its three most wanted jobs above it, such as Explain this, Dates and amounts, or Check before I send it. The rest are under More.
 - The chat is new. Before you send, a small bar shows what goes with your question and how many tokens each part takes: your question, the file, the conversation. Afterwards each answer says what was read and written, counted by the AI service when it sends a count. Answers show the steps Crate took and a list called “Where it says so”, and any answer can become a board.
+- An admin's menu starts with every extra turned on, and their Account page says they're an admin and who can use what.
 - Professional is the look Crate starts with: pure white or pure black, nothing moving. If you had chosen another style, theme or colour, it stays.
 - A new, shorter first page for the website, with a 40-page file to ask. Jobs and studios moved to Features, and the free account to Pricing.
 - Boards has an example to open when it's empty.

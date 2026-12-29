@@ -20,6 +20,7 @@ import { LIMITS, profileProblems, type Profile, type ProfileEdit } from "@/lib/a
 import { useOnDesktop } from "@/lib/desktop/native";
 import { useAccount } from "./account-context";
 import { Avatar } from "./avatar";
+import { AdminAccess } from "./admin-access";
 import { FeedbackList } from "./feedback-list";
 import { CrateScene } from "@/components/crate-scene";
 import { BannerPicker, BannerStrip } from "@/components/banner/banner-strip";
@@ -297,10 +298,15 @@ function ProfilePage({ profile }: { profile: Profile }) {
           </div>
         </div>
           {isAdmin ? (
-            <Card title="Moderate feedback" icon={<MessageSquareHeart size={15} />}>
-              <p className="mb-3 text-sm text-ink-2">You&apos;re an admin. Hidden feedback leaves the website and the counts; its author still sees it.</p>
-              <FeedbackList moderate />
-            </Card>
+            <>
+              <Card title="Admin" icon={<ShieldCheck size={15} />}>
+                <AdminAccess />
+              </Card>
+              <Card title="Moderate feedback" icon={<MessageSquareHeart size={15} />}>
+                <p className="mb-3 text-sm text-ink-2">Hidden feedback leaves the website and the counts; its author still sees it.</p>
+                <FeedbackList moderate />
+              </Card>
+            </>
           ) : null}
       </div>
       {confirmDelete ? <DeleteAccount onClose={() => setConfirmDelete(false)} /> : null}
@@ -411,6 +417,7 @@ function ProfileHero({ profile }: { profile: Profile }) {
   const banner = useBanner("profile");
   const [picking, setPicking] = useState(false);
   const { snapshot } = useLibrary();
+  const { isAdmin } = useAccount();
   const stats = useMemo(() => {
     const fm = folderMap(snapshot.folders);
     const live = snapshot.files.filter((f) => fileActive(fm, f));
@@ -432,7 +439,15 @@ function ProfileHero({ profile }: { profile: Profile }) {
       <div className="flex flex-wrap items-end gap-x-5 gap-y-4 px-5 pb-6 md:px-7">
         <Avatar name={profile.display_name} url={profile.avatar_url} size={108} className="relative -mt-14 shadow-2 ring-4 ring-raised" />
         <div className="min-w-0 flex-1 basis-56 pt-4">
-          <h2 className="truncate text-2xl font-semibold tracking-[-0.025em] text-ink">{profile.display_name || "Your name"}</h2>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <h2 className="truncate text-2xl font-semibold tracking-[-0.025em] text-ink">{profile.display_name || "Your name"}</h2>
+            {isAdmin ? (
+              <span className="flex shrink-0 items-center gap-1 rounded-full bg-accent/12 px-2.5 py-1 text-xs font-medium text-accent">
+                <ShieldCheck size={13} aria-hidden />
+                Admin
+              </span>
+            ) : null}
+          </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-2">
             {profile.role || profile.organization ? (
               <span className="flex items-center gap-1.5">

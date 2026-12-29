@@ -38,6 +38,8 @@ export const EXTRAS: readonly { id: PlaceId; note: string }[] = [
   { id: "saved", note: "Videos, pages and podcasts to come back to." },
   { id: "team", note: "Share a folder with other people, and approve work." },
 ];
+/** Every extra place turned on, keeping the order someone already had. What an admin's menu starts with. */
+export const withEveryExtra = (on: readonly string[] | null): string[] => [...(on ?? []), ...EXTRAS.map((x) => x.id).filter((id) => !on?.includes(id))];
 /** Where a page belongs in the sidebar when it isn't there itself. */
 const PARENT: Partial<Record<PlaceId, PlaceId>> = { recent: "library", starred: "library", archive: "library", trash: "library", graph: "boards", ask: "home", tools: "settings", templates: "home" };
 export const navPlace = (id: PlaceId | null): PlaceId | null => (id ? (PARENT[id] ?? id) : null);
