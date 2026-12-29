@@ -277,7 +277,7 @@ function Workspace({ file, initial, dropped, session, onReload }: { file: FileRe
       return;
     }
     if (!sel.size) return;
-    commit({ nodes: doc.nodes.filter((n) => !sel.has(n.id)), edges: doc.edges.filter((e) => !sel.has(e.fromNode) && !sel.has(e.toNode)) });
+    commit({ ...doc, nodes: doc.nodes.filter((n) => !sel.has(n.id)), edges: doc.edges.filter((e) => !sel.has(e.fromNode) && !sel.has(e.toNode)) });
     const files = doc.nodes.filter((n) => sel.has(n.id) && n.type === "file").length;
     setSel(new Set());
     if (files) toast.show({ message: `Removed ${files === 1 ? "the card" : `${files} cards`}. The file${files === 1 ? " is" : "s are"} still in your library.`, action: { label: "Undo", onClick: undo } });
@@ -290,7 +290,7 @@ function Workspace({ file, initial, dropped, session, onReload }: { file: FileRe
       return { ...n, id, x: n.x + 40, y: n.y + 40 };
     });
     const edges = doc.edges.filter((e) => map.has(e.fromNode) && map.has(e.toNode)).map((e) => ({ ...e, id: newId(), fromNode: map.get(e.fromNode)!, toNode: map.get(e.toNode)! }));
-    commit({ nodes: [...doc.nodes, ...copies], edges: [...doc.edges, ...edges] });
+    commit({ ...doc, nodes: [...doc.nodes, ...copies], edges: [...doc.edges, ...edges] });
     setSel(new Set(copies.map((c) => c.id)));
   };
   const patchNodes = (ids: Set<string>, patch: (n: CanvasNode) => CanvasNode) => commit({ ...doc, nodes: doc.nodes.map((n) => (ids.has(n.id) ? patch(n) : n)) });

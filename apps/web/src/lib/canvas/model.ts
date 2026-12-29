@@ -3,7 +3,8 @@ import { z } from "zod";
 /**
  * Canvas files use the open JSON Canvas format (jsoncanvas.org), so they also open in Obsidian.
  * Crate adds a few optional fields other apps ignore: `crateId` on file cards (the library file
- * they show), `style` on connections (solid, dashed, dotted).
+ * they show), `style` on connections (solid, dashed, dotted), `card` on cards AI made (where the
+ * words came from), and `todo` for files still to be read into cards.
  */
 
 export const SIDES = ["top", "right", "bottom", "left"] as const;
@@ -17,7 +18,39 @@ const num = z.number().finite().catch(0);
 const size = z.number().finite().min(20).max(20_000).catch(200);
 const base = { id: z.string().min(1).max(64), x: num, y: num, width: size, height: size, color: z.string().max(16).optional().catch(undefined) };
 
-const textNode = z.object({ ...base, type: z.literal("text"), text: z.string().max(100_000).catch("") });
+export const CARD_KINDS = ["fact", "amount", "date", "person", "task", "risk", "question", "topic"] as const;
+export type CardKind = (typeof CARD_KINDS)[number];
+const words = z.array(z.string().max(120)).max(30).catch([]);
+/** The exact place a card came from. Crate finds it in the file itself; the AI only suggests where. */
+export const proofSchema = z.object({
+  /** The library file, and its name in case the library is another one. */
+  id: z.string().max(64),
+  name: z.string().max(400),
+  page: z.number().int().min(1).optional().catch(undefined),
+  text: z.string().max(4000).optional().catch(undefined),
+  sheet: z.string().max(120).optional().catch(undefined),
+  cell: z.string().max(40).optional().catch(undefined),
+  at: z.number().min(0).optional().catch(undefined),
+  slide: z.literal(true).optional().catch(undefined),
+  /** The words there, as the file has them. */
+  quote: z.string().max(4000),
+  /** The formula Crate worked out for this card. */
+  formula: z.string().max(500).optional().catch(undefined),
+});
+export type Proof = z.infer<typeof proofSchema>;
+export const cardSchema = z.object({
+  kind: z.enum(CARD_KINDS).catch("fact"),
+  /** Null when Crate couldn't find the words in the file: the card says "No source". */
+  proof: proofSchema.nullable().catch(null),
+  /** Numbers on the card that aren't in the file. */
+  odd: words.optional().catch(undefined),
+  people: words.optional().catch(undefined),
+  amounts: words.optional().catch(undefined),
+  dates: words.optional().catch(undefined),
+});
+export type CardInfo = z.infer<typeof cardSchema>;
+
+const textNode = z.object({ ...base, type: z.literal("text"), text: z.string().max(100_000).catch(""), card: cardSchema.optional().catch(undefined) });
 const fileNode = z.object({ ...base, type: z.literal("file"), file: z.string().max(1000).catch(""), subpath: z.string().max(200).optional().catch(undefined), crateId: z.string().max(64).optional().catch(undefined) });
 const linkNode = z.object({ ...base, type: z.literal("link"), url: z.string().max(2000).catch("") });
 const groupNode = z.object({ ...base, type: z.literal("group"), label: z.string().max(200).optional().catch(undefined), background: z.string().max(1000).optional().catch(undefined) });
@@ -38,12 +71,19 @@ export const edgeSchema = z.object({
   color: z.string().max(16).optional().catch(undefined),
   label: z.string().max(500).optional().catch(undefined),
   style: z.enum(["solid", "dashed", "dotted"]).optional().catch(undefined),
+  /** Found by comparing cards: they say the same thing, or they don't agree. */
+  found: z.enum(["same", "clash"]).optional().catch(undefined),
 });
 export type CanvasEdge = z.infer<typeof edgeSchema>;
+
+const todoSchema = z.object({ id: z.string().max(64), part: z.number().int().min(0).max(5000), of: z.number().int().min(1).max(5000).optional().catch(undefined), map: z.literal(true).optional().catch(undefined) });
+/** A file, or the next part of one, that's still to be turned into cards. */
+export type Todo = z.infer<typeof todoSchema>;
 
 export interface CanvasDoc {
   nodes: CanvasNode[];
   edges: CanvasEdge[];
+  todo?: Todo[];
 }
 
 export const MAX_NODES = 2000;
@@ -71,14 +111,15 @@ export function parseCanvas(text: string): { ok: true; doc: CanvasDoc; dropped: 
     const p = edgeSchema.safeParse(e);
     if (p.success && ids.has(p.data.fromNode) && ids.has(p.data.toNode)) edges.push(p.data);
   }
-  return { ok: true, doc: { nodes, edges }, dropped: nodesIn.length + edgesIn.length - nodes.length - edges.length };
+  const todo = z.array(todoSchema).max(500).safeParse((r as { todo?: unknown }).todo);
+  return { ok: true, doc: { nodes, edges, ...(todo.success && todo.data.length ? { todo: todo.data } : {}) }, dropped: nodesIn.length + edgesIn.length - nodes.length - edges.length };
 }
 
 /** Saved with tabs like Obsidian; groups first so they draw underneath. */
 export function serializeCanvas(doc: CanvasDoc): string {
   const nodes = [...doc.nodes.filter((n) => n.type === "group"), ...doc.nodes.filter((n) => n.type !== "group")];
   const strip = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== ""));
-  return `${JSON.stringify({ nodes: nodes.map((n) => strip({ ...n, x: Math.round(n.x), y: Math.round(n.y), width: Math.round(n.width), height: Math.round(n.height) })), edges: doc.edges.map(strip) }, null, "\t")}\n`;
+  return `${JSON.stringify({ nodes: nodes.map((n) => strip({ ...n, x: Math.round(n.x), y: Math.round(n.y), width: Math.round(n.width), height: Math.round(n.height) })), edges: doc.edges.map(strip), ...(doc.todo?.length ? { todo: doc.todo } : {}) }, null, "\t")}\n`;
 }
 
 export const newId = () => crypto.randomUUID().replace(/-/g, "").slice(0, 16);
@@ -140,6 +181,13 @@ export function edgePath(a: Rect, as: Side, b: Rect, bs: Side): { d: string; mid
     start: { x: p.x, y: p.y, angle: Math.atan2(p.y - c1.y, p.x - c1.x) },
   };
 }
+
+/** A card's first line is its title; the rest is what it says. */
+export function cardWords(text: string): { title: string; body: string } {
+  const [first = "", ...rest] = text.trim().split("\n");
+  return { title: first.replace(/^#+\s*/, "").replace(/^\*\*(.*)\*\*$/, "$1").trim(), body: rest.join("\n").trim() };
+}
+export const cardText = (title: string, body: string) => (body ? `**${title}**\n${body}` : `**${title}**`);
 
 /** Text of a card, for search. */
 export function nodeText(n: CanvasNode): string {
