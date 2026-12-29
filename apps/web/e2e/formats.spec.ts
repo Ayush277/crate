@@ -20,7 +20,7 @@ async function add(page: Page, files: Fixture[]) {
 }
 
 async function view(page: Page, name: string) {
-  await page.getByRole("grid", { name: "Library" }).getByRole("row").filter({ hasText: name }).dblclick();
+  await page.getByRole("grid", { name: "Files" }).getByRole("row").filter({ hasText: name }).dblclick();
   await page.waitForURL(/\/app\/file\//);
   await expect(page.locator("main h2[title]")).toHaveText(name);
   const preview = page.getByRole("region", { name: "Preview" });
@@ -155,7 +155,7 @@ test.describe("archives", () => {
     await expect(page.getByRole("region", { name: "Import" })).toContainText("Added 3");
 
     await page.goto("/app/library/");
-    const grid = page.getByRole("grid", { name: "Library" });
+    const grid = page.getByRole("grid", { name: "Files" });
     await expect(grid.getByRole("row").filter({ hasText: "readme.txt" })).toHaveCount(1);
     await grid.getByRole("row").filter({ hasText: /^project/ }).dblclick();
     const folder = page.getByRole("grid", { name: "project" });

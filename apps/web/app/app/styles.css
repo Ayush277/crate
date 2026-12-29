@@ -60,7 +60,7 @@ html[data-style="pro"] {
   [data-ui="bar"] { margin-inline: 0; border-radius: 0; box-shadow: none; border-bottom: 1px solid var(--border-subtle); }
   .crate-sheet { border-radius: 0; box-shadow: none; }
   [data-ui="title"] { font-weight: 600; letter-spacing: -0.02em; .text-accent { color: inherit; } }
-  [data-ui="hero"] { padding-inline: 0; background: transparent; box-shadow: none; > span:first-child { display: none; } }
+  .crate-empty { --accent: var(--logo); }
   /* Outlined icons without a box behind them. */
   .crate-chip, .crate-chip:is([data-active], [data-tone]) { color: inherit; background: transparent; box-shadow: none; }
   .crate-chip > svg, .crate-duo { fill: none; }

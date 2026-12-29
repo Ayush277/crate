@@ -3,10 +3,11 @@
 import { ActivityLog } from "./activity-log";
 import { SettingsSearch } from "./settings-search";
 import { QuickActions } from "./quick-actions";
+import { Extras } from "./extras";
 import { SearchAndAi } from "./search-ai";
 import { CreatorCard } from "@/components/creator-card";
 import { Button, cx, Dialog, FormatGlyph, IconChip, Segmented, useToast } from "@crate/ui";
-import { AppWindowMac, CircleUserRound, Check, FileType2, Globe, HardDrive, Info, Keyboard, Monitor, Moon, Palette, Plug, Sparkles, Sun, X, type LucideIcon } from "lucide-react";
+import { AppWindowMac, CircleUserRound, Check, FileType2, Globe, HardDrive, Info, Keyboard, Monitor, Moon, Palette, Plug, SlidersHorizontal, Sparkles, Sun, X, type LucideIcon } from "lucide-react";
 import { BASE, isHex, OWN_THEME, ownPreset, presetById, readableAccent, STYLE_PRESETS, THEME_PRESETS, type Corners, type Glass, type Look, type Tint } from "@/lib/themes";
 import { resolveTheme } from "@/lib/prefs";
 import { STYLE_FONT, styleById } from "@/lib/styles";
@@ -44,6 +45,7 @@ import { useHasDesk } from "@/lib/desktop/desk";
 const SECTION_ICONS: Record<SettingsSectionId, LucideIcon> = {
   appearance: Palette,
   ai: Sparkles,
+  extras: SlidersHorizontal,
   storage: HardDrive,
   shortcuts: Keyboard,
   mac: AppWindowMac,
@@ -60,6 +62,7 @@ export function SettingsView({ section }: { section: SettingsSectionId }) {
   const body: Record<SettingsSectionId, ReactNode> = {
     appearance: <Appearance />,
     ai: <SearchAndAi />,
+    extras: <Extras />,
     storage: <Storage />,
     shortcuts: <Shortcuts />,
     mac: <MenuBar />,

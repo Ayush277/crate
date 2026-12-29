@@ -29,7 +29,7 @@ async function add(page: Page, files: Fixture[]) {
 }
 
 async function view(page: Page, name: string) {
-  await page.getByRole("grid", { name: "Library" }).getByRole("row").filter({ hasText: name }).dblclick();
+  await page.getByRole("grid", { name: "Files" }).getByRole("row").filter({ hasText: name }).dblclick();
   await page.waitForURL(/\/app\/file\//);
   await expect(page.locator("main h2[title]")).toHaveText(name);
   await expect(page.locator('[data-page="1"] canvas')).toBeVisible();
@@ -92,9 +92,9 @@ test.describe("PDF annotations", () => {
     // A different PDF with the same name, in another folder.
     await page.getByRole("button", { name: "New folder" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Create" }).click();
-    await page.getByRole("grid", { name: "Library" }).getByRole("row").filter({ hasText: "New folder" }).dblclick();
+    await page.getByRole("grid", { name: "Files" }).getByRole("row").filter({ hasText: "New folder" }).dblclick();
     await add(page, [await pdf("report.pdf", "Another report")]);
-    await page.getByRole("link", { name: "Library" }).first().click();
+    await page.getByRole("link", { name: "Files" }).first().click();
 
     await view(page, "report.pdf");
     await annotate(page);
@@ -128,8 +128,8 @@ test.describe("PDF annotations", () => {
     expectSamePlace(await placeOf(page, 2), box);
 
     // The other report.pdf has none of them.
-    await page.getByRole("link", { name: "Library" }).first().click();
-    await page.getByRole("grid", { name: "Library" }).getByRole("row").filter({ hasText: "New folder" }).dblclick();
+    await page.getByRole("link", { name: "Files" }).first().click();
+    await page.getByRole("grid", { name: "Files" }).getByRole("row").filter({ hasText: "New folder" }).dblclick();
     await view(page, "report.pdf");
     await expect(page.locator('[data-page="1"] [data-annotation-layer]')).toBeAttached();
     await expect(marks(page, 1)).toHaveCount(0);
@@ -253,7 +253,7 @@ test.describe("PDF annotations", () => {
     await tools(page).getByRole("button", { name: "Copy…" }).click();
     await page.getByRole("menuitem", { name: "Save a copy to the library" }).click();
     await expect(page.getByText("Saved “contract (annotated).pdf” to the library.")).toBeVisible();
-    await page.getByRole("link", { name: "Library" }).first().click();
+    await page.getByRole("link", { name: "Files" }).first().click();
     await view(page, "contract (annotated).pdf");
     await expect(marks(page, 1)).toHaveCount(0);
     await page.getByRole("button", { name: "Fit width" }).click();

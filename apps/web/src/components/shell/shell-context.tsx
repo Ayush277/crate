@@ -28,6 +28,8 @@ type Overlay = "palette" | "shortcuts" | "drawer" | null;
 interface ShellValue {
   prefs: Prefs;
   setPrefs: (patch: Partial<Prefs> | ((now: Prefs) => Partial<Prefs>)) => void;
+  /** The saved preferences are in; before that they are the defaults. */
+  prefsReady: boolean;
   /** False if preferences could not be written (storage blocked). */
   prefsPersisted: boolean;
   tabs: TabsState;
@@ -264,8 +266,8 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<ShellValue>(
-    () => ({ prefs, setPrefs, prefsPersisted, tabs, dispatchTabs, setTabLimit, noRoomFor, setNoRoomFor, overlay, setOverlay, mac, path, href, navigate, focus, setFocus, reading, setReading }),
-    [prefs, setPrefs, prefsPersisted, tabs, dispatchTabs, noRoomFor, overlay, mac, path, href, navigate, focus, reading],
+    () => ({ prefs, prefsReady: loaded, setPrefs, prefsPersisted, tabs, dispatchTabs, setTabLimit, noRoomFor, setNoRoomFor, overlay, setOverlay, mac, path, href, navigate, focus, setFocus, reading, setReading }),
+    [prefs, loaded, setPrefs, prefsPersisted, tabs, dispatchTabs, noRoomFor, overlay, mac, path, href, navigate, focus, reading],
   );
 
   return (

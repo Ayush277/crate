@@ -6,10 +6,9 @@ import { Button, cx, EmptyState, FileTypeIcon, IconButton, Kbd, Menu, MenuConten
 import { canAnnotate, canToggleEdit, canView, FileViewer, viewOnly } from "@/components/viewers/viewer";
 import { ViewerSkeleton } from "@/components/viewers/skeleton";
 import { QuietView, Reader, readerKind, type Neighbours } from "@/components/reader/reader";
-import { ArrowRightLeft, BookOpen, ChevronDown, ChevronRight, ChevronUp, Columns2, Download, Expand, Eye, FileQuestion, Highlighter, Layers, Maximize2, Link2, LockKeyhole, MessageSquareText, Minimize2, MoreHorizontal, PanelRight, Pencil, RotateCcw, Sparkles, Star, Radio, Waypoints } from "lucide-react";
+import { ArrowRightLeft, BookOpen, ChevronDown, ChevronRight, ChevronUp, Columns2, Download, Expand, Eye, FileQuestion, Highlighter, Layers, Maximize2, Link2, LockKeyhole, Minimize2, MoreHorizontal, PanelRight, Pencil, RotateCcw, Sparkles, Star, Radio, Waypoints } from "lucide-react";
 import { useHandheld } from "@/lib/handheld";
 import { canFullscreen, isFullscreen, leaveFullscreen, toggleFullscreen } from "@/lib/fullscreen";
-import { extractable } from "@/lib/search/extract";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -28,7 +27,9 @@ import { LiveBar } from "@/components/live/live-bar";
 import { liveKind } from "@/components/live/live-kind";
 import { useRoom } from "@/components/live/use-room";
 import { useLiveFiles } from "@/lib/live/rooms";
+import { FileJobs } from "@/components/ai/file-jobs";
 import { AssistantPane } from "@/components/assistant/assistant-pane";
+import { readableByAi } from "@/lib/ai/readable";
 import { canConvert } from "@/lib/convert/convert";
 import { OriginalButton } from "@/components/desktop/original-button";
 import { placeWords, useOnDesktop } from "@/lib/desktop/native";
@@ -273,7 +274,7 @@ export function FileView() {
           </div>
         )}
         {header ? (
-          <div className={cx("w-full", viewable ? "px-3 py-2 md:px-4" : "mx-auto max-w-[1080px] px-4 pb-6 pt-5 md:px-8")}>
+          <div className={cx("@container/bar w-full", viewable ? "px-3 py-2 md:px-4" : "mx-auto max-w-[1080px] px-4 pb-6 pt-5 md:px-8")}>
             <div className={cx("flex items-center justify-between gap-x-4 gap-y-3", viewable ? "min-w-0" : "mb-6 flex-wrap")}>
               {/* On a phone the name is already in the top bar and the tab. */}
               <div className={cx("flex min-w-0 items-center", viewable ? "gap-2.5 max-md:hidden" : "gap-3")}>
@@ -307,7 +308,7 @@ export function FileView() {
                   </p>
                 </div>
               </div>
-              <div className="crate-actions flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto [scrollbar-width:none] max-md:w-full [&>*]:shrink-0">
+              <div className="crate-actions flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto [scrollbar-width:none] max-md:w-full md:shrink-0 [&>*]:shrink-0">
                 {live ? (
                   <>
                     {readOnly && !viewOnly(file) ? (
@@ -343,7 +344,7 @@ export function FileView() {
                     <OriginalButton key={file.id} file={file} />
                     <Tooltip content="Make a link to this file: view or edit together, with an end date and a password if you like">
                       <Button size="sm" variant="ghost" icon={<Link2 size={14} aria-hidden />} onClick={() => ui.openShare(file)}>
-                        <span className="max-md:sr-only">Share</span>
+                        <span className="max-md:sr-only @max-[820px]/bar:sr-only">Share</span>
                       </Button>
                     </Tooltip>
                   </>
@@ -357,7 +358,7 @@ export function FileView() {
                     <Tooltip content="Everything else you can do with this file">
                       <MenuTrigger asChild>
                         <Button size="sm" variant="ghost" aria-label="More actions" icon={<MoreHorizontal size={15} aria-hidden />}>
-                          <span className="max-md:sr-only">More</span>
+                          <span className="max-md:sr-only @max-[820px]/bar:sr-only">More</span>
                         </Button>
                       </MenuTrigger>
                     </Tooltip>
@@ -384,11 +385,6 @@ export function FileView() {
                           {liveKind(file) ? (
                             <MenuItem icon={<Radio size={14} aria-hidden />} onSelect={() => ui.openLive(file)}>
                               {liveRec ? "Live session…" : "Edit together live…"}
-                            </MenuItem>
-                          ) : null}
-                          {extractable(file) ? (
-                            <MenuItem icon={<MessageSquareText size={14} aria-hidden />} onSelect={() => navigate(`/app/ask/?file=${encodeURIComponent(file.id)}`)}>
-                              Ask about this file
                             </MenuItem>
                           ) : null}
                           <MenuItem icon={<Waypoints size={14} aria-hidden />} onSelect={() => navigate(`/app/graph/?file=${encodeURIComponent(file.id)}`)}>
@@ -439,6 +435,7 @@ export function FileView() {
             {viewable ? null : <PreviewPlaceholder file={file} />}
           </div>
         ) : null}
+        {header && live && viewable && prefs.fileJobs && !prefs.assistant && readableByAi(file) ? <FileJobs file={file} /> : null}
         {viewable ? (
           <div className={cx("crate-solid flex min-h-0 flex-1", beside.length > 0 && !bare && "gap-px bg-line-subtle", header && viewable && "border-t border-line-subtle", layout === "rows" || beside.length === 0 || bare ? "flex-col" : "max-md:flex-col")}>
             <section aria-label="Preview" data-quiet={bare && handheld ? "" : undefined} className={cx("crate-viewer relative flex min-w-0 flex-1 flex-col overflow-hidden bg-surface", bare ? "min-h-0" : "min-h-[420px]")}>

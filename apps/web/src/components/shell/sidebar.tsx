@@ -4,8 +4,8 @@ import { CustomOr } from "@/components/library/custom-icon";
 import { cx, FileTypeIcon, Glide, IconChip, Kbd, Menu, MenuCheckboxItem, MenuContent, MenuLabel, MenuTrigger, Tooltip, NameText } from "@crate/ui";
 import { ChevronDown, FolderSync, HardDrive, LifeBuoy, Lock, Search, SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
-import type { MouseEvent, ReactNode } from "react";
-import { HIDEABLE, hrefParam, NAV, navPlace, normalizePath, places, placeForPath, type PlaceId } from "@/lib/places";
+import { useMemo, useState, type MouseEvent, type ReactNode } from "react";
+import { EXTRAS, hrefParam, NAV, navPlace, normalizePath, places, placeForPath, type PlaceId } from "@/lib/places";
 import { connectedHref } from "@/lib/connections/connections";
 import { useConnections } from "@/components/connections/connections-context";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
@@ -21,6 +21,7 @@ import { FolderGlyph } from "@/components/library/file-list";
 import { dropFolder } from "@/components/library/use-item-drag";
 import { getFormat } from "@crate/file-core";
 import { fileHref, folderHref } from "@/lib/places";
+import { fileActive, folderMap } from "@/lib/library/ops";
 import { useT } from "@/lib/i18n";
 
 type Variant = "auto" | "drawer";
@@ -59,7 +60,7 @@ function Group({ id, label, rail, variant, hasCurrent, children }: { id: string;
 }
 
 /**
- * Places navigation: Search, one place for each job, then what you pinned or connected. Three layouts from one component: full (≥1024 and not
+ * Places navigation: Search, Home, Files and Boards, then what you pinned, used last or connected. Three layouts from one component: full (≥1024 and not
  * collapsed), rail (768–1023, or collapsed), drawer content (<768).
  */
 export function Sidebar({ variant }: { variant: Variant }) {
@@ -68,7 +69,8 @@ export function Sidebar({ variant }: { variant: Variant }) {
   const current = normalizePath(path) === "/app/connected/" ? "library" : navPlace(placeForPath(path));
   const desktop = useOnDesktop();
   const { guest } = useAccount();
-  const shown = NAV.filter((id) => !prefs.hiddenPlaces.includes(id));
+  // A place that's off shows while you're on it, so the menu always says where you are.
+  const shown = [...NAV, ...EXTRAS.map((x) => x.id).filter((id) => prefs.extraPlaces?.includes(id) || id === current)];
   const rail = variant === "auto" && prefs.sidebarCollapsed;
   const hidden = wordsHidden(rail, variant);
 
@@ -123,6 +125,7 @@ export function Sidebar({ variant }: { variant: Variant }) {
         <Glide hover="a, button:not([aria-expanded])" />
         <ul className="flex flex-col gap-px">{shown.map(item)}</ul>
         <PinnedLinks rail={rail} variant={variant} />
+        <RecentFiles rail={rail} variant={variant} />
         <ConnectedLinks rail={rail} variant={variant} />
       </div>
       <div className="relative flex shrink-0 flex-col gap-px pt-2">
@@ -168,29 +171,83 @@ function LockMark({ hidden }: { hidden: string }) {
   );
 }
 
-/** Which places the sidebar shows. A hidden one still opens from search. */
+/** Adds a place to the menu, or takes it out. One that's out still opens from search. */
 function ChoosePlaces({ className }: { className: string }) {
   const t = useT();
   const { prefs, setPrefs } = useShell();
+  const on = prefs.extraPlaces ?? [];
   return (
     <Menu>
       <MenuTrigger asChild>
-        <button type="button" title={t("Choose what the menu shows")} aria-label={t("Choose what the menu shows")} className={className}>
+        <button type="button" title={t("Add to the menu")} aria-label={t("Add to the menu")} className={className}>
           <SlidersHorizontal size={14} aria-hidden className="crate-duo" />
         </button>
       </MenuTrigger>
-      <MenuContent align="start" label={t("Choose what the menu shows")}>
-        <MenuLabel>{t("Show in the menu")}</MenuLabel>
-        {HIDEABLE.map((id) => {
-          const on = !prefs.hiddenPlaces.includes(id);
-          return (
-            <MenuCheckboxItem key={id} checked={on} onCheckedChange={() => setPrefs((now) => ({ hiddenPlaces: on ? [...now.hiddenPlaces, id] : now.hiddenPlaces.filter((x) => x !== id) }))}>
-              {t(places.find((p) => p.id === id)!.label)}
-            </MenuCheckboxItem>
-          );
-        })}
+      <MenuContent align="start" label={t("Add to the menu")}>
+        <MenuLabel>{t("Add to the menu")}</MenuLabel>
+        {EXTRAS.map(({ id }) => (
+          <MenuCheckboxItem key={id} checked={on.includes(id)} onCheckedChange={() => setPrefs({ extraPlaces: on.includes(id) ? on.filter((x) => x !== id) : [...on, id] })}>
+            {t(places.find((p) => p.id === id)!.label)}
+          </MenuCheckboxItem>
+        ))}
       </MenuContent>
     </Menu>
+  );
+}
+
+const RECENT = 7;
+/**
+ * The files used last, one click away. The order holds still while you move between them: a file
+ * already listed stays where it is, and one that's new to the list comes in at the top.
+ */
+function RecentFiles({ rail, variant }: { rail: boolean; variant: Variant }) {
+  const { href, navigate, prefs } = useShell();
+  const { snapshot } = useLibrary();
+  const wanted = useMemo(() => {
+    const fm = folderMap(snapshot.folders);
+    return snapshot.files
+      .filter((f) => f.openedAt && fileActive(fm, f) && !prefs.pinned.includes(f.id))
+      .sort((a, b) => (b.openedAt ?? 0) - (a.openedAt ?? 0))
+      .slice(0, RECENT)
+      .map((f) => f.id);
+  }, [snapshot, prefs.pinned]);
+  const [order, setOrder] = useState<string[]>([]);
+  if (wanted.length !== order.length || wanted.some((id) => !order.includes(id))) setOrder([...wanted.filter((id) => !order.includes(id)), ...order.filter((id) => wanted.includes(id))]);
+  // The narrow rail has no room for names, and icons alone wouldn't say which file is which.
+  if (rail || !order.length) return null;
+  return (
+    <div className={variant === "auto" ? "max-lg:hidden" : undefined}>
+      <Group id="recent" label="Recent" rail={rail} variant={variant}>
+        {order.map((id) => {
+          const f = snapshot.files.find((x) => x.id === id);
+          if (!f) return null;
+          const to = fileHref(id);
+          const on = href === to || href.startsWith(`${to}&`);
+          return (
+            <li key={id}>
+              <Link
+                href={to}
+                title={f.name}
+                aria-current={on ? "page" : undefined}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                  e.preventDefault();
+                  navigate(to);
+                }}
+                className={rowClass(rail, variant, on)}
+              >
+                <span className="grid size-6 shrink-0 place-items-center">
+                  <CustomOr id={id} size={16}>
+                    <FileTypeIcon ext={f.name.includes(".") ? f.name.slice(f.name.lastIndexOf(".") + 1) : f.formatId} family={getFormat(f.formatId).family} size={16} />
+                  </CustomOr>
+                </span>
+                <NameText name={f.name} className="flex-1" />
+              </Link>
+            </li>
+          );
+        })}
+      </Group>
+    </div>
   );
 }
 

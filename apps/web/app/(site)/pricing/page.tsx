@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AccountSection } from "@/components/marketing/account-section";
 import { PricingPlans } from "@/components/marketing/pricing-plans";
 import { SitePageLight } from "@/components/marketing/site/ui";
 
@@ -31,6 +32,7 @@ export default function PricingPage() {
           ))}
         </dl>
       </section>
+      <AccountSection />
     </SitePageLight>
   );
 }

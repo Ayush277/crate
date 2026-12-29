@@ -13,7 +13,7 @@ const sample = [
 
 async function openLibrary(page: Page) {
   await page.goto("/app/library/");
-  await expect(page.locator("main h2").first()).toHaveText("Library");
+  await expect(page.locator("main h2").first()).toHaveText("Files");
   await expect(page.getByText("Opening your library…")).toBeHidden();
 }
 
@@ -24,7 +24,7 @@ async function addFiles(page: Page, files = sample) {
   return tray;
 }
 
-const grid = (page: Page, name = "Library") => page.getByRole("grid", { name });
+const grid = (page: Page, name = "Files") => page.getByRole("grid", { name });
 const row = (page: Page, name: string, g = grid(page)) => g.getByRole("row").filter({ hasText: name });
 
 
@@ -93,7 +93,7 @@ test.describe("library", () => {
     await expect(page.getByRole("tab", { name: "Contracts" })).toHaveAttribute("aria-selected", "true");
     await expect(grid(page, "Contracts").locator("[data-item-id]")).toHaveCount(2);
 
-    await page.getByRole("navigation", { name: "Folder path" }).getByRole("link", { name: "Library" }).click();
+    await page.getByRole("navigation", { name: "Folder path" }).getByRole("link", { name: "Files" }).click();
     await expect(page).toHaveURL(/\/app\/library\/$/);
   });
 

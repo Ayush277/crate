@@ -28,9 +28,15 @@ describe("styles", () => {
     expect(back.look).toEqual(mine.look);
   });
 
-  it("change nothing when it's already on, and fall back to Glass when stored wrong", () => {
+  it("change nothing when it's already on, and fall back to Professional when stored wrong", () => {
     expect(putOn("glass", mine)).toEqual({});
-    expect(parsePrefs(JSON.stringify({ style: "nope" })).style).toBe("glass");
-    expect(parsePrefs(null).style).toBe("glass");
+    expect(parsePrefs(JSON.stringify({ style: "nope", looks: 2 })).style).toBe("pro");
+    expect(parsePrefs(null).style).toBe("pro");
+  });
+
+  it("give Professional to someone who never chose a look, and leave a chosen one alone", () => {
+    expect(parsePrefs(JSON.stringify({ style: "glass", themePreset: "crate", accent: "", appFont: "inter" }))).toMatchObject({ style: "pro", themePreset: "pro", appFont: STYLE_FONT });
+    expect(mine).toMatchObject({ style: "glass", themePreset: "ocean" });
+    expect(parsePrefs(JSON.stringify({ looks: 2, style: "glass", themePreset: "crate", appFont: "inter" })).style).toBe("glass");
   });
 });

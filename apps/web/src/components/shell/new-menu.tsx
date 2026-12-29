@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@crate/ui";
-import { CalendarCheck, ChevronDown, FileText, FileType, FolderPlus, Plus, Presentation, ScanLine, Sheet, Upload, Waypoints } from "lucide-react";
+import { CalendarCheck, ChevronDown, FileText, FileType, FolderPlus, LayoutTemplate, Plus, Presentation, ScanLine, Sheet, Upload, Waypoints } from "lucide-react";
 import type { ReactNode } from "react";
 import { useLibraryUI, type NewFileKind } from "@/components/library/library-ui";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
@@ -46,6 +46,9 @@ export function NewMenu({ trigger, align = "start" }: { /** The button that open
         ))}
         <MenuItem icon={<ScanLine size={14} aria-hidden />} onSelect={() => (setOverlay(null), navigate(SCAN_HREF))}>
           {t("Scan to PDF")}
+        </MenuItem>
+        <MenuItem icon={<LayoutTemplate size={14} aria-hidden />} onSelect={() => (setOverlay(null), navigate("/app/templates/"))}>
+          {t("From a template")}
         </MenuItem>
         <MenuSeparator />
         <MenuItem icon={<FolderPlus size={14} aria-hidden />} shortcut={shortcutKeys(getShortcut("newFolder"), mac)} onSelect={() => (setOverlay(null), ui.openNewFolder())}>

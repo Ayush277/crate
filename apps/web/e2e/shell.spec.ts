@@ -58,24 +58,25 @@ test.describe("app shell", () => {
   test("sidebar navigation updates the page, breadcrumb and current item", async ({ page }) => {
     await freshApp(page);
     const nav = page.getByRole("navigation", { name: "Workspace" });
-    for (const place of ["Library", "Templates", "Trash", "Home"]) {
+    for (const place of ["Files", "Boards", "Home"]) {
       await nav.getByRole("link", { name: place }).click();
       await expect(heading(page)).toHaveText(place);
       await expect(page.locator("header h1")).toHaveText(place);
       await expect(nav.getByRole("link", { name: place })).toHaveAttribute("aria-current", "page");
     }
-    // Recent, Starred and Archived are views at the top of the Library.
-    await nav.getByRole("link", { name: "Library" }).click();
+    // Recent, Starred and Archived are views at the top of Files.
+    await nav.getByRole("link", { name: "Files" }).click();
     const views = page.getByRole("navigation", { name: "Library views" });
     for (const view of ["Recent", "Starred", "Archived"]) {
       await views.getByRole("link", { name: view }).click();
       await expect(heading(page)).toHaveText(view);
       await expect(views.getByRole("link", { name: view })).toHaveAttribute("aria-current", "page");
     }
-    // Planner, Graph and Team wait behind Labs.
-    await expect(nav.getByRole("link", { name: "Planner" })).toHaveCount(0);
-    await nav.getByRole("button", { name: "Labs" }).click();
-    await expect(nav.getByRole("link", { name: "Planner" })).toBeVisible();
+    // Money, Plan, Saved and Team are extras: off until somebody adds them.
+    await expect(nav.getByRole("link", { name: "Plan" })).toHaveCount(0);
+    await page.goto("/app/settings/extras/");
+    await page.getByRole("switch", { name: "Plan" }).click();
+    await expect(nav.getByRole("link", { name: "Plan" })).toBeVisible();
   });
 
   test("two-key shortcuts navigate (G then S)", async ({ page }) => {
@@ -101,15 +102,16 @@ test.describe("app shell", () => {
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 
     await page.getByRole("button", { name: "Search files and commands" }).click();
-    await page.keyboard.type("library");
+    await page.keyboard.type("files");
     await page.keyboard.press("Enter");
-    await expect(heading(page)).toHaveText("Library");
+    await expect(heading(page)).toHaveText("Files");
   });
 
   test("tabs open, switch, close, reopen and survive a reload", async ({ page }) => {
     await freshApp(page);
     const tabs = page.getByRole("tablist", { name: "Open tabs" });
-    await page.getByRole("navigation", { name: "Workspace" }).getByRole("link", { name: "Trash" }).click();
+    await page.getByRole("navigation", { name: "Workspace" }).getByRole("link", { name: "Boards" }).click();
+    await page.goto("/app/trash/");
     await expect(tabs.getByRole("tab", { name: "Trash" })).toHaveAttribute("aria-selected", "true");
 
     await page.getByRole("button", { name: "New tab" }).click();
@@ -273,9 +275,9 @@ test.describe("mobile @mobile", () => {
     await expect(page.getByTestId("sidebar")).toBeHidden();
     await page.getByRole("button", { name: "Open navigation" }).click();
     const drawer = page.getByRole("dialog", { name: "Navigation" });
-    await drawer.getByRole("link", { name: "Library" }).click();
+    await drawer.getByRole("link", { name: "Files" }).click();
     await expect(drawer).toBeHidden();
-    await expect(heading(page)).toHaveText("Library");
+    await expect(heading(page)).toHaveText("Files");
   });
 
   test("no horizontal page scroll on app and marketing pages", async ({ page }) => {

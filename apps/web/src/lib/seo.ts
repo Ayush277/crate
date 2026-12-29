@@ -6,7 +6,7 @@ export const SITE_URL = "https://cratefiles.vercel.app";
 export const SITE_NAME = "Crate";
 export const SITE_TITLE = "Crate: open Excel, Word, PDF and PowerPoint files in one app, free";
 export const SITE_DESCRIPTION =
-  "Can't open the file they sent you? Open Excel, Word, PDF and PowerPoint free in your browser. Ask AI about them and see the exact line every answer came from.";
+  "Nobody reads all 40 pages. Crate does. Open any PDF, Word, Excel or PowerPoint file free in your browser, ask it anything, and see the exact line the answer came from.";
 
 export interface Tool {
   slug: string;

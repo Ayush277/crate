@@ -1,8 +1,8 @@
 import { defaultGraph, graphSchema } from "./graph/options.ts";
 import { z } from "zod";
 import { fontVarsBoot } from "./fonts";
-import { STYLE_IDS, styleBoot } from "./styles";
-import { defaultLook, themeVarsBoot } from "./themes";
+import { STYLE_FONT, STYLE_IDS, styleBoot } from "./styles";
+import { defaultLook, themeVars, themeVarsBoot } from "./themes";
 
 export const PREFS_KEY = "crate.prefs.v1";
 
@@ -22,7 +22,9 @@ export const prefsSchema = z.object({
   /** More on the look (see Look in lib/themes.ts). */
   look: lookSchema.catch(defaultLook),
   /** How Crate is built: its lines, corners, type and buttons (lib/styles.ts). */
-  style: z.enum(STYLE_IDS).catch("glass"),
+  style: z.enum(STYLE_IDS).catch("pro"),
+  /** 2 since Professional became the look Crate starts with (see `dressed`). */
+  looks: z.number().catch(2),
   /** How Crate's own look was set up, while another style is on. */
   ownLook: z.object({ theme: z.enum(["light", "dark", "system"]), themePreset: z.string().max(32), accent: z.string().regex(/^(#[0-9a-fA-F]{6})?$/), appFont: z.string().max(32), look: lookSchema }).nullable().catch(null),
   /** A custom accent colour (#RRGGBB), or "" for the preset's own. */
@@ -67,8 +69,10 @@ export const prefsSchema = z.object({
   addDirect: z.boolean().catch(false),
   /** Blur the pictures of files' contents in lists until pointed at, for shared screens. */
   blurPreviews: z.boolean().catch(false),
-  /** Places left out of the sidebar, because this person doesn't use them. */
-  hiddenPlaces: z.array(z.string().max(20)).max(20).catch([]),
+  /** Places added to the menu (EXTRAS in lib/places.ts). Null until Crate has looked at which ones are in use. */
+  extraPlaces: z.array(z.string().max(20)).max(20).nullable().catch(null),
+  /** The line above an open file with the jobs that suit it. */
+  fileJobs: z.boolean().catch(true),
   /** The sidebar groups that are folded away. */
   navClosed: z.array(z.string().max(20)).max(20).catch([]),
   /** How PDFs open: a comfortable reading size, the whole page, the page's width, or a fixed zoom. */
@@ -126,13 +130,14 @@ export type DensityPref = Prefs["density"];
 export const defaultPrefs: Prefs = {
   theme: "system",
   density: "default",
-  themePreset: "crate",
+  themePreset: "pro",
   look: defaultLook,
-  style: "glass",
+  style: "pro",
+  looks: 2,
   ownLook: null,
   accent: "",
   savedAccents: [],
-  appFont: "inter",
+  appFont: STYLE_FONT,
   docFont: "app",
   codeFont: "geist-mono",
   textSize: "default",
@@ -157,7 +162,8 @@ export const defaultPrefs: Prefs = {
   graph: defaultGraph,
   addDirect: false,
   blurPreviews: false,
-  hiddenPlaces: [],
+  extraPlaces: null,
+  fileJobs: true,
   navClosed: [],
   pdfView: "auto",
   sheetTools: true,
@@ -189,13 +195,23 @@ export const defaultPrefs: Prefs = {
   ollamaUrl: "http://localhost:11434",
 };
 
+type Stored = Partial<Pick<Prefs, "looks" | "style" | "themePreset" | "accent" | "appFont">>;
+/**
+ * Professional became the look Crate starts with on 30 December 2026. Someone who never touched the look
+ * they had gets it too; anyone who chose a style, a colour or a typeface keeps what they chose.
+ */
+const untouched = (p: Stored) => !p.looks && (p.style ?? "glass") === "glass" && (p.themePreset ?? "crate") === "crate" && !p.accent && (p.appFont ?? "inter") === "inter";
+function dressed(p: Stored): Stored {
+  return p.looks ? p : untouched(p) ? { ...p, looks: 2, style: "pro", themePreset: "pro", appFont: STYLE_FONT } : { style: "glass", themePreset: "crate", appFont: "inter", ...p, looks: 2 };
+}
+
 /** Parses stored JSON. Unknown or corrupt values fall back field by field, never throw. */
 export function parsePrefs(raw: string | null): Prefs {
   if (!raw) return defaultPrefs;
   try {
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== "object" || parsed === null) return defaultPrefs;
-    return prefsSchema.parse({ ...defaultPrefs, ...parsed });
+    return prefsSchema.parse({ ...defaultPrefs, ...dressed(parsed) });
   } catch {
     return defaultPrefs;
   }
@@ -223,10 +239,13 @@ export function resolveTheme(pref: ThemePref, systemDark: boolean): "light" | "d
   return pref === "system" ? (systemDark ? "dark" : "light") : pref;
 }
 
+/** Boot-script fragment: the look somebody starts with, inside the app only. Mirrors `dressed`. */
+const lookBoot = `var fresh=!p.looks&&(p.style||"glass")==="glass"&&(p.themePreset||"crate")==="crate"&&!p.accent&&(p.appFont||"inter")==="inter"&&location.pathname.indexOf("/app")===0;if(fresh)p.style="pro";`;
+
 /**
  * Inline script run before first paint so the page never flashes the wrong theme.
  * Kept dependency-free; mirrors parsePrefs + resolveTheme.
  */
 export const themeBootScript = `(function(){try{var p=JSON.parse(localStorage.getItem(${JSON.stringify(
   PREFS_KEY,
-)})||"{}");var t=p.theme==="light"||p.theme==="dark"?p.theme:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");var d=p.density==="compact"||p.density==="comfortable"?p.density:"default";document.documentElement.dataset.theme=t;document.documentElement.dataset.density=d;${themeVarsBoot}${fontVarsBoot}${styleBoot}}catch(e){}})();`;
+)})||"{}");${lookBoot}var t=p.theme==="light"||p.theme==="dark"?p.theme:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");var d=p.density==="compact"||p.density==="comfortable"?p.density:"default";document.documentElement.dataset.theme=t;document.documentElement.dataset.density=d;if(fresh){var pv=${JSON.stringify({ light: themeVars("pro", "light", ""), dark: themeVars("pro", "dark", "") })}[t];for(var v in pv)document.documentElement.style.setProperty(v,pv[v]);}else{${themeVarsBoot}}${fontVarsBoot}${styleBoot}}catch(e){}})();`;

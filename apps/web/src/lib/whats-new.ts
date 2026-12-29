@@ -10,6 +10,17 @@ export interface Release {
 
 export const WHATS_NEW: readonly Release[] = [
   {
+    id: "2026-12-31",
+    title: "One thing, made easy",
+    items: [
+      { title: "Drop in a file and ask", note: "Home is one box now. Ask anything about your files, and every answer opens the line it came from.", href: "/app/" },
+      { title: "Three places in the menu", note: "Home, Files and Boards. Money, Plan, Saved and Team are waiting in Extras, with everything still in them.", href: "/app/settings/extras/" },
+      { title: "The right jobs on every file", note: "Open a file and the three things people do most with it are one press away." },
+      { title: "A new chat", note: "See what goes with your question and how many tokens it takes, where the answer says so, and turn any answer into a board." },
+      { title: "A calmer look", note: "Crate starts in Professional: pure white or pure black, nothing moving. The other ten styles are in Settings.", href: "/app/settings/" },
+    ],
+  },
+  {
     id: "2026-12-30",
     title: "Crate shows you the proof",
     items: [
@@ -19,7 +30,7 @@ export const WHATS_NEW: readonly Release[] = [
       { title: "Money", note: "Say “lunch 180” and it's written down, sorted and added up. Photos of bills and bank statements work too.", href: "/app/money/" },
       { title: "Saved", note: "Videos, podcasts and pages in lists of your own, with notes tied to the moment they're about.", href: "/app/saved/" },
       { title: "Team", note: "Shared folders, tasks and signed approvals, encrypted on each device. The old Team page is under Live files.", href: "/app/team/" },
-      { title: "One box on Home", note: "Say, type or paste anything, and it goes to the right place. The menu is shorter too: the Library is now Files, and the Planner is Plan.", href: "/app/" },
+      { title: "One box on Home", note: "Say, type or paste anything, and it goes to the right place.", href: "/app/" },
     ],
   },
   {

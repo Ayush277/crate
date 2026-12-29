@@ -2,14 +2,15 @@
 
 import type { FileRecord } from "@crate/file-core";
 import { useToast } from "@crate/ui";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { useTextIndex } from "@/components/search/text-index";
 import { AiError, aiReady, chat, roomFor, seesPictures, type AiSettings, type ChatTurn } from "@/lib/ai/ai";
 import { applyOffer, bitsOf, isWork, numbersToCheck, prepare, readOffer, showOffer, splitReply } from "@/lib/ai/assistant";
 import { ASK_BOARD_SYSTEM, boardBits, boardText, cardsOn } from "@/lib/ai/board";
-import { chatNow, putChat, putTurn, stoppers, working, type Turn } from "@/lib/ai/chats";
+import { chatNow, putChat, putTurn, stoppers, working, type Chat, type Turn } from "@/lib/ai/chats";
 import { readForAi, strangeNumbers, type Reading } from "@/lib/ai/reading";
+import { tokensIn, type Counted, type Layer } from "@/lib/ai/tokens";
 import { cardWords, parseCanvas } from "@/lib/canvas/model";
 import { openBoard } from "@/lib/canvas/open-board";
 import { inOrder } from "@/lib/check/finding";
@@ -54,6 +55,30 @@ export function useReadings() {
   );
 }
 
+/** The files a conversation is about: the one it started beside, then the attached ones. */
+const filesIn = (c: Pick<Chat, "fileId" | "extra">, all: readonly FileRecord[]): FileRecord[] => [...new Set([c.fileId, ...c.extra])].flatMap((id) => all.find((f) => f.id === id) ?? []);
+
+/** What was said before, as the AI gets it: the last eight questions and answers. */
+function historyOf(before: readonly Turn[], board: boolean): ChatTurn[] {
+  return before
+    .filter((t) => t.state === "done" || t.answer)
+    .slice(-8)
+    .flatMap((t): ChatTurn[] => [
+      { role: "user", content: t.question },
+      { role: "assistant", content: `${(board ? t.answer.replace(BOARD_REFS, "") : splitReply(t.answer).words) || "(I offered changes.)"}${t.changes ? `\n(The changes I offered: ${{ done: "accepted, and in the file now", undone: "accepted, then undone", no: "not accepted" }[t.changes.state as string] ?? "not accepted yet"}.)` : ""}` },
+    ]);
+}
+
+interface Packed {
+  system: string;
+  files: string;
+  cut: string[];
+  layers: Layer[];
+  readings: Reading[];
+  /** Beside a board: its cards. */
+  cards: ReturnType<typeof cardsOn> | null;
+}
+
 /** Asking, stopping, and putting accepted changes into the file, for one conversation. */
 export function useChat(chatId: string | null) {
   const { getBytes, saveContent, checkpoint, createFile, snapshot } = useLibrary();
@@ -65,6 +90,34 @@ export function useChat(chatId: string | null) {
     files.current = snapshot.files;
   });
 
+  /** Reads the chat's files and puts together what a question would be sent with. */
+  const pack = useCallback(
+    async (c: Chat, before: readonly Turn[], q: string, settings: AiSettings): Promise<Packed> => {
+      const board = files.current.find((f) => f.id === c.fileId && f.formatId === "canvas");
+      const chatLayer: Layer = { id: "chat", tokens: historyOf(before, !!board).reduce((n, t) => n + tokensIn(t.content), 0) };
+      const question: Layer = { id: "question", tokens: tokensIn(q) };
+      if (board) {
+        // Beside a board, the questions are about its cards.
+        let doc = openBoard(board.id)?.doc();
+        if (!doc) {
+          const blob = await getBytes(board);
+          const parsed = parseCanvas(blob ? await blob.text() : "");
+          if (!parsed.ok) throw new Error(parsed.message);
+          doc = parsed.doc;
+        }
+        const cards = cardsOn(doc);
+        if (!cards.length) throw new Error("There are no cards on this board yet.");
+        const { text, cut } = boardText(cards, q, roomFor(settings));
+        const tokens = tokensIn(text);
+        return { system: ASK_BOARD_SYSTEM, files: `${text}\n\n`, cut: cut ? [board.name] : [], readings: [], cards, layers: [{ id: "files", tokens, parts: [{ name: board.name, tokens, cut }] }, chatLayer, question, { id: "rules", tokens: tokensIn(ASK_BOARD_SYSTEM) }] };
+      }
+      const readings = await Promise.all(filesIn(c, files.current).map((f) => read(f.id)));
+      const p = prepare(readings, q, roomFor(settings));
+      return { system: p.system, files: p.files, cut: p.cut, readings, cards: null, layers: [{ id: "files", tokens: tokensIn(p.files), parts: p.parts }, chatLayer, question, { id: "rules", tokens: tokensIn(p.system) }] };
+    },
+    [getBytes, read],
+  );
+
   const ask = useCallback(
     async (question: string, label?: string) => {
       const c = chatId ? chatNow(chatId) : undefined;
@@ -72,48 +125,27 @@ export function useChat(chatId: string | null) {
       if (!c || !q || stoppers.has(c.id)) return false;
       const settings: AiSettings | null = await ai.start();
       if (!settings) return false;
-      const ids = [c.fileId, ...c.extra].filter((id, i, all) => all.indexOf(id) === i && files.current.some((f) => f.id === id));
-      const turn: Turn = { id: crypto.randomUUID(), question: q, ...(label ? { label } : {}), files: ids.map((id) => ({ id, name: files.current.find((f) => f.id === id)!.name })), state: "reading", answer: "", bits: [], odd: [], cut: [], at: Date.now() };
+      const turn: Turn = { id: crypto.randomUUID(), question: q, ...(label ? { label } : {}), files: filesIn(c, files.current).map((f) => ({ id: f.id, name: f.name })), state: "reading", answer: "", bits: [], odd: [], cut: [], at: Date.now() };
       const before = c.turns;
       putChat(c.id, (x) => ({ ...x, at: turn.at, title: x.turns.length ? x.title : (label ?? q).slice(0, 60), turns: [...x.turns, turn].slice(-60) }));
       const stop = new AbortController();
       stoppers.set(c.id, stop);
       const put = (p: Partial<Turn> | ((t: Turn) => Partial<Turn>)) => putTurn(c.id, turn.id, p);
-      let readings: Reading[] = [];
       let frame = 0;
+      const began = performance.now();
       try {
-        // Beside a board, the questions are about its cards.
-        const board = files.current.find((f) => f.id === c.fileId && f.formatId === "canvas");
-        let cards: ReturnType<typeof cardsOn> = [];
-        if (board) {
-          let doc = openBoard(board.id)?.doc();
-          if (!doc) {
-            const blob = await getBytes(board);
-            const parsed = parseCanvas(blob ? await blob.text() : "");
-            if (!parsed.ok) throw new Error(parsed.message);
-            doc = parsed.doc;
-          }
-          cards = cardsOn(doc);
-          if (!cards.length) throw new Error("There are no cards on this board yet.");
-        } else readings = await Promise.all(ids.map(read));
+        const p = await pack(c, before, q, settings);
         stop.signal.throwIfAborted();
+        const { cards } = p;
         const asBits = (words: string): Turn["bits"] => {
-          if (!board) return bitsOf(words, readings);
+          if (!cards) return bitsOf(words, p.readings);
           const by = new Map(cards.map((x) => [x.id, x]));
           return boardBits(words, cards).map((b) => ("text" in b ? { kind: "text", text: b.text } : { kind: "card", id: b.card, title: by.get(b.card)!.title || cardWords(by.get(b.card)!.body).title, words: by.get(b.card)!.body }));
         };
-        const shown = board ? boardText(cards, q, roomFor(settings)) : null;
-        const p = shown ? { system: ASK_BOARD_SYSTEM, files: `${shown.text}\n\n`, cut: shown.cut ? [board!.name] : [] } : prepare(readings, q, roomFor(settings));
-        const eyes = seesPictures(settings);
-        if (!eyes) readings = readings.map((r) => ({ ...r, picture: undefined }));
-        put({ state: "writing", cut: p.cut });
-        const history: ChatTurn[] = before
-          .filter((t) => t.state === "done" || t.answer)
-          .slice(-8)
-          .flatMap((t): ChatTurn[] => [
-            { role: "user", content: t.question },
-            { role: "assistant", content: `${(board ? t.answer.replace(BOARD_REFS, "") : splitReply(t.answer).words) || "(I offered changes.)"}${t.changes ? `\n(The changes I offered: ${{ done: "accepted, and in the file now", undone: "accepted, then undone", no: "not accepted" }[t.changes.state as string] ?? "not accepted yet"}.)` : ""}` },
-          ]);
+        const readings = seesPictures(settings) ? p.readings : p.readings.map((r) => ({ ...r, picture: undefined }));
+        put({ state: "writing", cut: p.cut, used: { layers: p.layers, wrote: 0, took: 0 } });
+        const history = historyOf(before, !!cards);
+        let counted: Counted | undefined;
         const pictures = readings.flatMap((r) => (r.picture ? [r.picture] : [])).slice(0, 8);
         // The files go with the first message, so Claude doesn't have to read them again for each question.
         const turns: ChatTurn[] = [...history, { role: "user", content: q }];
@@ -134,10 +166,11 @@ export function useChat(chatId: string | null) {
           },
           stop.signal,
           isWork(q) ? "heavy" : "light",
+          (n) => (counted = n),
         );
         window.clearTimeout(frame);
         const { words, raw } = splitReply(answer);
-        const done: Partial<Turn> = { state: "done", answer, bits: asBits(words), odd: [...(board ? strangeNumbers(words.replace(BOARD_REFS, ""), `${q} ${before.map((t) => t.question).join(" ")} ${cards.map((x) => `${x.title} ${x.body} ${x.info?.proof?.quote ?? ""} ${x.info?.proof?.name ?? ""} ${x.info?.proof?.page ?? ""} ${x.info?.proof?.cell ?? ""}`).join("\n")}`) : numbersToCheck(words, `${q} ${before.map((t) => t.question).join(" ")}`, readings))] };
+        const done: Partial<Turn> = { state: "done", used: { layers: p.layers, ...(counted ? { counted } : {}), wrote: tokensIn(answer), took: performance.now() - began }, answer, bits: asBits(words), odd: [...(cards ? strangeNumbers(words.replace(BOARD_REFS, ""), `${q} ${before.map((t) => t.question).join(" ")} ${cards.map((x) => `${x.title} ${x.body} ${x.info?.proof?.quote ?? ""} ${x.info?.proof?.name ?? ""} ${x.info?.proof?.page ?? ""} ${x.info?.proof?.cell ?? ""}`).join("\n")}`) : numbersToCheck(words, `${q} ${before.map((t) => t.question).join(" ")}`, readings))] };
         if (raw !== null) {
           const offer = readOffer(raw, readings);
           if ("problem" in offer) done.changes = { state: "problem", file: null, rows: [], problem: offer.problem };
@@ -161,7 +194,7 @@ export function useChat(chatId: string | null) {
       }
       return true;
     },
-    [chatId, ai, read, getBytes],
+    [chatId, ai, pack],
   );
 
   /** Check before you send: Crate's own checks first, at once and without AI, then the person's AI if there is one. */
@@ -259,7 +292,35 @@ export function useChat(chatId: string | null) {
   );
   const refuse = useCallback((turnId: string) => void (chatId && putTurn(chatId, turnId, (t) => ({ changes: { ...t.changes!, state: "no" } }))), [chatId]);
 
-  return { ask, check, stop, accept, undo, refuse, ai };
+  return { ask, check, stop, accept, undo, refuse, ai, pack };
+}
+
+/** What the next question will be sent with, worked out a moment after anything in it changes. Null until it's known. */
+export function useLayers(chat: Chat, pack: ReturnType<typeof useChat>["pack"], settings: AiSettings, on: boolean): Layer[] | null {
+  const { snapshot } = useLibrary();
+  const [got, setGot] = useState<{ of: string; layers: Layer[] } | null>(null);
+  const answered = chat.turns.filter((t) => t.state !== "reading" && t.state !== "writing").length;
+  const of = `${filesIn(chat, snapshot.files).map((f) => `${f.id}:${f.modifiedAt}`).join()}|${answered}|${settings.aiProvider}`;
+  const latest = useRef({ chat, settings });
+  useEffect(() => {
+    latest.current = { chat, settings };
+  });
+  useEffect(() => {
+    if (!on) return;
+    let off = false;
+    const t = window.setTimeout(() => {
+      const { chat: c, settings: s } = latest.current;
+      void pack(c, c.turns, "", s).then(
+        (p) => !off && setGot({ of, layers: p.layers }),
+        () => !off && setGot(null),
+      );
+    }, 500);
+    return () => {
+      off = true;
+      window.clearTimeout(t);
+    };
+  }, [of, on, pack]);
+  return on ? (got?.layers ?? null) : null;
 }
 
 export const openFileHref = (f: Pick<FileRecord, "id">) => fileHref(f.id);

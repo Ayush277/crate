@@ -2,9 +2,17 @@
 
 ## Unreleased
 
+- Crate is for one thing now: drop in any file, ask, and see the line the answer came from.
+  - The menu has three places: Home, Files and Boards. Money, Plan, Saved and Team are extras. Turn on the ones you use in Settings, Extras, or with the small sliders button in the menu. Everything in them is still there.
+  - Home is one box to ask or add with, your files, and what needs you today. The row of tiles for making files moved into New.
+  - An open file has its three most wanted jobs above it, such as Explain this, Dates and amounts, or Check before I send it. The rest are under More.
+- The chat is new. Before you send, a small bar shows what goes with your question and how many tokens each part takes: your question, the file, the conversation. Afterwards each answer says what was read and written, counted by the AI service when it sends a count. Answers show the steps Crate took and a list called “Where it says so”, and any answer can become a board.
+- Professional is the look Crate starts with: pure white or pure black, nothing moving. If you had chosen another style, theme or colour, it stays.
+- A new, shorter first page for the website, with a 40-page file to ask. Jobs and studios moved to Features, and the free account to Pricing.
+- Boards has an example to open when it's empty.
 - A board opened without an account, or beside another file, now shows its real cards and lines, and each card opens its proof. It was a small picture with a list.
 - Browser extension 0.2.0: "Save for later" puts a page or a video in Saved. The link goes straight to Crate in the browser, not to a server.
-- A new one-minute video, share picture and README pictures.
+- A new one-minute video.
 - A new first page for the website: a board you can press, made from a rent agreement, two bills and a video, with the source of every card beside it. The same board opens in Crate, with no account and no AI. Eight jobs are shown working below it, and the page is a fifth shorter.
 - Team space: one place for a team's files, tasks and approvals, joined with a link. No team account and no team server: everything is sealed on each device before the relay passes it on.
   - Team folders are in everyone's Files. The owner chooses who sees each one, and a folder for some people is locked with a key only they get. Files go from device to device while both have Crate open, up to 50 MB each. When two people change the same file, both versions are kept.

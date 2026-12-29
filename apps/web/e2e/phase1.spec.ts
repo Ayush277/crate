@@ -4,7 +4,7 @@ const mod = process.platform === "darwin" ? "Meta" : "Control";
 
 async function openLibrary(page: Page) {
   await page.goto("/app/library/");
-  await expect(page.locator("main h2").first()).toHaveText("Library");
+  await expect(page.locator("main h2").first()).toHaveText("Files");
   await expect(page.getByText("Opening your library…")).toBeHidden();
 }
 

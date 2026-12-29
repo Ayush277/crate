@@ -13,7 +13,7 @@ const PLANS = [
     price: { month: "₹0", year: "₹0" },
     note: { month: "forever", year: "forever" },
     lead: "Everything in Crate, with sync through your own Google Drive.",
-    points: ["Excel, Word, PDF, PowerPoint and 40+ more file types", "Every editor, the Organizer and live editing", "Google Drive sync, using your free 15 GB", "Install as an app and open files with a double-click"],
+    points: ["Excel, Word, PDF, PowerPoint and 40+ more file types", "Every editor, boards and live editing", "Google Drive sync, using your free 15 GB", "Install as an app and open files with a double-click"],
     cta: { label: "Open Crate", href: OPEN_HREF },
     soon: false,
     featured: false,

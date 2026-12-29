@@ -112,7 +112,7 @@ export function FinalCta() {
         />
         <div className="relative mx-auto max-w-[1180px] px-5 pb-40 pt-24 md:px-8 md:pb-56">
           <CrateAlive size={112} />
-          <h2 className="mx-auto mt-5 max-w-[16ch] text-[clamp(34px,4.6vw,56px)] font-medium leading-[1.04] tracking-[-0.045em]">Which file is waiting for you? <span className="site-ink">Open it now.</span></h2>
+          <h2 className="mx-auto mt-5 max-w-[16ch] text-[clamp(34px,4.6vw,56px)] font-medium leading-[1.04] tracking-[-0.045em]">What haven&apos;t you read yet? <span className="site-ink">Drop it in.</span></h2>
           <p className="mx-auto mt-4 max-w-[44ch] text-balance text-[17px] text-white/75">In your browser, and reading your first three files needs no account. Or get the app for your Mac.</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Btn href={OPEN_HREF} tone="light">

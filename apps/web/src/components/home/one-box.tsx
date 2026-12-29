@@ -34,15 +34,21 @@ const PLACES: Record<BoxPlace, { label: string; icon: LucideIcon }> = {
   ask: { label: "Ask my files", icon: Sparkles },
   note: { label: "Quick notes", icon: NotebookPen },
 };
-const EXAMPLES = ["petrol 500, chai 20", "call Sam tomorrow 5pm", "When is the rent due?", "https://youtu.be/…"];
+/** Which extra place each answer needs (Settings, Extras). Without any, the box is for questions. */
+const NEEDS: Partial<Record<BoxPlace, string>> = { money: "money", plan: "planner", saved: "saved" };
+const ASKS = ["When is the deposit returned?", "Which bills are still unpaid?", "What did we agree about the notice period?"];
+const SAYS: Record<string, string> = { money: "petrol 500, chai 20", planner: "call Sam tomorrow 5pm", saved: "https://youtu.be/…" };
 const dayName = (d: string, today: string) => (d === today ? "today" : parseDay(d).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }));
 const clockOf = (t: string) => new Date(`2000-01-01T${t}`).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 
-/** One box for everything: a spending, a task, a link, a question, a note or a file. It shows where it will go before anything is kept. */
+/**
+ * The one box on Home. It asks your files; with Money, Plan or Saved switched on it also takes a
+ * spending, a task or a link, and shows where that will go before anything is kept.
+ */
 export function OneBox({ className }: { className?: string }) {
   const t = useT();
   const toast = useToast();
-  const { navigate } = useShell();
+  const { navigate, prefs } = useShell();
   const { requireAccount } = useAccount();
   const ui = useLibraryUI();
   const { snapshot } = useLibrary();
@@ -58,11 +64,14 @@ export function OneBox({ className }: { className?: string }) {
   const [example, setExample] = useState(0);
   const box = useRef<HTMLTextAreaElement>(null);
   const today = localDay();
+  const extras = useMemo(() => prefs.extraPlaces ?? [], [prefs.extraPlaces]);
+  const examples = useMemo(() => [...ASKS, ...extras.flatMap((id) => SAYS[id] ?? [])], [extras]);
+  const hint = t(extras.some((id) => id in SAYS) ? "Ask, say or paste anything" : "Ask your files anything");
 
   // The hint changes only while the box is empty and nobody asked for less motion.
   useEffect(() => {
     if (text || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const id = setInterval(() => setExample((n) => (n + 1) % EXAMPLES.length), 4000);
+    const id = setInterval(() => setExample((n) => n + 1), 4000);
     return () => clearInterval(id);
   }, [text]);
   useEffect(() => {
@@ -73,7 +82,11 @@ export function OneBox({ className }: { className?: string }) {
   }, [text, hearing]);
 
   const read = useMemo(() => readBox(text, today, money.taught), [text, today, money.taught]);
-  const place = picked && read.places.includes(picked) ? picked : read.best;
+  const places = useMemo(() => {
+    const can = read.places.filter((p) => (p === "note" ? extras.length > 0 || read.best === "note" : !NEEDS[p] || extras.includes(NEEDS[p])));
+    return can.length || !read.best ? can : (["ask"] as BoxPlace[]);
+  }, [read, extras]);
+  const place = picked && places.includes(picked) ? picked : (places[0] ?? null);
   const said = fixed?.of === text ? fixed.list : read.money;
   const sum = useMemo(() => (place === "ask" ? answerMoney(text, money.entries, today) : null), [place, text, money.entries, today]);
 
@@ -132,7 +145,7 @@ export function OneBox({ className }: { className?: string }) {
   };
 
   return (
-    <section aria-label={t("Add or ask anything")} className={cx("crate-arrive rounded-xl bg-surface p-3 shadow-1", className)}>
+    <section aria-label={t("Add or ask anything")} className={cx("crate-arrive rounded-2xl bg-surface p-2.5 shadow-2 transition-shadow focus-within:shadow-[0_0_0_1px_var(--border-strong),0_10px_30px_-18px_rgb(0_0_0/0.4)]", className)}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -147,7 +160,7 @@ export function OneBox({ className }: { className?: string }) {
           <textarea
             ref={box}
             rows={1}
-            aria-label={t("Say, type or paste anything")}
+            aria-label={hint}
             value={hearing ? `${text} ${hearing}`.trim() : text}
             onChange={(e) => {
               setText(e.target.value);
@@ -167,9 +180,9 @@ export function OneBox({ className }: { className?: string }) {
           />
           {text || hearing ? null : (
             <span aria-hidden className="pointer-events-none absolute inset-x-1 top-3 truncate text-md text-ink-3">
-              {t("Say, type or paste anything")}
+              {hint}
               <span key={example} className="ml-2 animate-[crate-fade_400ms_ease-out] opacity-70 motion-reduce:animate-none max-sm:hidden">
-                {EXAMPLES[example]}
+                {examples[example % examples.length]}
               </span>
             </span>
           )}
@@ -188,10 +201,10 @@ export function OneBox({ className }: { className?: string }) {
         </button>
       </form>
 
-      {place ? (
+      {place && (places.length > 1 || sum || found.length || (place !== "ask" && place !== "note")) ? (
         <div className="mt-2 border-t border-line-subtle pt-2.5">
-          <div role="radiogroup" aria-label={t("Where it goes")} className="flex flex-wrap gap-1.5">
-            {read.places.map((p) => {
+          {places.length > 1 ? <div role="radiogroup" aria-label={t("Where it goes")} className="flex flex-wrap gap-1.5">
+            {places.map((p) => {
               const Icon = PLACES[p].icon;
               return (
                 <button
@@ -210,7 +223,7 @@ export function OneBox({ className }: { className?: string }) {
                 </button>
               );
             })}
-          </div>
+          </div> : null}
           {place === "money" && said.length ? (
             <div className="mt-2.5">
               <SaidRows list={said} show={money.show} onChange={(list) => setFixed({ of: text, list })} />

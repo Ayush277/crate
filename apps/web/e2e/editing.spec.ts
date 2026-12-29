@@ -17,7 +17,7 @@ async function add(page: Page, files: Fixture[]) {
 }
 
 async function openFile(page: Page, name: string) {
-  await page.getByRole("grid", { name: "Library" }).getByRole("row").filter({ hasText: name }).dblclick();
+  await page.getByRole("grid", { name: "Files" }).getByRole("row").filter({ hasText: name }).dblclick();
   await page.waitForURL(/\/app\/file\//);
   await expect(page.locator("main h2[title]")).toHaveText(name);
   return page.getByRole("region", { name: "Preview" });
@@ -163,7 +163,7 @@ test.describe("editing", () => {
     expect(ws.D2).toMatchObject({ f: "B2*C2" });
 
     await page.goto("/app/library/");
-    await expect(page.getByRole("grid", { name: "Library" })).toContainText("orders.xlsx");
+    await expect(page.getByRole("grid", { name: "Files" })).toContainText("orders.xlsx");
     const original = await openFile(page, "orders.xlsx");
     await expect(original.getByRole("gridcell", { name: "4", exact: true })).toBeVisible();
   });

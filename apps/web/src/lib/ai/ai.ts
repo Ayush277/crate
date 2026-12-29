@@ -3,6 +3,7 @@ import type { Prefs } from "@/lib/prefs";
 import { getKey } from "./keys";
 import { countFree, openRouterModels, pickFree } from "./openrouter";
 import { PROVIDERS, type ProviderId, type Weight } from "./providers";
+import type { Counted } from "./tokens";
 
 /**
  * The one way Crate talks to an AI, whichever the person connected (see providers.ts): `chat` streams
@@ -67,6 +68,8 @@ interface Ask {
   job: Weight;
   schema?: z.ZodType;
   onText?: (all: string) => void;
+  /** The tokens, as the service counted them. Not every one says. */
+  onCount?: (c: Counted) => void;
   signal?: AbortSignal;
 }
 
@@ -105,6 +108,9 @@ async function askClaude(s: AiSettings, a: Ask): Promise<string> {
   );
   if (a.onText) stream.on("text", (_delta, all) => a.onText!(all));
   const msg = await stream.finalMessage();
+  const u = msg.usage;
+  const remembered = u.cache_read_input_tokens ?? 0;
+  a.onCount?.({ read: u.input_tokens + remembered + (u.cache_creation_input_tokens ?? 0), wrote: u.output_tokens, ...(remembered ? { remembered } : {}), model: msg.model });
   const why = msg.stop_reason as string | null;
   if (why === "refusal") throw new AiError("Claude declined to answer this.");
   if (why === "schema_enforcement_failed") throw new AiError(MISFIT);
@@ -199,6 +205,8 @@ async function askCompletions(s: AiSettings, id: "openrouter" | "gemini", a: Ask
       model: models[0],
       ...(models.length > 1 ? { models } : {}),
       stream: true,
+      // OpenRouter always says how many tokens it counted; Gemini has to be asked.
+      ...(id === "gemini" ? { stream_options: { include_usage: true } } : {}),
       messages: [
         { role: "system", content: a.system },
         ...a.turns.map((t) => ({ role: t.role, content: t.pictures?.length ? [...t.pictures.map((p) => ({ type: "image_url", image_url: { url: dataUrl(p) } })), { type: "text", text: words(t) }] : words(t) })),
@@ -210,9 +218,19 @@ async function askCompletions(s: AiSettings, id: "openrouter" | "gemini", a: Ask
   );
   let all = "";
   let cut = false;
+  let counted: Counted | null = null;
   for await (const e of events(res)) {
-    const part = e as { choices?: { delta?: { content?: string | null }; finish_reason?: string | null }[]; error?: { code?: number; message?: string } };
+    const part = e as {
+      model?: string;
+      choices?: { delta?: { content?: string | null }; finish_reason?: string | null }[];
+      usage?: { prompt_tokens?: number; completion_tokens?: number; prompt_tokens_details?: { cached_tokens?: number } | null } | null;
+      error?: { code?: number; message?: string };
+    };
     if (part.error) throw explainStatus(id, Number(part.error.code) || 500, part.error.message ?? "");
+    if (part.usage?.prompt_tokens) {
+      const remembered = part.usage.prompt_tokens_details?.cached_tokens;
+      counted = { read: part.usage.prompt_tokens, wrote: part.usage.completion_tokens ?? 0, ...(remembered ? { remembered } : {}), model: part.model ?? models[0] };
+    }
     const c = part.choices?.[0];
     if (c?.finish_reason === "length") cut = true;
     if (c?.finish_reason === "content_filter") throw new AiError(`${PROVIDERS[id].name} declined to answer this.`);
@@ -221,6 +239,7 @@ async function askCompletions(s: AiSettings, id: "openrouter" | "gemini", a: Ask
     a.onText?.(all);
   }
   if (id === "openrouter") void countFree();
+  if (counted) a.onCount?.(counted);
   if (cut && a.schema) throw new AiError(TOO_LONG);
   return all;
 }
@@ -243,7 +262,11 @@ async function askOpenAi(s: AiSettings, a: Ask): Promise<string> {
   let all = "";
   for await (const e of events(res)) {
     if (e.type === "response.output_text.delta") a.onText?.((all += String(e.delta ?? "")));
-    else if (e.type === "response.refusal.done") throw new AiError("OpenAI declined to answer this.");
+    else if (e.type === "response.completed") {
+      const r = e.response as { model?: string; usage?: { input_tokens?: number; output_tokens?: number; input_tokens_details?: { cached_tokens?: number } } } | undefined;
+      const remembered = r?.usage?.input_tokens_details?.cached_tokens;
+      if (r?.usage?.input_tokens) a.onCount?.({ read: r.usage.input_tokens, wrote: r.usage.output_tokens ?? 0, ...(remembered ? { remembered } : {}), model: r.model });
+    } else if (e.type === "response.refusal.done") throw new AiError("OpenAI declined to answer this.");
     else if (e.type === "response.incomplete" && a.schema) throw new AiError(TOO_LONG);
     else if (e.type === "response.failed" || e.type === "error") {
       const message = (e.response as { error?: { message?: string } } | undefined)?.error?.message ?? String(e.message ?? "");
@@ -279,10 +302,11 @@ async function askOllama(s: AiSettings, a: Ask): Promise<string> {
     buf = lines.pop() ?? "";
     for (const line of lines) {
       if (!line.trim()) continue;
-      const part = JSON.parse(line) as { message?: { content?: string }; error?: string };
+      const part = JSON.parse(line) as { message?: { content?: string }; error?: string; done?: boolean; prompt_eval_count?: number; eval_count?: number };
       if (part.error) throw new AiError(`Ollama: ${part.error}`);
       all += part.message?.content ?? "";
       a.onText?.(all);
+      if (part.done && part.prompt_eval_count) a.onCount?.({ read: part.prompt_eval_count, wrote: part.eval_count ?? 0, model: s.ollamaModel });
     }
   }
   return all;
@@ -320,8 +344,8 @@ export const roomFor = (s: AiSettings): number => ({ none: 0, ollama: 40_000, op
 export const seesPictures = (s: AiSettings): boolean => s.aiProvider !== "ollama" && s.aiProvider !== "none";
 
 /** Streams an answer, calling `onText` with the text so far. Resolves with the whole answer. */
-export function chat(s: AiSettings, system: string, turns: ChatTurn[], onText: (all: string) => void, signal?: AbortSignal, job: Weight = "light"): Promise<string> {
-  return ask(s, { system, turns, onText, signal, job });
+export function chat(s: AiSettings, system: string, turns: ChatTurn[], onText: (all: string) => void, signal?: AbortSignal, job: Weight = "light", onCount?: (c: Counted) => void): Promise<string> {
+  return ask(s, { system, turns, onText, signal, job, onCount });
 }
 
 /** The JSON in an answer, with or without a code fence or a few words around it. */

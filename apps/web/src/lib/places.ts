@@ -29,12 +29,17 @@ export const places: readonly Place[] = [
   { id: "settings", label: "Settings", href: "/app/settings/", shortcut: "goSettings" },
 ];
 
-/** The sidebar: one place for each job. Everything else opens from search and from the place that needs it. */
-export const NAV: readonly PlaceId[] = ["home", "library", "money", "planner", "saved", "boards", "team"];
-/** The ones people can hide when they don't use them. */
-export const HIDEABLE: readonly PlaceId[] = ["money", "planner", "saved", "boards", "team"];
+/** The menu everybody starts with. Crate is for one thing: drop a file, ask, see the proof. */
+export const NAV: readonly PlaceId[] = ["home", "library", "boards"];
+/** Places a person can add to the menu (Settings, Extras). Off, they still open from search. */
+export const EXTRAS: readonly { id: PlaceId; note: string }[] = [
+  { id: "money", note: "A spending diary: say, type or photograph what you spent." },
+  { id: "planner", note: "Tasks, a calendar and reminders." },
+  { id: "saved", note: "Videos, pages and podcasts to come back to." },
+  { id: "team", note: "Share a folder with other people, and approve work." },
+];
 /** Where a page belongs in the sidebar when it isn't there itself. */
-const PARENT: Partial<Record<PlaceId, PlaceId>> = { recent: "library", starred: "library", archive: "library", trash: "library", graph: "boards", ask: "home", tools: "home", templates: "home" };
+const PARENT: Partial<Record<PlaceId, PlaceId>> = { recent: "library", starred: "library", archive: "library", trash: "library", graph: "boards", ask: "home", tools: "settings", templates: "home" };
 export const navPlace = (id: PlaceId | null): PlaceId | null => (id ? (PARENT[id] ?? id) : null);
 
 export const LIBRARY_VIEWS: readonly { id: PlaceId; label: string }[] = [
@@ -48,6 +53,7 @@ export const LIBRARY_VIEWS: readonly { id: PlaceId; label: string }[] = [
 export const settingsSections = [
   { id: "appearance", label: "Appearance" },
   { id: "ai", label: "Search & AI" },
+  { id: "extras", label: "Extras" },
   { id: "storage", label: "Storage" },
   { id: "shortcuts", label: "Shortcuts" },
   { id: "mac", label: "Menu bar" },

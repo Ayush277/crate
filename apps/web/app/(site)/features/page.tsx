@@ -47,6 +47,8 @@ import {
   WandSparkles,
 } from "lucide-react";
 import type { ComponentType } from "react";
+import { CrateOverview } from "@/components/marketing/crate-overview";
+import { Jobs } from "@/components/marketing/jobs";
 import { FeatureTour } from "@/components/marketing/site/feature-tour";
 import { FinalCta } from "@/components/marketing/site/sections";
 import { Frame, Head, SitePageLight } from "@/components/marketing/site/ui";
@@ -193,6 +195,18 @@ export default function FeaturesPage() {
         <Head dark tag="Product tour" title="Want to see it working?" dim="Seven demos, about a minute." side="Each one is drawn from the real app. Pick a tab, or let it play." />
         <div className="border-t border-white/[0.07]">
           <FeatureTour />
+        </div>
+      </Frame>
+      <Frame id="jobs" label="Jobs Crate does">
+        <Head tag="Jobs" title="What do your files need today?" dim="Crate does the slow part." side="Eight of them, drawn from the real app. Press one to start it with your own file." />
+        <div className="border-t border-white/10 p-4 md:p-8">
+          <Jobs />
+        </div>
+      </Frame>
+      <Frame id="studios" label="A studio for each kind of file">
+        <Head tag="Studios" title="Will it work with your file?" dim="Pick one and see." side="There's a studio for each kind, with the tools that kind needs. Every one says what it can't keep before you save or export." />
+        <div className="border-t border-white/10 p-4 md:p-8">
+          <CrateOverview />
         </div>
       </Frame>
       {GROUPS.map((g) => (

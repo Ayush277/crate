@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { diffWords, type DiffPart, type LineChange } from "./blocks";
 import { allText, checkedPointers, changeable, pointAt, showReading, strangeNumbers, work, type Pointer, type Reading } from "./reading";
+import { tokensIn } from "./tokens";
 import { bookToChange, changeSheet, needsCopy, sheetChange, type SheetChange, type Shown } from "./sheet-changes";
 
 /**
@@ -45,13 +46,14 @@ When, and only when, the person asks for a file to be changed: say in one short 
 }
 
 /** The rules and the files, ready to send. `room` is about how many characters the model can take. */
-export function prepare(readings: readonly Reading[], question: string, room: number, more = ""): { system: string; files: string; cut: string[] } {
+export function prepare(readings: readonly Reading[], question: string, room: number, more = ""): { system: string; files: string; cut: string[]; parts: { name: string; tokens: number; cut: boolean }[] } {
   const each = Math.floor(room / Math.max(1, readings.length));
   const shown = readings.map((r, i) => showReading(r, i + 1, question, each));
   return {
     system: RULES + changeRules(readings) + more,
     files: readings.length ? `<files>\n${shown.map((s) => s.text).join("\n")}\n</files>\n\n${shown.some((s) => s.cut) ? "(Some files are long, so only the parts that fit your question are here. The column notes cover whole columns.)\n\n" : ""}` : "",
     cut: readings.filter((_, i) => shown[i]!.cut).map((r) => r.file.name),
+    parts: readings.map((r, i) => ({ name: r.file.name, tokens: tokensIn(shown[i]!.text), cut: shown[i]!.cut })),
   };
 }
 

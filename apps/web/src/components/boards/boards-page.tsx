@@ -9,6 +9,7 @@ import { useLibrary } from "@/components/library/library-context";
 import { useLibraryUI } from "@/components/library/library-ui";
 import { PickFiles } from "@/components/library/pick-files";
 import { readableByAi } from "@/lib/ai/readable";
+import { useSample } from "@/components/onboarding/sample";
 import { AppPage } from "@/components/shell/page";
 import { colourOf, parseCanvas, type CanvasDoc } from "@/lib/canvas/model";
 import { setOpenBoard } from "@/lib/canvas/open-board";
@@ -80,6 +81,7 @@ export function BoardsPage() {
   const { snapshot, status } = useLibrary();
   const ui = useLibraryUI();
   const make = useNewBoard();
+  const sample = useSample();
   const [choosing, setChoosing] = useState(false);
   // Files dropped anywhere on this page make a board.
   useEffect(() => setOpenBoard("new", { doc: () => ({ nodes: [], edges: [] }), show: () => undefined, put: () => undefined, take: (files) => void make(files.filter(readableByAi)) }), [make]);
@@ -107,6 +109,17 @@ export function BoardsPage() {
         {boards.map((f) => (
           <BoardCard key={f.id} file={f} />
         ))}
+        {status.state === "ready" && !boards.length ? (
+          <li>
+            <button type="button" disabled={sample.busy} onClick={() => void sample.openBoard()} className="crate-tile grid h-full min-h-[212px] w-full place-items-center rounded-xl bg-surface p-5 text-center shadow-1 outline-none hover:shadow-2 focus-visible:shadow-focus">
+              <span>
+                <Sparkles size={26} aria-hidden className="mx-auto text-accent" />
+                <span className="mt-3 block text-sm font-semibold text-ink">{sample.busy ? t("Making it…") : t("See an example")}</span>
+                <span className="mt-0.5 block text-xs text-ink-2">{t("A rent agreement, its bills and a video, joined where they explain each other.")}</span>
+              </span>
+            </button>
+          </li>
+        ) : null}
         <li>
           <Link href="/app/graph/" className="crate-tile grid h-full min-h-[212px] place-items-center rounded-xl bg-surface p-5 text-center shadow-1 outline-none hover:shadow-2 focus-visible:shadow-focus">
             <span>

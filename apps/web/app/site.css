@@ -139,3 +139,25 @@
 .site-found { background: linear-gradient(#ffe45c, #ffe45c) no-repeat 0 0 / 100% 100%; box-decoration-break: clone; -webkit-box-decoration-break: clone; animation: site-found 700ms ease-out 250ms both; }
 @keyframes site-found { from { background-size: 0% 100%; } }
 @media (prefers-reduced-motion: reduce) { .site-found { animation: none; } }
+
+/* The forty small pages on the first screen: a light runs over them in reading order and stops at the page that answers. */
+.pages-page { position: relative; display: flex; flex-direction: column; gap: 8%; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 4px; padding: 14% 13%; background: #1A1D29; opacity: 0.75; }
+.pages-page > i { display: block; height: 4%; min-height: 1px; border-radius: 1px; background: rgb(255 255 255 / 0.22); }
+.pages-page > b { display: none; }
+.pages-page[data-found] { overflow: visible; z-index: 1; background: #fff; opacity: 1; scale: 1.22; box-shadow: 0 0 0 2px #5B86FF, 0 14px 40px -6px rgb(51 87 240 / 0.95); }
+.pages-page[data-found] > i { background: rgb(20 22 32 / 0.26); }
+.pages-page[data-found] > i:nth-child(4) { height: 7%; background: #FFD93B; }
+.pages-page[data-found] > b { display: grid; place-items: center; position: absolute; right: -9px; top: -9px; min-width: 22px; height: 22px; border-radius: 11px; padding-inline: 5px; font-size: 11px; font-weight: 700; color: #fff; background: #3357F0; }
+.pages-mark { color: #1B1B1F; font-weight: 500; background: linear-gradient(#FFE45C, #FFE45C) no-repeat 0 0 / 100% 100%; box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 2px 3px; margin-inline: -3px; border-radius: 2px; }
+@media (max-width: 767px) { .pages-page > i:nth-child(n + 5) { display: none; } .pages-page { gap: 14%; } }
+@media (prefers-reduced-motion: no-preference) {
+  .pages-wall[data-run] .pages-page:not([data-found]) { animation: pages-read 420ms ease-out calc(var(--i) * 20ms) both; }
+  .pages-wall[data-run] .pages-page[data-found] { animation: pages-found 520ms cubic-bezier(.2,.9,.25,1.15) calc(var(--i) * 20ms) both; }
+  .pages-wall[data-run] .pages-page[data-found] > b { animation: pages-badge 260ms ease-out calc(var(--i) * 20ms + 320ms) both; }
+  .pages-answer[data-run] > * { animation: pages-answer 460ms cubic-bezier(.2,.8,.2,1) 720ms both; }
+  .pages-answer[data-run] .pages-mark { animation: site-found 700ms ease-out 1050ms both; }
+}
+@keyframes pages-read { 35% { background: #5B7CFF; opacity: 1; } }
+@keyframes pages-found { from { scale: 1; background: #1A1D29; opacity: 0.75; box-shadow: none; } }
+@keyframes pages-badge { from { scale: 0; } }
+@keyframes pages-answer { from { opacity: 0; translate: 0 10px; } }

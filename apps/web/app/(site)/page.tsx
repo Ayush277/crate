@@ -1,24 +1,20 @@
 import type { Metadata } from "next";
-import { everydayTools, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
 import { VIDEO } from "@/lib/video";
 import type { FileFamily } from "@crate/design-system";
 import { ArrowRight, Play } from "lucide-react";
 import Link from "next/link";
-import { CrateOverview } from "@/components/marketing/crate-overview";
-import { Jobs } from "@/components/marketing/jobs";
 import { Crosses, HeroArcs, HeroDawn } from "@/components/marketing/hero-sky";
 import { FormatRow, NewsPill } from "@/components/marketing/hero-fx";
 import { FirstVisit } from "@/components/marketing/first-visit";
 import { InstallSection } from "@/components/marketing/install-app";
-import { AllFeatures } from "@/components/marketing/all-features";
-import { AccountSection } from "@/components/marketing/account-section";
-import { People } from "@/components/marketing/people";
 import { OpenHere } from "@/components/marketing/open-here";
 import { BoardDemo } from "@/components/marketing/board-demo";
+import { PagesDemo } from "@/components/marketing/pages-demo";
 import { ProductVideo, WatchVideo } from "@/components/marketing/product-video";
 import { FeedbackWall } from "@/components/account/feedback-wall";
 import { StarRepo } from "@/components/account/star-repo";
-import { Compare, Faq, FinalCta } from "@/components/marketing/site/sections";
+import { Faq, FinalCta } from "@/components/marketing/site/sections";
 
 /* White on near black, whatever the app's theme. */
 const INK = "text-white";
@@ -46,9 +42,16 @@ const FACTS = [
   ["Free", "During the beta"],
 ] as const;
 
+/** The whole of Crate, in the order it happens. */
+const STEPS = [
+  ["Drop in a file", "PDF, Word, Excel, PowerPoint, a scan or a photo. It opens in your browser and stays on your device."],
+  ["Ask, or press a job", "“When can I cancel?” “What do I owe?” Or one press: explain this, find the dates and amounts, check it before I send it."],
+  ["See the line it came from", "Press the page number under an answer and the file opens there, with the words marked. No need to take its word for it."],
+] as const;
+
 /** Why an answer from Crate can be checked. */
 const PROOF = [
-  ["The words have to be there", "Crate looks for every card's words in the file itself. If it can't find them, the card says “No source”."],
+  ["Every answer has an address", "A page, a cell or a slide, looked up by Crate in the file itself. A number it can't find there is underlined, so you check it."],
   ["Crate does the adding up", "AI may choose what to add. The sum is worked out by Crate, from the numbers in your file."],
   ["Nothing goes to an AI by itself", "AI is off until you choose one. It reads a file only when you ask, and it can run on your own computer."],
 ] as const;
@@ -73,9 +76,9 @@ const SITE_LD = [
     operatingSystem: "Any (web browser)",
     browserRequirements: "Requires a modern web browser",
     isAccessibleForFree: true,
-    audience: { "@type": "Audience", audienceType: "Students, job and exam applicants, office teams, small businesses, freelancers, teachers, accountants, writers and researchers" },
+    audience: { "@type": "Audience", audienceType: "Anyone with files to read" },
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-    featureList: ["Open and edit Excel spreadsheets", "Open and edit Word documents", "View, annotate and sign PDFs", "View and present PowerPoint decks", "CSV, Markdown, JSON and text editors", "Daily planner with Google Calendar links", "Reduce photos to 50 KB and make passport photos", "Scan documents to PDF", "GST invoices and QR codes", "Flashcards and expense tracking", "Boards made from your files, with the source of every card", "Files stay on your device"],
+    featureList: ["Ask a file anything and see the exact line the answer came from", "Open and edit Excel spreadsheets", "Open and edit Word documents", "View, annotate and sign PDFs", "View and present PowerPoint decks", "CSV, Markdown, JSON and text editors", "Daily planner with Google Calendar links", "Reduce photos to 50 KB and make passport photos", "Scan documents to PDF", "GST invoices and QR codes", "Flashcards and expense tracking", "Boards made from your files, with the source of every card", "Files stay on your device"],
   },
   {
     "@context": "https://schema.org",
@@ -95,17 +98,17 @@ export default function HomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_LD).replace(/</g, "\\u003c") }} />
       <FirstVisit />
       <main className="relative">
-        {/* The headline, then Crate itself with the light rising behind it. */}
+        {/* The headline, then a file nobody wants to read, with the light rising behind it. */}
         <div className="relative overflow-x-clip">
           <HeroArcs />
           <section id="home" className="relative z-[1] mx-auto max-w-[1180px] px-5 pb-12 pt-10 text-center md:px-8 md:pt-12">
             <NewsPill />
-            <h1 className="mx-auto mt-6 max-w-[14ch] text-[clamp(38px,5vw,66px)] font-medium leading-[1.04] tracking-[-0.05em] text-white md:max-w-none">
-              <span className="block text-balance">AI gives you answers.</span>
-              <span className="site-ink block text-balance">Crate shows you the proof.</span>
+            <h1 className="mx-auto mt-6 max-w-[14ch] text-[clamp(42px,6vw,80px)] font-medium leading-[1] tracking-[-0.055em] text-white md:max-w-none">
+              <span className="block text-balance">Nobody reads all 40 pages.</span>
+              <span className="site-ink block text-balance">Crate does.</span>
             </h1>
-            <p className="mx-auto mt-4 max-w-[60ch] text-balance text-[clamp(16px,1.4vw,18px)] leading-[1.5] text-white/85">
-              Drop in the files people send you. Crate turns them into a board, and every answer opens the exact line it came from. Try it below.
+            <p className="mx-auto mt-5 max-w-[52ch] text-balance text-[clamp(16px,1.5vw,19px)] leading-[1.5] text-white/85">
+              Drop in any file and ask. Crate finds the line that matters and opens it, so you can see it for yourself.
             </p>
             <OpenHere sample className="mt-7">
               <WatchVideo className="site-btn text-white/90 hover:bg-white/10 hover:text-white">
@@ -117,10 +120,10 @@ export default function HomePage() {
             </OpenHere>
           </section>
 
-          <section aria-label="A board you can try" className="relative mx-auto max-w-[1180px] px-3 pb-20 md:px-6 md:pb-24">
+          <section aria-label="A long file you can ask" className="relative mx-auto max-w-[1180px] px-3 pb-20 md:px-6 md:pb-24">
             <HeroDawn />
             <div className="site-screen">
-              <BoardDemo />
+              <PagesDemo />
             </div>
           </section>
         </div>
@@ -145,13 +148,22 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section id="jobs" aria-labelledby="jobs-title" className="mx-auto max-w-[1180px] scroll-mt-24 px-5 pb-20 pt-20 md:px-8 md:pt-24">
-          <h2 id="jobs-title" className={`max-w-[20ch] text-[clamp(34px,4.4vw,56px)] font-medium leading-[1.04] tracking-[-0.045em] text-balance ${INK}`}>
-            What do your files need today? <span className="site-ink block">Crate does the slow part.</span>
+        <section id="how" aria-labelledby="how-title" className="mx-auto max-w-[1180px] scroll-mt-24 px-5 pb-20 pt-20 md:px-8 md:pt-24">
+          <h2 id="how-title" className={`max-w-[20ch] text-[clamp(34px,4.4vw,56px)] font-medium leading-[1.04] tracking-[-0.045em] text-balance ${INK}`}>
+            How hard is it to start? <span className="site-ink block">Three steps, no lessons.</span>
           </h2>
-          <div className="mt-10">
-            <Jobs />
-          </div>
+          <ol className="mt-10 grid gap-3 md:grid-cols-3">
+            {STEPS.map(([title, body], i) => (
+              <li key={title} className="rounded-[20px] border crate-pane p-6 md:p-7">
+                <span aria-hidden className="site-ink text-[34px] font-medium leading-none tracking-[-0.04em]">
+                  {i + 1}
+                </span>
+                <h3 className="mt-5 text-[20px] font-semibold tracking-[-0.02em] text-white">{title}</h3>
+                <p className="mt-2 text-[15px] leading-[1.55] text-white/70">{body}</p>
+              </li>
+            ))}
+          </ol>
+          <p className={`mt-5 text-[14px] leading-[1.5] ${INK2}`}>Reading needs no account. Asking needs a free one, and an AI you pick once: some cost nothing and ask for no card.</p>
           <dl className="mt-14 grid gap-x-10 gap-y-8 border-t border-white/[0.12] pt-10 md:grid-cols-3">
             {PROOF.map(([title, body]) => (
               <div key={title}>
@@ -163,6 +175,18 @@ export default function HomePage() {
         </section>
 
         <div className="site-rise">
+        <section id="board" aria-labelledby="board-title" className="mx-auto max-w-[1180px] scroll-mt-24 px-5 pb-20 pt-6 md:px-8">
+          <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-end">
+            <h2 id="board-title" className={`text-[clamp(32px,4vw,48px)] font-medium leading-[1.04] tracking-[-0.042em] text-balance ${INK}`}>
+              Is the answer in four different files? <span className="site-ink">Put them on one board.</span>
+            </h2>
+            <p className={`max-w-[52ch] text-[17px] leading-[1.5] ${INK2}`}>Crate turns the files into cards, joins the ones that belong together and marks the ones that don&apos;t agree. Press a card and its file opens at that line.</p>
+          </div>
+          <div className="site-screen mt-10">
+            <BoardDemo />
+          </div>
+        </section>
+
         <section id="video" aria-labelledby="video-title" className="mx-auto max-w-[1180px] scroll-mt-24 px-5 pb-20 pt-6 md:px-8">
           <div className="grid gap-8 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:items-end">
             <h2 id="video-title" className={`text-[clamp(32px,4vw,48px)] font-medium leading-[1.04] tracking-[-0.042em] text-balance ${INK}`}>
@@ -175,67 +199,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section id="people" aria-labelledby="people-title" className="mx-auto max-w-[1180px] scroll-mt-24 px-5 pb-24 pt-20 md:px-8 md:pt-24">
-          <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-end">
-            <h2 id="people-title" className={`text-[clamp(34px,4.4vw,56px)] font-medium leading-[1.04] tracking-[-0.045em] text-balance ${INK}`}>
-              Which one is you? <span className="site-ink block">See what Crate does for you.</span>
-            </h2>
-            <p className={`max-w-[46ch] text-[17px] leading-[1.5] md:justify-self-end ${INK2}`}>Everyone&apos;s files get messy in their own way. Pick yours, and start with the button at the end.</p>
-          </div>
-          <div className="mt-10">
-            <People />
-          </div>
-        </section>
-
         <InstallSection />
-
-        <section id="tools" aria-labelledby="tools-title" className="mx-auto max-w-[1180px] scroll-mt-24 px-5 pb-20 md:px-8">
-          <div className="grid gap-8 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:items-end">
-            <h2 id="tools-title" className={`text-[clamp(32px,4vw,48px)] font-medium leading-[1.04] tracking-[-0.042em] text-balance ${INK}`}>
-              Sending your ID to a website you don&apos;t know? <span className="site-ink">Do it here instead.</span>
-            </h2>
-            <p className={`max-w-[52ch] text-[17px] leading-[1.5] ${INK2}`}>
-              Shrinking a photo for a form, resizing a signature, scanning a paper. Your photos, papers and numbers stay on your device while Crate works on them.
-            </p>
-          </div>
-          <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {everydayTools.slice(0, 11).map((t) => (
-              <li key={t.slug}>
-                <Link href={`/tools/${t.slug}/`} className="flex h-full flex-col rounded-[16px] border crate-pane p-5 outline-none crate-lift focus-visible:shadow-focus">
-                  <span className={`text-[16px] font-semibold tracking-[-0.015em] ${INK}`}>{t.name}</span>
-                  <span className={`mt-1 text-[13px] ${INK2}`}>{t.tag}</span>
-                </Link>
-              </li>
-            ))}
-            <li>
-              <Link href="/tools/" className="flex h-full items-center gap-1.5 rounded-[16px] border border-white/30 bg-white/[0.05] p-5 text-[15px] font-medium text-white outline-none hover:bg-white/[0.1] focus-visible:shadow-focus">
-                Every free tool <ArrowRight size={14} aria-hidden />
-              </Link>
-            </li>
-          </ul>
-        </section>
-
-        <AccountSection />
-
-        <section id="studios" className="px-2 md:px-3">
-          <div className="mx-auto max-w-[1180px] rounded-[28px] border crate-pane px-5 py-20 md:rounded-[44px] md:px-12 md:py-24">
-            <h2 className={`max-w-[18ch] text-[clamp(32px,4vw,48px)] font-medium leading-[1.04] tracking-[-0.042em] text-balance ${INK}`}>Will it work with your file? <span className="site-ink">Pick one and see.</span></h2>
-            <p className={`mt-4 max-w-[52ch] text-[17px] leading-[1.5] ${INK2}`}>There&apos;s a studio for each kind, with the tools that kind needs.</p>
-            <CrateOverview />
-            <p className={`mt-6 text-[13px] ${INK2}`}>
-              Every studio says what it can&apos;t keep before you save or export. <Link href="/formats/" className="font-medium text-white underline underline-offset-2">Read the format plan</Link>.
-            </p>
-          </div>
-        </section>
-
-        <section aria-labelledby="all-title" className="mx-auto max-w-[1180px] px-5 py-20 md:px-8">
-          <h2 id="all-title" className={`text-center text-[clamp(28px,3.4vw,42px)] font-medium leading-[1.06] tracking-[-0.04em] text-balance ${INK}`}>
-            Need something else? <span className="site-ink">Look here first.</span>
-          </h2>
-          <AllFeatures />
-        </section>
-
-        <Compare />
 
         <section id="open" aria-labelledby="open-title" className="px-2 md:px-3">
           <div className="mx-auto grid max-w-[1180px] gap-8 rounded-[28px] border crate-pane px-6 py-14 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:items-center md:rounded-[36px] md:px-12">

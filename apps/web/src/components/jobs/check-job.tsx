@@ -5,7 +5,8 @@ import { useCallback, useEffect } from "react";
 import { useAccount } from "@/components/account/account-context";
 import { readableByAi } from "@/lib/ai/readable";
 import { useShell } from "@/components/shell/shell-context";
-import { checkSoon } from "@/lib/check/soon";
+import { CHECK } from "@/lib/ai/ready";
+import { jobSoon } from "@/lib/ai/soon";
 import { fileHref } from "@/lib/places";
 import { AiNote, DropFiles, useStartFiles } from "./parts";
 
@@ -17,7 +18,7 @@ export default function CheckJob() {
   const open = useCallback(
     (id: string) => {
       if (!requireAccount("ask")) return;
-      checkSoon(id);
+      jobSoon(id, CHECK);
       setPrefs({ assistant: true, inspector: false });
       navigate(fileHref(id));
     },

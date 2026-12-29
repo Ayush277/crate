@@ -115,8 +115,8 @@ export function OpenHere({ what = "file", accept, sample = false, className, chi
           </p>
         ) : null}
         <p className="mt-5 text-[13.5px] text-white/85">
-          Can&apos;t open the file they sent you? <span className="pointer-coarse:hidden">Drop it anywhere on this page, free. </span>
-          <span className="hidden pointer-coarse:inline">Open it here, free. </span>
+          <span className="pointer-coarse:hidden">Or drop a file anywhere on this page. </span>
+          <span className="hidden pointer-coarse:inline">No file with you? </span>
           {sample ? tryIt : null}
         </p>
         {over ? (

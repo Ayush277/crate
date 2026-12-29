@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import type { Bit, Offer, OfferRow } from "./assistant";
 import type { Checked } from "@/components/ai/check-list";
 import type { Reading } from "./reading";
+import type { Used } from "./tokens";
 
 /**
  * Conversations beside files. They live here rather than in the page, so an answer keeps arriving when
@@ -27,6 +28,8 @@ export interface Turn {
   error?: string;
   errorKind?: "setup" | "limit" | "stopped" | "other";
   changes?: Changes;
+  /** What the question was made of, and the tokens it took. */
+  used?: Used;
   /** The list from Check before you send. */
   check?: Checked;
   at: number;

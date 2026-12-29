@@ -14,6 +14,7 @@ import dynamic from "next/dynamic";
 import { TeamGate } from "@/components/team/team-gate";
 import { FocusTimer } from "./focus-timer";
 import { AutoTidy } from "./auto-tidy";
+import { ExtrasSetup } from "./extras-setup";
 import { WebClips } from "./web-clips";
 import { DeskAsks } from "@/components/desktop/desk-asks";
 import { CommandPalette, cx, Dialog, Kbd, ToastProvider, TooltipProvider } from "@crate/ui";
@@ -177,6 +178,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
       <PlannerReminders />
       <FocusTimer />
       <AutoTidy />
+      <ExtrasSetup />
       <DateNotices />
       <FileNotices />
       <WebClips />

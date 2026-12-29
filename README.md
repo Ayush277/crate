@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  <b>AI gives you answers. Crate shows you the proof.</b><br>
-  Drop in the files people send you: Excel, Word, PDF, PowerPoint, photos and videos. Crate opens them all, turns them into a board, and every answer opens the exact line it came from.<br>
+  <b>Nobody reads all 40 pages. Crate does.</b><br>
+  Drop in any file and ask: PDF, Word, Excel, PowerPoint, a scan or a photo. Crate finds the line that matters and opens it, so you can see it for yourself.<br>
   Your files stay on your device unless you choose to send them. Free: read three files with no account, or sign up free with Google for everything.<br>
   <b><a href="https://cratefiles.vercel.app">Open it in your browser</a> · <a href="https://cratefiles.vercel.app/download/">Download for Mac</a></b>
 </p>
@@ -22,40 +22,39 @@
   <a href="https://cratefiles.vercel.app">Live site</a> ·
   <a href="#get-the-mac-app">Mac app</a> ·
   <a href="#run-it">Run it</a> ·
-  <a href="#which-one-is-you">Who it's for</a> ·
+  <a href="#how-it-works">How it works</a> ·
   <a href="#whats-new">What's new</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="https://cratefiles.vercel.app/privacy/">Privacy</a>
 </p>
 
 <p align="center">
-  <a href="https://cratefiles.vercel.app"><img src="docs/assets/crate-site.png" alt="Crate's website: AI gives you answers, Crate shows you the proof. Below it, a board of cards made from a rent agreement, two bills and a video, with the source of one open beside it" width="880"></a>
+  <a href="https://cratefiles.vercel.app"><img src="docs/assets/crate-site.png" alt="Crate's website: Nobody reads all 40 pages, Crate does. Below it, a 40-page policy with one page lit up, and that page open with the answer marked" width="880"></a>
 </p>
 
 ---
 
-## Which one is you?
+## How it works
 
-| You | What happens | What Crate does |
-| --- | --- | --- |
-| **Students** | An exam in two weeks and forty PDFs to read | A plan for every day, a study pack from your notes, lecture notes tied to the minute, read aloud |
-| **Job and exam applicants** | The form rejects your photo again | Photos under 50 KB, passport photos, signatures, marksheets scanned to PDF, last dates |
-| **Office teams** | Ten windows open for one report | Excel, Word, PowerPoint and PDF in one place, a check before you send, meeting notes into tasks |
-| **Shops and small businesses** | Every bill typed by hand | Bills into one Excel sheet, GST invoices with a UPI code, spending by voice, due dates |
-| **Freelancers** | A contract, a brief and a budget from one client | Sign PDFs, see what changed in the new contract, invoices, share links with a password |
-| **Teachers** | Thirty assignments in thirty chats | One link collects them in a folder, mark on the PDF, marks in a sheet, quick quizzes |
-| **Accounts and finance** | Which payment goes with which bill? | The bank statement matched with the bills, papers from each client, names from what's inside |
-| **Writers and researchers** | Where did you read that? | Boards where every card opens its page, answers with their sources, split view |
-| **Everyone at home** | Where did that insurance paper go? | Scan it once and find it by any word, expiry dates, phone to computer without a cable |
+1. **Drop in a file.** It opens in your browser and stays on your device.
+2. **Ask, or press a job.** “When can I cancel?” “What do I owe?” Or one press: explain this, find the dates and amounts, check it before I send it.
+3. **See the line it came from.** Press the page number under an answer and the file opens there, with the words marked.
+
+Is the answer spread over several files? Turn it into a board: each file becomes cards, joined where they belong together, and each card opens its proof.
+
+The menu has three places: Home, Files and Boards. A spending diary, a planner, saved videos and pages, and a team space are extras. Add the ones you use in Settings.
 
 ## What's new
 
+- **One thing, made easy.** Three places in the menu, one box on Home, and the three most wanted jobs above every open file.
+- **A new chat.** See what goes with your question and how many tokens it takes, “Where it says so” under every answer, and a board from any answer.
+- **Professional is the first look.** Pure white or pure black, nothing moving. Ten other styles are in Settings.
 - **Boards that show the proof.** Drop files on a board and each becomes short cards. Press one and its file opens at the exact line. [Try the example](https://cratefiles.vercel.app/app/?example), with no AI and no account.
 - **AI jobs.** Bills to Excel, bills matched with the bank, a check before you send, what changed, forms filled from your papers, files translated, slides from a sheet, and a study pack from your notes.
 - **Money, Saved and Team.** What you spent by voice, text or photo; videos, podcasts and pages with notes on the moment; shared folders, tasks and signed approvals.
 - **Your own AI.** Free ones without a card, your own key, or a model on your computer. Off until you choose.
-- **Eleven styles.** The usual clear panels, Professional in pure white or pure black, Nightfall over mountains at dusk, and eight more, each in light and dark.
-- **A new website**, with an example board to press and a short video.
+- **Eleven styles.** Professional, clear glass panels, Nightfall over mountains at dusk, and eight more, each in light and dark.
+- **A new website**, with a 40-page file to ask, a board to press and a short video.
 - **Easier to select.** Drag a box over files, see a file's full name when you click it, and select or deselect everything from one bar.
 - **Sheets you can read.** Fill a cell with any colour and its text turns white or black to match.
 - **Files sort themselves.** A bill, marksheet or rental agreement you add goes into the folder it belongs in, with an Undo. Choose the folders and add your own rules in **Tools → Sort into folders**.
@@ -73,7 +72,7 @@
 Everything is in the [changelog](CHANGELOG.md).
 
 <p align="center">
-  <img src="docs/assets/crate-home.png" alt="Crate's Home page: a greeting, one box to say or paste anything, buttons to make each kind of file, your folders, and your files with tabs, type, sort and view" width="880">
+  <img src="docs/assets/crate-home.png" alt="Crate's Home page: a greeting, one box to ask your files anything, jobs for the files you opened last, and your files and folders below" width="880">
 </p>
 
 <p align="center">
@@ -139,8 +138,8 @@ Under **Tools**, free with a free account. What they make is an ordinary file. T
 - **Backups when you want them.** Download everything as one ZIP, or have copies added to a folder you choose, daily or weekly. Nothing is saved by itself unless you turn it on.
 - **A graph of your files.** Every file, folder and tag by name, joined by mentions, boards, tags and shared words, with filters, colour groups and a local view, in the manner of Obsidian.
 - **A Home that opens things.** Your folders and files, one click each: Recent, Starred, Added, Edited or All files, by type, in seven orders, as cards or a list.
-- **One box on Home.** Say, type or paste anything: “lunch 180” goes to Money, “call Sam tomorrow 5pm” to Plan, a link to Saved, and a question gets an answer from your files.
-- **Money by voice, text or photo.** What you spent, sorted and added up, with limits for the month, bank statements read in, and a report at the end. Kept in files you own.
+- **One box on Home.** Ask your files anything, or drop one in. With the extras on, “lunch 180” goes to Money, “call Sam tomorrow 5pm” to Plan and a link to Saved.
+- **Money by voice, text or photo** (an extra). What you spent, sorted and added up, with limits for the month, bank statements read in, and a report at the end. Kept in files you own.
 - **Saved videos, podcasts and pages.** In lists of your own, with notes tied to the moment in a video and PDFs linked beside it. Highlights come in from Readwise and Zotero.
 - **A team space.** Shared folders, tasks, approvals that are signed and show if the file changed afterwards, and a weekly report. Encrypted on each device.
 - **Databases.** Open a SQLite file, look through its tables, and ask it questions in plain words or SQL. It never changes the file.
