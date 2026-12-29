@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Saved: videos to watch, pages to read and podcasts to hear, in one place, with playlists you name and order yourself.
+  - A YouTube video plays inside Crate with your notes on the second you write them. Link a page of a PDF, or any file, to a moment: the page opens beside the video when it gets there, and pressing it on the page plays the video from there.
+  - A web page can be kept as clean words that open without internet, and highlighted. Its address goes to Jina Reader to fetch it, only when you ask.
+  - Podcasts are found by name in Apple's public list and go on playing while you work.
+  - Highlights gathers what you marked in PDFs, saved pages and videos. Each one opens its exact place.
+  - With your own Google Gemini key, Gemini can write notes for a public YouTube video.
 - Six office jobs, in Tools, in a file's menu (Work on it) and as buttons in the chat. Each value or line opens the file at the place it came from.
   - Bills to Excel: drop many bills, photos, scans or bank statements, and get one sheet with a row for each, live totals, sums by month and by seller, and a link back to every bill. Totals that don't add up, a GST number that can't be right and the same bill twice are marked. Without an AI, Crate reads plain bills by itself. Also for agreements, CVs, or columns you name. It replaces Extract to spreadsheet.
   - Check before you send: wrong totals, dates that don't exist or don't match their weekday, blanks, amounts that differ in words and figures, names spelled two ways, sheet formulas that miss a row, and what's hidden inside a file, such as comments, tracked changes and a photo's location. Crate does this alone; your AI then reads it once more if you have one, and can fix the wording.

@@ -111,6 +111,15 @@ export const showSpoken = mark("crate-speak");
 /** Marks the words an answer or a card came from (lib/spot.ts), or clears them. */
 export const showSpot = mark("crate-spot");
 
+/** Marks every sentence a person highlighted in a saved page, or clears them. */
+export function showLines(all: Range[]) {
+  const reg = registry();
+  const H = HighlightCtor();
+  if (!reg || !H) return;
+  if (all.length) reg.set("crate-line", new H(...all));
+  else reg.delete("crate-line");
+}
+
 /** Scrolls a match to the middle of its scrolling box. */
 export function revealRange(r: Range) {
   const el = r.startContainer.parentElement;

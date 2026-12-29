@@ -32,6 +32,7 @@ import { SyncProvider } from "@/components/sync/sync-context";
 import { FileNotices } from "./file-notices";
 import { lassoArea } from "@/components/library/use-lasso";
 import { Sidebar } from "./sidebar";
+import { SoundBar } from "@/components/saved/sound-bar";
 import { PhoneNav } from "./phone-nav";
 import { TitleBar } from "./title-bar";
 import { useContentResults, useGlobalShortcuts, usePaletteItems } from "./use-commands";
@@ -177,6 +178,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
       <FileNotices />
       <WebClips />
       <SendHosts />
+      <SoundBar />
     </div>
   );
 }

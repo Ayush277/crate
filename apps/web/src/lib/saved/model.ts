@@ -38,12 +38,14 @@ const item = z.object({
   marks: z.array(mark).default([]),
   /** The library file with its text, once one is kept. */
   fileId: z.string().default(""),
+  /** Sentences marked in a page. */
+  lines: z.array(z.object({ id: z.string(), text: z.string(), note: z.string().default("") })).default([]),
 });
 export type SavedItem = z.infer<typeof item>;
 
 export const savedSchema = z.object({
   items: z.array(item).default([]),
-  lists: z.array(z.object({ id: z.string(), name: z.string() })).default([]),
+  lists: z.array(z.object({ id: z.string(), name: z.string(), /** Items in the person's own order; ones not listed come last. */ order: z.array(z.string()).default([]) })).default([]),
   /** Podcasts followed. */
   shows: z.array(z.object({ id: z.string(), name: z.string(), feed: z.string().default(""), image: z.string().default("") })).default([]),
   /** Lines of the older “Saved links.md” that were brought in, so they come only once. */
@@ -88,11 +90,12 @@ export function newItem(raw: string, more: Partial<SavedItem> = {}, now = Date.n
     doneAt: null,
     lists: [],
     image: y ? `https://i.ytimg.com/vi/${y.id}/mqdefault.jpg` : "",
-    audio: /\.(?:mp3|m4a|ogg|aac|opus)(?:$|\?)/i.test(url) ? url : "",
     length: 0,
     at: y?.at ?? 0,
     marks: [],
     fileId: "",
+    lines: [],
+    audio: /\.(?:mp3|m4a|ogg|aac|opus)(?:$|\?)/i.test(url) ? url : "",
     ...more,
     // The address decides the rest, so it always wins.
     url: y ? `https://www.youtube.com/watch?v=${y.id}` : url,
@@ -129,4 +132,47 @@ export function seconds(text: string): number | null {
   const m = /^\s*(?:(\d+):)?(\d{1,3}):(\d{2})\s*$/.exec(text);
   if (m) return Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3]);
   return /^\s*\d+\s*$/.test(text) ? Number(text) : null;
+}
+
+// ---------- playlists ----------
+
+/** The things in a list, in the person's order. */
+export function inList(s: SavedFile, listId: string): SavedItem[] {
+  const order = s.lists.find((l) => l.id === listId)?.order ?? [];
+  const at = (x: SavedItem) => (order.includes(x.id) ? order.indexOf(x.id) : order.length);
+  return s.items.filter((x) => x.lists.includes(listId)).sort((a, b) => at(a) - at(b) || a.addedAt - b.addedAt);
+}
+export function putInList(s: SavedFile, itemId: string, listId: string, on: boolean): SavedFile {
+  const lists = s.lists.map((l) => (l.id === listId ? { ...l, order: on ? [...l.order.filter((x) => x !== itemId), itemId] : l.order.filter((x) => x !== itemId) } : l));
+  return { ...s, lists, items: s.items.map((x) => (x.id === itemId ? { ...x, lists: on ? [...new Set([...x.lists, listId])] : x.lists.filter((l) => l !== listId) } : x)) };
+}
+/** Moves one thing to the place another has now. */
+export function moveInList(s: SavedFile, listId: string, itemId: string, to: number): SavedFile {
+  const ids = inList(s, listId).map((x) => x.id).filter((x) => x !== itemId);
+  ids.splice(Math.max(0, to), 0, itemId);
+  return { ...s, lists: s.lists.map((l) => (l.id === listId ? { ...l, order: ids } : l)) };
+}
+export const addList = (s: SavedFile, name: string, id: string = crypto.randomUUID()): SavedFile => ({ ...s, lists: [...s.lists, { id, name: name.trim().slice(0, 80) || "Playlist", order: [] }] });
+export const dropList = (s: SavedFile, id: string): SavedFile => ({ ...s, lists: s.lists.filter((l) => l.id !== id), items: s.items.map((x) => (x.lists.includes(id) ? { ...x, lists: x.lists.filter((l) => l !== id) } : x)) });
+
+// ---------- moments ----------
+
+export const inTime = (marks: readonly Mark[]): Mark[] => [...marks].sort((a, b) => a.at - b.at);
+export function withMark(s: SavedFile, itemId: string, m: Omit<Mark, "id"> & { id?: string }): SavedFile {
+  const whole = { ...m, id: m.id ?? crypto.randomUUID() };
+  return { ...s, items: s.items.map((x) => (x.id === itemId ? { ...x, marks: inTime([...x.marks.filter((y) => y.id !== whole.id), whole]) } : x)) };
+}
+/** The last page linked at or before this moment. */
+export const pageAt = (marks: readonly Mark[], at: number): Mark | null => inTime(marks).filter((m) => m.fileId && m.at <= at + 0.4).at(-1) ?? null;
+/** Every moment that points to a file, for the file's own page. */
+export const momentsFor = (s: SavedFile, fileId: string): { item: SavedItem; mark: Mark }[] =>
+  s.items.flatMap((item) => item.marks.filter((m) => m.fileId === fileId).map((mark) => ({ item, mark }))).sort((a, b) => a.mark.page - b.mark.page || a.mark.at - b.mark.at);
+
+/** Everything written while watching or reading, as a note with links back. */
+export function notesOf(it: SavedItem, fileName: (id: string) => string): string {
+  const head = `# ${it.title}\n\n${it.by ? `${it.by} · ` : ""}<${it.url}>\n`;
+  const link = (at: number) => (youtube(it.url) ? `[${clock(at)}](https://youtu.be/${youtube(it.url)!.id}?t=${Math.floor(at)})` : `**${clock(at)}**`);
+  const marks = inTime(it.marks).map((m) => `- ${link(m.at)} ${[m.text, m.fileId ? `(${fileName(m.fileId)}, page ${m.page})` : ""].filter(Boolean).join(" ")}`);
+  const lines = it.lines.map((l) => `> ${l.text.replace(/\n+/g, " ")}\n${l.note ? `\n${l.note}\n` : ""}`);
+  return [head, it.note ? `${it.note}\n` : "", marks.length ? `${marks.join("\n")}\n` : "", lines.join("\n")].filter(Boolean).join("\n");
 }

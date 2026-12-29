@@ -729,6 +729,7 @@ a, button, summary, [role="button"], [role="tab"] { -webkit-tap-highlight-color:
 ::highlight(crate-find-current) { background-color: rgb(255 140 0 / 0.75); color: inherit; }
 .textLayer ::highlight(crate-find), .textLayer ::highlight(crate-find-current) { color: transparent; }
 ::highlight(crate-speak) { background-color: color-mix(in srgb, var(--accent) 28%, transparent); }
+::highlight(crate-line) { background-color: rgb(255 214 10 / 0.32); color: inherit; }
 ::highlight(crate-spot) { background-color: rgb(255 214 10 / 0.55); color: inherit; }
 .textLayer ::highlight(crate-spot) { background-color: rgb(255 214 10 / 0.5); color: transparent; }
 .textLayer ::highlight(crate-speak) { background-color: rgb(39 71 217 / 0.25); color: transparent; }
