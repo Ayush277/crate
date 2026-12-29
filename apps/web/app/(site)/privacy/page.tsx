@@ -89,8 +89,9 @@ export default function PrivacyPage() {
           <ul>
             <li>Your email address. It&apos;s used only to sign you in and is never shown to other people.</li>
             <li>
-              Your profile: name, picture, and the role, organisation, short bio and website you choose to add. Profiles are public, because they&apos;re shown beside your
-              feedback and to people editing live with you.
+              Your profile: name, picture, and the role, organisation, short bio and website you choose to add. Only you and Crate&apos;s maintainer
+              can see it, unless you leave feedback: then others can see your profile too, and the website shows your name, picture, role and organisation beside the feedback.
+              When you edit a file live with someone, your name and picture go to the people in that file, encrypted on the way.
             </li>
             <li>Your feedback, if you give any: stars, the features you like and an optional comment. It&apos;s shown publicly on the website unless it&apos;s hidden by moderation.</li>
             <li>The encrypted bytes of share links you make.</li>
