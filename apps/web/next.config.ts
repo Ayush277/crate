@@ -12,6 +12,10 @@ const config: NextConfig = {
   images: { unoptimized: true },
   transpilePackages: ["@crate/ui", "@crate/design-system", "@crate/file-core"],
   poweredByHeader: false,
+  // Vercel turns this on by itself. On everywhere, so the offline copy, packed before Vercel's own build
+  // (scripts/vercel-build.mjs), names its code as the site does.
+  supportsImmutableAssets: true,
+  generateBuildId: () => process.env.CRATE_BUILD_ID ?? null,
   // Development only: the same Crate at a second address is a second person's copy, for trying teams.
   allowedDevOrigins: ["127.0.0.1"],
 };

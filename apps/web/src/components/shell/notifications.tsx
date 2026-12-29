@@ -7,23 +7,13 @@ import { showUpdate, useUpdate } from "@/lib/desktop/updates";
 import { useOnDesktop } from "@/lib/desktop/native";
 import { useT, type T } from "@/lib/i18n";
 import { clearNotices, labelShown, newsKey, readNotices, worst, type About, type Notice, type Tone } from "@/lib/notices";
+import { siteBuild } from "@/lib/site-build";
 import { firstVisit, WHATS_NEW } from "@/lib/whats-new";
 import { useShell } from "./shell-context";
 import { useNotices } from "./use-notices";
 
 const EVERY = 30 * 60_000;
 const LABEL_MS = 6000;
-
-async function buildNow(): Promise<string | null> {
-  try {
-    // Not /crate-build.json: Vercel doesn't publish files added after the build (scripts/vercel-build.mjs).
-    const r = await fetch("/app-update/manifest.json", { cache: "no-store" });
-    const v = r.ok ? ((await r.json()) as { version?: unknown }).version : null;
-    return typeof v === "string" ? v : null;
-  } catch {
-    return null; // offline, or a development build
-  }
-}
 
 /** True once the website has a newer Crate than the one this page is running. The Mac app has its own updates. */
 function useNewerBuild(off: boolean): boolean {
@@ -34,7 +24,7 @@ function useNewerBuild(off: boolean): boolean {
     let last = 0;
     const look = async () => {
       last = Date.now();
-      const v = await buildNow();
+      const v = (await siteBuild())?.version;
       if (!v) return;
       if (mine === null) mine = v;
       else if (v !== mine) setNewer(true);

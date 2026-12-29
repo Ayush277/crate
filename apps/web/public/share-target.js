@@ -1,4 +1,4 @@
-/* global self, caches, fetch, setTimeout, Response, URL */
+/* global self, caches, fetch, setTimeout, Response, URL, DecompressionStream, TextDecoder */
 // Crate's service worker, for everything under /app/. It does two things.
 //
 // 1. Lets Android's Share menu send files and links to installed Crate. The phone posts them to
@@ -6,16 +6,13 @@
 //    picks them up (see components/shell/launch-files.tsx).
 //
 // 2. Opens Crate without internet. Some time after Crate has opened, the page asks for a copy to be kept
-//    ("keep"): every app page and the code they use, all from the same version. With a connection the
-//    newest version is always used; the copy answers only when the network doesn't. It never holds the
-//    person's files, which the library stores separately, or anything from another site.
+//    ({ keep: name }): every app page and the code they use, all from the same version, in one file made by
+//    scripts/offline-pack.mjs. With a connection the newest version is always used; the copy answers only
+//    when the network doesn't. It never holds the person's files, which the library stores separately, or
+//    anything from another site.
 const BOX = "crate-shared";
 const PAGES = "crate-offline-pages";
 const CODE = "crate-offline-code";
-/** Every page under /app/. scripts/build-info.mjs stops the build if one is missing here. */
-const ROUTES = ["", "account/", "archive/", "ask/", "connected/", "file/", "graph/", "library/", "live/", "planner/", "recent/", "settings/", "settings/about/", "settings/account/", "settings/ai/", "settings/appearance/", "settings/connections/", "settings/extras/", "settings/formats/", "settings/mac/", "settings/shortcuts/", "settings/storage/", "shared/", "starred/", "team/", "templates/", "tools/", "trash/", "boards/", "money/", "saved/"];
-/** Code that isn't in the build's own hashed files, but that opening a PDF needs. */
-const EXTRA = ["/vendor/pdfjs/pdf.worker.min.mjs"];
 const LISTS = "/app/offline-lists";
 const WAIT = 4000;
 
@@ -34,7 +31,8 @@ self.addEventListener("fetch", (event) => {
 });
 
 self.addEventListener("message", (event) => {
-  if (event.data === "keep") event.waitUntil((keeping ??= keep().catch(() => undefined).finally(() => (keeping = null))));
+  const name = event.data?.keep;
+  if (typeof name === "string" && /^offline-[\w-]+\.pack$/.test(name)) event.waitUntil((keeping ??= keep(name).catch(() => undefined).finally(() => (keeping = null))));
 });
 
 const kept = async (name, path) => (await caches.open(name)).match(path, { ignoreVary: true });
@@ -74,80 +72,34 @@ async function page(request, url) {
 
 let keeping = null;
 
-async function get(path) {
-  const res = await fetch(path, { cache: "no-cache" });
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`${path}: ${res.status}`);
-  return res;
-}
-
-/** Runs a job for each item, six at a time. */
-async function each(items, job) {
-  const queue = [...items];
-  await Promise.all(Array.from({ length: 6 }, async () => {
-    for (let x = queue.shift(); x !== undefined; x = queue.shift()) await job(x);
-  }));
-}
-
-/** Copies the site's current version, unless this version is already kept. Stopping halfway leaves the old copy working. */
-async function keep() {
+/** Keeps the copy with this name, unless it's kept already. Stopping halfway leaves the old copy working. */
+async function keep(name) {
   const pages = await caches.open(PAGES);
   const store = await caches.open(CODE);
-  const now = await (await get("/app/"))?.text();
-  if (!now || now === (await (await pages.match("/app/"))?.text())) return;
+  const last = await (await pages.match(LISTS))?.json();
+  if (last?.name === name || typeof DecompressionStream === "undefined") return;
 
-  // The pages, and the small data files Crate reads when moving between them.
-  const paths = ROUTES.flatMap((r) => {
-    const at = `/app/${r}`;
-    const seg = `__next.${at.split("/").filter(Boolean).join(".").replace(/^app\.settings\..+/, "app.settings.$d$section")}.__PAGE__.txt`;
-    return [at, `${at}index.txt`, `${at}__next._index.txt`, `${at}__next._tree.txt`, `${at}${seg}`];
-  });
-  const fresh = new Map();
-  const files = new Set();
-  const found = (text) => {
-    for (const m of text.matchAll(/static\/(?:chunks|media)\/[\w.~/-]+?\.(?:js|css|woff2)\b/g)) files.add(`/_next/${m[0]}`);
+  const res = await fetch(`/app-update/${name}`);
+  if (!res.ok) return; // A newer version went live meanwhile; next time asks for that one.
+  const all = new Uint8Array(await new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  let at = all.indexOf(10) + 1;
+  const pack = JSON.parse(new TextDecoder().decode(all.subarray(0, at)));
+  const put = async (box, list, headers, had) => {
+    for (const [path, type, size] of list) {
+      const body = all.slice(at, (at += size));
+      if (!had?.has(path)) await box.put(path, new Response(body, { headers: { ...headers, "content-type": type } }));
+    }
   };
-  await each(paths, async (p) => {
-    const res = await get(p);
-    if (!res) return;
-    fresh.set(p, res.clone());
-    found(await res.text());
-  });
+  // In the order they were packed: the code, then the pages that need it. Hashed files never change.
+  await put(store, pack.code, {}, new Set((await store.keys()).map((r) => new URL(r.url).pathname).filter((p) => p.startsWith("/_next/"))));
+  await put(pages, pack.pages, pack.headers);
+  const now = pack.code.map(([path]) => path);
+  await pages.put(LISTS, new Response(JSON.stringify({ name, now }))); // last: it marks the copy as complete
 
-  // The code those pages use, and the code that code loads later.
-  const done = new Set();
-  while (done.size < files.size) {
-    const next = [...files].filter((f) => !done.has(f));
-    await each(next, async (f) => {
-      done.add(f);
-      let res = await store.match(f);
-      if (!res) {
-        res = await fetch(f);
-        if (res.status === 404) return;
-        if (!res.ok) throw new Error(`${f}: ${res.status}`);
-        await store.put(f, res.clone());
-      }
-      if (f.endsWith(".js")) found(await res.text());
-      // The typefaces, for the alphabets most screens use; others fall back to the device's own.
-      if (f.endsWith(".css")) for (const m of (await res.text()).matchAll(/media\/([\w.~-]+\.woff2)/g)) if (!/-ext-|cyrillic|greek|vietnamese/.test(m[1])) files.add(`/_next/static/media/${m[1]}`);
-    });
-  }
-  for (const f of EXTRA) {
-    const res = await get(f);
-    if (res) await store.put(f, res);
-  }
-
-  // A new version went live meanwhile: these pages may be a mix, so leave it for next time.
-  if ((await (await get("/app/"))?.text()) !== now) return;
-  const home = fresh.get("/app/");
-  fresh.delete("/app/");
-  for (const [p, res] of fresh) await pages.put(p, res);
-  const before = (await (await pages.match(LISTS))?.json())?.now ?? [];
-  await pages.put(LISTS, new Response(JSON.stringify({ now: [...done] })));
-  await pages.put("/app/", home); // last: it marks the copy as complete
-
-  // Drop old code, except the last version's, which another open tab may still be using.
-  const wanted = new Set([...done, ...before]);
+  // Drop pages Crate no longer has, and old code except the last version's, which another open tab may still be using.
+  const here = new Set([LISTS, ...pack.pages.map(([path]) => path)]);
+  for (const req of await pages.keys()) if (!here.has(new URL(req.url).pathname)) await pages.delete(req);
+  const wanted = new Set([...now, ...(last?.now ?? [])]);
   for (const req of await store.keys()) {
     const path = new URL(req.url).pathname;
     if (path.startsWith("/_next/") && !wanted.has(path)) await store.delete(req);

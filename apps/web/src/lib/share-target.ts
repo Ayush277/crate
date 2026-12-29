@@ -1,4 +1,5 @@
 import { onDesktop } from "@/lib/desktop/native";
+import { siteBuild } from "@/lib/site-build";
 import { toUrl } from "@/lib/tools/links";
 
 const BOX = "crate-shared";
@@ -14,7 +15,10 @@ export function readyServiceWorker(): void {
   const net = (navigator as unknown as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
   if (net?.saveData || net?.effectiveType?.includes("2g")) return;
   setTimeout(() => {
-    if (navigator.onLine) void navigator.serviceWorker.ready.then((r) => r.active?.postMessage("keep"));
+    if (!navigator.onLine) return;
+    void Promise.all([siteBuild(60_000), navigator.serviceWorker.ready]).then(([build, worker]) => {
+      if (build?.offline) worker.active?.postMessage({ keep: build.offline });
+    });
   }, 6000);
 }
 
