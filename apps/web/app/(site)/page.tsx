@@ -226,7 +226,7 @@ export default function HomePage() {
               </p>
             </div>
             <div className="flex flex-wrap gap-x-7 gap-y-6 pt-20 md:justify-end md:pt-16">
-              <StarNote side="above" words="A star helps a lot!" wait={300}>
+              <StarNote side="above" words="A star helps a lot!">
                 <StarRepo className="h-11 rounded-[12px]" />
               </StarNote>
               <Link href="/open-source/" className="inline-flex h-11 items-center gap-2 rounded-[12px] border border-white/15 bg-white/[0.06] px-5 text-[15px] font-medium text-white hover:bg-white/[0.12]">

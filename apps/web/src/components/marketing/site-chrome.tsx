@@ -86,7 +86,7 @@ export function SiteHeader() {
         </nav>
         <span className="site-nav-star max-xl:hidden">
           {home ? (
-            <StarNote words="Like Crate? Star it!" wait={1400}>
+            <StarNote words="Like Crate? Star it!">
               <StarRepo dark compact label="Star" className="h-9 rounded-[10px]" />
             </StarNote>
           ) : (
