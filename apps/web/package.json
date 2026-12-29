@@ -9,9 +9,9 @@
     "postbuild": "node scripts/build-info.mjs",
     "serve": "serve out -l 3101 --no-clipboard",
     "e2e": "playwright test --project=desktop --project=mobile",
-    "vendor": "node scripts/copy-vendor.mjs",
-    "predev": "node scripts/copy-vendor.mjs",
-    "prebuild": "node scripts/copy-vendor.mjs",
+    "vendor": "node scripts/copy-vendor.mjs && node scripts/build-cli.mjs",
+    "predev": "npm run vendor",
+    "prebuild": "npm run vendor",
     "e2e:matrix": "playwright test --project=webkit --project=firefox --project=mobile-safari"
   },
   "dependencies": {
@@ -105,7 +105,10 @@
     "@tailwindcss/postcss": "^4.3.5",
     "@types/papaparse": "^5.5.2",
     "@types/turndown": "^5.0.6",
+    "@xmldom/xmldom": "^0.9.12",
     "fake-indexeddb": "^6.2.9",
+    "linkedom": "^0.18.15",
+    "rolldown": "^1.6.0",
     "serve": "^14.2.8",
     "tailwindcss": "^4.3.5"
   }

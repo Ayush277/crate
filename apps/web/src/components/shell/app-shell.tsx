@@ -32,6 +32,7 @@ import { SyncProvider } from "@/components/sync/sync-context";
 import { FileNotices } from "./file-notices";
 import { lassoArea } from "@/components/library/use-lasso";
 import { Sidebar } from "./sidebar";
+import { SuggestionsHost } from "@/components/suggest/suggestions";
 import { SoundBar } from "@/components/saved/sound-bar";
 import { PhoneNav } from "./phone-nav";
 import { TitleBar } from "./title-bar";
@@ -179,6 +180,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
       <WebClips />
       <SendHosts />
       <SoundBar />
+      <SuggestionsHost />
     </div>
   );
 }

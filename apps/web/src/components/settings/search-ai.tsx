@@ -8,6 +8,7 @@ import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { useShell } from "@/components/shell/shell-context";
 import { useTextIndex } from "@/components/search/text-index";
 import { toolHref } from "@/lib/tools/list";
+import { OtherApps } from "./other-apps";
 import { AiChoices } from "@/components/ai/connect-ai";
 import { chat, providerLabel } from "@/lib/ai/ai";
 
@@ -171,6 +172,7 @@ export function SearchAndAi() {
           </Row>
         ) : null}
       </section>
+      <OtherApps />
       <VoiceSettings />
     </div>
   );

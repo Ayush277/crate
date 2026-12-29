@@ -38,6 +38,7 @@ export const SETTINGS: readonly SettingEntry[] = [
   e("ai", "Sort new files into folders", "auto sort organise tidy"),
   e("ai", "Look for dates in files", "due date deadline reminder"),
   e("ai", "Choose your AI", "ai claude gemini openrouter openai chatgpt ollama free key api assistant model chat"),
+  e("ai", "Claude Code and Codex", "mcp terminal command line connect other ai apps cursor suggest"),
   e("storage", "Your files", "count size space used"),
   e("storage", "Full backup", "zip export save copy download"),
   e("storage", "Copy in Google Drive", "cloud sync free storage"),

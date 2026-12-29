@@ -33,6 +33,7 @@ import { canConvert } from "@/lib/convert/convert";
 import { OriginalButton } from "@/components/desktop/original-button";
 import { placeWords, useOnDesktop } from "@/lib/desktop/native";
 import { glyphExt } from "@/lib/library/glyph";
+import { FileSuggestions } from "@/components/suggest/suggestions";
 import { FileMoments } from "@/components/saved/file-moments";
 import { SpotLight } from "./spot-light";
 import { LayoutToggle, parseWith, SplitPane, SplitPicker, splitHref } from "./split-view";
@@ -448,7 +449,12 @@ export function FileView() {
                   <FileViewer key={`${file.id}:${file.storage}`} file={file} editing={editingId === file.id && !bare && !readOnly} live={live && !inReader && !readOnly} room={room} />
                 </Reader>
                 {quiet ? <QuietView /> : null}
-                {live && viewable && !bare && !guest ? <FileMoments fileId={file.id} /> : null}
+                {live && viewable && !bare && !guest ? (
+                  <div className="absolute bottom-3 left-3 z-10 flex gap-2">
+                    <FileSuggestions file={file} />
+                    <FileMoments fileId={file.id} />
+                  </div>
+                ) : null}
               </SaveSlot.Provider>
             </section>
             {(bare ? [] : beside).map((f, i) => (

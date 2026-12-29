@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Claude Code, Codex and the Terminal can use the files in the Crate Mac app. They search and read, and can suggest changes to a file or cards for a board. A suggestion waits on the file, listed change by change, until you press Accept; the old version is kept. They never see the Trash, Archived, locked files or anything tagged “private”. The one line to paste is in Settings, Search & AI. Tried with Claude Code's connection check; Codex hasn't been tried yet.
 - Saved: videos to watch, pages to read and podcasts to hear, in one place, with playlists you name and order yourself.
   - A YouTube video plays inside Crate with your notes on the second you write them. Link a page of a PDF, or any file, to a moment: the page opens beside the video when it gets there, and pressing it on the page plays the video from there.
   - A web page can be kept as clean words that open without internet, and highlighted. Its address goes to Jina Reader to fetch it, only when you ask.

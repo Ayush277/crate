@@ -13,7 +13,6 @@ export function FileMoments({ fileId }: { fileId: string }) {
   const all = saved ? momentsFor(saved, fileId) : [];
   if (!all.length) return null;
   return (
-    <div className="absolute bottom-3 left-3 z-10">
       <Menu>
         <MenuTrigger asChild>
           <Button size="sm" icon={<Play size={12} aria-hidden />} className="shadow-2">
@@ -31,6 +30,5 @@ export function FileMoments({ fileId }: { fileId: string }) {
           ))}
         </MenuContent>
       </Menu>
-    </div>
   );
 }

@@ -31,6 +31,7 @@ import { SORT_CHOICES } from "@/lib/sorting/sort";
 import { FILE_DATES } from "@/lib/dates/kept";
 import { DB_NAME, LibraryStore, type Draft, type LibraryBackend, type Snapshot } from "@/lib/library/store";
 import { DesktopStore } from "@/lib/desktop/desktop-store";
+import { isSuggestion } from "@/lib/ai/suggestion-name";
 import { onDesktop, placeWords, saveFile } from "@/lib/desktop/native";
 
 type Status = { state: "loading" } | { state: "ready"; invalid: number } | { state: "error"; message: string };
@@ -187,6 +188,21 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       storeRef.current?.close();
       storeRef.current = null;
     };
+  }, [reload]);
+
+  // On a Mac, Claude Code or Codex may have left a suggestion while Crate was behind another window.
+  useEffect(() => {
+    if (!onDesktop()) return;
+    const look = () =>
+      void storeRef.current
+        ?.snapshot()
+        .then(({ files }) => {
+          const known = new Set(snapRef.current.files.map((f) => f.id));
+          if (files.some((f) => isSuggestion(f) && !known.has(f.id))) return reload();
+        })
+        .catch(() => undefined);
+    window.addEventListener("focus", look);
+    return () => window.removeEventListener("focus", look);
   }, [reload]);
 
   const announce = useCallback(() => channelRef.current?.postMessage("changed"), []);
@@ -552,7 +568,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       try {
         await need().deleteForever(p.files, p.folderIds);
         await deleteVersions(p.files.map((f) => f.id));
-        void logActivity(message === "Trash emptied." ? "empty-trash" : "delete-forever", p.files.slice(0, 5).map((f) => f.name).join(", ") + (p.files.length > 5 ? ` and ${p.files.length - 5} more` : ""), `${p.files.length} file${p.files.length === 1 ? "" : "s"}, ${p.folderIds.length} folder${p.folderIds.length === 1 ? "" : "s"}`);
+        if (message) void logActivity(message === "Trash emptied." ? "empty-trash" : "delete-forever", p.files.slice(0, 5).map((f) => f.name).join(", ") + (p.files.length > 5 ? ` and ${p.files.length - 5} more` : ""), `${p.files.length} file${p.files.length === 1 ? "" : "s"}, ${p.folderIds.length} folder${p.folderIds.length === 1 ? "" : "s"}`);
         const fileIds = new Set(p.files.map((f) => f.id));
         const folderIds = new Set(p.folderIds);
         commit({
@@ -560,7 +576,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
           folders: snapRef.current.folders.filter((f) => !folderIds.has(f.id)),
         });
         announce();
-        toast.show({ message });
+        if (message) toast.show({ message });
       } catch (e) {
         toast.show({ message: `Couldn't delete. ${describeError(e)}`, tone: "danger" });
         await reload().catch(() => {});
@@ -570,7 +586,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   );
 
   const deleteForever = useCallback(
-    async (items: Item[]) => removeForever(planDeleteForever(snapRef.current, items), items.length === 1 ? `Deleted “${itemName(items[0]!)}” forever.` : `Deleted ${items.length} items forever.`),
+    // A suggestion that's been answered isn't a file the person knows about.
+    async (items: Item[]) => removeForever(planDeleteForever(snapRef.current, items), items.every((i) => i.type === "file" && isSuggestion(i.file)) ? "" : items.length === 1 ? `Deleted “${itemName(items[0]!)}” forever.` : `Deleted ${items.length} items forever.`),
     [removeForever],
   );
 

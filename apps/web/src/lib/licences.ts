@@ -39,6 +39,8 @@ export const licences: readonly LicenceEntry[] = [
   { name: "@radix-ui/react-dropdown-menu", licence: "MIT", url: "https://github.com/radix-ui/primitives", use: "Menus" },
   { name: "@radix-ui/react-tooltip", licence: "MIT", url: "https://github.com/radix-ui/primitives", use: "Tooltips" },
   { name: "@radix-ui/react-visually-hidden", licence: "MIT", url: "https://github.com/radix-ui/primitives", use: "Screen-reader labels" },
+  { name: "linkedom", licence: "ISC", url: "https://github.com/WebReflection/linkedom", use: "Reading web pages in the crate command" },
+  { name: "@xmldom/xmldom", licence: "MIT", url: "https://github.com/xmldom/xmldom", use: "Reading Word and PowerPoint files in the crate command" },
   { name: "pdfjs-dist", licence: "Apache-2.0", url: "https://github.com/mozilla/pdf.js", use: "PDF viewing" },
   { name: "pptxgenjs", licence: "MIT", url: "https://github.com/gitbrent/PptxGenJS", use: "Making PowerPoint files from documents and templates" },
   { name: "@cantoo/pdf-lib", licence: "MIT", url: "https://github.com/cantoo-scribe/pdf-lib", use: "Exporting annotated PDF copies, filling PDF forms, making PDFs smaller" },
