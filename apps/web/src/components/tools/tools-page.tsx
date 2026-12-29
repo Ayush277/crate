@@ -115,7 +115,7 @@ export function ToolsPage() {
   const often = mostUsed(prefs.toolUses);
   const groups = [...(often.length ? [{ label: "Most used", tools: often }] : []), ...TOOL_GROUPS];
   return (
-    <AppPage title="Tools" description="Everyday jobs, done on this device. The ones that can use an AI say where your words go before anything is sent. Results are saved in your library as ordinary files.">
+    <AppPage title="Tools" description="Everyday jobs, done on this device. The ones that can use an AI say where your words go before anything is sent. What they make is saved with your files, as ordinary files.">
       <div className="flex flex-col gap-8">
         {groups.map((g) => (
           <section key={g.label} aria-label={t(g.label)}>

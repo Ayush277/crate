@@ -100,7 +100,16 @@ export function LaunchFiles() {
     });
   }, [drain]);
 
-  // Android's Share menu: files open like any other; a link goes to Read later, filled in to save.
+  // "Save for later" in the browser extension: the link comes after the #, which never leaves the browser.
+  useEffect(() => {
+    const sent = new URLSearchParams(window.location.hash.slice(1));
+    const url = sent.get("later");
+    if (!url || !/^https?:\/\//.test(url)) return;
+    window.history.replaceState(window.history.state, "", window.location.pathname);
+    live.current.navigate(`/app/saved/?add=${encodeURIComponent(url)}&title=${encodeURIComponent(sent.get("title") ?? "")}`);
+  }, []);
+
+  // Android's Share menu: files open like any other; a link goes to Saved.
   useEffect(() => {
     readyServiceWorker();
     const shared = new URLSearchParams(window.location.search).get("shared");

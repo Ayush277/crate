@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Crate: save to your files",
   "short_name": "Crate",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Save web pages, pictures and files from the web straight into Crate, on this computer. Nothing is uploaded.",
   "homepage_url": "https://cratefiles.vercel.app/extension/",
   "minimum_chrome_version": "114",

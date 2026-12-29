@@ -41,7 +41,7 @@ const { problem } = await chrome.storage.session.get("problem");
 $("page").textContent = tab?.title || url;
 
 if (!web) {
-  for (const id of ["note", "picture"]) $(id).disabled = true;
+  for (const id of ["note", "later", "picture"]) $(id).disabled = true;
   say("Open a web page to save it.");
 } else {
   // The kind of thing in the tab, and whether any of it is selected.
@@ -59,6 +59,12 @@ if (problem) {
 $("file").onclick = () => saveFile({ url, tabId: tab.id });
 $("note").onclick = () => void doing("Reading the page…", () => ask({ type: "page", tabId: tab.id, selected: false }));
 $("selection").onclick = () => void doing("Saving…", () => ask({ type: "page", tabId: tab.id, selected: true }));
+// The link goes after the # of Crate's address, so the browser never sends it to a server.
+$("later").onclick = async () => {
+  const to = new URLSearchParams({ later: url, title: tab.title ?? "" });
+  await chrome.tabs.create({ url: `https://cratefiles.vercel.app/app/#${to}` });
+  window.close();
+};
 $("picture").onclick = () => void doing("Taking it…", () => ask({ type: "picture", tabId: tab.id }));
 
 /* ---------- waiting for Crate ---------- */

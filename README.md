@@ -73,12 +73,12 @@
 Everything is in the [changelog](CHANGELOG.md).
 
 <p align="center">
-  <img src="docs/assets/crate-home.png" alt="Crate's Home page: a greeting, buttons to make each kind of file, your folders, and your files with tabs, type, sort and view" width="880">
+  <img src="docs/assets/crate-home.png" alt="Crate's Home page: a greeting, one box to say or paste anything, buttons to make each kind of file, your folders, and your files with tabs, type, sort and view" width="880">
 </p>
 
 <p align="center">
   <img src="docs/assets/crate-nightfall.png" alt="The Nightfall style: Home over dark mountains at dusk" width="436">
-  <img src="docs/assets/crate-professional.png" alt="The Professional style: an Excel file open in Crate, in pure white" width="436">
+  <img src="docs/assets/crate-professional.png" alt="The Professional style: Home in pure white, with thin lines and nothing moving" width="436">
 </p>
 
 ## A studio for each kind of file
@@ -98,7 +98,7 @@ Everything is in the [changelog](CHANGELOG.md).
 Under **Tools**, free with a free account. What they make is an ordinary file. The first eleven use the AI you choose for the parts Crate can't work out alone; the rest run on your device, and only Phone to computer and Collect files talk to another one.
 
 <p align="center">
-  <img src="docs/assets/crate-tools.png" alt="Crate's Tools page with its everyday tools" width="880">
+  <img src="docs/assets/crate-tools.png" alt="Crate's Tools page, starting with the office jobs: bills to Excel, matching bills, checking, comparing" width="880">
 </p>
 
 | Tool | What it does |

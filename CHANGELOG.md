@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A board opened without an account, or beside another file, now shows its real cards and lines, and each card opens its proof. It was a small picture with a list.
+- Browser extension 0.2.0: "Save for later" puts a page or a video in Saved. The link goes straight to Crate in the browser, not to a server.
+- A new one-minute video, share picture and README pictures.
 - A new first page for the website: a board you can press, made from a rent agreement, two bills and a video, with the source of every card beside it. The same board opens in Crate, with no account and no AI. Eight jobs are shown working below it, and the page is a fifth shorter.
 - Team space: one place for a team's files, tasks and approvals, joined with a link. No team account and no team server: everything is sealed on each device before the relay passes it on.
   - Team folders are in everyone's Files. The owner chooses who sees each one, and a folder for some people is locked with a key only they get. Files go from device to device while both have Crate open, up to 50 MB each. When two people change the same file, both versions are kept.

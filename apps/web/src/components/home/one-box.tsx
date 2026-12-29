@@ -140,7 +140,7 @@ export function OneBox({ className }: { className?: string }) {
         }}
         className="flex items-end gap-1.5"
       >
-        <IconButton label={t("Add files")} onClick={() => ui.openAdd()} className="mb-1">
+        <IconButton label={t("Add files")} onClick={() => ui.openAdd()} className="mb-2">
           <Paperclip size={16} aria-hidden />
         </IconButton>
         <div className="relative min-w-0 flex-1">
@@ -163,10 +163,10 @@ export function OneBox({ className }: { className?: string }) {
                 clear();
               }
             }}
-            className="block min-h-11 w-full resize-none bg-transparent px-1 py-2.5 text-md text-ink outline-none"
+            className="block min-h-11 w-full resize-none bg-transparent px-1 py-3 text-md text-ink outline-none"
           />
           {text || hearing ? null : (
-            <span aria-hidden className="pointer-events-none absolute inset-x-1 top-2.5 truncate text-md text-ink-3">
+            <span aria-hidden className="pointer-events-none absolute inset-x-1 top-3 truncate text-md text-ink-3">
               {t("Say, type or paste anything")}
               <span key={example} className="ml-2 animate-[crate-fade_400ms_ease-out] opacity-70 motion-reduce:animate-none max-sm:hidden">
                 {EXAMPLES[example]}
@@ -176,7 +176,7 @@ export function OneBox({ className }: { className?: string }) {
         </div>
         <MicButton
           label={t("Speak")}
-          className="mb-1.5"
+          className="mb-2"
           onInterim={setHearing}
           onText={(s) => {
             setHearing("");

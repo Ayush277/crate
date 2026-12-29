@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Download, FileDown, FileText, Image as ImageIcon, MousePointerClick, ShieldCheck, TextSelect } from "lucide-react";
+import { Bookmark, Download, FileDown, FileText, Image as ImageIcon, MousePointerClick, ShieldCheck } from "lucide-react";
 import { Btn, Frame, Head, INK, INK2, SitePageLight } from "@/components/marketing/site/ui";
 import { REPO_URL } from "@/lib/creator";
 
@@ -12,10 +12,10 @@ export const metadata: Metadata = {
 const ZIP = "/vendor/crate-extension.zip";
 
 const SAVES = [
-  { icon: FileText, title: "The page, as a note", body: "Its words, headings, lists, tables and links, with the address it came from. Pictures and menus are left out." },
+  { icon: FileText, title: "The page, as a note", body: "Its words, headings, tables and links, with the address it came from. Or only the part you select." },
   { icon: FileDown, title: "The file itself", body: "A PDF, sheet or document open in a tab, or behind a link: right-click it and save." },
   { icon: ImageIcon, title: "A picture of the page", body: "Exactly what's showing, as a PNG." },
-  { icon: TextSelect, title: "Only what you select", body: "Mark some text, right-click, and it becomes a note." },
+  { icon: Bookmark, title: "The link, for later", body: "A video or an article goes into Saved, to watch or read with your notes beside it." },
   { icon: Download, title: "Recent downloads", body: "Already downloaded something? Crate can fetch it again from the site it came from." },
   { icon: MousePointerClick, title: "Without leaving the page", body: "Crate opens behind the tab you're in. New files get a name and a folder like any others." },
 ];

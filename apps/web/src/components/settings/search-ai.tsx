@@ -128,7 +128,7 @@ export function SearchAndAi() {
       <section aria-label="AI">
         <h3 className="mb-1 text-md font-semibold text-ink">AI</h3>
         <p className="mb-4 max-w-[64ch] text-xs text-ink-2">Crate has no AI of its own and charges nothing for this. Connect a free one, use your own key, or run one on this computer. Your files are sent only when you ask something about them, and only the parts that are needed.</p>
-        <Row label="AI" hint={prefs.aiProvider === "none" ? "Off. Nothing is sent anywhere." : `On, using ${providerLabel(prefs)}.`}>
+        <Row label="Choose your AI" hint={prefs.aiProvider === "none" ? "Off. Nothing is sent anywhere." : `On, using ${providerLabel(prefs)}.`}>
           {prefs.aiProvider === "none" ? null : (
             <div className="flex flex-wrap gap-2">
               <Button size="sm" onClick={() => void runTest()} disabled={testing} icon={testing ? <Loader2 size={14} aria-hidden className="animate-spin motion-reduce:animate-none" /> : undefined}>

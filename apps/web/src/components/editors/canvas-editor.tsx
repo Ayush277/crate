@@ -73,7 +73,7 @@ type Drag =
 
 const MIN_Z = 0.1;
 const MAX_Z = 3;
-const clampZ = (z: number) => Math.min(MAX_Z, Math.max(MIN_Z, z));
+export const clampZ = (z: number) => Math.min(MAX_Z, Math.max(MIN_Z, z));
 
 function Workspace({ file, initial, dropped, session, onReload }: { file: FileRecord; initial: CanvasDoc; dropped: number; session: ReturnType<typeof useEditorSession<string>>; onReload: () => void }) {
   const { snapshot } = useLibrary();
@@ -896,21 +896,21 @@ function Workspace({ file, initial, dropped, session, onReload }: { file: FileRe
 const mappable = (f: FileRecord) => readableByAi(f) && !(f.formatId in SHEET_FORMATS);
 
 /** Everything at once, or, where that would be too small to read, the first frame at a size that can be read. */
-function openingView(nodes: readonly CanvasNode[], size: { w: number; h: number }) {
+export function openingView(nodes: readonly CanvasNode[], size: { w: number; h: number }) {
   const all = fitView(nodes, size);
   if (all.z >= 0.34 || size.w > 700) return all;
   const first = [...(nodes.some((n) => n.type === "group") ? nodes.filter((n) => n.type === "group") : nodes)].sort((a, b) => a.x + a.y - b.x - b.y)[0]!;
   const z = clampZ(Math.min(1, Math.max(0.5, (size.w - 24) / first.width)));
   return { z, x: 12 - first.x * z, y: 40 - first.y * z };
 }
-function fitView(nodes: readonly Rect[], size: { w: number; h: number }) {
+export function fitView(nodes: readonly Rect[], size: { w: number; h: number }) {
   const b = bounds(nodes);
   if (!b) return { x: size.w / 2, y: size.h / 2, z: 1 };
   const z = clampZ(Math.min(1, (size.w - 80) / b.width, (size.h - 80) / b.height));
   return { z, x: size.w / 2 - (b.x + b.width / 2) * z, y: size.h / 2 - (b.y + b.height / 2) * z };
 }
 
-function Arrow({ at, colour }: { at: { x: number; y: number; angle: number }; colour: string }) {
+export function Arrow({ at, colour }: { at: { x: number; y: number; angle: number }; colour: string }) {
   const s = 10;
   const a = at.angle;
   const p = (da: number) => `${at.x - s * Math.cos(a + da)},${at.y - s * Math.sin(a + da)}`;
@@ -966,7 +966,7 @@ function EdgeBar({ edge, onChange, onDelete }: { edge: CanvasEdge; onChange: (p:
   );
 }
 
-function Card({
+export function Card({
   node: n,
   selected,
   editing,

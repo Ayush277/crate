@@ -375,6 +375,7 @@ function TaskChip({ task, day, onOpen, onSave, compact = false }: { task: Task; 
       <button type="button" onClick={() => onOpen(task, day)} className="flex min-w-0 flex-1 items-center gap-1.5 py-1.5 text-left outline-none focus-visible:shadow-focus">
         {task.priority !== "none" ? <span aria-label={`${PRIORITY_LABEL[task.priority]} priority`} className={cx("size-2 shrink-0 rounded-full", PRIORITY_COLOUR[task.priority])} /> : null}
         <span className={cx("min-w-0 flex-1 truncate", done && "line-through")}>{task.title}</span>
+        {task.who ? <span className="max-w-24 shrink-0 truncate rounded-full bg-sunken px-1.5 text-xs text-ink-2">{task.who}</span> : null}
         {!compact && task.time ? <span className="shrink-0 text-xs text-ink-3">{timeLabel(task.time)}</span> : null}
         {task.repeat !== "none" ? <RepeatIcon size={12} aria-label={REPEAT_LABEL[task.repeat]} className="shrink-0 text-ink-3" /> : null}
         {task.remindBefore !== null ? <Bell size={12} aria-label="Has a reminder" className="shrink-0 text-ink-3" /> : null}
