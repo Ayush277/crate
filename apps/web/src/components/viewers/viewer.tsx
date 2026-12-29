@@ -30,6 +30,7 @@ const Slides = dynamic(() => import("./slides-viewer"), { ssr: false, loading })
 const Odp = dynamic(() => import("./odp-viewer"), { ssr: false, loading });
 const Archive = dynamic(() => import("./archive-viewer"), { ssr: false, loading });
 const Epub = dynamic(() => import("./epub-viewer"), { ssr: false, loading });
+const Database = dynamic(() => import("./database-viewer"), { ssr: false, loading });
 const Locked = dynamic(() => import("./locked-viewer"), { ssr: false, loading });
 const Media = dynamic(() => import("./media-viewer"), { ssr: false, loading });
 
@@ -55,6 +56,7 @@ const viewers: Record<string, ComponentType<ViewerProps>> = {
   odp: Odp,
   ppt: Odp,
   epub: Epub,
+  sqlite: Database,
   cratelock: Locked,
   zip: Archive,
   mp3: Media,

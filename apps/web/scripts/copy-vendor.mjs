@@ -41,6 +41,16 @@ mkdirSync(photos, { recursive: true });
 for (const f of ["libheif-bundle.mjs", "LICENSE"]) cpSync(join(heif, "libheif-wasm", f), join(photos, f));
 console.log(`libheif copied to ${photos}`);
 
+// SQLite, for looking inside database files. It runs in a worker of Crate's own, away from the page.
+const sql = join(dirname(require.resolve("sql.js")), "..");
+const data = join(here, "..", "public", "vendor", "sqlite");
+rmSync(data, { recursive: true, force: true });
+mkdirSync(data, { recursive: true });
+for (const f of ["sql-wasm-browser.js", "sql-wasm-browser.wasm"]) cpSync(join(sql, "dist", f), join(data, f));
+cpSync(join(sql, "LICENSE"), join(data, "LICENSE"));
+cpSync(join(here, "sqlite-worker.js"), join(data, "worker.js"));
+console.log(`SQLite copied to ${data}`);
+
 // The browser extension, packed for the download on /extension/. A fixed date keeps the same files the same ZIP.
 const ext = join(here, "..", "..", "..", "extension");
 const pack = {};

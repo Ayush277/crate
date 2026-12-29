@@ -17,6 +17,7 @@ export const TOOLS = [
   { id: "links", label: "Read later", note: "Save links and tick them off once read.", words: ["bookmark", "save link", "url", "article"] },
   { id: "invoice", label: "Invoice with GST", note: "Fill in a bill, get the tax worked out and a PDF.", words: ["bill", "gst", "tax", "receipt"] },
   { id: "money", label: "Expenses", note: "Amount, category, done. See where each month went.", words: ["expense", "budget", "spending", "money", "tracker"] },
+  { id: "study", label: "Study pack", note: "Your notes become what matters, cards, a quiz and questions to answer in your own words.", words: ["exam", "revision", "summary", "quiz", "questions", "flashcards", "notes", "learn", "ai", "test"] },
   { id: "cards", label: "Flashcards & quiz", note: "Turn your notes into cards and test yourself.", words: ["study", "revision", "exam", "learn", "flash cards"] },
   { id: "names", label: "Name by what's inside", note: "Files called 94856 or document (3) get names from the words in them.", words: ["rename", "auto rename", "bulk rename", "smart names", "file names", "numbers", "clean up", "organise"] },
   { id: "sort", label: "Sort into folders", note: "Loose files go to the folder they belong in: bills, college, work and more.", words: ["auto sort", "organise", "organize", "tidy", "clean up", "folders", "rules", "move"] },
@@ -30,7 +31,7 @@ export type ToolId = (typeof TOOLS)[number]["id"];
 export const TOOL_GROUPS: readonly { label: string; tools: readonly ToolId[] }[] = [
   { label: "Office work", tools: ["bills", "check", "compare", "fill", "translate", "slides"] },
   { label: "Scan and photos", tools: ["scan", "photo", "passport", "qr"] },
-  { label: "Study", tools: ["exam", "cards", "focus", "voice", "links"] },
+  { label: "Study", tools: ["study", "exam", "cards", "focus", "voice", "links"] },
   { label: "Money", tools: ["invoice", "money"] },
   { label: "Tidy up", tools: ["names", "sort", "duplicates", "dates", "week"] },
   { label: "Send and collect", tools: ["phone", "collect"] },

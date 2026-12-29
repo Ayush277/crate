@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Study pack: notes, slides or a scan become what matters, cards, a quiz and questions you answer in your own words or by speaking. Every line opens its page, one the notes don't back says “No source”, and what you keep getting wrong lists the pages to read again. Save it as a Word file.
+- Databases: SQLite files (.sqlite, .db) open, with every table to page through, sort, search and save as Excel. Ask in plain words; your AI writes the query, Crate runs it on your device over the whole database, and you can see how it was worked out. The file is only ever read. Password-protected ones can't be opened.
+- Readwise and Zotero: bring your highlights, notes and papers into Highlights with your own key from each. The key stays on the device, and nothing there is changed. Built from their documents and tried with made-up replies, not with a real account yet. Highlights can be searched and put on a board.
 - Claude Code, Codex and the Terminal can use the files in the Crate Mac app. They search and read, and can suggest changes to a file or cards for a board. A suggestion waits on the file, listed change by change, until you press Accept; the old version is kept. They never see the Trash, Archived, locked files or anything tagged “private”. The one line to paste is in Settings, Search & AI. Tried with Claude Code's connection check; Codex hasn't been tried yet.
 - Saved: videos to watch, pages to read and podcasts to hear, in one place, with playlists you name and order yourself.
   - A YouTube video plays inside Crate with your notes on the second you write them. Link a page of a PDF, or any file, to a moment: the page opens beside the video when it gets there, and pressing it on the page plays the video from there.

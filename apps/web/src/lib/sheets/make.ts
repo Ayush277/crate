@@ -11,7 +11,7 @@ export function makeSheet(name: string, head: readonly string[], rows: readonly 
     return typeof c === "object" ? c : { v: c };
   }));
   // As it will show: a date is longer than its number, and so is money.
-  const len = (c: Cell | null) => (!c || c.v === null ? 0 : typeof c.v === "number" && c.z ? (/y/i.test(c.z) ? 11 : c.v.toLocaleString("en-IN", { minimumFractionDigits: /\.0/.test(c.z) ? 2 : 0 }).length + 3) : String(c.v).length);
+  const len = (c: Cell | null) => (!c || c.v === null ? 0 : typeof c.v === "number" && c.z ? (/y/i.test(c.z) ? 11 : c.v.toLocaleString("en-IN", { minimumFractionDigits: /\.0/.test(c.z) ? 2 : 0 }).length + 3) : String(c.v).length + (typeof c.v === "number" ? 2 : 0));
   const widths = head.map((h, i) => Math.min(52, Math.max(9, h.length + 3, ...cells.slice(0, 300).map((r) => len(r[i]!) + 3))));
   return {
     name: name.replace(/[[\]:*?/\\]/g, " ").slice(0, 31),

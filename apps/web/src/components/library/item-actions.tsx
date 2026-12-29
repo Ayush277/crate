@@ -29,7 +29,7 @@ import {
   PinOff,
   TableProperties,
   FileArchive, FolderCog, Lock, MoreHorizontal, Tag, Link2, Radio, Archive, ArchiveRestore, LayoutTemplate, NotebookPen } from "lucide-react";
-import { ClipboardCheck, GitCompareArrows, Languages, PenLine, Presentation, ScanLine, Sparkles } from "lucide-react";
+import { Brain, ClipboardCheck, GitCompareArrows, Languages, PenLine, Presentation, ScanLine, Sparkles } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { SCAN_HREF, scannable, sendToScanner } from "@/lib/tools/scan-inbox";
 import { fileHref, folderHref } from "@/lib/places";
@@ -169,6 +169,7 @@ export function useItemActions(context: ListContext) {
       a.push({ id: "check", label: t("Check before you send"), icon: <ClipboardCheck size={14} aria-hidden />, run: () => job("check", files) });
       a.push({ id: "translate", label: t("Translate…"), icon: <Languages size={14} aria-hidden />, run: () => job("translate", files) });
       a.push({ id: "slides", label: t("Make slides from it…"), icon: <Presentation size={14} aria-hidden />, run: () => job("slides", files) });
+      a.push({ id: "study", label: t("Study from it…"), icon: <Brain size={14} aria-hidden />, run: () => job("study", files) });
       if (single.file.formatId === "pdf") a.push({ id: "fill", label: t("Fill this form…"), icon: <PenLine size={14} aria-hidden />, run: () => job("fill", files) });
     }
     if (files.length === items.length && (files.length === 1 || files.length === 2) && files.every(readable)) {
@@ -223,7 +224,7 @@ export function useItemActions(context: ListContext) {
 const TOP = ["open", "quickLook", "sideBySide", "rename", "share", "star", "move", "restore"];
 const GROUPS: { id: string; label: string; icon: ReactNode; ids: string[] }[] = [
   { id: "organise", label: "Organise", icon: <FolderCog size={14} aria-hidden />, ids: ["newFolderWith", "names", "tags", "pin", "icon", "folderColour", "template", "archive", "unarchive"] },
-  { id: "jobs", label: "Work on it", icon: <Sparkles size={14} aria-hidden />, ids: ["check", "extract", "compare", "fill", "translate", "slides"] },
+  { id: "jobs", label: "Work on it", icon: <Sparkles size={14} aria-hidden />, ids: ["check", "extract", "compare", "fill", "translate", "slides", "study"] },
   { id: "convert", label: "Convert and combine", icon: <ArrowRightLeft size={14} aria-hidden />, ids: ["convert", "scan", "pdfTools", "mergePdfs", "notebook", "zip"] },
   { id: "more", label: "More", icon: <MoreHorizontal size={14} aria-hidden />, ids: ["openTab", "reveal", "live", "duplicate", "download", "lock"] },
 ];

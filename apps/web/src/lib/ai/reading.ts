@@ -60,6 +60,7 @@ export async function readForAi(file: FileRecord, blob: Blob, pages: () => Promi
     const { model: raw, fidelity } = readBook(new Uint8Array(await blob.arrayBuffer()), source);
     return { ...base, kind: "sheet", lines: [], ...(fidelity.lost.length && file.origin !== "crate" ? { lossy: true } : {}), ...(source === "csv" || source === "tsv" ? { book: typedBook(raw), raw } : { book: raw }) };
   }
+  if (file.formatId === "sqlite" && typeof Worker !== "undefined") return { ...base, kind: "sheet", lines: [], book: await (await import("@/lib/database/database")).databaseBook(blob) };
   if (changeable(file)) {
     const { textBlocks } = await import("./blocks");
     const blocks = await textBlocks(file, blob);

@@ -39,6 +39,7 @@ export const licences: readonly LicenceEntry[] = [
   { name: "@radix-ui/react-dropdown-menu", licence: "MIT", url: "https://github.com/radix-ui/primitives", use: "Menus" },
   { name: "@radix-ui/react-tooltip", licence: "MIT", url: "https://github.com/radix-ui/primitives", use: "Tooltips" },
   { name: "@radix-ui/react-visually-hidden", licence: "MIT", url: "https://github.com/radix-ui/primitives", use: "Screen-reader labels" },
+  { name: "sql.js", licence: "MIT", url: "https://github.com/sql-js/sql.js", use: "Reading SQLite databases" },
   { name: "linkedom", licence: "ISC", url: "https://github.com/WebReflection/linkedom", use: "Reading web pages in the crate command" },
   { name: "@xmldom/xmldom", licence: "MIT", url: "https://github.com/xmldom/xmldom", use: "Reading Word and PowerPoint files in the crate command" },
   { name: "pdfjs-dist", licence: "Apache-2.0", url: "https://github.com/mozilla/pdf.js", use: "PDF viewing" },

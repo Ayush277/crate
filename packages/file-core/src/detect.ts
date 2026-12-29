@@ -16,6 +16,7 @@ export function sniff(b: Uint8Array): Signature | null {
   if (ascii(b, "GIF87a") || ascii(b, "GIF89a")) return "gif";
   if (ascii(b, "RIFF") && ascii(b, "WEBP", 8)) return "webp";
   if (ascii(b, "RIFF") && ascii(b, "WAVE", 8)) return "wav";
+  if (ascii(b, "SQLite format 3\0")) return "sqlite";
   if (ascii(b, "CRATELOCK")) return "cratelock";
   if (startsWith(b, [0x50, 0x4b, 0x03, 0x04]) && ascii(b, "mimetypeapplication/epub+zip", 30)) return "epub";
   if (startsWith(b, [0x50, 0x4b, 0x03, 0x04]) || startsWith(b, [0x50, 0x4b, 0x05, 0x06])) return "zip";

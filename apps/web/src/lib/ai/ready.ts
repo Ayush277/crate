@@ -17,6 +17,8 @@ const COMPARE: Ready = { label: "What changed?", tool: "compare" };
 const TRANSLATE: Ready = { label: "Translate it", tool: "translate" };
 const SLIDES: Ready = { label: "Make slides from it", tool: "slides" };
 
+const STUDY: Ready = { label: "Study from it", tool: "study" };
+
 const EXPLAIN = "Explain this in simple words: what it is, what it says that matters, and what I have to do (with any last date and amount), if anything. Start with one sentence that sums it up.";
 const HINDI: Ready = { label: "Explain in Hindi", ask: `${EXPLAIN} Answer in simple Hindi, in Devanagari.` };
 
@@ -50,6 +52,7 @@ export function readyFor(file: Pick<FileRecord, "formatId">): Ready[] {
       HINDI,
       TRANSLATE,
       SLIDES,
+      STUDY,
       COMPARE,
     ];
   if (id === "pptx")
@@ -59,6 +62,7 @@ export function readyFor(file: Pick<FileRecord, "formatId">): Ready[] {
       { label: "Shorter bullets", ask: "Make the long bullets shorter and clearer. Keep every number and name." },
       { label: "What to say", ask: "Write what I should say for each slide, in simple spoken words, two or three sentences a slide." },
       TRANSLATE,
+      STUDY,
       COMPARE,
     ];
   if (id === "pdf" || id === "odt" || id === "doc" || id === "epub" || id === "odp" || id === "ppt")
@@ -72,6 +76,7 @@ export function readyFor(file: Pick<FileRecord, "formatId">): Ready[] {
       CHECK,
       TRANSLATE,
       SLIDES,
+      STUDY,
       COMPARE,
     ];
   if (["png", "jpeg", "webp", "gif", "heic", "svg"].includes(id))
