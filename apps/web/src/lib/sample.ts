@@ -4,6 +4,8 @@
  * Every name and number in them is invented.
  */
 
+import { PAPERS, type Paper, type PaperId } from "./example-board";
+
 export const SAMPLE_FOLDER = "Sample workspace";
 /** A word that appears inside all of them but in none of their names. */
 export const SAMPLE_WORD = "lighthouse";
@@ -76,6 +78,31 @@ async function plan(): Promise<Blob> {
     ],
     { type: "application/json" },
   );
+}
+
+/** The example's papers, one short line under another, so the board can point at a whole line. */
+async function paperPdf(p: Paper): Promise<Blob> {
+  const { PDFDocument, StandardFonts, rgb } = await import("@cantoo/pdf-lib");
+  const doc = await PDFDocument.create();
+  doc.setTitle(p.short);
+  const [plain, bold] = [await doc.embedFont(StandardFonts.Helvetica), await doc.embedFont(StandardFonts.HelveticaBold)];
+  for (const [n, { title, lines }] of p.pages.entries()) {
+    const page = doc.addPage([595, 842]);
+    page.drawText(title, { x: 56, y: 764, size: 22, font: bold, color: rgb(0.1, 0.1, 0.12) });
+    page.drawLine({ start: { x: 56, y: 748 }, end: { x: 539, y: 748 }, thickness: 1, color: rgb(0.8, 0.8, 0.83) });
+    lines.forEach((l, i) => page.drawText(l, { x: 56, y: 714 - i * 30, size: 12, font: plain, color: rgb(0.2, 0.2, 0.23) }));
+    page.drawText(`Example paper made by Crate. Every name and number is invented.   ${n + 1}/${p.pages.length}`, { x: 56, y: 48, size: 9, font: plain, color: rgb(0.5, 0.5, 0.54) });
+  }
+  return new Blob([(await doc.save()) as Uint8Array<ArrayBuffer>], { type: "application/pdf" });
+}
+
+/** The example board's files. The video is the only thing fetched; without a connection the board does without it. */
+export async function exampleFiles(): Promise<{ paper: PaperId; name: string; data: Blob }[]> {
+  const video = await fetch("/example/walk-round-the-flat.mp4")
+    .then((r) => (r.ok && r.headers.get("content-type")?.startsWith("video/") ? r.blob() : null))
+    .catch(() => null);
+  const all = await Promise.all(PAPERS.map(async (p) => ({ paper: p.id, name: p.file, data: p.ext === "pdf" ? await paperPdf(p) : video })));
+  return all.flatMap((f) => (f.data ? [{ ...f, data: f.data }] : []));
 }
 
 export async function sampleFiles(): Promise<{ name: string; data: Blob }[]> {

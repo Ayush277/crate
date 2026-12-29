@@ -30,7 +30,7 @@ const START_OVER = 12;
 const pill = "pointer-events-auto inline-flex h-9 items-center gap-2 rounded-full bg-black/80 text-[13px] font-medium text-white outline-none transition-colors hover:bg-black focus-visible:shadow-focus";
 
 /**
- * What Crate is and how to use it, in 75 seconds. It starts by itself, without sound, once half of it
+ * From messy files to a report with its sources, in a minute. It starts by itself, without sound, once half of it
  * is on screen, and stops when it's scrolled away: browsers only let a page play sound after a click,
  * so a button turns that on. Nothing but the cover loads before then. It waits for a click instead
  * when someone has asked their device for less motion or less data. The captions are part of the picture.

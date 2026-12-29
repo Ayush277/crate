@@ -27,18 +27,18 @@ const GROUPS: { title: string; items: Entry[] }[] = [
   },
   { title: "Scan and photos", items: [...tools("Scan and photos"), ["iPhone photos to JPG", "/tools/heic-to-jpg/"], ["Text from a photo", "/tools/image-to-text/"]] },
   { title: "Study", items: [...tools("Study"), ["Read mode", "/features/#read"]] },
-  { title: "Money", items: tools("Money") },
+  { title: "Work it does for you", items: [...tools("Office work"), ...tools("Money")] },
   { title: "Tidy up and find", items: [...tools("Tidy up"), ["Search inside files", "/features/#find"], ["Tags and ZIP", "/features/#read"]] },
   {
     title: "Send and work together",
-    items: [...tools("Send and collect"), ["Share links", "/features/#find"], ["Edit together, live", "/features/#find"], ["Convert files", "/features/#find"]],
+    items: [...tools("Send and collect"), ["Share links", "/features/#find"], ["Team folders and approvals", "/app/team/"], ["Edit together, live", "/features/#find"], ["Convert files", "/features/#find"]],
   },
   {
     title: "Plan and connect",
     items: [
-      ["Planner", "/tools/daily-planner-online/"],
+      ["Plan your day", "/tools/daily-planner-online/"],
       [`${TEMPLATES.length} templates`, "/features/#canvas"],
-      ["Canvas", "/features/#canvas"],
+      ["Boards from your files", "/app/?example"],
       ["Graph of your files", "/features/#canvas"],
       ["Speak to write", "/features/#canvas"],
       ["Meeting notes", "/features/#canvas"],

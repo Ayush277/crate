@@ -10,6 +10,19 @@ export interface Release {
 
 export const WHATS_NEW: readonly Release[] = [
   {
+    id: "2026-12-30",
+    title: "Crate shows you the proof",
+    items: [
+      { title: "Boards made from your files", note: "Drop in a few files and AI turns them into short cards. Press a card and its file opens at the exact line it came from. There's an example to try, with no AI needed.", href: "/app/?example" },
+      { title: "Bring your own AI", note: "Free ones that need no card, your own Claude or OpenAI key, or one on your computer. Nothing is sent until you ask.", href: "/app/settings/ai/" },
+      { title: "Jobs it does for you", note: "Bills to Excel, bills matched with the bank, a check before you send, what changed, forms filled, files translated, and slides from a sheet.", href: "/app/tools/" },
+      { title: "Money", note: "Say “lunch 180” and it's written down, sorted and added up. Photos of bills and bank statements work too.", href: "/app/money/" },
+      { title: "Saved", note: "Videos, podcasts and pages in lists of your own, with notes tied to the moment they're about.", href: "/app/saved/" },
+      { title: "Team", note: "Shared folders, tasks and signed approvals, encrypted on each device. The old Team page is under Live files.", href: "/app/team/" },
+      { title: "One box on Home", note: "Say, type or paste anything, and it goes to the right place. The menu is shorter too: the Library is now Files, and the Planner is Plan.", href: "/app/" },
+    ],
+  },
+  {
     id: "2026-12-29",
     title: "Your files, right on Home",
     items: [

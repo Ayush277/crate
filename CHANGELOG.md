@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A new first page for the website: a board you can press, made from a rent agreement, two bills and a video, with the source of every card beside it. The same board opens in Crate, with no account and no AI. Eight jobs are shown working below it, and the page is a fifth shorter.
 - Team space: one place for a team's files, tasks and approvals, joined with a link. No team account and no team server: everything is sealed on each device before the relay passes it on.
   - Team folders are in everyone's Files. The owner chooses who sees each one, and a folder for some people is locked with a key only they get. Files go from device to device while both have Crate open, up to 50 MB each. When two people change the same file, both versions are kept.
   - Who does what: type “Asha: send the bills on Friday”. Each person sees their own list, the owner sees what's late and who has too much, and a reminder opens WhatsApp with the message ready.

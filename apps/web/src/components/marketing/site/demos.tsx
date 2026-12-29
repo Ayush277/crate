@@ -190,7 +190,7 @@ export function CanvasDemo() {
 
 export function PlannerDemo() {
   return (
-    <Pane title="Planner · This week" ext="ics" family="code" right={<span className="text-white/55">FRI 14 MAR</span>}>
+    <Pane title="Plan · This week" ext="ics" family="code" right={<span className="text-white/55">FRI 14 MAR</span>}>
       <div className="p-5">
         <p className="flex items-center rounded-[10px] border border-white/15 bg-white/[0.03] px-3.5 py-2.5 text-[14px] text-white">
           <span className="cs-type cs-caret" style={at(0.4, { "--d": "1.4s", "--n": 19 })}>Call Sam friday 3pm</span>
@@ -284,8 +284,8 @@ export const DEMOS = [
   { id: "docs", label: "Documents", line: "Write with banners, page icons, to-dos, tables and live maths.", Demo: DocDemo },
   { id: "sheets", label: "Spreadsheets", line: "Formulas, fills, charts and pivots. Opens and saves .xlsx.", Demo: SheetDemo },
   { id: "pdf", label: "PDFs", line: "Highlight, note and sign, then save the marks into the file.", Demo: PdfDemo },
-  { id: "canvas", label: "Canvas", line: "Connect files and ideas on one board, like a mind map.", Demo: CanvasDemo },
-  { id: "planner", label: "Planner", line: "Type a task the way you'd say it. It lands on the right hour.", Demo: PlannerDemo },
+  { id: "canvas", label: "Boards", line: "Files become cards that point back to the line they came from.", Demo: CanvasDemo },
+  { id: "planner", label: "Plan", line: "Type a task the way you'd say it. It lands on the right hour.", Demo: PlannerDemo },
   { id: "voice", label: "Voice & meetings", line: "Speak instead of typing. Notes, summaries and action items.", Demo: VoiceDemo },
   { id: "ask", label: "Ask your files", line: "Questions answered from your own files, with sources.", Demo: AskDemo },
 ] as const;

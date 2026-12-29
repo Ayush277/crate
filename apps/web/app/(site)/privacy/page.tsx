@@ -51,15 +51,25 @@ export default function PrivacyPage() {
               same live file see your name and picture.
             </li>
             <li>
+              <b>Team.</b> Shared folders, tasks and approvals are encrypted on your device before they go to the relay server named in the invite, and the relay can&apos;t read
+              them. People in the team see your name, and in each shared folder its files. Taking someone out changes the keys, so they get nothing new; what they already have
+              stays with them.
+            </li>
+            <li>
               <b>Phone to computer, and Collect files.</b> Files go straight between the two devices when they can reach each other, usually on the same Wi-Fi. Otherwise they pass
               through a relay server. Either way they&apos;re encrypted on the device that sends them, the relay can&apos;t read them, and it doesn&apos;t store them. Whoever has a link for
               collecting files can send you files until you stop it, and can&apos;t see anything of yours.
             </li>
             <li>
-              <b>AI, only if you connect one.</b> Crate has no AI of its own. When you ask about a file, tell AI to change one, or use Ask, Extract or a skill, your question and the text of the
+              <b>AI, only if you connect one.</b> Crate has no AI of its own. When you ask about a file, tell AI to change one, make a board, or use an AI job such as Bills to Excel or Check before you send, your question and the text of the
               files it&apos;s about go straight from your device to the AI you chose: OpenRouter and the company running the model, Google (Gemini), Anthropic (Claude) or OpenAI. With Ollama, nothing
               leaves your computer. Free models may keep what they&apos;re sent and learn from it, and Crate says so before you connect one. The Ask button in “Name by what&apos;s inside” sends those
               files&apos; names and first words the same way. Keys are kept in your browser only, chats too, and Crate never sees any of it.
+            </li>
+            <li>
+              <b>Saved links.</b> When you save a YouTube video, its address goes to YouTube to get its title and picture, and playing it loads YouTube&apos;s player. Looking up a
+              podcast sends its name or link to Apple. Fetching the words of a web page sends that page&apos;s address to Jina Reader, and Crate asks first. If you connect Readwise
+              or Zotero, your browser reads your highlights from them with your own key, which stays on your device.
             </li>
             <li>
               <b>Google Drive sync.</b> Only if you turn it on in Profile → Sync: your files, folders and their details are copied to a &ldquo;Crate&rdquo; folder in your own

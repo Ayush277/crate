@@ -6,7 +6,7 @@ export const SITE_URL = "https://cratefiles.vercel.app";
 export const SITE_NAME = "Crate";
 export const SITE_TITLE = "Crate: open Excel, Word, PDF and PowerPoint files in one app, free";
 export const SITE_DESCRIPTION =
-  "Can't open the file they sent you? Open Excel, Word, PDF and PowerPoint files here, free, in your browser. No Office, no install, and your files stay on your device.";
+  "Can't open the file they sent you? Open Excel, Word, PDF and PowerPoint free in your browser. Ask AI about them and see the exact line every answer came from.";
 
 export interface Tool {
   slug: string;
@@ -372,12 +372,12 @@ export const TOOLS: Tool[] = [
     title: "Free expense tracker online with charts",
     name: "Expense tracker",
     tag: "Money · CSV",
-    description: "Track daily expenses online for free: type an amount, tap a category, done. Monthly totals and charts, saved as a CSV file on your own device.",
-    lead: "Type an amount and tap a category. Crate adds up the month and shows where the money went.",
+    description: "Track daily expenses online for free: say or type “lunch 180” and it is sorted and added up. Monthly totals, charts and a limit, saved on your own device.",
+    lead: "Say or type what you spent. Crate sorts it, adds up the month and shows where the money went.",
     formats: [],
-    can: ["Two taps for each entry, with a note and date if you like", "Totals spent and received each month", "Charts by category and for the last six months", "Rupees, dollars, euros and more", "Everything is in Expenses.csv, which opens in Excel too"],
-    steps: ["Open the tool", "Type an amount and tap a category", "See the month's charts"],
-    limits: ["You enter the amounts. It doesn't connect to a bank or read messages.", "The entries are on this device. Download the file or make a backup to keep a copy elsewhere."],
+    can: ["Say or type it in your own words, like “burger 390 at McDonald's”", "Read a photo of a bill, or bring in a bank statement", "Totals for the day, week and month, and a limit you set", "Charts by category and for the last six months", "Rupees, dollars, euros and more", "Everything is in Expenses.csv, which opens in Excel too"],
+    steps: ["Open Money", "Say or type what you spent", "See the month's charts"],
+    limits: ["It doesn't connect to a bank or read your messages. You add each expense, paste a payment message, or bring in a statement.", "The entries are on this device. Download the file or make a backup to keep a copy elsewhere."],
     faq: [
       { q: "Who can see my expenses?", a: "Nobody else. They're in a file in your browser's storage on this device, and aren't uploaded." },
       { q: "Is it free?", a: OPEN },

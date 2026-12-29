@@ -42,11 +42,11 @@ export function Faq({ limit, more = false }: { limit?: number; more?: boolean })
 
 const COMPARE: { topic: string; usual: string; crate: string }[] = [
   { topic: "Built around", usual: "Writing documents, spreadsheets and slides", crate: "Every file you own: PDFs, data, code, images, audio and video too" },
-  { topic: "Where you work", usual: "One window per kind of document", crate: "One library, every file in tabs or side by side" },
-  { topic: "Beyond documents", usual: "Other apps for whiteboards, plans and meeting notes", crate: "A canvas that links files, a planner and meeting notes built in" },
+  { topic: "Where you work", usual: "One window per kind of document", crate: "One app, every file in tabs or side by side" },
+  { topic: "Beyond documents", usual: "Other apps for whiteboards, plans and meeting notes", crate: "Boards made from your files, a plan for the week, money and a team space" },
   { topic: "Size", usual: "Microsoft 365 lists 4 GB of memory as its minimum, WPS Office 2 GB", crate: "A browser tab, or a 19 MB Mac app that used about 0.2 GB after launch" },
   { topic: "Your files", usual: "Usually paired with the maker's own cloud storage", crate: "Kept on your device. Nothing is uploaded" },
-  { topic: "AI", usual: "The maker's own assistant", crate: "The AI you choose, or none. Answers cite the page they came from" },
+  { topic: "AI", usual: "The maker's own assistant", crate: "The AI you choose, or none. Every answer opens the line it came from" },
   { topic: "Open code", usual: "Closed source", crate: "Code public on GitHub, so anyone can check it" },
 ];
 

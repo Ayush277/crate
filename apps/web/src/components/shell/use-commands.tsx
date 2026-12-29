@@ -200,7 +200,7 @@ export function usePaletteItems(): PaletteItem[] {
   const titleFor = useHrefTitle();
   const account = useAccount();
   const { backUp, pickRestore } = useBackup();
-  const { open: openSample } = useSample();
+  const { open: openSample, openBoard: openExample } = useSample();
   const menuBar = useHasDesk();
   return useMemo(() => {
     const keys = (id: ShortcutId) => shortcutKeys(getShortcut(id), mac);
@@ -239,6 +239,7 @@ export function usePaletteItems(): PaletteItem[] {
       { id: "backup", group: "Files", label: "Back up everything", keywords: ["backup", "export", "zip", "download", "save", "copy"], icon: <DatabaseBackup size={16} aria-hidden />, run: () => void backUp() },
       { id: "restore-backup", group: "Files", label: "Restore from a backup…", keywords: ["backup", "import", "zip", "recover"], icon: <RotateCcw size={16} aria-hidden />, run: pickRestore },
       { id: "sample", group: "Help", label: "Open the sample workspace", keywords: ["demo", "example", "try", "tour"], icon: <FolderHeart size={16} aria-hidden />, run: () => void openSample() },
+      { id: "example-board", group: "Help", label: "Open the example board", keywords: ["demo", "example", "sample", "ai", "canvas", "proof"], icon: <Waypoints size={16} aria-hidden />, run: () => void openExample() },
       { id: "new-folder", group: "Files", label: "New folder…", keywords: ["create", "directory"], icon: <FolderPlus size={16} aria-hidden />, shortcut: keys("newFolder"), run: actions.newFolder },
       { id: "new-document", group: "Files", label: "New document", keywords: ["create", "write", "doc", "text", "word"], icon: <FilePlus2 size={16} aria-hidden />, shortcut: keys("newDocument"), run: actions.newDocument },
       { id: "new-spreadsheet", group: "Files", label: "New spreadsheet", keywords: ["create", "sheet", "excel", "table", "xlsx"], icon: <Sheet size={16} aria-hidden />, run: () => ui.createNew("spreadsheet") },
@@ -346,7 +347,7 @@ export function usePaletteItems(): PaletteItem[] {
     if (account.canGiveFeedback)
       items.push({ id: "feedback", group: "Help", label: translate(prefs.language, "Give feedback"), keywords: ["review", "stars", "rate", "comment"], icon: <MessageSquareHeart size={16} aria-hidden />, run: account.openFeedback });
     return [...items, ...folderItems, ...fileItems];
-  }, [mac, prefs.theme, prefs.style, prefs.density, prefs.language, prefs.blurPreviews, backUp, pickRestore, openSample, setPrefs, navigate, tabs, dispatchTabs, path, actions, snapshot, titleFor, ui, account.status, account.canGiveFeedback, account.openFeedback, menuBar]);
+  }, [mac, prefs.theme, prefs.style, prefs.density, prefs.language, prefs.blurPreviews, backUp, pickRestore, openSample, openExample, setPrefs, navigate, tabs, dispatchTabs, path, actions, snapshot, titleFor, ui, account.status, account.canGiveFeedback, account.openFeedback, menuBar]);
 }
 
 /** ⌘K results for words found inside files, with where they were found. */

@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  <b>Can't open the file they sent you? Open it here, free.</b><br>
-  Excel, Word, PDF, PowerPoint, notes and data files, opened and edited in one calm workspace.<br>
+  <b>AI gives you answers. Crate shows you the proof.</b><br>
+  Drop in the files people send you: Excel, Word, PDF, PowerPoint, photos and videos. Crate opens them all, turns them into a board, and every answer opens the exact line it came from.<br>
   Your files stay on your device unless you choose to send them. Free: read three files with no account, or sign up free with Google for everything.<br>
   <b><a href="https://cratefiles.vercel.app">Open it in your browser</a> · <a href="https://cratefiles.vercel.app/download/">Download for Mac</a></b>
 </p>
@@ -29,7 +29,7 @@
 </p>
 
 <p align="center">
-  <a href="https://cratefiles.vercel.app"><img src="docs/assets/crate-site.png" alt="Crate's website: Can't open the file they sent you? Open it here, free. Below it, a spreadsheet open in Crate with four other files in tabs" width="880"></a>
+  <a href="https://cratefiles.vercel.app"><img src="docs/assets/crate-site.png" alt="Crate's website: AI gives you answers, Crate shows you the proof. Below it, a board of cards made from a rent agreement, two bills and a video, with the source of one open beside it" width="880"></a>
 </p>
 
 ---
@@ -38,20 +38,24 @@
 
 | You | What happens | What Crate does |
 | --- | --- | --- |
-| **Students** | An exam in two weeks and forty PDFs to read | A plan for every day, flashcards from your notes, read aloud, a focus timer |
+| **Students** | An exam in two weeks and forty PDFs to read | A plan for every day, a study pack from your notes, lecture notes tied to the minute, read aloud |
 | **Job and exam applicants** | The form rejects your photo again | Photos under 50 KB, passport photos, signatures, marksheets scanned to PDF, last dates |
-| **Office teams** | Ten windows open for one report | Excel, Word, PowerPoint and PDF in tabs or side by side, search inside files, live editing |
-| **Shops and small businesses** | Every bill typed by hand | GST invoices with a UPI code, expenses, due dates, files that sort themselves |
-| **Freelancers** | A contract, a brief and a budget from one client | Sign PDFs, invoices, share links with a password and an end date, locked folders |
+| **Office teams** | Ten windows open for one report | Excel, Word, PowerPoint and PDF in one place, a check before you send, meeting notes into tasks |
+| **Shops and small businesses** | Every bill typed by hand | Bills into one Excel sheet, GST invoices with a UPI code, spending by voice, due dates |
+| **Freelancers** | A contract, a brief and a budget from one client | Sign PDFs, see what changed in the new contract, invoices, share links with a password |
 | **Teachers** | Thirty assignments in thirty chats | One link collects them in a folder, mark on the PDF, marks in a sheet, quick quizzes |
-| **Accounts and finance** | 94856.xlsx, final.xlsx or final (2).xlsx | Names from what's inside, duplicates found, scanned bills searched, older versions |
-| **Writers and researchers** | Notes in one app, sources in another | Split view, boards and graph, books, answers from your own files |
+| **Accounts and finance** | Which payment goes with which bill? | The bank statement matched with the bills, papers from each client, names from what's inside |
+| **Writers and researchers** | Where did you read that? | Boards where every card opens its page, answers with their sources, split view |
 | **Everyone at home** | Where did that insurance paper go? | Scan it once and find it by any word, expiry dates, phone to computer without a cable |
 
 ## What's new
 
+- **Boards that show the proof.** Drop files on a board and each becomes short cards. Press one and its file opens at the exact line. [Try the example](https://cratefiles.vercel.app/app/?example), with no AI and no account.
+- **AI jobs.** Bills to Excel, bills matched with the bank, a check before you send, what changed, forms filled from your papers, files translated, slides from a sheet, and a study pack from your notes.
+- **Money, Saved and Team.** What you spent by voice, text or photo; videos, podcasts and pages with notes on the moment; shared folders, tasks and signed approvals.
+- **Your own AI.** Free ones without a card, your own key, or a model on your computer. Off until you choose.
 - **Eleven styles.** The usual clear panels, Professional in pure white or pure black, Nightfall over mountains at dusk, and eight more, each in light and dark.
-- **A new website**, with a 75-second video of what Crate does and how to use it, and a page for signing up.
+- **A new website**, with an example board to press and a short video.
 - **Easier to select.** Drag a box over files, see a file's full name when you click it, and select or deselect everything from one bar.
 - **Sheets you can read.** Fill a cell with any colour and its text turns white or black to match.
 - **Files sort themselves.** A bill, marksheet or rental agreement you add goes into the folder it belongs in, with an Undo. Choose the folders and add your own rules in **Tools → Sort into folders**.
@@ -91,7 +95,7 @@ Everything is in the [changelog](CHANGELOG.md).
 
 ## Everyday tools
 
-Eighteen of them, under **Tools** in the sidebar, free with a free account. They run on your device, and what they make is an ordinary file. Only Phone to computer and Collect files talk to another device.
+Under **Tools**, free with a free account. What they make is an ordinary file. The first eleven use the AI you choose for the parts Crate can't work out alone; the rest run on your device, and only Phone to computer and Collect files talk to another one.
 
 <p align="center">
   <img src="docs/assets/crate-tools.png" alt="Crate's Tools page with its everyday tools" width="880">
@@ -99,34 +103,49 @@ Eighteen of them, under **Tools** in the sidebar, free with a free account. They
 
 | Tool | What it does |
 |---|---|
+| **Bills to Excel** | Photos and PDFs of bills become one sheet; each row opens the bill it came from |
+| **Match bills with the bank** | A bank statement beside your bills: paid, unpaid, and payments with no bill |
+| **Client papers** | A checklist for each client, one link for them, and each paper checked and ticked off |
+| **Check before you send** | Wrong totals, blanks, impossible dates and names that don't match |
+| **What changed?** | Two versions side by side: every changed amount, date and sentence |
+| **Fill my form** | Fills a PDF form from your own papers and shows where each answer came from |
+| **Translate a file** | The same file in another language, with its layout, tables and pictures kept |
+| **File to presentation** | A report or a sheet as a PowerPoint file, with charts from the real numbers |
+| **Meeting to tasks** | Notes become tasks, each with a person, a date and the line it came from |
+| **Dates that cost money** | When rent, insurance and contracts renew, what they cost and when to give notice |
+| **Study pack** | Notes become what matters, cards, a quiz and questions to answer in your own words |
 | **Phone to computer** | Scan a code with a phone to send files here, or to the phone. Straight across on the same Wi-Fi (up to 1 GB each), otherwise encrypted through the relay (up to 50 MB each) |
 | **Collect files** | One link that lets other people send files into a folder of yours, while Crate is open |
 | **Name by what's inside** | Suggests names for files called 94856 or document (3), to check and change before using |
 | **Sort into folders** | Sends loose files to the folder they belong in, by kind or by your own rules |
-| **Important dates** | Due dates, last dates and expiry dates from inside your files, for the Planner or your calendar |
+| **Important dates** | Due dates, last dates and expiry dates from inside your files, for Plan or your calendar |
 | **Find duplicates** | Finds files with the same contents, whatever they're called, and moves spare copies to Trash |
 | **Focus** | One file, a timer, and everything else out of the way |
-| **Exam plan** | A syllabus, an exam date and hours a day become daily tasks in the Planner, with reviews |
+| **Exam plan** | A syllabus, an exam date and hours a day become daily tasks in Plan, with reviews |
 | **Your week** | A picture of what you got done in the last seven days, without file names |
 | **Scan to PDF** | Finds the page in a photo, straightens it, clears the shadows and makes one PDF |
 | **Photo under a size limit** | Below 20, 50 or 100 KB, or a limit you type, for online forms |
 | **Passport photo and signature** | Crops to size, makes a 4 × 6 or A4 print sheet, and cleans up a photographed signature |
 | **Invoice with GST** | CGST, SGST or IGST, the total in words and a UPI QR code, as a PDF |
 | **QR codes** | Makes them for text, links, Wi-Fi and UPI, and reads them from the camera or a picture |
-| **Expenses** | An amount and a category, with monthly totals and charts, kept in a CSV file |
 | **Flashcards and quiz** | From the questions and definitions in your own notes, with spaced review |
 | **Voice note** | Records the microphone to a file (in the browser) |
-| **Read later** | Links with notes, kept in a Markdown file |
 
 ## Work with your files
 
-- **Search inside files.** ⌘K and Library search find the words in PDFs, Word files, sheets, slides, notes and data files, with a snippet and the page. Scanned pages and photos are read with OCR, on your device.
+- **Search inside files.** ⌘K and search in Files find the words in PDFs, Word files, sheets, slides, notes and data files, with a snippet and the page. Scanned pages and photos are read with OCR, on your device.
 - **Names that say something.** New files with a meaningless name get one from their title, the kind of paper they are, or a sheet's columns. Names that already say something are left alone, and Settings → Search & AI switches it off.
 - **Sync through your own Google Drive.** Turn it on in Profile → Sync. Files go from your browser to a “Crate” folder in your Drive, and Crate can't see anything else there. Sign in on another device to open them.
 - **Backups when you want them.** Download everything as one ZIP, or have copies added to a folder you choose, daily or weekly. Nothing is saved by itself unless you turn it on.
 - **A graph of your files.** Every file, folder and tag by name, joined by mentions, boards, tags and shared words, with filters, colour groups and a local view, in the manner of Obsidian.
 - **A Home that opens things.** Your folders and files, one click each: Recent, Starred, Added, Edited or All files, by type, in seven orders, as cards or a list.
-- **Plan beside your files.** Planner for days, weeks and months, organizer pages, boards that link files and notes, templates, and today's tasks on Home.
+- **One box on Home.** Say, type or paste anything: “lunch 180” goes to Money, “call Sam tomorrow 5pm” to Plan, a link to Saved, and a question gets an answer from your files.
+- **Money by voice, text or photo.** What you spent, sorted and added up, with limits for the month, bank statements read in, and a report at the end. Kept in files you own.
+- **Saved videos, podcasts and pages.** In lists of your own, with notes tied to the moment in a video and PDFs linked beside it. Highlights come in from Readwise and Zotero.
+- **A team space.** Shared folders, tasks, approvals that are signed and show if the file changed afterwards, and a weekly report. Encrypted on each device.
+- **Databases.** Open a SQLite file, look through its tables, and ask it questions in plain words or SQL. It never changes the file.
+- **Works with Claude Code.** The Mac app can let Claude Code or Codex search and read the files you allow, with a limit you set.
+- **Plan beside your files.** A planner for days, weeks and months, organizer pages, boards that link files and notes, templates, and today's tasks on Home.
 - **Copy text from a photo.** Printed English words, read on your device.
 - **Lock files with a password.** One encrypted file (AES-256-GCM) that hides names as well as contents. A forgotten password can't be recovered.
 - **Tags and ZIP.** Tag files and filter by tag, or pack several into one ZIP.
@@ -134,10 +153,10 @@ Eighteen of them, under **Tools** in the sidebar, free with a free account. They
 - **Tell a file what to do.** “Total this by month”, “fix the spelling”, “add GST at 18%”: in Excel, CSV, Word, PowerPoint and text files. You see every change, untick what you don't want, accept, and undo any time. Formatting stays.
 - **Boards that show the proof.** Drop files on a board and AI breaks them into short cards. Press one and the file opens at the exact line, page or cell. Things that don't match between files are marked in red. Ask the whole board, map it, or turn it into a Word report, slides or an Excel list.
 - **Bring the AI you like.** Free ones without a card (OpenRouter, Google Gemini), your own Claude or OpenAI key, or a model on your own computer (Ollama). Off until you choose one. Keys stay on your device, and Crate says where your text goes before the first question.
-- **Ask your files.** Questions over the whole library, with the passages the answer came from, and Extract to spreadsheet.
+- **Ask your files.** Questions over the whole library, with the passages the answer came from.
 - **Share a link.** A read-only copy of a file packed into the link itself (the part after `#`), so nothing is uploaded. Signed in, you can make a short link instead: the file is encrypted on your device first, the key stays in the link, and you can delete it any time.
 - **Edit together, live.** Crate documents, Markdown and text files can be edited by several people at once, with everyone's cursor and name. Send an edit link or a view-only link from the file's **Live** button. Changes are encrypted on each device with a key that only travels in the link, so the relay that passes them on can't read them, and it refuses changes from view-only links. Everyone keeps their own copy, offline edits merge on reconnecting, and the owner can stop sharing for everyone. See [the relay](apps/relay/README.md).
-- **Your language.** Menus, navigation, the library and settings in English, हिन्दी (Hindi), Español or Français. Settings → Appearance → Language.
+- **Your language.** Menus, navigation, Files and settings in English, हिन्दी (Hindi), Español or Français. Settings → Appearance → Language.
 
 Every studio says what it can't keep before you save or export. The full list is in the [format registry](packages/file-core/src/formats.ts), which the website's format plan is built from.
 
@@ -157,7 +176,7 @@ On an Intel Mac, Windows or a Chromebook, install Crate from the browser instead
 
 ## Calm by design
 
-- **Your files stay on your device.** They live in your browser (IndexedDB and OPFS) or, in the Mac app, on disk. Crate sends nothing unless you choose to: Drive sync copies files to your own Google Drive, asking AI sends the question and the text of the files it's about to the AI you chose, a short link stores an encrypted copy, and live files, Phone to computer and Collect files pass encrypted data through a relay when they need one.
+- **Your files stay on your device.** They live in your browser (IndexedDB and OPFS) or, in the Mac app, on disk. Crate sends nothing unless you choose to: Drive sync copies files to your own Google Drive, asking AI sends the question and the text of the files it's about to the AI you chose, a short link stores an encrypted copy, and live files, team spaces, Phone to computer and Collect files pass encrypted data through a relay when they need one.
 - **Works without a connection.** After it has been opened once, Crate opens with no internet.
 - **Files are untrusted.** Nothing inside a file is ever run: no scripts in PDFs or SVGs, no macros, no remote images.
 - **Honest labels.** Each format is tested before it's marked available, the notes say where that was only on sample files, and anything that isn't kept is listed.
@@ -187,7 +206,7 @@ Live editing needs a relay, a small server that passes encrypted changes between
 npm run relay        # ws://localhost:8787
 ```
 
-Then in Crate open **Team**, put `ws://localhost:8787` in Relay and choose **Check and save**. For a team, host `apps/relay` anywhere that runs Node 22.18+ with WebSockets behind HTTPS, and use its `wss://` address. Settings are in [apps/relay/README.md](apps/relay/README.md).
+Then in Crate open **Team → Live files**, put `ws://localhost:8787` in Relay and choose **Check and save**. For a team, host `apps/relay` anywhere that runs Node 22.18+ with WebSockets behind HTTPS, and use its `wss://` address. Settings are in [apps/relay/README.md](apps/relay/README.md).
 
 ## Accounts (optional)
 
@@ -244,9 +263,9 @@ every text/background pair is checked for WCAG AA contrast in both themes.
 Crate is in beta and free. The website is updated often; the Mac app is at [0.3.0](https://github.com/Ayush277/crate/releases/latest) and picks up page updates by itself.
 
 - **Built:** everything listed above, on the web and in the Mac app, except where a tool says browser only.
-- **Newest, so least proven:** file naming, Phone to computer, Collect files, Drive sync, copy history and the desktop widgets. If one misbehaves, please [open an issue](https://github.com/Ayush277/crate/issues).
+- **Newest, so least proven:** boards, the AI jobs, Money, Saved and the team space, then file naming, Phone to computer, Collect files, Drive sync, copy history and the desktop widgets. If one misbehaves, please [open an issue](https://github.com/Ayush277/crate/issues).
 - **Known limits:** the PowerPoint preview is approximate. Live editing uses a shared relay on a free plan that sleeps when idle, so the first connection can take up to a minute. The Mac app isn't signed through Apple's paid programme, so macOS asks once before opening it.
-- **Not built yet:** a Windows app, phone apps and team spaces. On Windows and phones, Crate installs from the browser.
+- **Not built yet:** a Windows app and phone apps. On Windows and phones, Crate installs from the browser.
 
 ## Copyright and licence
 

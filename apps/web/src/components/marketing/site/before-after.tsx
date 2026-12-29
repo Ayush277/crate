@@ -52,7 +52,7 @@ export function BeforeAfter() {
           </div>
           <div className="grid grid-cols-[150px_1fr] text-[12px]">
             <ul className="space-y-1 border-r border-white/[0.07] p-3 text-white/55">
-              {["Library", "Planner", "Canvas", "Meeting notes", "Ask your files"].map((p, i) => (
+              {["Files", "Plan", "Boards", "Meeting notes", "Ask your files"].map((p, i) => (
                 <li key={p} className={i === 0 ? "rounded-[6px] bg-white/15 px-2 py-1 text-white" : "px-2 py-1"}>
                   {p}
                 </li>

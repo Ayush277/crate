@@ -115,7 +115,9 @@ export function OpenHere({ what = "file", accept, sample = false, className, chi
           </p>
         ) : null}
         <p className="mt-5 text-[13.5px] text-white/85">
-          <span className="pointer-coarse:hidden">Or drop it anywhere on this page. </span>Read your first three files with no account. {sample ? tryIt : null}
+          Can&apos;t open the file they sent you? <span className="pointer-coarse:hidden">Drop it anywhere on this page, free. </span>
+          <span className="hidden pointer-coarse:inline">Open it here, free. </span>
+          {sample ? tryIt : null}
         </p>
         {over ? (
           <div aria-hidden className="pointer-events-none fixed inset-3 z-[var(--z-toast)] grid place-items-center rounded-[28px] border-2 border-dashed border-white/80 bg-[#0B1FC4]/80">

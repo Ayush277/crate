@@ -96,15 +96,6 @@
 }
 @media (max-width: 767px) { .site-bowl { background-image: radial-gradient(170% 92% at 50% 0%, #04050A 60%, #060A3C 72%, #0B1FC4 83%, #2A62FF 91%, #7DB8FF 97%, #EAF3FF 102%); } }
 
-/* ----- The crate everything goes into (components/marketing/crate-iso.tsx). ----- */
-.iso { position: relative; width: 100%; max-width: 620px; margin-inline: auto; aspect-ratio: 620 / 560; }
-.iso > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.iso-run { stroke-dasharray: 7 93; animation: iso-run 3.4s linear calc(var(--i) * -0.85s) infinite; }
-@keyframes iso-run { from { stroke-dashoffset: 107; } to { stroke-dashoffset: 7; } }
-.iso-core { animation: iso-core 5s ease-in-out infinite alternate; }
-@keyframes iso-core { from { opacity: 0.72; } to { opacity: 1; } }
-.iso-tag { position: absolute; translate: -50% -100%; display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.25; animation: iso-tag 6s ease-in-out calc(var(--i) * -1.5s) infinite alternate; }
-@keyframes iso-tag { from { transform: translateY(3px); } to { transform: translateY(-5px); } }
 
 /* ----- Signing in ----- */
 .auth-sky { position: relative; isolation: isolate; background-color: #020726; }
@@ -137,9 +128,14 @@
 .auth-go:active { scale: 0.985; }
 
 @media (prefers-reduced-motion: reduce) {
-  .site-arc-light, .iso-run, .iso-core, .iso-tag { animation: none !important; }
+  .site-arc-light { animation: none !important; }
   .site-btn, .auth-go { transition: none; }
 }
 @media (prefers-contrast: more) {
   .site-ink { color: #fff; background: none; }
 }
+
+/* The line a card came from, marked as if by a highlighter. */
+.site-found { background: linear-gradient(#ffe45c, #ffe45c) no-repeat 0 0 / 100% 100%; box-decoration-break: clone; -webkit-box-decoration-break: clone; animation: site-found 700ms ease-out 250ms both; }
+@keyframes site-found { from { background-size: 0% 100%; } }
+@media (prefers-reduced-motion: reduce) { .site-found { animation: none; } }
