@@ -347,7 +347,7 @@ export const fr: Record<string, string> = {
   Blueprint: "Plan",
   "White lines on drafting blue, drawn to a grid.": "Des lignes blanches sur bleu d'architecte, tracées sur une grille.",
   Professional: "Professionnel",
-  "Pure white or pure black. Nothing moves, glows or asks for attention.": "Blanc pur ou noir pur. Rien ne bouge, ne brille ni ne réclame l’attention.",
+  "Clean white or soft black. Nothing moves, glows or asks for attention.": "Blanc net ou noir doux. Rien ne bouge, ne brille ni ne réclame l’attention.",
   Nightfall: "Nuit tombante",
   "Blue glass over mountains at dusk, under the stars.": "Du verre bleu sur des montagnes au crépuscule, sous les étoiles.",
   "Free with an account": "Gratuit avec un compte",

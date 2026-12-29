@@ -17,7 +17,7 @@ export const WHATS_NEW: readonly Release[] = [
       { title: "Three places in the menu", note: "Home, Files and Boards. Money, Plan, Saved and Team are waiting in Extras, with everything still in them.", href: "/app/settings/extras/" },
       { title: "The right jobs on every file", note: "Open a file and the three things people do most with it are one press away." },
       { title: "A new chat", note: "See what goes with your question and how many tokens it takes, where the answer says so, and turn any answer into a board." },
-      { title: "A calmer look", note: "Crate starts in Professional: pure white or pure black, nothing moving. The other ten styles are in Settings.", href: "/app/settings/" },
+      { title: "A calmer look", note: "Crate starts in Professional: clean white or soft black, nothing moving. The other ten styles are in Settings.", href: "/app/settings/" },
     ],
   },
   {

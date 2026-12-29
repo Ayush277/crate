@@ -7,7 +7,7 @@ import { useShell } from "@/components/shell/shell-context";
 import { useOnDesktop } from "@/lib/desktop/native";
 import { useT } from "@/lib/i18n";
 import { useAccount } from "./account-context";
-import { Avatar } from "./avatar";
+import { MyAvatar } from "./my-avatar";
 
 /** The title bar's corner: your picture and a menu when signed in, Sign in otherwise. */
 export function AccountButton() {
@@ -38,7 +38,7 @@ export function AccountButton() {
       <Tooltip content={profile.display_name || t("Account")}>
         <MenuTrigger asChild>
           <button type="button" aria-label={`${t("Account")}: ${profile.display_name}`} className="relative ml-1.5 rounded-full outline-none transition-[scale] duration-200 hover:scale-105 focus-visible:shadow-focus">
-            <Avatar name={profile.display_name} url={profile.avatar_url} size={28} className="ring-2 ring-accent/30" />
+            <MyAvatar size={28} className="ring-2 ring-accent/30" />
             {sync.driveOn ? <span aria-hidden className={cx("absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-raised", paused ? "bg-warn" : "bg-ok")} /> : null}
           </button>
         </MenuTrigger>
@@ -46,7 +46,7 @@ export function AccountButton() {
       <MenuContent align="end">
         <MenuLabel>
           <span className="flex min-w-[220px] items-center gap-3 py-1.5">
-            <Avatar name={profile.display_name} url={profile.avatar_url} size={44} className="ring-2 ring-accent/30" />
+            <MyAvatar size={44} className="ring-2 ring-accent/30" />
             <span className="min-w-0">
               <span className="block truncate text-md font-semibold tracking-[-0.01em] text-ink">{profile.display_name}</span>
               {profile.role || profile.organization ? (

@@ -79,6 +79,14 @@ export async function removeShortLinks(sb: SupabaseClient): Promise<void> {
   if (names.length) await bucket.remove(names);
 }
 
+/** When people joined, the newest first, and how many there are. Only dates: no names, no emails. */
+export async function listJoined(sb: SupabaseClient): Promise<{ total: number; joined: { id: string; at: string }[] }> {
+  const { data, count, error } = await sb.from("profiles").select("id, created_at", { count: "exact" }).order("created_at", { ascending: false }).limit(1000);
+  if (error) fail("Couldn't load who has joined", error);
+  const joined = (data ?? []).flatMap((r) => (typeof r.id === "string" && typeof r.created_at === "string" ? [{ id: r.id, at: r.created_at }] : []));
+  return { total: count ?? joined.length, joined };
+}
+
 export async function deleteAccount(sb: SupabaseClient, id: string): Promise<void> {
   await removeAvatars(sb, id);
   await removeShortLinks(sb);

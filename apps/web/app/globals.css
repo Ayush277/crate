@@ -604,6 +604,20 @@ html[data-intro] body { overflow: hidden; }
 .crate-fill-right { fill: var(--fill-b); }
 .crate-fill-word { margin-top: calc(var(--s) * 0.08); font-size: calc(var(--s) * 0.3); font-weight: 600; line-height: 1.2; letter-spacing: -0.045em; color: var(--fill-b); }
 
+/* ---- The admin's wall of crates (components/account/crate-wall.tsx). Read by the canvas: lid, left, right. ---- */
+.crate-wall {
+  --wall-person-1: #C5CFFF; --wall-person-2: #3F5FF0; --wall-person-3: #2747D9;
+  --wall-you-1: #4A4B52; --wall-you-2: #232429; --wall-you-3: #0A0A0A;
+  --wall-gap: #FFFFFF; --wall-empty-1: #F6F6F8; --wall-empty-2: #ECEDF0; --wall-empty-3: #E3E4E8;
+  touch-action: pan-y;
+}
+[data-theme="dark"] .crate-wall {
+  --wall-you-1: #FFFFFF; --wall-you-2: #D5D6DC; --wall-you-3: #B4B5BE;
+  --wall-gap: #161619; --wall-empty-1: #2A2A2F; --wall-empty-2: #222226; --wall-empty-3: #1C1C20;
+}
+/* An admin's picture has the crate's own outline. */
+.crate-cut { clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+
 /* ---- The crate, alive (components/crate-alive.tsx): files drop in and it fills; it floats, small
    crates circle it, and it fills again when pointed at. Flat colours only. ---- */
 .crate-filling-scene { position: relative; display: block; width: var(--s); height: calc(var(--s) * 1.28); }

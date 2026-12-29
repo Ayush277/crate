@@ -52,6 +52,13 @@ export function AiChoices({ onReady }: { onReady?: (s: AiSettings) => void }) {
   );
 }
 
+/** Claude on its own, already open, for the admin's card on the Account page. */
+export function ConnectClaude() {
+  const { setPrefs } = useShell();
+  const [open, setOpen] = useState(true);
+  return <Choice id="claude" icon={<KeyRound size={16} aria-hidden />} open={open} onOpen={() => setOpen(!open)} onUse={(p) => setPrefs({ ...p, aiProvider: "claude" })} />;
+}
+
 function Choice({ id, icon, open, onOpen, onUse }: { id: ProviderId; icon: ReactNode; open: boolean; onOpen: () => void; onUse: (patch?: Partial<AiSettings>) => void }) {
   const { prefs, setPrefs } = useShell();
   const p = PROVIDERS[id];

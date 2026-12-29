@@ -20,6 +20,8 @@ import { LIMITS, profileProblems, type Profile, type ProfileEdit } from "@/lib/a
 import { useOnDesktop } from "@/lib/desktop/native";
 import { useAccount } from "./account-context";
 import { Avatar } from "./avatar";
+import { CrateWall } from "./crate-wall";
+import { MyAvatar } from "./my-avatar";
 import { AdminAccess } from "./admin-access";
 import { FeedbackList } from "./feedback-list";
 import { CrateScene } from "@/components/crate-scene";
@@ -206,6 +208,7 @@ function ProfilePage({ profile }: { profile: Profile }) {
     >
       <div className="grid gap-5">
         <ProfileHero profile={profile} />
+        {isAdmin ? <CrateWall /> : null}
         <SyncCard />
 
         <div className="grid items-start gap-5 lg:grid-cols-2">
@@ -429,7 +432,7 @@ function ProfileHero({ profile }: { profile: Profile }) {
       {banner ? (
         <BannerStrip banner={banner} onChange={(b) => setBanner("profile", b)} editable note={note} className="h-36 md:h-44" />
       ) : (
-        <div className="relative h-36 overflow-hidden bg-accent md:h-44">
+        <div data-ui="plain-banner" className="relative h-36 overflow-hidden bg-accent md:h-44">
           <Button size="sm" icon={<ImagePlus size={13} aria-hidden />} className="absolute bottom-3 right-3" onClick={() => setPicking(true)}>
             Add banner
           </Button>
@@ -437,7 +440,9 @@ function ProfileHero({ profile }: { profile: Profile }) {
         </div>
       )}
       <div className="flex flex-wrap items-end gap-x-5 gap-y-4 px-5 pb-6 md:px-7">
-        <Avatar name={profile.display_name} url={profile.avatar_url} size={108} className="relative -mt-14 shadow-2 ring-4 ring-raised" />
+        <div className="relative -mt-14 shrink-0">
+          <MyAvatar size={108} className="shadow-2 ring-4 ring-raised" />
+        </div>
         <div className="min-w-0 flex-1 basis-56 pt-4">
           <div className="flex min-w-0 items-center gap-2.5">
             <h2 className="truncate text-2xl font-semibold tracking-[-0.025em] text-ink">{profile.display_name || "Your name"}</h2>
@@ -528,7 +533,7 @@ function PictureControls({ profile }: { profile: Profile }) {
   };
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <Avatar name={profile.display_name} url={profile.avatar_url} size={64} />
+      <MyAvatar size={64} />
       <div className="grid flex-1 gap-2">
         <div className="flex flex-wrap gap-2">
           <Button variant="primary" size="sm" disabled={!!busy} onClick={() => input.current?.click()} icon={<ImagePlus size={14} aria-hidden />}>

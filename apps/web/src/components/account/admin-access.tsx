@@ -1,3 +1,4 @@
+import { ConnectClaude } from "@/components/ai/connect-ai";
 import { GUEST_TABS, GUEST_UPLOADS } from "@/lib/account/guest";
 
 /** Who can use what today. Paid plans aren't on sale, so nothing is kept back from a free account. */
@@ -32,6 +33,13 @@ export function AdminAccess() {
           ))}
         </tbody>
       </table>
+      <h3 className="mb-1 mt-6 text-sm font-semibold text-ink">Claude, for you only</h3>
+      <p className="mb-3 max-w-[68ch] text-sm text-ink-2">
+        Your key stays in this browser, so nobody else&apos;s Crate can use it. A claude.ai login can&apos;t be used inside other apps, but Claude Max, Ultra and Team plans include monthly credit for a key: claim it on claude.ai, under Settings, Billing.
+      </p>
+      <div className="max-w-[560px]">
+        <ConnectClaude />
+      </div>
     </>
   );
 }

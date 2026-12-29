@@ -181,7 +181,7 @@ const GROUPS: { id: string; tag: string; title: string; dim: string; side: strin
       { icon: ShieldCheck, title: "Nothing uploaded", body: "Files live in your browser's storage on your device. Crate runs no server that sees them." },
       { icon: WifiOff, title: "Works offline", body: "Once loaded, Crate keeps working without a connection." },
       { icon: Monitor, title: "Browser or Mac app", body: "Use it in any modern browser, or download the 19 MB Mac app: files open with a double-click and save back where they came from." },
-      { icon: Palette, title: "Themes and colours", body: `${STYLES.length} styles that change the whole look, from Professional (pure white or pure black, nothing moving) to Nightfall, 25 themes or your own from any colour, light or dark, corners, density and custom file icons.` },
+      { icon: Palette, title: "Themes and colours", body: `${STYLES.length} styles that change the whole look, from Professional (clean white or soft black, nothing moving) to Nightfall, 25 themes or your own from any colour, light or dark, corners, density and custom file icons.` },
       { icon: Languages, title: "Four languages", body: "Menus and settings in English, Hindi, Spanish and French." },
       { icon: Archive, title: "Archive, don't delete", body: "Clear old files out of the way and restore them whenever you like. Versions let you go back and compare." },
     ],

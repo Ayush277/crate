@@ -25,7 +25,7 @@ export interface Style {
 const SANS = "ui-sans-serif, system-ui, sans-serif";
 export const STYLES: readonly Style[] = [
   { id: "glass", name: "Glass", note: "Clear panes on one flat colour. Crate's own.", font: `"Inter Crate", ${SANS}`, best: null },
-  { id: "pro", name: "Professional", note: "Pure white or pure black. Nothing moves, glows or asks for attention.", font: `"Inter Crate", ${SANS}`, best: null },
+  { id: "pro", name: "Professional", note: "Clean white or soft black. Nothing moves, glows or asks for attention.", font: `"Inter Crate", ${SANS}`, best: null },
   { id: "terminal", name: "Terminal", note: "Glowing text on black, square boxes and a blinking cursor.", font: `"JetBrains Mono Crate", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`, scale: 0.95, display: true, best: "dark" },
   { id: "blocks", name: "Blocks", note: "Thick outlines, hard shadows and loud colour.", font: `"Space Grotesk Crate", ${SANS}`, best: "light" },
   { id: "newspaper", name: "Newspaper", note: "Big serif headlines and thin rules on cream paper.", font: `"Source Serif 4 Crate", ui-serif, Georgia, serif`, scale: 1.04, best: "light" },

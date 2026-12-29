@@ -224,7 +224,8 @@ export const STYLE_PRESETS: ThemePreset[] = [
     name: "Professional",
     description: "The colours made for the Professional style.",
     light: set(["#FFFFFF", "#FFFFFF", "#FFFFFF", "#F5F5F5", "#E9E9E9", "#D9D9D9", "#8C8C8C", "#0A0A0A", "#454545", "#636363", "#0A0A0A", "#333333", "#FFFFFF", "#0A0A0A12"], { "--desk": "#FFFFFF" }),
-    dark: set(["#000000", "#000000", "#0D0D0D", "#141414", "#222222", "#303030", "#757575", "#F5F5F5", "#BDBDBD", "#9C9C9C", "#FFFFFF", "#DADADA", "#000000", "#FFFFFF21"], { "--desk": "#000000" }),
+    // Shades, not black: the menu is the darkest, the page a step lighter, and what floats a step above that.
+    dark: set(["#121214", "#18181B", "#202024", "#0F0F11", "#27272B", "#36363C", "#7C7C87", "#EFEFF1", "#B9B9C1", "#9A9AA4", "#F4F4F6", "#D8D8DE", "#121214", "#FFFFFF1A"], { "--desk": "#121214" }),
   },
   {
     id: "terminal",

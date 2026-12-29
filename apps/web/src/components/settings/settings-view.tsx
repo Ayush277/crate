@@ -37,7 +37,7 @@ import { useConnections } from "@/components/connections/connections-context";
 import { connectedHref } from "@/lib/connections/connections";
 import { AutoBackupControls, autoBackupHint, BackupStatus, DriveCopy, useBackup } from "@/components/backup/backup-context";
 import { useAccount } from "@/components/account/account-context";
-import { Avatar } from "@/components/account/avatar";
+import { MyAvatar } from "@/components/account/my-avatar";
 import { DefaultAppsSetting } from "@/components/desktop/default-apps";
 import { MenuBarSettings } from "@/components/desktop/menu-bar-settings";
 import { useHasDesk } from "@/lib/desktop/desk";
@@ -1010,7 +1010,7 @@ function AccountRow() {
     >
       {profile ? (
         <button type="button" onClick={() => navigate("/app/account/")} className="inline-flex items-center gap-2 rounded-md border border-line px-2 py-1 text-sm outline-none hover:bg-hover focus-visible:shadow-focus">
-          <Avatar name={profile.display_name} url={profile.avatar_url} size={22} />
+          <MyAvatar size={22} />
           {t("Profile")}
         </button>
       ) : (

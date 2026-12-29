@@ -45,14 +45,19 @@ html:is([data-style="terminal"], [data-style="retro"], [data-style="arcade"]) {
   .crate-lasso { border-radius: 0; }
 }
 
-/* ----- Professional: one flat page, pure white or pure black, thin grey lines, and nothing that moves. ----- */
+/* ----- Professional: one flat page, white or soft black, thin grey lines, and nothing that moves. ----- */
 html[data-style="pro"] {
   --radius-xs: 3px; --radius-sm: 6px; --radius-md: 7px; --radius-lg: 9px; --radius-xl: 10px;
   /* The one colour left is the logo's own. */
   --logo: #2747D9;
   --elev-0: 0 0 0 1px var(--border-subtle); --elev-1: 0 0 0 1px var(--border-subtle); --elev-2: 0 0 0 1px var(--border);
   --elev-3: 0 0 0 1px var(--border), 0 14px 36px -16px rgb(0 0 0 / 0.28);
-  &[data-theme="dark"] { --logo: #5B78FF; }
+  &[data-theme="dark"] {
+    --logo: #5B78FF;
+    /* The menu and the bar sit a shade below the page. */
+    aside, [data-ui="bar"], .crate-phone-nav { background-color: var(--solid-app); }
+  }
+  [data-ui="plain-banner"] { background-color: var(--bg-selected); }
   .crate-desk { gap: 0; padding: 0; }
   #stage { gap: 0; padding-top: 0; }
   .crate-phone-nav { border-radius: 0; }

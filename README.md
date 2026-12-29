@@ -48,7 +48,7 @@ The menu has three places: Home, Files and Boards. A spending diary, a planner, 
 
 - **One thing, made easy.** Three places in the menu, one box on Home, and the three most wanted jobs above every open file.
 - **A new chat.** See what goes with your question and how many tokens it takes, “Where it says so” under every answer, and a board from any answer.
-- **Professional is the first look.** Pure white or pure black, nothing moving. Ten other styles are in Settings.
+- **Professional is the first look.** Clean white or soft black, nothing moving. Ten other styles are in Settings.
 - **Boards that show the proof.** Drop files on a board and each becomes short cards. Press one and its file opens at the exact line. [Try the example](https://cratefiles.vercel.app/app/?example), with no AI and no account.
 - **AI jobs.** Bills to Excel, bills matched with the bank, a check before you send, what changed, forms filled from your papers, files translated, slides from a sheet, and a study pack from your notes.
 - **Money, Saved and Team.** What you spent by voice, text or photo; videos, podcasts and pages with notes on the moment; shared folders, tasks and signed approvals.
@@ -179,7 +179,7 @@ On an Intel Mac, Windows or a Chromebook, install Crate from the browser instead
 - **Works without a connection.** After it has been opened once, Crate opens with no internet.
 - **Files are untrusted.** Nothing inside a file is ever run: no scripts in PDFs or SVGs, no macros, no remote images.
 - **Honest labels.** Each format is tested before it's marked available, the notes say where that was only on sample files, and anything that isn't kept is listed.
-- **Made for focus.** Tabs you can pin and group, side-by-side files, an Archive for old files, focus mode, a command palette (⌘K), keyboard shortcuts for everything, eleven styles that change the whole look (Professional in pure white or pure black, Nightfall, Terminal, Newspaper and more) in light and dark, ten typefaces, a bell that turns red, yellow or green by how much it matters, and names on every tool when you hover. On a phone, a file you open to read fills the whole screen.
+- **Made for focus.** Tabs you can pin and group, side-by-side files, an Archive for old files, focus mode, a command palette (⌘K), keyboard shortcuts for everything, eleven styles that change the whole look (Professional in clean white or soft black, Nightfall, Terminal, Newspaper and more) in light and dark, ten typefaces, a bell that turns red, yellow or green by how much it matters, and names on every tool when you hover. On a phone, a file you open to read fills the whole screen.
 
 ## Run it
 
