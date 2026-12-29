@@ -8,6 +8,8 @@
 - The website's first screen: a headline that changes, and a demo that plays by itself, from dropping in 100 files to asking one a question. It can be paused, and it stays still for anyone who asked for less motion.
 - A list of everything Crate does, counted, on the Features page. Every demo and the video end by saying how small a part of it they showed.
 - A new video, 64 seconds, with a voice and captions.
+- Themes show properly in the Professional style: the menu, the bar and the page take the theme's background, and icons and the page you're on take its colour. Professional's own colours stay plain white and soft black. Nightfall's sky takes the theme's colour too.
+- Fixed: a theme kept the accent colour picked before it, and pressing a theme in dark mode did nothing when another theme was set for the dark. Colours now change at once instead of fading part by part.
 - A pen note on the website: a ring drawn around the Star button, an arrow and a few words by hand. It comes five seconds after the page opens and leaves four seconds later. It lies over the page, so nothing moves, and it never comes back once the button is pressed.
 - Lighter to host: only `main` is published now, not every branch, and two older videos are gone (their addresses lead to the new one).
 - Crate is for one thing now: drop in any file, ask, and see the line the answer came from.

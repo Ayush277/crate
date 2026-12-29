@@ -70,6 +70,7 @@
   --glass-sheen: rgb(255 255 255 / 0.12);
 }
 
+html[data-changing] :is(*, ::before, ::after) { transition: none !important; }
 .crate-desk {
   background-color: color-mix(in srgb, var(--accent) var(--glass-tint), var(--solid-app));
 }

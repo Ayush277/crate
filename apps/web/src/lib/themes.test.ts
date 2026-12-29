@@ -1,6 +1,6 @@
 import { contrastRatio } from "@crate/design-system";
 import { describe, expect, it } from "vitest";
-import { BASE, defaultLook, ownPreset, readableAccent, STYLE_PRESETS, THEME_PRESETS, THEMED_VARS, themeVars, type Mode } from "./themes";
+import { BASE, defaultLook, ownPreset, pickTheme, readableAccent, STYLE_PRESETS, THEME_PRESETS, THEMED_VARS, themeVars, type Mode } from "./themes";
 import { parsePrefs } from "./prefs";
 
 describe("theme presets", () => {
@@ -29,6 +29,14 @@ describe("theme presets", () => {
       }
     }
     expect(readableAccent("#2747D9", BASE.light["--bg-surface"], "light").adjusted).toBe(false);
+  });
+
+  it("puts on the theme that was pressed: over an accent, and in the dark theme's place when there is one", () => {
+    expect(pickTheme("rose", false, { look: defaultLook })).toEqual({ themePreset: "rose", accent: "" });
+    expect(pickTheme("rose", true, { look: defaultLook })).toEqual({ themePreset: "rose", accent: "" });
+    const look = { ...defaultLook, darkPreset: "forest" };
+    expect(pickTheme("rose", true, { look })).toEqual({ accent: "", look: { ...look, darkPreset: "rose" } });
+    expect(pickTheme("rose", false, { look })).toEqual({ themePreset: "rose", accent: "" });
   });
 
   it("the default with no custom accent sets nothing, and bad prefs fall back", () => {

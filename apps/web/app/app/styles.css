@@ -50,12 +50,14 @@ html[data-style="pro"] {
   --radius-xs: 3px; --radius-sm: 6px; --radius-md: 7px; --radius-lg: 9px; --radius-xl: 10px;
   /* The one colour left is the logo's own. */
   --logo: #2747D9;
+  /* White or soft black with its own colours. Any other theme shows: the menu and the bar in its
+     background, the page a lighter step of it, and its colour on icons and where you are. */
+  --sheet: var(--page, color-mix(in srgb, var(--solid-app) 58%, var(--solid-surface)));
+  aside, [data-ui="bar"], .crate-phone-nav { background-color: var(--desk, var(--solid-app)); }
   --elev-0: 0 0 0 1px var(--border-subtle); --elev-1: 0 0 0 1px var(--border-subtle); --elev-2: 0 0 0 1px var(--border);
   --elev-3: 0 0 0 1px var(--border), 0 14px 36px -16px rgb(0 0 0 / 0.28);
   &[data-theme="dark"] {
     --logo: #5B78FF;
-    /* The menu and the bar sit a shade below the page. */
-    aside, [data-ui="bar"], .crate-phone-nav { background-color: var(--solid-app); }
   }
   [data-ui="plain-banner"] { background-color: var(--bg-selected); }
   .crate-desk { gap: 0; padding: 0; }
@@ -64,18 +66,19 @@ html[data-style="pro"] {
   aside { border-radius: 0; box-shadow: none; border-right: 1px solid var(--border-subtle); }
   [data-ui="bar"] { margin-inline: 0; border-radius: 0; box-shadow: none; border-bottom: 1px solid var(--border-subtle); }
   .crate-sheet { border-radius: 0; box-shadow: none; }
-  [data-ui="title"] { font-weight: 600; letter-spacing: -0.02em; .text-accent { color: inherit; } }
+  [data-ui="title"] { font-weight: 600; letter-spacing: -0.02em; }
   .crate-empty { --accent: var(--logo); }
   /* Outlined icons without a box behind them. */
   .crate-chip, .crate-chip:is([data-active], [data-tone]) { color: inherit; background: transparent; box-shadow: none; }
+  .crate-chip:is([data-active], [data-tone="accent"]) { color: var(--accent); }
   .crate-chip > svg, .crate-duo { fill: none; }
-  .group:hover > .crate-chip:not([data-active]) { color: inherit; background: transparent; }
+  .group:hover > .crate-chip:not([data-active]) { color: var(--accent); background: transparent; }
   [data-ui="side"] [aria-current="page"] { background: var(--bg-selected); box-shadow: none; font-weight: 600; }
   [data-tab][data-on] { font-weight: 600; }
   [data-ui="button"][data-variant] { box-shadow: none; &[data-variant="secondary"] { box-shadow: inset 0 0 0 1px var(--border); } &:focus-visible { box-shadow: var(--focus-ring); } }
   .crate-glide { background-color: var(--bg-selected); &::before { display: none; } }
   /* The bell keeps red for what needs you. The rest is a plain count, and no notice slides out of it. */
-  :is(.crate-tone-fill, .crate-tone-dot, .crate-tone-chip, .crate-tone-text, .crate-bell):is([data-tone="soon"], [data-tone="good"]) { --tone: var(--text); --tone-ink: var(--solid-app); --tone-text: var(--text-2); }
+  :is(.crate-tone-fill, .crate-tone-dot, .crate-tone-chip, .crate-tone-text, .crate-bell):is([data-tone="soon"], [data-tone="good"]) { --tone: var(--accent); --tone-ink: var(--accent-ink); --tone-text: var(--text-2); }
   .crate-bell svg { fill: none; }
   .crate-news-label, .crate-scene-orbit, .crate-scene-ring, .crate-scene-shadow { display: none; }
   /* Still: things appear where they are and stay there. Spinners and progress keep going. */
@@ -456,7 +459,7 @@ html[data-style="nightfall"] {
   --elev-2: var(--shine), 0 0 0 1px color-mix(in srgb, var(--accent) 48%, transparent), 0 16px 34px -16px color-mix(in srgb, var(--vivid) 85%, transparent);
   --elev-3: var(--shine), 0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent), 0 34px 80px -24px rgb(0 5 36 / 0.75);
   &[data-theme="light"] { --shine: inset 0 1px 0 #FFF; --pane: color-mix(in srgb, var(--solid-app) 82%, transparent); --lamp: radial-gradient(120% 86% at 50% 134%, color-mix(in srgb, var(--vivid) 30%, transparent), transparent 74%); }
-  .crate-desk { position: relative; isolation: isolate; background: var(--desk, var(--solid-app)) url("./nightfall.svg") 50% 100% / cover no-repeat; }
+  .crate-desk { position: relative; isolation: isolate; background: var(--desk, color-mix(in srgb, var(--accent) 45%, var(--solid-app))) url("./nightfall.svg") 50% 100% / cover no-repeat; background-blend-mode: var(--scene, luminosity); }
   &:where([data-theme="light"]) .crate-desk { background-image: url("./nightfall-day.svg"); }
   .crate-glass { --bg-surface: color-mix(in srgb, var(--solid-surface) 74%, transparent); --bg-sunken: color-mix(in srgb, var(--solid-sunken) 70%, transparent); --border-subtle: var(--hair); }
   .crate-sheet, .crate-desk > aside, [data-ui="bar"] { background-color: var(--pane); }

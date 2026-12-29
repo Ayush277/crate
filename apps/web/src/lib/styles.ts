@@ -1,4 +1,4 @@
-import { defaultLook, type Look } from "./themes";
+import { atOnce, defaultLook, type Look } from "./themes";
 
 /**
  * Styles change how Crate is built, not only its colours: its lines, corners, shadows, type, buttons and
@@ -72,8 +72,10 @@ export function putOn(id: StyleId, now: OwnLook & { style: StyleId; ownLook: Own
 /** Sets the style on the page, which app/app/styles.css goes by. Crate's own is the page without one. */
 export function applyStyle(id: StyleId): () => void {
   const root = document.documentElement;
-  if (id === "glass") delete root.dataset.style;
-  else root.dataset.style = id;
+  atOnce(() => {
+    if (id === "glass") delete root.dataset.style;
+    else root.dataset.style = id;
+  });
   return () => {
     delete root.dataset.style;
   };

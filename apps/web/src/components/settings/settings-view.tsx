@@ -8,14 +8,14 @@ import { SearchAndAi } from "./search-ai";
 import { CreatorCard } from "@/components/creator-card";
 import { Button, cx, Dialog, FormatGlyph, IconChip, Segmented, useToast } from "@crate/ui";
 import { AppWindowMac, CircleUserRound, Check, FileType2, Globe, HardDrive, Info, Keyboard, Monitor, Moon, Palette, Plug, SlidersHorizontal, Sparkles, Sun, X, type LucideIcon } from "lucide-react";
-import { BASE, isHex, OWN_THEME, ownPreset, presetById, readableAccent, STYLE_PRESETS, THEME_PRESETS, type Corners, type Glass, type Look, type Tint } from "@/lib/themes";
-import { resolveTheme } from "@/lib/prefs";
+import { BASE, isHex, OWN_THEME, ownPreset, pickTheme, presetById, readableAccent, STYLE_PRESETS, THEME_PRESETS, type Corners, type Glass, type Look, type Tint } from "@/lib/themes";
 import { STYLE_FONT, styleById } from "@/lib/styles";
 import { StylePicker } from "./style-picker";
+import { useDark } from "./use-dark";
 import { APP_FONTS, CODE_FONTS, DOC_FONTS, type FontChoice, type TextSize } from "@/lib/fonts";
 import { showWelcome } from "@/components/shell/welcome";
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { AppPage } from "@/components/shell/page";
 import { ShortcutTable } from "@/components/shell/app-shell";
 import { useSync } from "@/components/sync/sync-context";
@@ -142,10 +142,12 @@ const coloursFor = (style: string, own: string) => [...STYLE_PRESETS.filter((p) 
 function ThemePresets() {
   const { prefs, setPrefs } = useShell();
   const t = useT();
+  const isDark = useDark(prefs.theme);
+  const chosen = (isDark && prefs.look.darkPreset) || prefs.themePreset;
   return (
     <div role="radiogroup" aria-label="Colour preset" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
       {coloursFor(prefs.style, prefs.look.own).map((p) => {
-        const on = prefs.themePreset === p.id;
+        const on = chosen === p.id;
         const light = { ...BASE.light, ...p.light };
         const dark = { ...BASE.dark, ...p.dark };
         return (
@@ -155,7 +157,7 @@ function ThemePresets() {
             role="radio"
             aria-checked={on}
             title={t(p.description)}
-            onClick={() => setPrefs({ themePreset: p.id })}
+            onClick={() => setPrefs((now) => pickTheme(p.id, isDark, now))}
             className={cx("flex flex-col gap-1.5 rounded-md border p-2 text-left outline-none transition-shadow focus-visible:shadow-focus", on ? "border-accent shadow-1" : "border-line-subtle hover:border-line")}
           >
             <span aria-hidden className="flex h-8 overflow-hidden rounded-sm border border-line-subtle">
@@ -310,16 +312,7 @@ const ACCENT_SUGGESTIONS = [
 
 function AccentPicker() {
   const { prefs, setPrefs } = useShell();
-  const systemDark = useSyncExternalStore(
-    (cb) => {
-      const mq = window.matchMedia("(prefers-color-scheme: dark)");
-      mq.addEventListener("change", cb);
-      return () => mq.removeEventListener("change", cb);
-    },
-    () => window.matchMedia("(prefers-color-scheme: dark)").matches,
-    () => false,
-  );
-  const dark = resolveTheme(prefs.theme, systemDark) === "dark";
+  const dark = useDark(prefs.theme);
   const mode = dark ? "dark" : "light";
   const preset = presetById((dark && prefs.look.darkPreset) || prefs.themePreset, prefs.look.own);
   const surface = preset[mode]["--bg-surface"] ?? BASE[mode]["--bg-surface"];

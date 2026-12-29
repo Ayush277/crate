@@ -2,24 +2,18 @@
 
 import { IconChip, useToast } from "@crate/ui";
 import { AppWindowMac, ArrowDownToLine, DatabaseBackup, Eye, EyeOff, Keyboard, Moon, RefreshCw, Rows3, Search, SpellCheck, Sun } from "lucide-react";
-import { useSyncExternalStore, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useBackup } from "@/components/backup/backup-context";
 import { CrateScene } from "@/components/crate-scene";
 import { useShell } from "@/components/shell/shell-context";
 import { checkForUpdate, showUpdate } from "@/lib/desktop/updates";
 import { useOnDesktop } from "@/lib/desktop/native";
 import { useT } from "@/lib/i18n";
-import { resolveTheme, type DensityPref } from "@/lib/prefs";
+import type { DensityPref } from "@/lib/prefs";
+import { useDark } from "./use-dark";
 
 const DENSITY: DensityPref[] = ["compact", "default", "comfortable"];
 const DENSITY_LABEL: Record<DensityPref, string> = { compact: "Compact", default: "Default", comfortable: "Comfortable" };
-
-const darkQuery = "(prefers-color-scheme: dark)";
-const onDark = (cb: () => void) => {
-  const mq = window.matchMedia(darkQuery);
-  mq.addEventListener("change", cb);
-  return () => mq.removeEventListener("change", cb);
-};
 
 /** The things people come to Settings for, one click each, above every section. */
 export function QuickActions() {
@@ -28,8 +22,7 @@ export function QuickActions() {
   const desktop = useOnDesktop();
   const backup = useBackup();
   const { prefs, setPrefs, setOverlay, navigate } = useShell();
-  const systemDark = useSyncExternalStore(onDark, () => window.matchMedia(darkQuery).matches, () => false);
-  const dark = resolveTheme(prefs.theme, systemDark) === "dark";
+  const dark = useDark(prefs.theme);
 
   const look = async () => {
     try {

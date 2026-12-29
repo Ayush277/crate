@@ -7,7 +7,7 @@ import { contrastRatio } from "@crate/design-system";
  */
 
 export type Mode = "light" | "dark";
-type Vars = Partial<Record<"--bg-app" | "--bg-surface" | "--bg-raised" | "--bg-sunken" | "--bg-selected" | "--border-subtle" | "--border" | "--border-strong" | "--text" | "--text-2" | "--text-3" | "--accent" | "--accent-hover" | "--accent-ink" | "--icon-accent" | "--ok" | "--warn" | "--danger" | "--desk", string>>;
+type Vars = Partial<Record<"--bg-app" | "--bg-surface" | "--bg-raised" | "--bg-sunken" | "--bg-selected" | "--border-subtle" | "--border" | "--border-strong" | "--text" | "--text-2" | "--text-3" | "--accent" | "--accent-hover" | "--accent-ink" | "--icon-accent" | "--ok" | "--warn" | "--danger" | "--desk" | "--page" | "--scene", string>>;
 
 export interface ThemePreset {
   id: string;
@@ -217,15 +217,16 @@ const set = (v: [app: string, surface: string, raised: string, sunken: string, s
   "--bg-app": v[0], "--bg-surface": v[1], "--bg-raised": v[2], "--bg-sunken": v[3], "--border-subtle": v[4], "--border": v[5], "--border-strong": v[6],
   "--text": v[7], "--text-2": v[8], "--text-3": v[9], "--accent": v[10], "--accent-hover": v[11], "--accent-ink": v[12], "--bg-selected": v[13], "--icon-accent": v[10], ...more,
 });
-/** Each style's own colours (lib/styles.ts), under the style's id. --desk is what lies behind the panes. */
+/** Each style's own colours (lib/styles.ts), under the style's id. --desk is what lies behind the panes, --page the
+ * panes themselves in Professional, and --scene how Nightfall's picture is laid over the desk. */
 export const STYLE_PRESETS: ThemePreset[] = [
   {
     id: "pro",
     name: "Professional",
     description: "The colours made for the Professional style.",
-    light: set(["#FFFFFF", "#FFFFFF", "#FFFFFF", "#F5F5F5", "#E9E9E9", "#D9D9D9", "#8C8C8C", "#0A0A0A", "#454545", "#636363", "#0A0A0A", "#333333", "#FFFFFF", "#0A0A0A12"], { "--desk": "#FFFFFF" }),
+    light: set(["#FFFFFF", "#FFFFFF", "#FFFFFF", "#F5F5F5", "#E9E9E9", "#D9D9D9", "#8C8C8C", "#0A0A0A", "#454545", "#636363", "#0A0A0A", "#333333", "#FFFFFF", "#0A0A0A12"], { "--desk": "#FFFFFF", "--page": "#FFFFFF" }),
     // Shades, not black: the menu is the darkest, the page a step lighter, and what floats a step above that.
-    dark: set(["#121214", "#18181B", "#202024", "#0F0F11", "#27272B", "#36363C", "#7C7C87", "#EFEFF1", "#B9B9C1", "#9A9AA4", "#F4F4F6", "#D8D8DE", "#121214", "#FFFFFF1A"], { "--desk": "#121214" }),
+    dark: set(["#121214", "#18181B", "#202024", "#0F0F11", "#27272B", "#36363C", "#7C7C87", "#EFEFF1", "#B9B9C1", "#9A9AA4", "#F4F4F6", "#D8D8DE", "#121214", "#FFFFFF1A"], { "--desk": "#121214", "--page": "#18181B" }),
   },
   {
     id: "terminal",
@@ -287,8 +288,8 @@ export const STYLE_PRESETS: ThemePreset[] = [
     id: "nightfall",
     name: "Nightfall",
     description: "The colours made for the Nightfall style.",
-    light: set(["#EDF2FF", "#FBFCFF", "#FFFFFF", "#E1E9FC", "#D3DEF8", "#B6C6EF", "#6C88D2", "#0A1433", "#36446B", "#4A5880", "#2450E0", "#1A3DB8", "#FFFFFF", "#2450E01C"], { "--desk": "#B9D0FF" }),
-    dark: set(["#080E24", "#0E1636", "#141E46", "#050918", "#1C2853", "#2A3A72", "#6E8CE6", "#F3F6FF", "#BCC8EA", "#9AA8D2", "#82A6FF", "#A6C0FF", "#04102E", "#82A6FF2E"], { "--desk": "#050A22" }),
+    light: set(["#EDF2FF", "#FBFCFF", "#FFFFFF", "#E1E9FC", "#D3DEF8", "#B6C6EF", "#6C88D2", "#0A1433", "#36446B", "#4A5880", "#2450E0", "#1A3DB8", "#FFFFFF", "#2450E01C"], { "--desk": "#B9D0FF", "--scene": "normal" }),
+    dark: set(["#080E24", "#0E1636", "#141E46", "#050918", "#1C2853", "#2A3A72", "#6E8CE6", "#F3F6FF", "#BCC8EA", "#9AA8D2", "#82A6FF", "#A6C0FF", "#04102E", "#82A6FF2E"], { "--desk": "#050A22", "--scene": "normal" }),
   },
 ];
 
@@ -376,6 +377,23 @@ export function themeVars(presetId: string, mode: Mode, customAccent: string, lo
 
 /** Every variable any preset can set, so switching presets clears the old ones. */
 export const THEMED_VARS = [...new Set([...THEME_PRESETS, ...STYLE_PRESETS].flatMap((p) => [...Object.keys(p.light), ...Object.keys(p.dark)]).concat(["--accent", "--accent-hover", "--accent-ink", "--bg-selected", "--glass-sheet", "--glass-tile", "--glass-float", "--glass-tint", ...RADII]))];
+
+/**
+ * Pressing a theme puts on all of it: an accent picked earlier gives way, and in the dark it goes to the
+ * dark theme when there's a separate one, so what you pressed is what you see.
+ */
+export function pickTheme(id: string, dark: boolean, now: { look: Look }): { themePreset?: string; accent: string; look?: Look } {
+  return dark && now.look.darkPreset ? { look: { ...now.look, darkPreset: id }, accent: "" } : { themePreset: id, accent: "" };
+}
+
+/** Changes the page's colours at once. Fading them would run through every nested part in turn, and look stuck. */
+export function atOnce(change: () => void) {
+  const root = document.documentElement;
+  root.dataset.changing = "";
+  change();
+  void getComputedStyle(root).opacity; // settles every colour while nothing may fade
+  delete root.dataset.changing;
+}
 
 /** Last applied variables, read by the boot script so the first paint already has them. */
 export const THEME_VARS_KEY = "crate.themeVars.v1";

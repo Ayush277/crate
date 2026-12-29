@@ -1,7 +1,7 @@
 "use client";
 
 import { applyStyle } from "@/lib/styles";
-import { applyThemeVars, themeVars } from "@/lib/themes";
+import { applyThemeVars, atOnce, themeVars } from "@/lib/themes";
 import { applyFontVars, fontVars } from "@/lib/fonts";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -180,12 +180,13 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   // Apply theme and density to <html>; follow the OS while the preference is "system".
   useEffect(() => {
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const apply = () => {
-      document.documentElement.dataset.theme = resolveTheme(prefs.theme, mq.matches);
-      document.documentElement.dataset.density = prefs.density;
-      const mode = resolveTheme(prefs.theme, mq.matches);
-      applyThemeVars(mode, themeVars(prefs.themePreset, mode, prefs.accent, prefs.look));
-    };
+    const apply = () =>
+      atOnce(() => {
+        const mode = resolveTheme(prefs.theme, mq.matches);
+        document.documentElement.dataset.theme = mode;
+        document.documentElement.dataset.density = prefs.density;
+        applyThemeVars(mode, themeVars(prefs.themePreset, mode, prefs.accent, prefs.look));
+      });
     apply();
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
