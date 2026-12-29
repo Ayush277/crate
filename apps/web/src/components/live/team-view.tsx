@@ -7,19 +7,18 @@ import { useState } from "react";
 import { useAccount } from "@/components/account/account-context";
 import { useLibrary } from "@/components/library/library-context";
 import { useLibraryUI } from "@/components/library/library-ui";
-import { AppPage } from "@/components/shell/page";
 import { useShell } from "@/components/shell/shell-context";
 import { useT } from "@/lib/i18n";
 import { normaliseRelay } from "@/lib/live/keys";
 import { defaultRelay, relayOrDefault } from "@/lib/live/default-relay";
 import { roleLabel, useLiveFiles } from "@/lib/live/rooms";
 import { fileHref } from "@/lib/places";
+import { COLOURS } from "@/lib/live/colours";
 import { testRelay } from "./live-dialog";
 
-const COLOURS = ["#2f6fdb", "#d94f30", "#1f8a5b", "#9b51e0", "#c27c0e", "#d6336c", "#0f8b8d", "#5c6370"];
 
-/** Live files and how you appear to others. No accounts: people join with links. */
-export function TeamView() {
+/** Single files edited together, and how you appear to others. People join with links. */
+export function LiveFiles() {
   const t = useT();
   const { profile } = useAccount();
   const { prefs, setPrefs, navigate } = useShell();
@@ -43,7 +42,6 @@ export function TeamView() {
   };
 
   return (
-    <AppPage title={t("Team")} description="Edit documents and notes together in real time. People join with a link; there are no accounts. Everything is encrypted on each device before it reaches the relay.">
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <section aria-labelledby="live-files">
           <h3 id="live-files" className="mb-3 text-md font-semibold text-ink">
@@ -183,6 +181,5 @@ export function TeamView() {
           </section>
         </aside>
       </div>
-    </AppPage>
   );
 }

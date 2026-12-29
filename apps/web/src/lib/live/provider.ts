@@ -27,6 +27,8 @@ export interface CreateRoom {
 interface Options {
   /** Set when starting a room: the relay creates it on first contact. */
   create?: CreateRoom;
+  /** For rooms that belong to everyone in them: put back, with all that's in them, on a relay that has forgotten them. */
+  keep?: CreateRoom;
   /** Keep a copy in this browser (IndexedDB). Off in tests. */
   persist?: boolean;
   /** For tests in Node. */
@@ -81,7 +83,7 @@ export class LiveProvider {
     this.awareness.on("update", this.onAwareness);
     this.awareness.on("change", this.emit);
     // A new room's first content (the file being shared) still has to reach the relay.
-    if (opts.create) this.unsent = true;
+    if (opts.create || opts.keep) this.unsent = true;
   }
 
   get canEdit(): boolean {
@@ -149,7 +151,7 @@ export class LiveProvider {
     this.ws = ws;
     ws.onopen = async () => {
       this.retry = 0;
-      const c = this.opts.create;
+      const c = this.opts.create ?? this.opts.keep;
       if (c && this.crypto) ws.send(JSON.stringify({ t: "create", room: this.invite.room, verify: c.verify, ownerHash: c.ownerHash, meta: await this.crypto.sealMeta(c.meta) }));
       else ws.send(JSON.stringify({ t: "join", room: this.invite.room }));
     };
@@ -190,7 +192,13 @@ export class LiveProvider {
             // A change this key can't open is skipped rather than breaking the file.
           }
         }
-        if (updates.length) Y.applyUpdate(this.doc, Y.mergeUpdates(updates), this);
+        const theirs = updates.length ? Y.mergeUpdates(updates) : null;
+        if (theirs) Y.applyUpdate(this.doc, theirs, this);
+        // The relay started again, or never had something this copy has.
+        if (this.opts.keep && !this.unsent) {
+          const has = theirs ? Y.decodeStateVector(Y.encodeStateVectorFromUpdate(theirs)) : new Map<number, number>();
+          this.unsent = [...Y.decodeStateVector(Y.encodeStateVector(this.doc))].some(([id, n]) => n > (has.get(id) ?? 0));
+        }
         this.seen = Number(msg.n) || 0;
         this.epoch = Number(msg.epoch) || 0;
         this.opts.create = undefined;

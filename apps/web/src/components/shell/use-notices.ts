@@ -17,6 +17,7 @@ import { fileHref } from "@/lib/places";
 import { addDays, dayKey, isDone, overdue, parseDay, tasksOn, type Task } from "@/lib/planner/model";
 import { onPlannerChange, plannerStore } from "@/lib/planner/store";
 import { toolHref } from "@/lib/tools/list";
+import { teamNews } from "@/lib/team/news";
 import { useOnline } from "@/lib/use-online";
 import { WHATS_NEW } from "@/lib/whats-new";
 import { gotOf, isLate } from "@/lib/work/papers";
@@ -94,6 +95,7 @@ export function useNotices(version: boolean): { list: Notice[]; fresh: ReadonlyS
   const { entries, settings, show } = useMoney();
   const { clients } = useClients();
   const { list: renewals } = useRenewals();
+  const team = teamNews.use();
 
   const now = useMemo(() => {
     const t: T = (text, vars) => translate(lang, text, vars);
@@ -187,6 +189,8 @@ export function useNotices(version: boolean): { list: Notice[]; fresh: ReadonlyS
       }
     }
 
+    out.push(...team);
+
     // A paper that's on “Dates that cost money” is told from there.
     const kept = new Set((renewals ?? []).map((r) => r.fileId));
     const near = dates?.filter((d) => !d.hidden && d.left <= AHEAD && !(kept.has(d.file.id) && ["Ends", "Renewal", "Expires"].includes(d.what))) ?? [];
@@ -201,7 +205,7 @@ export function useNotices(version: boolean): { list: Notice[]; fresh: ReadonlyS
     const release = WHATS_NEW[0]!;
     if (planner && planner.today < addDays(release.id.slice(0, 10), RELEASE_DAYS)) out.push({ id: `news:${release.id}`, tone: "good", about: "crate", title: release.title, note: t("See what's new in Crate.") });
     return out;
-  }, [lang, planner, dates, sync, online, needs, changed, auto.every, auto.problem, version, entries, settings, show, clients, renewals]);
+  }, [lang, planner, dates, sync, online, needs, changed, auto.every, auto.problem, version, entries, settings, show, clients, renewals, team]);
 
   const ready = planner !== null && dates !== null;
   const list = useMemo(() => [...now, ...kept.list].sort(byTone), [now, kept.list]);

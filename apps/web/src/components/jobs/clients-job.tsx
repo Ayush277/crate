@@ -12,6 +12,7 @@ import { PickFiles } from "@/components/library/pick-files";
 import { Qr } from "@/components/send/qr";
 import { useShell } from "@/components/shell/shell-context";
 import { Field } from "@/components/tools/common";
+import { Message } from "@/components/work/message";
 import { useClients } from "@/components/work/use-clients";
 import { folderMap, fileActive } from "@/lib/library/ops";
 import { fromB64 } from "@/lib/live/keys";
@@ -544,23 +545,6 @@ function OneClient({ c, today, edit, onBack, onRemove }: { c: Client; today: str
       ) : null}
       {changing ? <EditClient c={c} onClose={() => setChanging(false)} onSave={(x) => (setChanging(false), void edit((now) => ({ ...now, ...x })))} /> : null}
     </div>
-  );
-}
-
-function Message({ text, onCopy, onSend }: { text: string; onCopy: (t: string) => void; onSend: (t: string) => void }) {
-  const [t, setT] = useState(text);
-  return (
-    <>
-      <textarea rows={11} aria-label="Message" value={t} onChange={(e) => setT(e.target.value)} className="block w-full resize-y rounded-md border border-line bg-surface p-3 text-sm text-ink outline-none focus-visible:border-accent focus-visible:shadow-focus" />
-      <div className="mt-3 flex justify-end gap-2">
-        <Button icon={<Copy size={13} aria-hidden />} onClick={() => onCopy(t)}>
-          Copy
-        </Button>
-        <Button variant="primary" icon={<MessageCircle size={14} aria-hidden />} onClick={() => onSend(t)}>
-          Open WhatsApp
-        </Button>
-      </div>
-    </>
   );
 }
 

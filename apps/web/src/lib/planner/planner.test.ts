@@ -54,6 +54,10 @@ describe("quick add", () => {
     expect(parseQuickAdd("Gym every weekday 7:00", today)).toMatchObject({ title: "Gym", date: today, time: "07:00", repeat: "weekdays" });
     expect(parseQuickAdd("Team sync friday 10:30am", today)).toMatchObject({ title: "Team sync", date: "2026-12-18", time: "10:30" });
     expect(parseQuickAdd("Piano every monday", today)).toMatchObject({ title: "Piano", date: "2026-12-21", repeat: "weekly" });
+    expect(parseQuickAdd("Send the return by 11 Jan", today)).toMatchObject({ title: "Send the return", date: "2027-01-11" });
+    expect(parseQuickAdd("Pay the bill on 5th january 2028", today)).toMatchObject({ title: "Pay the bill", date: "2028-01-05" });
+    expect(parseQuickAdd("Rent March 1", today)).toMatchObject({ title: "Rent", date: "2027-03-01" });
+    expect(parseQuickAdd("Plan 31 Feb", today)).toMatchObject({ title: "Plan 31 Feb", date: null });
     expect(parseQuickAdd("Buy milk", today)).toMatchObject({ title: "Buy milk", date: null, time: null });
     expect(parseQuickAdd("Wedding plans", today)).toMatchObject({ title: "Wedding plans", date: null });
   });

@@ -129,11 +129,13 @@ export function reminderAt(t: Task, day: string): number | null {
 
 // ---- Quick add --------------------------------------------------------------------------------
 
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const MONTH = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
 const DAY_NAMES = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
 /**
  * Reads a one-line task: "Call Sam tomorrow 3pm !high", "Gym every weekday 7:00",
- * "Rent on 1st monthly". Words it understands are taken out of the title.
+ * "Rent on 1st monthly", "Send the return by 11 Jan". Words it understands are taken out of the title.
  */
 export function parseQuickAdd(input: string, today: string): Pick<Task, "title" | "date" | "time" | "priority" | "repeat"> {
   let s = ` ${input.trim()} `;
@@ -145,7 +147,7 @@ export function parseQuickAdd(input: string, today: string): Pick<Task, "title" 
     const m = s.match(re);
     if (m) {
       fn(m);
-      s = s.replace(m[0], " ");
+      if (m[0]) s = s.replace(m[0], " ");
     }
   };
 
@@ -162,13 +164,31 @@ export function parseQuickAdd(input: string, today: string): Pick<Task, "title" 
     date = nextWeekday(today, DAY_NAMES.indexOf(m[1]!.toLowerCase()), true);
   });
   take(/\s(today|tonight)\b/i, () => (date = today));
-  take(/\s(tomorrow|tmrw)\b/i, () => (date = addDays(today, 1)));
-  take(/\s(?:next\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun)\b/i, (m) => {
+  take(/\s(?:(?:on|by|before)\s+)?(tomorrow|tmrw)\b/i, () => (date = addDays(today, 1)));
+  take(/\s(?:(?:on|by|before)\s+)?(?:next\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun)\b/i, (m) => {
     const name = m[1]!.toLowerCase();
     const i = DAY_NAMES.findIndex((d) => d.startsWith(name.slice(0, 3)));
     date = nextWeekday(today, i, false);
   });
-  take(/\s(?:on\s+)?(\d{4}-\d{2}-\d{2})\b/, (m) => (date = m[1]!));
+  const named = (day: string, month: string, year: string | undefined) => {
+    const m = MONTHS.indexOf(month.slice(0, 3).toLowerCase()) + 1;
+    const [y] = today.split("-").map(Number);
+    const at = (n: number) => `${n}-${pad(m)}-${pad(Number(day))}`;
+    // With no year it's the coming one, unless it was only just missed.
+    const it = year ? at(Number(year)) : at(y!) < addDays(today, -14) ? at(y! + 1) : at(y!);
+    if (Number(day) < 1 || dayKey(parseDay(it)) !== it) return false;
+    date = it;
+    return true;
+  };
+  const before = s;
+  take(new RegExp(`\\s(?:(?:on|by|before)\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\s+${MONTH}\\b(?:,?\\s+(20\\d{2})\\b)?`, "i"), (m) => {
+    if (!named(m[1]!, m[2]!, m[3])) m[0] = "";
+  });
+  if (s === before)
+    take(new RegExp(`\\s(?:(?:on|by|before)\\s+)?${MONTH}\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?!\\s*(?:am|pm|:))(?:,?\\s+(20\\d{2})\\b)?`, "i"), (m) => {
+      if (!named(m[2]!, m[1]!, m[3])) m[0] = "";
+    });
+  take(/\s(?:(?:on|by|before)\s+)?(\d{4}-\d{2}-\d{2})\b/, (m) => (date = m[1]!));
   take(/\s(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i, (m) => {
     let h = Number(m[1]) % 12;
     if (m[3]!.toLowerCase() === "pm") h += 12;

@@ -11,6 +11,7 @@ import { DefaultAppPrompt } from "@/components/desktop/default-apps";
 import { UpdatePrompt } from "@/components/desktop/update-prompt";
 import { LaunchFiles } from "./launch-files";
 import dynamic from "next/dynamic";
+import { TeamGate } from "@/components/team/team-gate";
 import { FocusTimer } from "./focus-timer";
 import { AutoTidy } from "./auto-tidy";
 import { WebClips } from "./web-clips";
@@ -181,6 +182,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
       <WebClips />
       <SendHosts />
       <ClientWatch />
+      <TeamGate />
       <SoundBar />
       <SuggestionsHost />
     </div>

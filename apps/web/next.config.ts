@@ -12,6 +12,8 @@ const config: NextConfig = {
   images: { unoptimized: true },
   transpilePackages: ["@crate/ui", "@crate/design-system", "@crate/file-core"],
   poweredByHeader: false,
+  // Development only: the same Crate at a second address is a second person's copy, for trying teams.
+  allowedDevOrigins: ["127.0.0.1"],
 };
 
 export default config;

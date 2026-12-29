@@ -8,7 +8,7 @@ import { fileActive, folderMap, folderPath } from "@/lib/library/ops";
 import { useLibrary } from "./library-context";
 
 /** Choosing one or several files from the library, or adding new ones from the computer. */
-export function PickFiles({ title, accept, many = false, action = "Choose", onPick, onClose }: { title: string; accept?: (f: FileRecord) => boolean; many?: boolean; action?: string; onPick: (files: FileRecord[]) => void; onClose: () => void }) {
+export function PickFiles({ title, accept, many = false, action = "Choose", into, onPick, onClose }: { title: string; accept?: (f: FileRecord) => boolean; many?: boolean; action?: string; /** Where files from this device go. Files, if nothing is said. */ into?: () => Promise<string | null>; onPick: (files: FileRecord[]) => void; onClose: () => void }) {
   const { snapshot, importFiles } = useLibrary();
   const computer = useRef<HTMLInputElement>(null);
   const [adding, setAdding] = useState<string | null>(null);
@@ -43,7 +43,7 @@ export function PickFiles({ title, accept, many = false, action = "Choose", onPi
               e.target.value = "";
               if (!files.length) return;
               setAdding("");
-              void importFiles(files, null).then((done) => {
+              void Promise.resolve(into?.() ?? null).then((at) => importFiles(files, at)).then((done) => {
                 const got = done.flatMap((r) => (r.status === "added" ? [r.record] : []));
                 const good = got.filter((f) => !accept || accept(f));
                 if (!good.length) return setAdding(got.length ? "Added to Files, but this kind can't be used here." : "Couldn't add that file.");

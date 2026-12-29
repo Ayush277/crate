@@ -1,6 +1,6 @@
 # Crate relay
 
-Passes live-editing changes between people working on the same file. **Phone to computer** and **Collect files** use it too: to introduce the two devices, and to pass files on (up to 50 MB each) when they can't reach each other directly.
+Passes live-editing changes between people working on the same file. **Phone to computer** and **Collect files** use it too: to introduce the two devices, and to pass files on (up to 50 MB each) when they can't reach each other directly. A **team** in Crate is a few such rooms: its lists, one for each folder, and one that lasts only while a file is passed from one person to another. If the relay forgets a room, the next person to connect puts it back.
 
 - Everything it receives is encrypted in the browser with a key that never leaves the invite link's `#fragment`, so the relay can't read files, names or cursors.
 - It accepts a change only if it is signed with the room's edit key, so view-only links can't change anything.

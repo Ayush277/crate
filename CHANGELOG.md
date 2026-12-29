@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Team space: one place for a team's files, tasks and approvals, joined with a link. No team account and no team server: everything is sealed on each device before the relay passes it on.
+  - Team folders are in everyone's Files. The owner chooses who sees each one, and a folder for some people is locked with a key only they get. Files go from device to device while both have Crate open, up to 50 MB each. When two people change the same file, both versions are kept.
+  - Who does what: type “Asha: send the bills on Friday”. Each person sees their own list, the owner sees what's late and who has too much, and a reminder opens WhatsApp with the message ready.
+  - Approvals: send a bill or a document for a Yes or a No. Crate checks its totals and dates first. A Yes is signed and counts only for the version that was sent; if the file changes, it says so.
+  - Monday report: the week from finished tasks and changed files, counted by Crate and put in words by your AI, for you to change before anyone reads it. A number that isn't in the facts is pointed out.
+  - Taking someone out gives the team and its folders new keys.
+- Quick add understands dates such as “by 11 Jan” and “5th January 2028”.
 - Client papers: a checklist for each client and one link to send them. Their page shows what's still missing, and they send it from a phone with no account. Crate works out what each paper is, checks its month and the name on it, and ticks it off or says what's wrong. Reminders open WhatsApp with the message written. Papers come in while Crate is open.
 - Match bills with the bank: a statement beside your bills, showing what's paid, what isn't, payments with no bill and ones that look paid twice. One payment for several bills, a bill paid in parts and tax held back are understood. Every line opens its paper, and the whole list saves as Excel.
 - Meeting to tasks: notes or a transcript become tasks with a person, a date and the line that says so. Crate works out the date from the day of the meeting.
