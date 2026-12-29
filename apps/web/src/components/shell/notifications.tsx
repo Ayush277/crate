@@ -133,7 +133,7 @@ function Releases({ onGo }: { onGo: (href: string) => void }) {
   const t = useT();
   return WHATS_NEW.map((r) => (
     <section key={r.id} className="border-b border-line-subtle px-4 py-3 last:border-0">
-      <h3 className="text-xs text-ink-3">{new Date(`${r.id.slice(0, 10)}T00:00`).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}</h3>
+      <h3 className="text-xs text-ink-3">{new Date(`${(r.on ?? r.id).slice(0, 10)}T00:00`).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}</h3>
       <ul className="mt-2 flex flex-col gap-2.5">
         {r.items.map((i) => (
           <li key={i.title}>

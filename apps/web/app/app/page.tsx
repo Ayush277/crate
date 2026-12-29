@@ -3,7 +3,7 @@
 import { getFormat } from "@crate/file-core";
 import { Button, FileTypeIcon } from "@crate/ui";
 import { Plus, Upload } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useAccount } from "@/components/account/account-context";
 import { JobIcon } from "@/components/ai/job-icon";
 import { useJob } from "@/components/ai/use-job";
@@ -11,6 +11,7 @@ import { ComingUp } from "@/components/dates/coming-up";
 import { BackupBanner } from "@/components/backup/backup-context";
 import { CrateAlive } from "@/components/crate-alive";
 import { Brief } from "@/components/home/brief";
+import { FoundPanel, type FoundKeys } from "@/components/home/found";
 import { MonthSoFar } from "@/components/home/month-so-far";
 import { OneBox } from "@/components/home/one-box";
 import { HomeFiles } from "@/components/home/home-files";
@@ -34,8 +35,15 @@ import type { Snapshot } from "@/lib/library/store";
 
 const greetingFor = (h: number) => (h < 5 ? "Working late" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening");
 
-/** The top of Home: a greeting and one box to ask your files anything. Without files, the box would have nothing to read. */
-function HomeHero({ snapshot, empty }: { snapshot: Snapshot; empty: boolean }) {
+interface Finding {
+  query: string;
+  onFind: (query: string) => void;
+  keys: RefObject<FoundKeys | null>;
+  clearing: number;
+}
+
+/** The top of Home: a greeting and one box that finds the exact line in any file. Without files, the box would have nothing to read. */
+function HomeHero({ snapshot, empty, finding }: { snapshot: Snapshot; empty: boolean; finding: Finding }) {
   const t = useT();
   const { profile } = useAccount();
   // The clock is read after hydration, so the static page and first paint agree.
@@ -54,11 +62,11 @@ function HomeHero({ snapshot, empty }: { snapshot: Snapshot; empty: boolean }) {
         {now === null ? t("Welcome back") : t(greetingFor(new Date(now).getHours()))}
         {first ? `, ${first}` : ""}
       </h2>
-      <p className="mt-1.5 text-md text-ink-2">{empty ? t("Drop in any file. Then ask it anything.") : t("Ask, and see the exact line the answer came from.")}</p>
+      <p className="mt-1.5 text-md text-ink-2">{empty ? t("Drop in any file. Then ask it anything.") : t("Search once, and see the exact line in every file.")}</p>
       {empty ? null : (
         <>
-          <OneBox className="mt-6 text-left" />
-          <Starts snapshot={snapshot} />
+          <OneBox className="mt-6 text-left" onFind={finding.onFind} keys={finding.keys} clearing={finding.clearing} />
+          {finding.query ? null : <Starts snapshot={snapshot} />}
         </>
       )}
     </section>
@@ -137,16 +145,22 @@ export default function HomePage() {
   const loading = status.state === "loading";
   const empty = status.state === "ready" && snapshot.files.every((f) => f.trashedAt !== null);
   const on = (id: string) => prefs.extraPlaces?.includes(id);
+  const [query, setQuery] = useState("");
+  const [clearing, setClearing] = useState(0);
+  const keys = useRef<FoundKeys>(null);
+  const clear = useCallback(() => setClearing((n) => n + 1), []);
 
   return (
     <AppPage title="Home" heading={null}>
-      <HomeHero snapshot={snapshot} empty={empty} />
-      <BackupBanner className="mt-8" />
+      <HomeHero snapshot={snapshot} empty={empty} finding={{ query, onFind: setQuery, keys, clearing }} />
+      {/* While searching, the found lines take the place of the files; those keep their state for when the box is empty again. */}
+      {query && !empty ? <FoundPanel query={query} keys={keys} onClear={clear} className="mx-auto mt-6 max-w-[860px]" /> : null}
+      {query ? null : <BackupBanner className="mt-8" />}
       {/* Someone new sees one thing to do; the rest of Home arrives with their first file, and files come first. */}
       {empty ? (
         <FirstFile />
       ) : (
-        <>
+        <div hidden={!!query}>
           <Brief className="mt-8" />
           <HomeFiles snapshot={snapshot} loading={loading} />
           <HomeFolders snapshot={snapshot} loading={loading} />
@@ -156,7 +170,7 @@ export default function HomePage() {
             {on("money") ? <MonthSoFar /> : null}
             <ComingUp />
           </div>
-        </>
+        </div>
       )}
     </AppPage>
   );

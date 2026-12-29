@@ -51,6 +51,22 @@ cpSync(join(sql, "LICENSE"), join(data, "LICENSE"));
 cpSync(join(here, "sqlite-worker.js"), join(data, "worker.js"));
 console.log(`SQLite copied to ${data}`);
 
+// Voice typing on this device (src/lib/voice-own.ts): the sound engine, and Transformers.js as its own
+// file. Its package also asks for a 290 MB engine for servers; "overrides" in the root package.json
+// puts a tiny stand-in there, since the website never runs it.
+const hugging = join(dirname(require.resolve("@huggingface/transformers")), "..");
+const ort = dirname(require.resolve("onnxruntime-web"));
+const speech = join(here, "..", "public", "vendor", "speech");
+rmSync(speech, { recursive: true, force: true });
+mkdirSync(speech, { recursive: true });
+for (const f of ["ort.wasm.min.mjs", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"]) cpSync(join(ort, f), join(speech, f));
+const engine = readFileSync(join(hugging, "dist", "transformers.web.min.js"), "utf8");
+if (!engine.includes('from"onnxruntime-web/webgpu"')) throw new Error("Transformers.js no longer loads the sound engine the way copy-vendor expects.");
+writeFileSync(join(speech, "transformers.js"), engine.replace('from"onnxruntime-web/webgpu"', 'from"./ort.wasm.min.mjs"'));
+cpSync(join(hugging, "LICENSE"), join(speech, "LICENSE"));
+cpSync(join(here, "speech-worker.js"), join(speech, "worker.js"));
+console.log(`Speech engine copied to ${speech}`);
+
 // The browser extension, packed for the download on /extension/. A fixed date keeps the same files the same ZIP.
 const ext = join(here, "..", "..", "..", "extension");
 const pack = {};

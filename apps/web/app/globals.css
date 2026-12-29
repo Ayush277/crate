@@ -739,6 +739,20 @@ a, button, summary, [role="button"], [role="tab"] { -webkit-tap-highlight-color:
 .crate-doc .crate-word-block.ProseMirror-selectednode { border-color: var(--accent); }
 
 /* Find in file (lib/find.ts): every match, and the current one. */
+/* A tab: each has its own faint box, so they stay apart in the dark too, and the open one is clearly brighter. */
+.crate-tab { background-color: color-mix(in srgb, var(--text) 4%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent); }
+.crate-tab:hover { background-color: color-mix(in srgb, var(--text) 8%, transparent); }
+.crate-tab[data-on] { background-color: var(--bg-surface); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 20%, transparent), var(--elev-1); }
+[data-theme="dark"] .crate-tab { background-color: color-mix(in srgb, var(--text) 7%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 13%, transparent); }
+[data-theme="dark"] .crate-tab:hover { background-color: color-mix(in srgb, var(--text) 12%, transparent); }
+[data-theme="dark"] .crate-tab[data-on] { background-color: color-mix(in srgb, var(--text) 20%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 34%, transparent); }
+/* What a search found, marked the way a highlighter marks paper. */
+.crate-found { border-radius: 3px; padding: 0.06em 0.12em; margin-inline: -0.12em; background-color: #ffe27a; color: #1c1a10; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+[data-theme="dark"] .crate-found { background-color: #f2c94c; color: #17140a; }
+/* The same marks on an opened scan or photo. */
+.crate-marks { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; animation: crate-fade 300ms ease-out; }
+.crate-marks > span { position: absolute; border-radius: 3px; background: #ffd84d; }
+[data-theme="dark"] .crate-strip[data-paper] { filter: brightness(0.93); }
 ::highlight(crate-find) { background-color: rgb(255 214 10 / 0.45); color: inherit; }
 ::highlight(crate-find-current) { background-color: rgb(255 140 0 / 0.75); color: inherit; }
 .textLayer ::highlight(crate-find), .textLayer ::highlight(crate-find-current) { color: transparent; }

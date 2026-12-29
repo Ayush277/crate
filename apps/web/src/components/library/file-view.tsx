@@ -205,8 +205,9 @@ export function FileView() {
   };
   const chatButton = viewable ? (
     <Tooltip content="Ask about this file, or tell AI what to change in it" shortcut={shortcutKeys(getShortcut("askAi"), mac)}>
-      <Button size="sm" variant="ghost" aria-pressed={prefs.assistant} className={prefs.assistant ? "!bg-accent/10 !text-accent" : undefined} icon={<Sparkles size={14} aria-hidden />} onClick={toggleChat}>
-        Ask AI
+      <Button size="sm" variant="ghost" aria-label="Ask AI" aria-pressed={prefs.assistant} className={prefs.assistant ? "!bg-accent/10 !text-accent" : undefined} icon={<Sparkles size={14} aria-hidden />} onClick={toggleChat}>
+        {/* The name matters more than this word when there's little room. */}
+        <span className="@max-[560px]/bar:hidden">Ask AI</span>
       </Button>
     </Tooltip>
   ) : null;
@@ -283,7 +284,7 @@ export function FileView() {
                 </span>
                 <div className="min-w-0">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <h2 className={cx("min-w-0 font-semibold text-ink", viewable ? "text-sm leading-[1.25] tracking-[-0.01em]" : "text-lg tracking-[-0.02em]")}>
+                    <h2 className={cx("min-w-[8ch] font-semibold text-ink", viewable ? "text-sm leading-[1.25] tracking-[-0.01em]" : "text-lg tracking-[-0.02em]")}>
                       <NameText name={file.name} />
                     </h2>
                     <span ref={setSaveSlot} className="flex h-4 shrink-0 items-center empty:hidden" />
@@ -322,7 +323,7 @@ export function FileView() {
                     ) : viewOnly(file) ? (
                       <Tooltip content="Crate can show this kind of file but not change it. Download it to edit it in another app.">
                         <span tabIndex={0} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-sunken px-2.5 text-xs text-ink-3 outline-none focus-visible:shadow-focus">
-                          <Eye size={14} aria-hidden /> View only
+                          <Eye size={14} aria-hidden /> <span className="@max-[560px]/bar:sr-only">View only</span>
                         </span>
                       </Tooltip>
                     ) : null}

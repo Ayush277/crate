@@ -9,13 +9,15 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { useLibrary } from "@/components/library/library-context";
 import { useShell } from "@/components/shell/shell-context";
 import { dictateInto, MicButton } from "@/components/voice/mic-button";
+import { useVoiceError } from "@/components/voice/use-voice-error";
 import { chooseAi } from "@/components/ai/use-ai";
 import { aiReady, chat, providerLabel } from "@/lib/ai/ai";
 import { fileActive, folderMap, folderPath } from "@/lib/library/ops";
 import { toolHref } from "@/lib/tools/list";
 import { isMeetingFile, MEETING_FOLDER_KEY, meetingFileName, meetingMarkdown, PLATFORMS, stamp, STRUCTURE_SYSTEM, structurePrompt, type Meeting, type Platform, type TranscriptLine } from "@/lib/meetings";
 import { fileHref } from "@/lib/places";
-import { applyVoiceCommands, ERRORS, recognitionCtor, voiceLang, type Recognition } from "@/lib/voice";
+import { listen, recognitionCtor, type Listening } from "@/lib/voice";
+import { canOwnVoice } from "@/lib/voice-own";
 
 // A tiny store so any command or button can open the meeting notes window.
 let openState = false;
@@ -66,57 +68,41 @@ function MeetingNotes({ onClose }: { onClose: () => void }) {
   });
   const [saved, setSaved] = useState<FileRecord | null>(null);
   const [tab, setTab] = useState<"capture" | "notes" | "history">("capture");
-  const rec = useRef<Recognition | null>(null);
+  const rec = useRef<Listening | null>(null);
   const want = useRef<Capture>("off");
   const notesRef = useRef<HTMLTextAreaElement>(null);
   const stopAi = useRef<AbortController | null>(null);
-  const Ctor = useSyncExternalStore(subscribe, () => recognitionCtor(), () => null);
+  const canHear = useSyncExternalStore(subscribe, () => recognitionCtor() !== null || canOwnVoice(), () => false);
+  const sayWhy = useVoiceError();
 
   const fm = useMemo(() => folderMap(snapshot.folders), [snapshot.folders]);
   const folders = useMemo(() => snapshot.folders.filter((f) => !f.trashedAt).map((f) => ({ id: f.id, label: [...folderPath(fm, f.id).map((x) => x.name)].join(" / ") || f.name })).sort((a, b) => a.label.localeCompare(b.label)), [snapshot.folders, fm]);
   const history = useMemo(() => snapshot.files.filter((f) => isMeetingFile(f.name) && fileActive(fm, f)).sort((a, b) => b.createdAt - a.createdAt).slice(0, 50), [snapshot.files, fm]);
   const meeting: Meeting = { title, platform, attendees, startedAt, endedAt, notes, transcript };
 
-  const listen = () => {
-    if (!Ctor) return;
-    const r = new Ctor();
-    r.lang = voiceLang();
-    r.continuous = true;
-    r.interimResults = true;
-    r.onresult = (e) => {
-      let live = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const res = e.results[i]!;
-        const text = res[0]?.transcript.trim() ?? "";
-        if (res.isFinal && text) setTranscript((t) => [...t, { t: Date.now() - startedAt, text: applyVoiceCommands(text) }]);
-        else live += res[0]?.transcript ?? "";
-      }
-      setInterim(live.trim());
-    };
-    r.onerror = (e) => {
-      if (e.error === "no-speech" || e.error === "aborted") return;
-      want.current = "off";
-      setCapture("off");
-      toast.show({ message: ERRORS[e.error] ?? `Transcription stopped (${e.error}).`, tone: "danger" });
-    };
-    // Browsers end recognition after a pause in speech; keep going until you stop or pause.
-    r.onend = () => {
-      setInterim("");
-      rec.current = null;
-      if (want.current === "listening") listen();
-    };
-    rec.current = r;
-    try {
-      r.start();
-    } catch {
-      /* already started */
-    }
+  const hear = () => {
+    rec.current = listen({
+      onText: (text) => setTranscript((t) => [...t, { t: Date.now() - startedAt, text }]),
+      onInterim: setInterim,
+      onError: (code) => {
+        if (code === "no-speech") return;
+        want.current = "off";
+        setCapture("off");
+        sayWhy(code);
+      },
+      // Listening ends after a pause in speech; keep going until you stop or pause.
+      onEnd: () => {
+        setInterim("");
+        rec.current = null;
+        if (want.current === "listening") hear();
+      },
+    });
   };
   const start = () => {
     want.current = "listening";
     setCapture("listening");
     setEndedAt(null);
-    listen();
+    hear();
   };
   const pause = () => {
     want.current = "paused";
@@ -220,7 +206,7 @@ function MeetingNotes({ onClose }: { onClose: () => void }) {
         {capture !== "off" ? (
           <div role="status" className={cx("flex items-center gap-2 rounded-md px-3 py-2 text-sm", capture === "listening" ? "bg-danger/10 text-danger" : "bg-sunken text-ink-2")}>
             <Circle size={10} aria-hidden className={cx(capture === "listening" && "animate-pulse fill-current motion-reduce:animate-none")} />
-            {capture === "listening" ? "Transcribing your microphone" : "Transcription paused"} · {transcript.length} line{transcript.length === 1 ? "" : "s"} so far. Only your microphone is used, through your browser&apos;s speech service; no audio is kept.
+            {capture === "listening" ? "Transcribing your microphone" : "Transcription paused"} · {transcript.length} line{transcript.length === 1 ? "" : "s"} so far. Only your microphone is used, and no audio is kept.
           </div>
         ) : null}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_180px_1fr]">
@@ -259,7 +245,7 @@ function MeetingNotes({ onClose }: { onClose: () => void }) {
                 <span>Transcript</span>
                 <span className="flex items-center gap-1">
                   {capture === "off" ? (
-                    <Button size="xs" variant="primary" icon={<Circle size={10} aria-hidden className="fill-current" />} disabled={!Ctor || !consent} onClick={start}>
+                    <Button size="xs" variant="primary" icon={<Circle size={10} aria-hidden className="fill-current" />} disabled={!canHear || !consent} onClick={start}>
                       {transcript.length ? "Resume" : "Start"}
                     </Button>
                   ) : capture === "listening" ? (
@@ -281,7 +267,7 @@ function MeetingNotes({ onClose }: { onClose: () => void }) {
               {capture === "off" && !transcript.length ? (
                 <label className="flex items-start gap-2 rounded-md border border-line-subtle bg-sunken/50 p-2.5 text-xs text-ink-2">
                   <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 accent-[var(--accent)]" />
-                  <span>Everyone in this meeting knows and agrees that I&apos;m transcribing it. {Ctor ? "" : "This browser has no speech recognition; use Chrome, Edge or Safari, or take notes by hand."}</span>
+                  <span>Everyone in this meeting knows and agrees that I&apos;m transcribing it. {canHear ? "" : "This browser can't use a microphone; take notes by hand."}</span>
                 </label>
               ) : null}
               <ol aria-live="polite" className="min-h-[200px] flex-1 overflow-auto rounded-sm border border-line bg-surface p-2.5 text-sm text-ink">

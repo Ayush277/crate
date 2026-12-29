@@ -40,7 +40,7 @@ export function DictateDialog({ editor, onClose }: { editor: Editor; onClose: ()
       width={620}
       footer={
         <>
-          <span className="mr-auto text-xs text-ink-3">Your browser&apos;s speech service does the listening. Crate keeps no audio.</span>
+          <span className="mr-auto text-xs text-ink-3">Crate keeps no audio.</span>
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>

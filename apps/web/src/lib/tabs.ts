@@ -51,7 +51,8 @@ export type TabsAction =
 
 export const HOME = "/app/";
 const MAX_CLOSED = 10;
-export const MAX_TABS = 20;
+/** Plenty: tabs shrink to share the room, and the list beside them has every one by name. */
+export const MAX_TABS = 50;
 export const MAX_GROUPS = 8;
 const GROUP_COLOURS = ["blue", "green", "orange", "purple", "pink", "teal", "yellow", "red"];
 

@@ -72,6 +72,10 @@ export default function PrivacyPage() {
               or Zotero, your browser reads your highlights from them with your own key, which stays on your device.
             </li>
             <li>
+              <b>Voice typing.</b> When you press a microphone, your browser&apos;s own speech service turns what you say into words: Chrome and Edge use theirs, Safari uses Apple&apos;s. If you
+              choose &ldquo;Listen on this device&rdquo;, the speech model is downloaded once from Hugging Face and your voice never leaves your device. Crate keeps no audio either way.
+            </li>
+            <li>
               <b>Google Drive sync.</b> Only if you turn it on in Profile → Sync: your files, folders and their details are copied to a &ldquo;Crate&rdquo; folder in your own
               Google Drive, straight from your browser. Crate asks only for access to files it creates there, can&apos;t see the rest of your Drive, and never sends your files to
               its own servers. Google&apos;s access is kept on your device, for your Crate account only. So that you don&apos;t have to reconnect every hour, a small service beside

@@ -60,12 +60,12 @@ const CSP = [
   // The only other places Crate may talk to: the AI the person connected (lib/ai/providers.ts), with
   // their own key, or Ollama on their own computer; YouTube, for the name of a video they save; Apple's
   // podcast search, Zotero and Readwise when they bring things in from there; Jina Reader, when they ask for the words
-  // of a page they saved; and a live-editing relay the person chooses
+  // of a page they saved; Hugging Face, for the voice typing model when they ask for it on this device; and a live-editing relay the person chooses
   // (decision 0069), which only ever receives end-to-end encrypted data. wss: has to be open because
   // the relay's address is theirs to pick; plain ws: only to this computer.
   // The account service, when there is one, for sign-in, profiles and feedback.
   // Google Drive, for sync, only when someone turns it on (and only the "Crate" folder there).
-  `connect-src 'self' blob: data: ipc: http://ipc.localhost https://api.anthropic.com https://openrouter.ai https://generativelanguage.googleapis.com https://api.openai.com https://www.youtube.com https://itunes.apple.com https://api.zotero.org https://readwise.io https://r.jina.ai https://api.github.com http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:* wss:${ACCOUNTS ? ` ${ACCOUNTS}` : ""}${GOOGLE_DRIVE ? " https://www.googleapis.com" : ""}`,
+  `connect-src 'self' blob: data: ipc: http://ipc.localhost https://api.anthropic.com https://openrouter.ai https://generativelanguage.googleapis.com https://api.openai.com https://www.youtube.com https://itunes.apple.com https://api.zotero.org https://readwise.io https://r.jina.ai https://api.github.com https://huggingface.co https://*.hf.co http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:* wss:${ACCOUNTS ? ` ${ACCOUNTS}` : ""}${GOOGLE_DRIVE ? " https://www.googleapis.com" : ""}`,
   "worker-src 'self' blob:",
   // Google's sign-in, in a hidden frame, to renew Drive access for sync without a pop-up. And YouTube's
   // own player, for videos the person saved.

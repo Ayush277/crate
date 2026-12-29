@@ -30,10 +30,11 @@ const START_OVER = 12;
 const pill = "pointer-events-auto inline-flex h-9 items-center gap-2 rounded-full bg-black/80 text-[13px] font-medium text-white outline-none transition-colors hover:bg-black focus-visible:shadow-focus";
 
 /**
- * From messy files to a report with its sources, in a minute. It starts by itself, without sound, once half of it
+ * All of Crate in a minute, with a voice. It starts by itself, without sound, once half of it
  * is on screen, and stops when it's scrolled away: browsers only let a page play sound after a click,
  * so a button turns that on. Nothing but the cover loads before then. It waits for a click instead
- * when someone has asked their device for less motion or less data. The captions are part of the picture.
+ * when someone has asked their device for less motion or less data. The headlines are part of the picture, and
+ * the words of the voice are in the player's captions.
  */
 export function ProductVideo({ className }: { className?: string }) {
   const box = useRef<HTMLDivElement>(null);
@@ -151,6 +152,7 @@ export function ProductVideo({ className }: { className?: string }) {
         >
           <source src={VIDEO.small} type="video/mp4" media="(max-width: 767px)" />
           <source src={VIDEO.src} type="video/mp4" />
+          <track kind="captions" src={VIDEO.captions} srcLang="en" label="English" />
         </video>
         {showing && mode === "quiet" ? (
           <div className="pointer-events-none absolute right-2.5 top-2.5 flex gap-1.5 md:right-4 md:top-4">
@@ -163,7 +165,7 @@ export function ProductVideo({ className }: { className?: string }) {
           </div>
         ) : null}
         {showing ? null : (
-          <button type="button" onClick={withSound} aria-label="Play the video, 75 seconds, with sound" className="group absolute inset-0 size-full cursor-pointer outline-none">
+          <button type="button" onClick={withSound} aria-label={`Play the video, ${VIDEO.clock}, with sound`} className="group absolute inset-0 size-full cursor-pointer outline-none">
             <img src={VIDEO.cover} alt="" width={1600} height={900} loading="lazy" decoding="async" className="size-full object-cover" />
             <span aria-hidden className="absolute inset-0 bg-black/40 transition-colors duration-200 group-hover:bg-black/30" />
             <span
@@ -173,7 +175,7 @@ export function ProductVideo({ className }: { className?: string }) {
               <Play fill="currentColor" className="ml-1 size-6 md:size-8" />
             </span>
             <span aria-hidden className="absolute bottom-3 right-3 rounded-[8px] bg-black px-2 py-1 text-[12px] font-medium tabular-nums text-white md:bottom-4 md:right-4 md:text-[13px]">
-              1:15
+              {VIDEO.clock}
             </span>
           </button>
         )}

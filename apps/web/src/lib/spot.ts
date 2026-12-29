@@ -19,6 +19,8 @@ export interface Spot {
   cell?: string;
   /** Seconds into a recording. */
   at?: number;
+  /** Places on a scan or photo, which has no words of its own to mark: x, y, w, h in ten-thousandths of it. */
+  boxes?: [number, number, number, number][];
 }
 
 type Show = (s: Spot) => boolean;
@@ -53,6 +55,18 @@ export function useSpot(id: string, ready: boolean, show: Show): void {
       set.delete(f);
     };
   }, [id, ready]);
+}
+
+/** A, B, …, Z, AA, AB… */
+export function columnName(i: number): string {
+  let s = "";
+  let n = i + 1;
+  while (n > 0) {
+    const m = (n - 1) % 26;
+    s = String.fromCharCode(65 + m) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
 }
 
 /** "0-based row and column" from B7, or the first cell of B2:B9. */

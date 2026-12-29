@@ -1,10 +1,8 @@
 "use client";
 
-import { getFormat } from "@crate/file-core";
-import { cx, FileTypeIcon, IconButton, NameText, useToast } from "@crate/ui";
-import { ArrowUp, Bookmark, CalendarCheck, NotebookPen, Paperclip, Sparkles, Wallet, type LucideIcon } from "lucide-react";
-import Link from "next/link";
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { cx, IconButton, useToast } from "@crate/ui";
+import { ArrowUp, Bookmark, CalendarCheck, NotebookPen, Paperclip, Search, Wallet, type LucideIcon } from "lucide-react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useAccount } from "@/components/account/account-context";
 import { useKeptFile } from "@/components/library/use-data-file";
 import { useLibrary } from "@/components/library/library-context";
@@ -12,13 +10,11 @@ import { useLibraryUI } from "@/components/library/library-ui";
 import { SaidRows } from "@/components/money/add-money";
 import { entryOf, useMoney } from "@/components/money/use-money";
 import { useSaved, videoCard } from "@/components/saved/use-saved";
-import { useTextIndex } from "@/components/search/text-index";
 import { useShell } from "@/components/shell/shell-context";
 import { MicButton } from "@/components/voice/mic-button";
 import { readBox, type BoxPlace } from "@/lib/box/read";
 import { useT } from "@/lib/i18n";
 import { describeError } from "@/lib/library/import";
-import { fileActive, folderMap } from "@/lib/library/ops";
 import { answerMoney } from "@/lib/money/answer";
 import type { Said } from "@/lib/money/say";
 import { fileHref } from "@/lib/places";
@@ -26,12 +22,13 @@ import { newTask, parseDay } from "@/lib/planner/model";
 import { PLANNER_CHANGED, plannerStore } from "@/lib/planner/store";
 import { changeItem, newItem, withItem } from "@/lib/saved/model";
 import { localDay } from "@/lib/tools/money";
+import type { FoundKeys } from "./found";
 
 const PLACES: Record<BoxPlace, { label: string; icon: LucideIcon }> = {
   money: { label: "Money", icon: Wallet },
   plan: { label: "Plan", icon: CalendarCheck },
   saved: { label: "Saved", icon: Bookmark },
-  ask: { label: "Ask my files", icon: Sparkles },
+  ask: { label: "Find in my files", icon: Search },
   note: { label: "Quick notes", icon: NotebookPen },
 };
 /** Which extra place each answer needs (Settings, Extras). Without any, the box is for questions. */
@@ -42,17 +39,17 @@ const dayName = (d: string, today: string) => (d === today ? "today" : parseDay(
 const clockOf = (t: string) => new Date(`2000-01-01T${t}`).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 
 /**
- * The one box on Home. It asks your files; with Money, Plan or Saved switched on it also takes a
- * spending, a task or a link, and shows where that will go before anything is kept.
+ * The one box on Home. It finds the exact lines in your files (found.tsx shows them under it); with
+ * Money, Plan or Saved switched on it also takes a spending, a task or a link, and shows where that
+ * will go before anything is kept.
  */
-export function OneBox({ className }: { className?: string }) {
+export function OneBox({ className, onFind, keys, clearing }: { className?: string; /** What to look for in the files; empty when the box is for something else. */ onFind: (query: string) => void; keys: RefObject<FoundKeys | null>; /** Changes when the results ask for an empty box. */ clearing: number }) {
   const t = useT();
   const toast = useToast();
   const { navigate, prefs } = useShell();
   const { requireAccount } = useAccount();
   const ui = useLibraryUI();
   const { snapshot } = useLibrary();
-  const index = useTextIndex();
   const money = useMoney();
   const { change: changeSaved } = useSaved();
   const notes = useKeptFile("notes", "Quick notes.md", "text/markdown");
@@ -66,7 +63,7 @@ export function OneBox({ className }: { className?: string }) {
   const today = localDay();
   const extras = useMemo(() => prefs.extraPlaces ?? [], [prefs.extraPlaces]);
   const examples = useMemo(() => [...ASKS, ...extras.flatMap((id) => SAYS[id] ?? [])], [extras]);
-  const hint = t(extras.some((id) => id in SAYS) ? "Ask, say or paste anything" : "Ask your files anything");
+  const hint = t(extras.some((id) => id in SAYS) ? "Search, say or paste anything" : "Search inside all your files");
 
   // The hint changes only while the box is empty and nobody asked for less motion.
   useEffect(() => {
@@ -90,16 +87,8 @@ export function OneBox({ className }: { className?: string }) {
   const said = fixed?.of === text ? fixed.list : read.money;
   const sum = useMemo(() => (place === "ask" ? answerMoney(text, money.entries, today) : null), [place, text, money.entries, today]);
 
-  const query = useDeferredValue(place === "ask" ? text.replace(/[?]/g, "").trim() : "");
-  const found = useMemo(() => {
-    if (query.length < 2) return [];
-    const fm = folderMap(snapshot.folders);
-    const live = snapshot.files.filter((f) => fileActive(fm, f));
-    const q = query.toLowerCase();
-    const byName = live.filter((f) => f.name.toLowerCase().includes(q)).slice(0, 4);
-    const inside = index.search(query, 6).flatMap((h) => live.find((f) => f.id === h.fileId && !byName.includes(f)) ?? []);
-    return [...byName, ...inside].slice(0, 4);
-  }, [query, snapshot, index]);
+  const query = useDeferredValue(place === "ask" ? text.trim().replace(/\s*\?+$/, "") : "");
+  useEffect(() => onFind(query.length > 1 ? query : ""), [query, onFind]);
 
   const failed = (e: unknown) => toast.show({ message: `It wasn't saved. ${describeError(e)}`, tone: "danger" });
   const clear = () => {
@@ -110,9 +99,24 @@ export function OneBox({ className }: { className?: string }) {
     requestAnimationFrame(() => box.current?.focus());
   };
 
+  const cleared = useRef(clearing);
+  useEffect(() => {
+    if (cleared.current === clearing) return;
+    cleared.current = clearing;
+    setText("");
+    setHearing("");
+    setPicked(null);
+    box.current?.focus();
+  }, [clearing]);
+
   const go = async () => {
     if (!place || busy) return;
-    if (place === "ask") return navigate(`/app/ask/?q=${encodeURIComponent(text.trim())}`);
+    if (place === "ask") {
+      // On a phone the keyboard gets out of the way of what was found.
+      if (matchMedia("(pointer: coarse)").matches) box.current?.blur();
+      else keys.current?.enter();
+      return;
+    }
     if (!requireAccount(place === "plan" ? "planner" : place === "note" ? "create" : place)) return;
     setBusy(true);
     try {
@@ -171,6 +175,8 @@ export function OneBox({ className }: { className?: string }) {
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 void go();
+              } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && place === "ask" && !e.shiftKey && !e.altKey && !e.metaKey && keys.current?.move(e.key === "ArrowDown" ? 1 : -1)) {
+                e.preventDefault();
               } else if (e.key === "Escape" && text) {
                 e.stopPropagation();
                 clear();
@@ -189,6 +195,7 @@ export function OneBox({ className }: { className?: string }) {
         </div>
         <MicButton
           label={t("Speak")}
+          once
           className="mb-2"
           onInterim={setHearing}
           onText={(s) => {
@@ -197,11 +204,11 @@ export function OneBox({ className }: { className?: string }) {
           }}
         />
         <button type="submit" aria-label={place ? `${t(PLACES[place].label)}: ${t("do it")}` : t("Do it")} disabled={!place || busy} className="mb-1 grid size-9 shrink-0 place-items-center rounded-full bg-accent text-accent-ink outline-none transition-[background-color,opacity] hover:bg-accent-hover focus-visible:shadow-focus disabled:opacity-35">
-          <ArrowUp size={18} aria-hidden />
+          {place === "ask" ? <Search size={17} aria-hidden /> : <ArrowUp size={18} aria-hidden />}
         </button>
       </form>
 
-      {place && (places.length > 1 || sum || found.length || (place !== "ask" && place !== "note")) ? (
+      {place && (places.length > 1 || sum || (place !== "ask" && place !== "note")) ? (
         <div className="mt-2 border-t border-line-subtle pt-2.5">
           {places.length > 1 ? <div role="radiogroup" aria-label={t("Where it goes")} className="flex flex-wrap gap-1.5">
             {places.map((p) => {
@@ -244,18 +251,6 @@ export function OneBox({ className }: { className?: string }) {
                 {sum.count} {sum.count === 1 ? "entry" : "entries"}
               </span>
             </button>
-          ) : null}
-          {found.length ? (
-            <ul className="mt-2" aria-label={t("Matching files")}>
-              {found.map((f) => (
-                <li key={f.id}>
-                  <Link href={fileHref(f.id)} className="flex h-9 items-center gap-2.5 rounded-md px-2 outline-none hover:bg-hover focus-visible:shadow-focus">
-                    <FileTypeIcon ext={f.name.includes(".") ? f.name.slice(f.name.lastIndexOf(".") + 1) : f.formatId} family={getFormat(f.formatId).family} size={16} />
-                    <NameText name={f.name} className="min-w-0 flex-1 text-sm" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
           ) : null}
         </div>
       ) : null}

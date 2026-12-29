@@ -4,7 +4,7 @@ import { Button, cx, Dialog, IconButton, inputClass, useToast } from "@crate/ui"
 import { Camera, FileSpreadsheet, Loader2, MessageSquareText, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { useLibrary } from "@/components/library/library-context";
-import { MicButton } from "@/components/voice/mic-button";
+import { dropMic, MicButton } from "@/components/voice/mic-button";
 import { describeError } from "@/lib/library/import";
 import { readBill } from "@/lib/money/bill";
 import { looksLikeMessage, readMessages } from "@/lib/money/message";
@@ -28,11 +28,11 @@ export function SaidRows({ list, onChange, show }: { list: Said[]; onChange: (li
             {show(s.amount)}
           </span>
           <PlacePicker type={s.type} category={s.category} sub={s.sub} onChange={(category, sub) => change(i, { category, sub })} className="!w-auto min-w-[150px] flex-1" />
-          <input aria-label="Shop or person" placeholder="Shop or person" value={s.shop} onChange={(e) => change(i, { shop: e.target.value })} className={cx(inputClass, "!w-auto min-w-[110px] flex-1")} />
-          <input aria-label="Note" placeholder="Note" value={s.note} onChange={(e) => change(i, { note: e.target.value })} className={cx(inputClass, "!w-auto min-w-[110px] flex-1")} />
+          <input aria-label="Shop or person" placeholder="Shop or person" value={s.shop} onChange={(e) => change(i, { shop: e.target.value })} className={cx(inputClass, "!w-auto min-w-[90px] flex-1")} />
+          <input aria-label="Note" placeholder="Note" value={s.note} onChange={(e) => change(i, { note: e.target.value })} className={cx(inputClass, "!w-auto min-w-[90px] flex-1")} />
           <input aria-label="Date" type="date" value={s.date} onChange={(e) => e.target.value && change(i, { date: e.target.value })} className={cx(inputClass, "!w-[136px]")} />
           {list.length > 1 ? (
-            <IconButton label="Leave this one out" size="sm" onClick={() => onChange(list.filter((_, j) => j !== i))}>
+            <IconButton label="Leave this one out" size="sm" className="ml-auto" onClick={() => onChange(list.filter((_, j) => j !== i))}>
               <X size={14} aria-hidden />
             </IconButton>
           ) : null}
@@ -64,8 +64,10 @@ export function AddMoney({ money, onAdded }: { money: Money; onAdded: (day: stri
   const field = useRef<HTMLInputElement>(null);
   const today = localDay();
 
-  const heard = useMemo(() => (looksLikeMessage(text) ? readMessages(text, today, money.taught) : readSpending(text, today, money.taught)), [text, today, money.taught]);
-  const list = fixed?.of === text ? fixed.list : heard;
+  // What's being said counts at once, so the entry builds up on screen while you talk.
+  const words = `${text} ${hearing}`.trim();
+  const heard = useMemo(() => (looksLikeMessage(words) ? readMessages(words, today, money.taught) : readSpending(words, today, money.taught)), [words, today, money.taught]);
+  const list = fixed?.of === words ? fixed.list : heard;
 
   const save = async (said: Said[], source: string, first: Said[], bill = "") => {
     const rows = said.map((s) => entryOf(s, source, bill));
@@ -86,8 +88,10 @@ export function AddMoney({ money, onAdded }: { money: Money; onAdded: (day: stri
   };
   const saveText = async () => {
     if (!list.length || busy) return;
+    dropMic();
+    setText(words);
     setBusy("save");
-    if (await save(list, spoken ? "Spoken" : looksLikeMessage(text) ? "Message" : "Typed", heard)) {
+    if (await save(list, spoken || hearing ? "Spoken" : looksLikeMessage(words) ? "Message" : "Typed", heard)) {
       setText("");
       setFixed(null);
       setSpoken(false);
@@ -138,8 +142,9 @@ export function AddMoney({ money, onAdded }: { money: Money; onAdded: (day: stri
             autoComplete="off"
             enterKeyHint="done"
             placeholder="I ate a burger for 390 at McDonald's"
-            value={hearing ? `${text} ${hearing}`.trim() : text}
+            value={hearing ? words : text}
             onChange={(e) => {
+              dropMic();
               setText(e.target.value);
               setHearing("");
             }}
@@ -147,6 +152,7 @@ export function AddMoney({ money, onAdded }: { money: Money; onAdded: (day: stri
           />
           <MicButton
             label="Speak"
+            once
             className="!absolute right-2 top-1/2 -translate-y-1/2"
             onInterim={setHearing}
             onText={(t) => {
@@ -162,9 +168,9 @@ export function AddMoney({ money, onAdded }: { money: Money; onAdded: (day: stri
       </form>
       {list.length ? (
         <div className="mt-3">
-          <SaidRows list={list} show={money.show} onChange={(l) => setFixed({ of: text, list: l })} />
+          <SaidRows list={list} show={money.show} onChange={(l) => setFixed({ of: words, list: l })} />
         </div>
-      ) : text.trim().length > 3 ? (
+      ) : words.length > 3 ? (
         <p className="mt-2 text-xs text-ink-3">Add the amount, like “petrol 500” or “auto 80, tea 20”.</p>
       ) : null}
       <div className="mt-3 flex flex-wrap gap-2">

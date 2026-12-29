@@ -1,12 +1,14 @@
 "use client";
 
 import { recognitionCtor, setVoiceLang, voiceLang, VOICE_LANGS } from "@/lib/voice";
+import { canOwnVoice, getOwnVoice, NO_OWN_VOICE, OWN_VOICE_MB, ownVoice, removeOwnVoice, watchOwnVoice } from "@/lib/voice-own";
 import { Button, Segmented, TextField, useToast } from "@crate/ui";
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { useShell } from "@/components/shell/shell-context";
 import { useTextIndex } from "@/components/search/text-index";
+import { onDesktop } from "@/lib/desktop/native";
 import { toolHref } from "@/lib/tools/list";
 import { OtherApps } from "./other-apps";
 import { AiChoices } from "@/components/ai/connect-ai";
@@ -185,6 +187,9 @@ function VoiceSettings() {
     () => recognitionCtor() !== null,
     () => true,
   );
+  const own = useSyncExternalStore(watchOwnVoice, ownVoice, () => NO_OWN_VOICE);
+  const canOwn = useSyncExternalStore(() => () => {}, () => canOwnVoice() && !onDesktop(), () => false);
+  const toast = useToast();
   return (
     <section aria-label="Voice typing">
       <h3 className="mb-4 text-md font-semibold text-ink">Voice typing</h3>
@@ -192,7 +197,7 @@ function VoiceSettings() {
         label="Language"
         hint={
           <>
-            Used by every microphone button (Ask, documents, notes, comments, the planner and meeting notes). It listens only while the button is red. {supported ? "Your browser does the recognition: Chrome and Edge send the audio to their speech service, Safari to Apple's. Crate never keeps audio." : "This browser doesn't offer speech recognition; use Chrome, Edge or Safari."}
+            Used by every microphone button (Ask, documents, notes, comments, the planner and meeting notes). It listens only while the button is red. {own.at === "ready" ? "Your words are made out on this device, and the sound never leaves it." : supported ? "Your browser does the recognition: Chrome and Edge send the audio to their speech service, Safari to Apple's. Crate never keeps audio." : "This browser has no speech service, so it needs the download below."}
           </>
         }
       >
@@ -209,6 +214,18 @@ function VoiceSettings() {
           ))}
         </select>
       </Row>
+      {canOwn ? (
+        <Row label="Listen on this device" hint={`Works in every browser and without internet, and your voice never leaves this device. One free download, ${OWN_VOICE_MB} MB, from Hugging Face: OpenAI's Whisper.`}>
+          <Button
+            disabled={own.at === "loading"}
+            onClick={() =>
+              void (own.at === "ready" ? removeOwnVoice() : getOwnVoice()).catch(() => toast.show({ message: "The voice couldn't be downloaded. Check the internet and try again.", tone: "danger" }))
+            }
+          >
+            {own.at === "ready" ? "Remove" : own.at === "loading" ? `Downloading, ${Math.round(own.part * 100)}%` : "Download"}
+          </Button>
+        </Row>
+      ) : null}
     </section>
   );
 }

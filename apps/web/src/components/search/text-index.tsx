@@ -5,7 +5,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useLibrary } from "@/components/library/library-context";
 import { useShell } from "@/components/shell/shell-context";
 import { extractable, extractText } from "@/lib/search/extract";
-import { clearAll, loadAll, put, remove, stampOf, type IndexedText } from "@/lib/search/index-db";
+import { clearAll, loadAll, put, READ_VERSION, remove, stampOf, type IndexedText } from "@/lib/search/index-db";
+import { findPassages, type Found } from "@/lib/search/passages";
 import { searchText, type TextHit } from "@/lib/search/text";
 import { fileActive, folderMap } from "@/lib/library/ops";
 
@@ -24,6 +25,8 @@ interface TextIndexValue {
   entries: ReadonlyMap<string, IndexedText>;
   status: IndexStatus;
   search: (query: string, limit?: number) => TextHit[];
+  /** The exact lines in every file, for the search on Home. */
+  find: (query: string) => Found;
   /** Reads one file now (used before asking about a file that isn't indexed yet). */
   ensure: (file: FileRecord) => Promise<IndexedText | null>;
   rebuild: () => Promise<void>;
@@ -82,9 +85,9 @@ export function TextIndexProvider({ children }: { children: ReactNode }) {
       let entry: IndexedText;
       try {
         const r = await extractText(file, blob, { ocr });
-        entry = { fileId: file.id, stamp: stampOf(file), pages: r.pages, ocrPages: r.ocrPages, skippedPages: r.skippedPages, ocr, at: Date.now() };
+        entry = { fileId: file.id, stamp: stampOf(file), pages: r.pages, ocrPages: r.ocrPages, skippedPages: r.skippedPages, ...(r.looks ? { looks: r.looks } : {}), ...(r.boxes ? { boxes: r.boxes } : {}), v: READ_VERSION, ocr, at: Date.now() };
       } catch (e) {
-        entry = { fileId: file.id, stamp: stampOf(file), pages: [], ocrPages: 0, skippedPages: 0, ocr, error: e instanceof Error ? e.message : String(e), at: Date.now() };
+        entry = { fileId: file.id, stamp: stampOf(file), pages: [], ocrPages: 0, skippedPages: 0, v: READ_VERSION, ocr, error: e instanceof Error ? e.message : String(e), at: Date.now() };
       }
       await put(entry).catch(() => {});
       setEntries((m) => new Map(m).set(file.id, entry));
@@ -101,19 +104,22 @@ export function TextIndexProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  /** Read before Crate kept how lines look. Still searchable, so it waits for everything new to be done. */
+  const older = useCallback((f: FileRecord) => (entriesRef.current.get(f.id)?.v ?? 1) < READ_VERSION, []);
+
   // Background pass: read every file that is new, changed, or waiting for OCR.
   useEffect(() => {
     if (!loaded || !prefs.readText || libStatus.state !== "ready" || running.current) return;
-    const todo = files.filter((f) => stale(f, prefs.ocr));
+    const todo = files.filter((f) => stale(f, prefs.ocr) || older(f));
     if (!todo.length) return;
     running.current = true;
     let stop = false;
     void (async () => {
       // Text files first; OCR-only files (pictures) last, as they are the slowest.
-      todo.sort((a, b) => Number(extractable(a) === "ocr") - Number(extractable(b) === "ocr") || a.size - b.size);
+      todo.sort((a, b) => Number(!stale(a, prefs.ocr)) - Number(!stale(b, prefs.ocr)) || Number(extractable(a) === "ocr") - Number(extractable(b) === "ocr") || a.size - b.size);
       for (const f of todo) {
         if (stop) break;
-        if (!stale(f, prefs.ocr)) continue;
+        if (!stale(f, prefs.ocr) && !older(f)) continue;
         setCurrent(f.name);
         await read(f, prefs.ocr);
         await idle();
@@ -125,7 +131,7 @@ export function TextIndexProvider({ children }: { children: ReactNode }) {
     return () => {
       stop = true;
     };
-  }, [loaded, prefs.readText, prefs.ocr, libStatus.state, files, read, stale, pass]);
+  }, [loaded, prefs.readText, prefs.ocr, libStatus.state, files, read, stale, older, pass]);
 
   // Forget text of files deleted forever.
   useEffect(() => {
@@ -160,6 +166,7 @@ export function TextIndexProvider({ children }: { children: ReactNode }) {
         failed: [...entries.values()].filter((e) => e.error && live.has(e.fileId)).length,
       },
       search: (q, limit) => (prefs.readText ? searchText([...entries.values()].filter((e) => live.has(e.fileId) && !e.error), q, limit) : []),
+      find: (q) => findPassages(prefs.readText ? [...entries.values()].filter((e) => live.has(e.fileId) && !e.error) : [], q),
       ensure: async (file) => {
         const e = entries.get(file.id);
         if (e && e.stamp === stampOf(file) && !e.error) return e;

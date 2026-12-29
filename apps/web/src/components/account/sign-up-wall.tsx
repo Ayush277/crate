@@ -12,7 +12,7 @@ import { GoogleMark } from "./google-mark";
 import { StarRepo } from "./star-repo";
 
 const PERKS = [
-  "All your files, and up to 20 tabs open",
+  "All your files, and up to 50 tabs open",
   "Edit your files, make new ones and sort them into folders",
   "Money, Plan, Saved, Boards and every tool",
   "Live editing, share links, PDF tools, converting, Ask and Extract",

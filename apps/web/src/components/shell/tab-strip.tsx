@@ -1,22 +1,21 @@
 "use client";
 
-import { CustomOr } from "@/components/library/custom-icon";
-import { getFormat } from "@crate/file-core";
-import { useLibrary } from "@/components/library/library-context";
-import { cx, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Tooltip, FileTypeIcon, NameText } from "@crate/ui";
-import { FileText, Folder, Plus, SquareX, UserRound, X } from "lucide-react";
+import { cx, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Tooltip } from "@crate/ui";
+import { Plus, SquareX, X } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { hrefParam, normalizePath, placeForPath } from "@/lib/places";
 import { colourHex, FOLDER_COLOURS } from "@/lib/pins";
 import { MAX_GROUPS, type Tab, type TabGroup } from "@/lib/tabs";
 import { useHrefTitle } from "@/components/library/use-href-title";
 import { getShortcut, shortcutKeys } from "@/lib/shortcuts";
 import { useShell } from "./shell-context";
-import { placeIcons, useShortcutActions } from "./use-commands";
+import { TabIcon } from "./tab-icon";
+import { TabList } from "./tab-list";
+import { useShortcutActions } from "./use-commands";
 import { useT } from "@/lib/i18n";
 
 /**
- * Open workspaces. Arrow keys move between tabs (roving focus); Delete closes the focused tab.
+ * Open workspaces. Tabs share the room there is: they get narrower as more are opened, then keep only
+ * their icon, and the list button at the end always has every one of them by name. Arrow keys move between tabs (roving focus); Delete closes the focused tab.
  * Pinned tabs sit first and show only their icon. Grouped tabs follow a coloured label that
  * collapses and expands the group; right-click a tab or a label for its options. Drag a tab to move
  * it, or use Control+Shift+arrow on it, or Move left and Move right in its menu.
@@ -27,7 +26,24 @@ export function TabStrip({ className }: { className?: string }) {
   const actions = useShortcutActions();
   const listRef = useRef<HTMLDivElement>(null);
   const titleFor = useHrefTitle();
-  const { snapshot } = useLibrary();
+
+  // The open tab is always in sight, and a mouse wheel moves the strip when it is fuller than the window.
+  const activeId = tabs.activeId;
+  const count = tabs.tabs.length;
+  useEffect(() => {
+    listRef.current?.querySelector(`[data-tab="${activeId}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [activeId, count]);
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const wheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || el.scrollWidth <= el.clientWidth) return;
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  }, []);
 
   const collapsed = new Set(tabs.groups.filter((g) => g.collapsed).map((g) => g.id));
   const visible = tabs.tabs.filter((x) => !x.groupId || !collapsed.has(x.groupId));
@@ -86,12 +102,7 @@ export function TabStrip({ className }: { className?: string }) {
     const i = visible.findIndex((x) => x.id === tab.id);
     const active = tab.id === tabs.activeId;
     const pinned = !!tab.pinned;
-    const place = placeForPath(tab.href);
-    const isFile = normalizePath(tab.href) === "/app/file/";
-    const isFolder = place === "library" && hrefParam(tab.href, "folder") !== null;
-    const Icon = isFile ? FileText : isFolder ? Folder : place ? placeIcons[place] : tab.href.startsWith("/app/account/") ? UserRound : FileText;
     const title = titleFor(tab.href);
-    const tabFile = isFile ? (snapshot.files.find((f) => f.id === hrefParam(tab.href, "id")) ?? null) : null;
     return (
       <div
         key={tab.id}
@@ -102,9 +113,10 @@ export function TabStrip({ className }: { className?: string }) {
         style={drag ? (drag.id === tab.id ? { transform: `translateX(${drag.dx}px)`, zIndex: 5, background: "var(--bg-surface)" } : { transform: `translateX(${drag.shift[tab.id] ?? 0}px)`, transition: "transform 160ms var(--ease-out)" }) : undefined}
         className={cx(
           drag?.id === tab.id && "shadow-2",
-          "group relative flex h-8 shrink-0 items-center rounded-md text-sm transition-colors duration-[var(--motion-fast)]",
-          pinned ? "w-9 justify-center" : "min-w-[92px] max-w-[210px]",
-          active ? "bg-surface font-medium text-ink shadow-1" : "text-ink-2 hover:bg-hover hover:text-ink",
+          "crate-tab group relative flex h-8 items-center rounded-md text-sm transition-colors duration-[var(--motion-fast)]",
+          // Every tab has the same width, and they all give way together. The open one keeps room for its name.
+          pinned ? "w-9 shrink-0 justify-center" : cx("@container w-[176px] shrink", active ? "min-w-[116px]" : "min-w-[38px]"),
+          active ? "font-medium text-ink" : "text-ink-2 hover:text-ink",
         )}
       >
         {group ? <span aria-hidden className="absolute inset-x-2.5 bottom-0 h-[2px] rounded-full" style={{ background: colourHex(group.colour) ?? undefined }} /> : null}
@@ -115,7 +127,7 @@ export function TabStrip({ className }: { className?: string }) {
           aria-selected={active}
           aria-keyshortcuts="Delete"
           aria-label={pinned ? `${title} (pinned)` : group ? `${title}, in ${group.name}` : undefined}
-          title={pinned ? title : undefined}
+          title={title}
           tabIndex={active ? 0 : -1}
           onClick={() => !dragged.current && dispatchTabs({ type: "activate", id: tab.id })}
           onAuxClick={(e) => e.button === 1 && dispatchTabs({ type: "close", id: tab.id })}
@@ -126,11 +138,11 @@ export function TabStrip({ className }: { className?: string }) {
           onKeyDown={(e) => onKeyDown(e, i, tab.id)}
           className={cx(
             "flex h-full min-w-0 flex-1 items-center gap-2 rounded-sm text-left outline-none focus-visible:shadow-focus",
-            pinned ? "justify-center px-0" : "pl-2.5 pr-1",
+            pinned ? "justify-center px-0" : "justify-center px-0 @min-[64px]:justify-start @min-[64px]:pl-2.5 @min-[64px]:pr-1",
           )}
         >
-          <CustomOr id={tabFile?.id ?? hrefParam(tab.href, "folder")} size={15}>{tabFile ? <FileTypeIcon ext={tabFile.name.includes(".") ? tabFile.name.slice(tabFile.name.lastIndexOf(".") + 1) : tabFile.formatId} family={getFormat(tabFile.formatId).family} size={15} /> : <Icon size={14} aria-hidden className={active ? "text-accent" : "text-ink-3"} />}</CustomOr>
-          {pinned ? null : <NameText name={title} />}
+          <TabIcon href={tab.href} active={active} />
+          {pinned ? null : <span data-full-name={title} className="min-w-0 truncate @max-[64px]:hidden">{title}</span>}
         </button>
         {/* Mouse affordance only; keyboard and screen-reader users close with Delete or the Close tab shortcut. Pinned tabs close from their menu. */}
         {pinned ? null : (
@@ -142,7 +154,7 @@ export function TabStrip({ className }: { className?: string }) {
             tabIndex={-1}
             onClick={() => dispatchTabs({ type: "close", id: tab.id })}
             className={cx(
-              "mr-1 grid size-5 shrink-0 place-items-center rounded-xs text-ink-3 hover:bg-hover hover:text-ink",
+              "mr-1 grid size-5 shrink-0 place-items-center rounded-xs text-ink-3 hover:bg-hover hover:text-ink @max-[92px]:hidden",
               active ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
             )}
           >
@@ -190,6 +202,7 @@ export function TabStrip({ className }: { className?: string }) {
             </IconButton>
           </Tooltip>
         ) : null}
+        {many ? <TabList /> : null}
       </div>
       <Menu open={menuFor !== null} onOpenChange={(o) => !o && setMenuFor(null)}>
         <MenuTrigger asChild>

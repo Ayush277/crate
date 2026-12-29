@@ -83,6 +83,10 @@
       <dict/>
     </dict>
   </array>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Crate listens only after you press a microphone button, to type what you say.</string>
+  <key>NSSpeechRecognitionUsageDescription</key>
+  <string>Crate turns what you say into text when you press a microphone button.</string>
   <key>NSDownloadsFolderUsageDescription</key>
   <string>Crate reads files you open from Downloads, and saves your changes back when you ask.</string>
   <key>NSDocumentsFolderUsageDescription</key>

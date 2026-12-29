@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { FindBar } from "@/components/find/find-bar";
 import { findPattern, matchesIn, NO_OPTIONS, type FindOptions } from "@/lib/find";
 import { cx } from "@crate/ui";
-import { cellAt, useSpot } from "@/lib/spot";
+import { cellAt, useSpot, columnName } from "@/lib/spot";
 import { delimiterLabel, parseDelimited } from "@/lib/viewers/parse";
 import { Meta, Sep, ToolbarToggle, truncationNotice, ViewerError, ViewerFrame, ViewerNotice, type ViewerProps } from "./frame";
 import { useDecoded } from "./text-viewer";
@@ -172,14 +172,4 @@ export default function CsvViewer({ file, blob }: ViewerProps) {
   );
 }
 
-/** A, B, …, Z, AA, AB… */
-export function columnName(i: number): string {
-  let s = "";
-  let n = i + 1;
-  while (n > 0) {
-    const m = (n - 1) % 26;
-    s = String.fromCharCode(65 + m) + s;
-    n = Math.floor((n - 1) / 26);
-  }
-  return s;
-}
+export { columnName };

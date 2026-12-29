@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Search on Home shows the words themselves. Type a few words and each file that has them comes up with the real page, table row or photo, and the words marked in yellow. It's word for word, with no AI: scanned pages and photos are read on the device. Press a result and its file opens at that place, also marked. Arrow keys and Enter work too.
+- Tabs are easier to tell apart, above all in the dark. As more are opened they shrink together, then show only their icons, then scroll. A button with the number of open tabs lists them all by name, with a search, a cross on each, Close other tabs and Reopen closed tab. Up to 50 can be open.
+- The microphone works when adding money, and in browsers without a speech service. Crate used to wait for a service some browsers don't have, and said nothing. Now it says so, and offers a voice reader that runs on the device: one free download of about 80 MB, from Hugging Face, which can be removed in Settings, Search & AI. What you say appears as entries while you speak, and Save works while it's still listening.
+- The website's first screen: a headline that changes, and a demo that plays by itself, from dropping in 100 files to asking one a question. It can be paused, and it stays still for anyone who asked for less motion.
+- A list of everything Crate does, counted, on the Features page. Every demo and the video end by saying how small a part of it they showed.
+- A new video, 64 seconds, with a voice and captions.
 - Crate is for one thing now: drop in any file, ask, and see the line the answer came from.
   - The menu has three places: Home, Files and Boards. Money, Plan, Saved and Team are extras. Turn on the ones you use in Settings, Extras, or with the small sliders button in the menu. Everything in them is still there.
   - Home is one box to ask or add with, your files, and what needs you today. The row of tiles for making files moved into New.

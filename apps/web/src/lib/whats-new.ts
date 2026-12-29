@@ -4,13 +4,27 @@
  */
 export interface Release {
   id: string;
+  /** The day it came out, when the id isn't that day. */
+  on?: string;
   title: string;
   items: { title: string; note: string; href?: string }[];
 }
 
 export const WHATS_NEW: readonly Release[] = [
   {
+    id: "2027-01-01",
+    on: "2026-12-29",
+    title: "Find it, and see it marked",
+    items: [
+      { title: "Search shows the words themselves", note: "Type a few words on Home and see them marked in the real page, row or photo. Press one and its file opens right there. No AI.", href: "/app/" },
+      { title: "Tabs you can tell apart", note: "Clear boxes in the dark, smaller tabs as you open more, and a button that lists them all by name. Up to 50 at once." },
+      { title: "Speaking works in more browsers", note: "If your browser can't turn speech into words, Crate can do it on your device, after one free download of about 80 MB.", href: "/app/settings/ai/" },
+      { title: "Everything Crate does", note: "The whole list, numbered, on one page.", href: "/features/#everything" },
+    ],
+  },
+  {
     id: "2026-12-31",
+    on: "2026-12-29",
     title: "One thing, made easy",
     items: [
       { title: "Drop in a file and ask", note: "Home is one box now. Ask anything about your files, and every answer opens the line it came from.", href: "/app/" },
@@ -22,6 +36,7 @@ export const WHATS_NEW: readonly Release[] = [
   },
   {
     id: "2026-12-30",
+    on: "2026-12-29",
     title: "Crate shows you the proof",
     items: [
       { title: "Boards made from your files", note: "Drop in a few files and AI turns them into short cards. Press a card and its file opens at the exact line it came from. There's an example to try, with no AI needed.", href: "/app/?example" },

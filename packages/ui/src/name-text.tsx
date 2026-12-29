@@ -35,8 +35,9 @@ export function NameText({ name, className }: { name: string; className?: string
   // Labelled as one name: the two halves are separate boxes, which would be read with a gap between them.
   return (
     <span data-full-name={name} aria-label={name} className={cx("flex min-w-0 overflow-hidden", className)}>
-      <span className="min-w-0 overflow-hidden text-ellipsis whitespace-pre">{name.slice(0, end)}</span>
-      <span className="shrink-0 whitespace-pre">{name.slice(end)}</span>
+      {/* The start gives way first, but never below a few letters: then the end is cut too. */}
+      <span className="min-w-[3.5ch] shrink-[999] overflow-hidden text-ellipsis whitespace-pre">{name.slice(0, end)}</span>
+      <span className="min-w-0 shrink overflow-hidden whitespace-pre">{name.slice(end)}</span>
     </span>
   );
 }

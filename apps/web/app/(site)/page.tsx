@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FEATURE_COUNT, FEATURE_NAMES } from "@/lib/all-features";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
 import { VIDEO } from "@/lib/video";
 import type { FileFamily } from "@crate/design-system";
@@ -10,7 +11,10 @@ import { FirstVisit } from "@/components/marketing/first-visit";
 import { InstallSection } from "@/components/marketing/install-app";
 import { OpenHere } from "@/components/marketing/open-here";
 import { BoardDemo } from "@/components/marketing/board-demo";
+import { Glance } from "@/components/marketing/glance";
+import { HookLines } from "@/components/marketing/hook-lines";
 import { PagesDemo } from "@/components/marketing/pages-demo";
+import { TourDemo } from "@/components/marketing/tour-demo";
 import { ProductVideo, WatchVideo } from "@/components/marketing/product-video";
 import { FeedbackWall } from "@/components/account/feedback-wall";
 import { StarRepo } from "@/components/account/star-repo";
@@ -37,16 +41,16 @@ const formats: { family: FileFamily; ext: string }[] = [
 
 /** Three things that are true of every copy of Crate. */
 const FACTS = [
-  ["200+", "Sheet formulas"],
+  [`${FEATURE_COUNT}`, "Things it does"],
   ["0", "Uploads to open a file"],
   ["Free", "During the beta"],
 ] as const;
 
 /** The whole of Crate, in the order it happens. */
 const STEPS = [
-  ["Drop in a file", "PDF, Word, Excel, PowerPoint, a scan or a photo. It opens in your browser and stays on your device."],
-  ["Ask, or press a job", "“When can I cancel?” “What do I owe?” Or one press: explain this, find the dates and amounts, check it before I send it."],
-  ["See the line it came from", "Press the page number under an answer and the file opens there, with the words marked. No need to take its word for it."],
+  ["Drop in your files", "One or a hundred: PDF, Word, Excel, PowerPoint, scans and photos. They open in tabs, in your browser, and stay on your device."],
+  ["Search, or ask", "Type a word on Home and see it marked in every file, no AI needed. Or ask “When can I cancel?” and get an answer."],
+  ["See the exact line", "Press a result and the file opens there, with the words marked. Then edit it, sign it, compare it or send it."],
 ] as const;
 
 /** Why an answer from Crate can be checked. */
@@ -78,7 +82,7 @@ const SITE_LD = [
     isAccessibleForFree: true,
     audience: { "@type": "Audience", audienceType: "Anyone with files to read" },
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-    featureList: ["Ask a file anything and see the exact line the answer came from", "Open and edit Excel spreadsheets", "Open and edit Word documents", "View, annotate and sign PDFs", "View and present PowerPoint decks", "CSV, Markdown, JSON and text editors", "Daily planner with Google Calendar links", "Reduce photos to 50 KB and make passport photos", "Scan documents to PDF", "GST invoices and QR codes", "Flashcards and expense tracking", "Boards made from your files, with the source of every card", "Files stay on your device"],
+    featureList: ["Search inside every file at once and see the words marked", "Ask a file anything and see the exact line the answer came from", "Open and edit Excel spreadsheets", "Open and edit Word documents", "View, annotate and sign PDFs", "View and present PowerPoint decks", "CSV, Markdown, JSON and text editors", "Daily planner with Google Calendar links", "Reduce photos to 50 KB and make passport photos", "Scan documents to PDF", "GST invoices and QR codes", "Flashcards and expense tracking", "Boards made from your files, with the source of every card", "Files stay on your device"],
   },
   {
     "@context": "https://schema.org",
@@ -103,12 +107,9 @@ export default function HomePage() {
           <HeroArcs />
           <section id="home" className="relative z-[1] mx-auto max-w-[1180px] px-5 pb-12 pt-10 text-center md:px-8 md:pt-12">
             <NewsPill />
-            <h1 className="mx-auto mt-6 max-w-[14ch] text-[clamp(42px,6vw,80px)] font-medium leading-[1] tracking-[-0.055em] text-white md:max-w-none">
-              <span className="block text-balance">Nobody reads all 40 pages.</span>
-              <span className="site-ink block text-balance">Crate does.</span>
-            </h1>
-            <p className="mx-auto mt-5 max-w-[52ch] text-balance text-[clamp(16px,1.5vw,19px)] leading-[1.5] text-white/85">
-              Drop in any file and ask. Crate finds the line that matters and opens it, so you can see it for yourself.
+            <HookLines />
+            <p className="mx-auto mt-5 max-w-[56ch] text-balance text-[clamp(16px,1.5vw,19px)] leading-[1.5] text-white/85">
+              Open all your files in one place: Excel, Word, PDF, slides, scans and photos. Search once and see the exact line in every one of them.
             </p>
             <OpenHere sample className="mt-7">
               <WatchVideo className="site-btn text-white/90 hover:bg-white/10 hover:text-white">
@@ -120,10 +121,10 @@ export default function HomePage() {
             </OpenHere>
           </section>
 
-          <section aria-label="A long file you can ask" className="relative mx-auto max-w-[1180px] px-3 pb-20 md:px-6 md:pb-24">
+          <section aria-label="Crate at work" className="relative mx-auto max-w-[1180px] px-3 pb-20 md:px-6 md:pb-24">
             <HeroDawn />
             <div className="site-screen">
-              <PagesDemo />
+              <TourDemo features={FEATURE_NAMES} />
             </div>
           </section>
         </div>
@@ -163,7 +164,7 @@ export default function HomePage() {
               </li>
             ))}
           </ol>
-          <p className={`mt-5 text-[14px] leading-[1.5] ${INK2}`}>Reading needs no account. Asking needs a free one, and an AI you pick once: some cost nothing and ask for no card.</p>
+          <p className={`mt-5 text-[14px] leading-[1.5] ${INK2}`}>Without an account you can open and read 3 files. A free one opens everything else. Asking also needs an AI you pick once: some cost nothing and ask for no card.</p>
           <dl className="mt-14 grid gap-x-10 gap-y-8 border-t border-white/[0.12] pt-10 md:grid-cols-3">
             {PROOF.map(([title, body]) => (
               <div key={title}>
@@ -172,6 +173,16 @@ export default function HomePage() {
               </div>
             ))}
           </dl>
+        </section>
+
+        <section aria-labelledby="pages-title" className="mx-auto max-w-[1180px] px-3 pb-20 md:px-6">
+          <h2 id="pages-title" className={`mb-8 max-w-[24ch] px-2 text-[clamp(32px,4vw,48px)] font-medium leading-[1.04] tracking-[-0.042em] text-balance ${INK}`}>
+            Is it on page 31 of 40? <span className="site-ink">Ask, and it opens there.</span>
+          </h2>
+          <div className="site-screen">
+            <PagesDemo />
+          </div>
+          <Glance />
         </section>
 
         <div className="site-rise">
@@ -185,6 +196,7 @@ export default function HomePage() {
           <div className="site-screen mt-10">
             <BoardDemo />
           </div>
+          <Glance />
         </section>
 
         <section id="video" aria-labelledby="video-title" className="mx-auto max-w-[1180px] scroll-mt-24 px-5 pb-20 pt-6 md:px-8">
@@ -192,11 +204,12 @@ export default function HomePage() {
             <h2 id="video-title" className={`text-[clamp(32px,4vw,48px)] font-medium leading-[1.04] tracking-[-0.042em] text-balance ${INK}`}>
               Too busy to learn a new app? <span className="site-ink">It takes a minute.</span>
             </h2>
-            <p className={`max-w-[52ch] text-[17px] leading-[1.5] ${INK2}`}>Four messy files, one question, and an answer you can check. The words are on screen; the sound is only music.</p>
+            <p className={`max-w-[52ch] text-[17px] leading-[1.5] ${INK2}`}>A hundred files, one app, and everything you'd do with them. Turn the sound on: a voice takes you through it.</p>
           </div>
           <div className="site-screen mt-10">
             <ProductVideo />
           </div>
+          <Glance shown={21} />
         </section>
 
         <InstallSection />

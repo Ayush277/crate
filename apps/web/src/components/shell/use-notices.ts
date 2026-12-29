@@ -203,7 +203,7 @@ export function useNotices(version: boolean): { list: Notice[]; fresh: ReadonlyS
 
     if (version) out.push({ id: "version", tone: "good", about: "update", title: t("A new version of Crate is ready") });
     const release = WHATS_NEW[0]!;
-    if (planner && planner.today < addDays(release.id.slice(0, 10), RELEASE_DAYS)) out.push({ id: `news:${release.id}`, tone: "good", about: "crate", title: release.title, note: t("See what's new in Crate.") });
+    if (planner && planner.today < addDays((release.on ?? release.id).slice(0, 10), RELEASE_DAYS)) out.push({ id: `news:${release.id}`, tone: "good", about: "crate", title: release.title, note: t("See what's new in Crate.") });
     return out;
   }, [lang, planner, dates, sync, online, needs, changed, auto.every, auto.problem, version, entries, settings, show, clients, renewals, team]);
 

@@ -48,11 +48,13 @@ import {
 } from "lucide-react";
 import type { ComponentType } from "react";
 import { CrateOverview } from "@/components/marketing/crate-overview";
+import { Glance } from "@/components/marketing/glance";
 import { Jobs } from "@/components/marketing/jobs";
 import { FeatureTour } from "@/components/marketing/site/feature-tour";
 import { FinalCta } from "@/components/marketing/site/sections";
 import { Frame, Head, SitePageLight } from "@/components/marketing/site/ui";
 import { formats } from "@crate/file-core";
+import { ALL_FEATURES, FEATURE_COUNT } from "@/lib/all-features";
 import { STYLES } from "@/lib/styles";
 import { TEMPLATES } from "@/lib/templates/catalog";
 
@@ -151,7 +153,7 @@ const GROUPS: { id: string; tag: string; title: string; dim: string; side: strin
       { icon: Share2, title: "Graph of your files", body: "Every file, folder and tag by name, joined by mentions, tags, boards and shared words. Filter it, colour it, or see only what's around one file." },
       { icon: CalendarDays, title: "Plan", body: "Days, weeks and months. Type “Call Sam tomorrow 3pm” and it lands on the right hour. Drag tasks, set repeats and reminders, doodle notes." },
       { icon: LayoutTemplate, title: `${TEMPLATES.length} templates`, body: "Journals, to-dos, budgets, trackers, planners and meeting notes. Each makes a normal file you can edit, and you can save your own." },
-      { icon: Mic, title: "Speak to write", body: "Press Dictate and talk. Say “my to-do list is…” and it becomes a checklist with boxes; list your points and they become bullets; anything else becomes tidy paragraphs. Uses your browser's own speech recognition." },
+      { icon: Mic, title: "Speak to write", body: "Press Dictate and talk. Say “my to-do list is…” and it becomes a checklist with boxes; list your points and they become bullets; anything else becomes tidy paragraphs. Uses your browser's speech service or, with one free download, listens on your device alone." },
       { icon: Users, title: "Meeting notes", body: "Take notes and, if everyone agrees, transcribe what your microphone hears. Get a summary, decisions and action items from the AI you choose." },
       { icon: PanelsTopLeft, title: "Tabs, groups and split view", body: "Keep files open in tabs, pin them, put them in named, coloured groups, or work on two side by side." },
     ],
@@ -196,17 +198,20 @@ export default function FeaturesPage() {
         <div className="border-t border-white/[0.07]">
           <FeatureTour />
         </div>
+        <Glance shown={7} className="mx-4 mb-4 md:mx-8 md:mb-8" />
       </Frame>
       <Frame id="jobs" label="Jobs Crate does">
         <Head tag="Jobs" title="What do your files need today?" dim="Crate does the slow part." side="Eight of them, drawn from the real app. Press one to start it with your own file." />
         <div className="border-t border-white/10 p-4 md:p-8">
           <Jobs />
+          <Glance shown={8} />
         </div>
       </Frame>
       <Frame id="studios" label="A studio for each kind of file">
         <Head tag="Studios" title="Will it work with your file?" dim="Pick one and see." side="There's a studio for each kind, with the tools that kind needs. Every one says what it can't keep before you save or export." />
         <div className="border-t border-white/10 p-4 md:p-8">
           <CrateOverview />
+          <Glance shown={18} />
         </div>
       </Frame>
       {GROUPS.map((g) => (
@@ -225,6 +230,23 @@ export default function FeaturesPage() {
           </ul>
         </Frame>
       ))}
+      <Frame id="everything" label="Everything">
+        <Head tag="Everything" title={`${FEATURE_COUNT} things.`} dim="Count them." side="The whole list, one line each. If it's here, it works today." />
+        <div className="everything border-t border-white/10 p-6 md:p-10 lg:columns-3 lg:gap-12 sm:max-lg:columns-2 sm:max-lg:gap-10">
+          {ALL_FEATURES.map((g) => (
+            <section key={g.group} className="mb-9">
+              <h3 className="mb-2.5 break-after-avoid text-[17px] font-semibold tracking-[-0.015em] text-white">{g.group}</h3>
+              <ul className="text-[14.5px] leading-[1.45] text-white/75">
+                {g.items.map((item) => (
+                  <li key={item} className="flex break-inside-avoid border-t border-white/[0.07] py-1.5">
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </Frame>
       <FinalCta />
     </SitePageLight>
   );
