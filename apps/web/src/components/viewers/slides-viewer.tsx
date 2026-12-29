@@ -1,5 +1,6 @@
 "use client";
 
+import { useSpot } from "@/lib/spot";
 import { formatBytes } from "@crate/file-core";
 import { Button, cx, Dialog, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, useToast } from "@crate/ui";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, EyeOff, FileText, GalleryVertical, MonitorSpeaker, MoreHorizontal, NotebookText, Pencil, Play, Trash2 } from "lucide-react";
@@ -155,6 +156,13 @@ export default function SlidesViewer({ file, blob, editable = false, note, onEdi
   useEffect(() => {
     rail?.querySelector(`[data-slide="${current}"]`)?.scrollIntoView({ block: "nearest" });
   }, [current, rail]);
+
+  useSpot(file.id, !editMode && load.state === "ready", (s) => {
+    if (!s.page) return false;
+    setView("slides");
+    setCurrent(s.page - 1);
+    return true;
+  });
 
   if (editMode)
     return (

@@ -17,6 +17,7 @@ import { TextBox, type LiveLook, type TextBoxHandle } from "./slide-text";
 import { Sep, ViewerFrame, type ViewerProps } from "@/components/viewers/frame";
 import { SlideFrame, useNear, useSize, type SlideSize } from "@/components/viewers/slide-frame";
 import { ConflictNotice, RecoveryPrompt, SaveStatus, useEditorSession } from "./session";
+import { useSpot } from "@/lib/spot";
 
 const FONTS = ["Arial", "Calibri", "Cambria", "Courier New", "Georgia", "Helvetica", "Tahoma", "Times New Roman", "Trebuchet MS", "Verdana"];
 const SIZES = [10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 44, 54, 60, 72, 96];
@@ -197,6 +198,11 @@ function Studio({ fileId, deck, start, onDone, onChange, status, notice }: { fil
     setPicked([]);
     setCurrent(Math.max(0, Math.min(slides.length - 1, i)));
   };
+  useSpot(fileId, slides.length > 0, (s) => {
+    if (!s.page) return false;
+    goTo(s.page - 1);
+    return true;
+  });
   const style = (c: StyleChange) => {
     if (!part || !picked.length) return;
     if (typing) {

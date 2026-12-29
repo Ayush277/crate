@@ -99,14 +99,17 @@ export function clearMatches() {
   reg?.delete("crate-find-current");
 }
 
-/** Marks the sentence being read aloud, or clears it. */
-export function showSpoken(r: Range | null) {
+const mark = (name: string) => (r: Range | null) => {
   const reg = registry();
   const H = HighlightCtor();
   if (!reg || !H) return;
-  if (r) reg.set("crate-speak", new H(r));
-  else reg.delete("crate-speak");
-}
+  if (r) reg.set(name, new H(r));
+  else reg.delete(name);
+};
+/** Marks the sentence being read aloud, or clears it. */
+export const showSpoken = mark("crate-speak");
+/** Marks the words an answer or a card came from (lib/spot.ts), or clears them. */
+export const showSpot = mark("crate-spot");
 
 /** Scrolls a match to the middle of its scrolling box. */
 export function revealRange(r: Range) {

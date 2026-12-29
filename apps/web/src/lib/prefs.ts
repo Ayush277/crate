@@ -106,8 +106,14 @@ export const prefsSchema = z.object({
   relayUrl: z.string().max(300).catch(""),
   /** Read scanned PDF pages and pictures with OCR (slower; also on this device). */
   ocr: z.boolean().catch(true),
-  /** Which AI answers "Ask your files" and extraction. "none" until the person picks one. */
-  aiProvider: z.enum(["none", "claude", "ollama"]).catch("none"),
+  /** The AI this person connected (lib/ai/providers.ts). "none" until they pick one. */
+  aiProvider: z.enum(["none", "openrouter", "gemini", "claude", "openai", "ollama"]).catch("none"),
+  /** Auto uses a quick model to talk and a strong one for work on files. */
+  aiMode: z.enum(["auto", "fast", "smart"]).catch("auto"),
+  /** An exact model chosen for one of them, by its id there. */
+  aiModels: z.record(z.string(), z.string().max(120)).catch({}),
+  /** OpenRouter: only models that promise not to keep what they're sent. */
+  aiNoKeep: z.boolean().catch(false),
   claudeModel: z.string().min(1).max(64).catch("claude-opus-5-5"),
   ollamaModel: z.string().min(1).max(64).catch("llama3.2"),
   ollamaUrl: z.string().url().max(200).catch("http://localhost:11434"),
@@ -175,6 +181,9 @@ export const defaultPrefs: Prefs = {
   relayUrl: "",
   ocr: true,
   aiProvider: "none",
+  aiMode: "auto",
+  aiModels: {},
+  aiNoKeep: false,
   claudeModel: "claude-opus-5-5",
   ollamaModel: "llama3.2",
   ollamaUrl: "http://localhost:11434",

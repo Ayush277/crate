@@ -51,12 +51,14 @@ import { usePhone } from "./phone-bar";
 import { SheetPhoneBar } from "./sheet-phone-bar";
 import { FormatBar, PivotDialog, RulesDialog, ValidationDialog } from "./sheet-format";
 import { ConflictNotice, RecoveryPrompt, SaveStatus, useEditorSession, type Session } from "./session";
+import { cellAt, useSpot } from "@/lib/spot";
 import { blockStats, blockText, bumpDecimals, clearBlock, fillDown, fillRight, fillSeries, formatBlock, NUMBER_FORMATS, removeDuplicates, splitToColumns, trimBlock, type Block } from "@/lib/sheets/range";
 import { chartData } from "@/lib/sheets/chart";
-import { ChartDialog } from "./sheet-chart";
+import { ChartDialog, ChartSvg } from "./sheet-chart";
 import { FindBar, useFindShortcut } from "@/components/find/find-bar";
 import { findPattern, NO_OPTIONS, type FindOptions } from "@/lib/find";
 import { CHART_COLOURS } from "@/lib/sheets/chart";
+import { drawnFrom, fileCharts, madeChart, type FileChart } from "@/lib/sheets/file-charts";
 import type { NewChart } from "@/lib/sheets/keep-drawings";
 import { SheetDashboard } from "./sheet-dashboard";
 import { useShell } from "@/components/shell/shell-context";
@@ -108,6 +110,25 @@ function startWidths(book: BookModel, base: LoadedBook["base"]): Record<string, 
   return out;
 }
 const EXTRA_ROWS = 50;
+
+/** One of the sheet's charts, over the cells where Excel shows it. */
+function SheetChartCard({ chart, book, style, onHide }: { chart: FileChart; book: BookModel; style: React.CSSProperties; onHide: () => void }) {
+  const data = useMemo(() => drawnFrom(chart, book), [chart, book]);
+  if (!data) return null;
+  return (
+    <figure className="group absolute z-[13] flex flex-col overflow-hidden rounded-xl border border-line bg-surface text-ink shadow-sm" style={style} onMouseDown={(e) => e.stopPropagation()}>
+      <figcaption className="flex h-9 shrink-0 items-center gap-2 pl-3 pr-1.5 text-xs font-medium">
+        <span className="min-w-0 flex-1 truncate">{chart.title || "Chart"}</span>
+        <button type="button" onClick={onHide} className="rounded-md px-2 py-1 text-2xs font-normal text-ink-3 opacity-0 transition-opacity hover:bg-hover hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 max-md:opacity-100">
+          Hide charts
+        </button>
+      </figcaption>
+      <div className="min-h-0 flex-1 px-1 pb-1 [&>svg]:size-full">
+        <ChartSvg data={data} kind={chart.kind} title={chart.title} bare />
+      </div>
+    </figure>
+  );
+}
 const EXTRA_COLS = 8;
 const HISTORY = 100;
 
@@ -300,6 +321,20 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual manages its own memoisation
   const rv = useVirtualizer({ count: rowCount, getScrollElement: () => scroller.current, estimateSize: (vr) => heights[rowAt(vr)] ?? ROW_H, overscan: 12 });
   const cv = useVirtualizer({ horizontal: true, count: cols, getScrollElement: () => scroller.current, estimateSize: width, overscan: 4 });
+  // The charts on this sheet: the file's own, and those made here since it was opened.
+  const [chartsHidden, setChartsHidden] = useState(false);
+  const [ownCharts, setOwnCharts] = useState<FileChart[]>([]);
+  useEffect(() => {
+    if (initial.source !== "xlsx") return;
+    let gone = false;
+    void blob.arrayBuffer().then((b) => !gone && setOwnCharts(fileCharts(new Uint8Array(b))));
+    return () => {
+      gone = true;
+    };
+  }, [blob, initial.source]);
+  const drawn = useMemo(() => [...ownCharts.filter((x) => x.sheet.toLowerCase() === (sheet.origin ?? sheet.name).toLowerCase()), ...(sheet.charts ?? []).map((x, i) => madeChart(sheet.name, x, i))], [ownCharts, sheet]);
+  const leftOf = (c: number) => Array.from({ length: c }, (_, i) => width(i)).reduce((a, b) => a + b, 0);
+  const topOf = (r: number) => Array.from({ length: r }, (_, i) => heights[i] ?? ROW_H).reduce((a, b) => a + b, 0);
   // Back to the sheet and cell it was left at, and remembered as they change.
   const opened = useRef(false);
   useEffect(() => {
@@ -311,6 +346,23 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
       cv.scrollToIndex(active.c, { align: "auto" });
     }
   }, [active, rowCount, cols, rv, cv]);
+  // An answer or a card pointed at a cell here: go to it.
+  useSpot(file.id, true, (s) => {
+    const at = s.cell ? cellAt(s.cell) : null;
+    if (!at) return false;
+    const i = s.sheet ? book.sheets.findIndex((x) => x.name.toLowerCase() === s.sheet!.toLowerCase()) : sheetIndex;
+    if (i >= 0) setSheetIndex(i);
+    setView("grid");
+    setFilter("");
+    setEditing(null);
+    setActive({ vr: at.r, c: at.c });
+    setAnchor(at.r2 !== at.r || at.c2 !== at.c ? { vr: at.r2, c: at.c2 } : null);
+    window.setTimeout(() => {
+      rv.scrollToIndex(at.r, { align: "center" });
+      cv.scrollToIndex(at.c, { align: "center" });
+    }, 60);
+    return true;
+  });
   const saver = useRef<ReturnType<typeof leftSaver> | null>(null);
   useEffect(() => {
     const s = (saver.current = leftSaver(file.id));
@@ -1162,6 +1214,11 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
           <IconButton label={multi ? `Chart from ${selLabel}` : "Chart: select the cells to chart first"} size="sm" onClick={() => (multi ? setCharting(true) : toast.show({ message: "Select the cells to chart first: drag across them, or hold Shift and use the arrow keys." }))}>
             <ChartColumn size={14} aria-hidden />
           </IconButton>
+          {chartsHidden && drawn.length ? (
+            <Button variant="ghost" size="sm" onClick={() => setChartsHidden(false)}>
+              Show {drawn.length === 1 ? "the chart" : `${drawn.length} charts`}
+            </Button>
+          ) : null}
           <IconButton label="Macros: run a small program on this sheet" size="sm" className={cx(tools && editable && "max-2xl:hidden")} onClick={() => setMacros(true)}>
             <Braces size={14} aria-hidden />
           </IconButton>
@@ -1639,6 +1696,17 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
                 className="absolute z-[12] size-[9px] cursor-crosshair rounded-[2px] border-2 border-surface bg-accent"
                 style={{ top: HEAD_H + endOf(rv.measurementsCache[sel.vr2]) - 5, left: NUM_W + endOf(cv.measurementsCache[sel.c2]) - 5 }}
               />
+            ) : null}
+            {!filtering && !chartsHidden && drawn.length ? (
+              <div className="contents">
+                {drawn.map((ch, i) => {
+                  const left = leftOf(ch.from.c);
+                  const top = topOf(ch.from.r);
+                  return (
+                    <SheetChartCard key={i} chart={ch} book={book} style={{ left: NUM_W + left, top: HEAD_H + top, width: Math.max(260, Math.min(720, (ch.to ? leftOf(ch.to.c) - left : 0) || 440)), height: Math.max(180, Math.min(460, (ch.to ? topOf(ch.to.r) - top : 0) || 270)) }} onHide={() => setChartsHidden(true)} />
+                  );
+                })}
+              </div>
             ) : null}
             {fillGuide ? <span aria-hidden className="pointer-events-none absolute z-[11] border-2 border-dashed border-accent bg-accent/5" style={fillGuide} /> : null}
           </div>

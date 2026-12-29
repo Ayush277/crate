@@ -10,7 +10,8 @@ import { useLibraryUI } from "@/components/library/library-ui";
 import { PickFiles } from "@/components/library/pick-files";
 import { useTextIndex } from "@/components/search/text-index";
 import { useShell } from "@/components/shell/shell-context";
-import { aiReady } from "@/lib/ai/ai";
+import { aiReady, providerOf } from "@/lib/ai/ai";
+import { PROVIDERS } from "@/lib/ai/providers";
 import { fileActive, folderMap, folderPath } from "@/lib/library/ops";
 import { askNames } from "@/lib/naming/ask";
 import { isShortNumber, nameable, saysNothing, suggestName } from "@/lib/naming/names";
@@ -25,6 +26,8 @@ const canName = (f: FileRecord) => nameable(f.formatId) && !!extractable(f);
 export default function NamesTool() {
   const { status, snapshot, renameMany } = useLibrary();
   const { prefs } = useShell();
+  const aiId = providerOf(prefs);
+  const provider = aiId ? PROVIDERS[aiId] : null;
   const index = useTextIndex();
   const ui = useLibraryUI();
   const toast = useToast();
@@ -138,9 +141,9 @@ export default function NamesTool() {
           Choose files
         </Button>
         {aiReady(prefs).ok && askable.length ? (
-          <Tooltip content={prefs.aiProvider === "claude" ? "Sends the names and the first words of these files to Anthropic, with your key" : "Uses the model on this computer"}>
+          <Tooltip content={provider?.id === "ollama" ? "Uses the model on this computer" : `Sends the names and the first words of these files to ${provider?.sentTo}`}>
             <Button disabled={!!busy} icon={busy === "ask" ? <Loader2 size={14} aria-hidden className="animate-spin motion-reduce:animate-none" /> : <Sparkles size={14} aria-hidden />} onClick={() => void ask()}>
-              Ask {prefs.aiProvider === "claude" ? "Claude" : "Ollama"}
+              Ask AI
             </Button>
           </Tooltip>
         ) : null}

@@ -6,7 +6,7 @@ import { Button, cx, EmptyState, FileTypeIcon, IconButton, Kbd, Menu, MenuConten
 import { canAnnotate, canToggleEdit, canView, FileViewer, viewOnly } from "@/components/viewers/viewer";
 import { ViewerSkeleton } from "@/components/viewers/skeleton";
 import { QuietView, Reader, readerKind, type Neighbours } from "@/components/reader/reader";
-import { ArrowRightLeft, BookOpen, ChevronDown, ChevronRight, ChevronUp, Columns2, Download, Expand, Eye, FileQuestion, Highlighter, Layers, Maximize2, Link2, MessagesSquare, LockKeyhole, MessageSquareText, Minimize2, MoreHorizontal, PanelRight, Pencil, RotateCcw, Star, Radio, Waypoints } from "lucide-react";
+import { ArrowRightLeft, BookOpen, ChevronDown, ChevronRight, ChevronUp, Columns2, Download, Expand, Eye, FileQuestion, Highlighter, Layers, Maximize2, Link2, LockKeyhole, MessageSquareText, Minimize2, MoreHorizontal, PanelRight, Pencil, RotateCcw, Sparkles, Star, Radio, Waypoints } from "lucide-react";
 import { useHandheld } from "@/lib/handheld";
 import { canFullscreen, isFullscreen, leaveFullscreen, toggleFullscreen } from "@/lib/fullscreen";
 import { extractable } from "@/lib/search/extract";
@@ -33,6 +33,7 @@ import { canConvert } from "@/lib/convert/convert";
 import { OriginalButton } from "@/components/desktop/original-button";
 import { placeWords, useOnDesktop } from "@/lib/desktop/native";
 import { glyphExt } from "@/lib/library/glyph";
+import { SpotLight } from "./spot-light";
 import { LayoutToggle, parseWith, SplitPane, SplitPicker, splitHref } from "./split-view";
 
 /** A file's own page: the viewer for formats that have one, otherwise an honest placeholder, plus details. */
@@ -195,6 +196,17 @@ export function FileView() {
       </Button>
     </Tooltip>
   ) : null;
+  const toggleChat = () => {
+    if (!requireAccount("ask")) return;
+    setPrefs({ assistant: !prefs.assistant, ...(prefs.assistant ? {} : { inspector: false }) });
+  };
+  const chatButton = viewable ? (
+    <Tooltip content="Ask about this file, or tell AI what to change in it" shortcut={shortcutKeys(getShortcut("askAi"), mac)}>
+      <Button size="sm" variant="ghost" aria-pressed={prefs.assistant} className={prefs.assistant ? "!bg-accent/10 !text-accent" : undefined} icon={<Sparkles size={14} aria-hidden />} onClick={toggleChat}>
+        Ask AI
+      </Button>
+    </Tooltip>
+  ) : null;
   const pickBeside = () => void (requireAccount("beside") && setPicking(true));
   const setMode = (mode: "view" | "edit") => {
     if (mode === "edit" && readOnly) return void requireAccount("edit");
@@ -235,6 +247,7 @@ export function FileView() {
             <span ref={setSaveSlot} className="flex shrink-0 items-center empty:hidden max-md:hidden" />
             <div className="ml-auto flex items-center gap-1">
               {live && canToggleEdit(file) ? modeToggle : null}
+              {live ? chatButton : null}
               {readButton}
               {focus ? (
                 <>
@@ -310,6 +323,7 @@ export function FileView() {
                         </span>
                       </Tooltip>
                     ) : null}
+                    {chatButton}
                     <span className="md:hidden">{readButton}</span>
                     {liveRec ? (
                       <Button size="sm" variant="ghost" aria-pressed className="!bg-accent/10 !text-accent" icon={<Radio size={14} aria-hidden />} onClick={() => ui.openLive(file)}>
@@ -396,11 +410,6 @@ export function FileView() {
                               Side by side…
                             </MenuItem>
                           ) : null}
-                          <div className="max-md:hidden">
-                            <MenuItem icon={<MessagesSquare size={14} aria-hidden />} onSelect={() => setPrefs({ assistant: !prefs.assistant, ...(prefs.assistant ? {} : { inspector: false }) })}>
-                              {prefs.assistant ? "Close the assistant" : "Assistant"}
-                            </MenuItem>
-                          </div>
                         </>
                       ) : null}
                       <div className="max-lg:hidden">
@@ -432,8 +441,9 @@ export function FileView() {
           <div className={cx("crate-solid flex min-h-0 flex-1", beside.length > 0 && !bare && "gap-px bg-line-subtle", header && viewable && "border-t border-line-subtle", layout === "rows" || beside.length === 0 || bare ? "flex-col" : "max-md:flex-col")}>
             <section aria-label="Preview" data-quiet={bare && handheld ? "" : undefined} className={cx("crate-viewer relative flex min-w-0 flex-1 flex-col overflow-hidden bg-surface", bare ? "min-h-0" : "min-h-[420px]")}>
               {liveRec && room && !bare ? <LiveBar rec={liveRec} room={room} onInvite={() => ui.openLive(file)} /> : null}
+              <SpotLight file={file} />
               <SaveSlot.Provider value={wide ? saveSlot : null}>
-                <Reader file={file} kind={readerKind(file)} neighbours={neighbours} onEdit={live && canToggleEdit(file) ? () => (setMode("edit"), setReading(false)) : undefined}>
+                <Reader file={file} kind={readerKind(file)} neighbours={neighbours} onEdit={live && canToggleEdit(file) ? () => (setMode("edit"), setReading(false)) : undefined} onAsk={live && viewable ? () => requireAccount("ask") && (setPrefs({ assistant: true, inspector: false }), setReading(false)) : undefined}>
                   <FileViewer key={`${file.id}:${file.storage}`} file={file} editing={editingId === file.id && !bare && !readOnly} live={live && !inReader && !readOnly} room={room} />
                 </Reader>
                 {quiet ? <QuietView /> : null}
@@ -453,7 +463,7 @@ export function FileView() {
         ) : null}
         <SplitPicker open={picking} onOpenChange={setPicking} main={file} files={snapshot.files} chosen={withIds} onApply={setBeside} />
       </div>
-      {prefs.assistant && viewable && !bare ? <AssistantPane file={file} onClose={() => setPrefs({ assistant: false })} /> : null}
+      {prefs.assistant && live && viewable && !bare && !guest ? <AssistantPane file={file} onClose={() => setPrefs({ assistant: false })} /> : null}
       {prefs.inspector && !focus && !bare && !(prefs.assistant && viewable) ? (
         <div className="w-[300px] shrink-0 overflow-auto border-l border-line-subtle bg-surface max-lg:hidden" data-testid="inspector">
           <Inspector items={[item]} context={live ? "other" : "trash"} />

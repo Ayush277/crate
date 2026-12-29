@@ -4,6 +4,7 @@ import { Button, cx, Dialog, IconButton, Segmented, TextField, useToast } from "
 import { ChevronDown, Copy, Download, Loader2, Pencil, Plus, Search, Sparkles, Square, Trash2, Upload } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { useShell } from "@/components/shell/shell-context";
+import { chooseAi } from "@/components/ai/use-ai";
 import { aiReady, chat, providerLabel } from "@/lib/ai/ai";
 import { fillInstructions, makeSkill, MAX_INSTRUCTIONS, placeholders, readSkills, searchSkills, skillPrompt, type Skill } from "@/lib/ai/skills";
 import { downloadBlob } from "@/lib/download";
@@ -230,7 +231,12 @@ export function SkillRunDialog({ skill, context, onClose, onUse }: { skill: Skil
       }
     >
       {!ready.ok ? (
-        <p className="text-sm text-ink-2">{ready.reason} Skills use the AI you choose in Settings: your own Claude key, or Ollama running on this computer.</p>
+        <div className="flex flex-col items-start gap-3">
+          <p className="text-sm text-ink-2">Skills use the AI you choose. Free ones work without a card.</p>
+          <Button size="sm" variant="primary" onClick={() => void chooseAi()}>
+            Choose your AI
+          </Button>
+        </div>
       ) : (
         <div className="flex flex-col gap-3">
           <div className="rounded-md border border-line-subtle bg-sunken/50 px-3 py-2">

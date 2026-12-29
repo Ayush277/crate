@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { useLibrary } from "@/components/library/library-context";
 import { useShell } from "@/components/shell/shell-context";
 import { dictateInto, MicButton } from "@/components/voice/mic-button";
+import { chooseAi } from "@/components/ai/use-ai";
 import { aiReady, chat, providerLabel } from "@/lib/ai/ai";
 import { fileActive, folderMap, folderPath } from "@/lib/library/ops";
 import { isMeetingFile, MEETING_FOLDER_KEY, meetingFileName, meetingMarkdown, PLATFORMS, stamp, STRUCTURE_SYSTEM, structurePrompt, type Meeting, type Platform, type TranscriptLine } from "@/lib/meetings";
@@ -297,7 +298,7 @@ function MeetingNotes({ onClose }: { onClose: () => void }) {
         ) : tab === "notes" ? (
           <div className="flex min-h-[300px] flex-col gap-2">
             <div className="flex items-center gap-2">
-              <Button size="sm" variant={structured ? "ghost" : "primary"} icon={structuring ? <Loader2 size={13} aria-hidden className="animate-spin" /> : <Sparkles size={13} aria-hidden />} disabled={!ready.ok || structuring || !(notes.trim() || transcript.length)} onClick={() => void structure()}>
+              <Button size="sm" variant={structured ? "ghost" : "primary"} icon={structuring ? <Loader2 size={13} aria-hidden className="animate-spin" /> : <Sparkles size={13} aria-hidden />} disabled={structuring || !(notes.trim() || transcript.length)} onClick={() => void (ready.ok ? structure() : chooseAi())}>
                 {structured ? "Structure again" : "Make structured notes"}
               </Button>
               {structuring ? (
@@ -305,7 +306,7 @@ function MeetingNotes({ onClose }: { onClose: () => void }) {
                   Stop
                 </Button>
               ) : null}
-              <span className="text-xs text-ink-3">{ready.ok ? `Summary, decisions, action items and open questions, by ${providerLabel(prefs)}. Edit before saving.` : `${ready.reason} You can still save your notes and transcript.`}</span>
+              <span className="text-xs text-ink-3">{ready.ok ? `Summary, decisions, action items and open questions, by ${providerLabel(prefs)}. Edit before saving.` : "This needs an AI you choose. Free ones work without a card. You can still save your notes and transcript without one."}</span>
             </div>
             <textarea value={structured} onChange={(e) => setStructured(e.target.value)} placeholder="Structured notes appear here. You can also write them yourself." className="min-h-[260px] flex-1 resize-y rounded-sm border border-line bg-surface p-2.5 font-mono text-xs text-ink outline-none focus-visible:shadow-focus" />
             <label className="flex items-center gap-2 text-xs text-ink-2">

@@ -37,7 +37,7 @@ export const SETTINGS: readonly SettingEntry[] = [
   e("ai", "Name new files by what's inside", "rename auto name numbers"),
   e("ai", "Sort new files into folders", "auto sort organise tidy"),
   e("ai", "Look for dates in files", "due date deadline reminder"),
-  e("ai", "AI", "claude ollama key api assistant model"),
+  e("ai", "Choose your AI", "ai claude gemini openrouter openai chatgpt ollama free key api assistant model chat"),
   e("storage", "Your files", "count size space used"),
   e("storage", "Full backup", "zip export save copy download"),
   e("storage", "Copy in Google Drive", "cloud sync free storage"),

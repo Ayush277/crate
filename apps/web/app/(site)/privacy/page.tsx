@@ -4,7 +4,7 @@ import { SitePage } from "@/components/marketing/site-chrome";
 
 export const metadata: Metadata = { title: "Privacy policy", alternates: { canonical: "/privacy/" } };
 
-const UPDATED = "25 December 2026";
+const UPDATED = "29 December 2026";
 const ISSUES = "https://github.com/Ayush277/crate/issues";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -56,8 +56,10 @@ export default function PrivacyPage() {
               collecting files can send you files until you stop it, and can&apos;t see anything of yours.
             </li>
             <li>
-              <b>Ask and Extract.</b> Only if you set them up: with your own Anthropic API key, the passages shown next to your question are sent straight from your device to
-              Anthropic. The Ask button in “Name by what&apos;s inside” sends those files&apos; names and first words the same way; naming files without it happens on your device. With Ollama, nothing leaves your computer. Your API key is kept in your browser only.
+              <b>AI, only if you connect one.</b> Crate has no AI of its own. When you ask about a file, tell AI to change one, or use Ask, Extract or a skill, your question and the text of the
+              files it&apos;s about go straight from your device to the AI you chose: OpenRouter and the company running the model, Google (Gemini), Anthropic (Claude) or OpenAI. With Ollama, nothing
+              leaves your computer. Free models may keep what they&apos;re sent and learn from it, and Crate says so before you connect one. The Ask button in “Name by what&apos;s inside” sends those
+              files&apos; names and first words the same way. Keys are kept in your browser only, chats too, and Crate never sees any of it.
             </li>
             <li>
               <b>Google Drive sync.</b> Only if you turn it on in Profile → Sync: your files, folders and their details are copied to a &ldquo;Crate&rdquo; folder in your own

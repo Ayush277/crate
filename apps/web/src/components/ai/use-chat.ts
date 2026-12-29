@@ -1,0 +1,200 @@
+"use client";
+
+import type { FileRecord } from "@crate/file-core";
+import { useToast } from "@crate/ui";
+import { useCallback, useEffect, useRef } from "react";
+import { useLibrary } from "@/components/library/library-context";
+import { useTextIndex } from "@/components/search/text-index";
+import { AiError, chat, roomFor, seesPictures, type AiSettings, type ChatTurn } from "@/lib/ai/ai";
+import { applyOffer, bitsOf, isWork, numbersToCheck, prepare, readOffer, showOffer, splitReply } from "@/lib/ai/assistant";
+import { chatNow, putChat, putTurn, stoppers, working, type Turn } from "@/lib/ai/chats";
+import { readForAi, type Reading } from "@/lib/ai/reading";
+import { flushFile, reloadFile } from "@/lib/editing/bus";
+import { liveFor } from "@/lib/live/rooms";
+import { fileHref } from "@/lib/places";
+import { useAi } from "./use-ai";
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/** The last few files read, so a second question about the same file doesn't read it again. */
+const kept = new Map<string, Reading>();
+
+/** Reads files the way the AI gets them, using Crate's own text index for PDFs, scans and photos. */
+export function useReadings() {
+  const { getBytes, snapshot } = useLibrary();
+  const index = useTextIndex();
+  const now = useRef(snapshot);
+  useEffect(() => {
+    now.current = snapshot;
+  });
+  return useCallback(
+    async (id: string): Promise<Reading> => {
+      await flushFile(id).catch(() => undefined);
+      const file = now.current.files.find((f) => f.id === id);
+      if (!file) throw new Error("One of the files isn't in Crate any more.");
+      const key = `${id}:${file.modifiedAt}`;
+      const had = kept.get(key);
+      if (had) return had;
+      const blob = await getBytes(file);
+      if (!blob) throw new Error(`Crate couldn't open “${file.name}”.`);
+      const r = await readForAi(file, blob, async () => (await index.ensure(file))?.pages ?? null);
+      kept.set(key, r);
+      if (kept.size > 12) kept.delete(kept.keys().next().value!);
+      return r;
+    },
+    [getBytes, index],
+  );
+}
+
+/** Asking, stopping, and putting accepted changes into the file, for one conversation. */
+export function useChat(chatId: string | null) {
+  const { getBytes, saveContent, checkpoint, createFile, snapshot } = useLibrary();
+  const read = useReadings();
+  const ai = useAi();
+  const toast = useToast();
+  const files = useRef(snapshot.files);
+  useEffect(() => {
+    files.current = snapshot.files;
+  });
+
+  const ask = useCallback(
+    async (question: string, label?: string) => {
+      const c = chatId ? chatNow(chatId) : undefined;
+      const q = question.trim();
+      if (!c || !q || stoppers.has(c.id)) return false;
+      const settings: AiSettings | null = await ai.start();
+      if (!settings) return false;
+      const ids = [c.fileId, ...c.extra].filter((id, i, all) => all.indexOf(id) === i && files.current.some((f) => f.id === id));
+      const turn: Turn = { id: crypto.randomUUID(), question: q, ...(label ? { label } : {}), files: ids.map((id) => ({ id, name: files.current.find((f) => f.id === id)!.name })), state: "reading", answer: "", bits: [], odd: [], cut: [], at: Date.now() };
+      const before = c.turns;
+      putChat(c.id, (x) => ({ ...x, at: turn.at, title: x.turns.length ? x.title : (label ?? q).slice(0, 60), turns: [...x.turns, turn].slice(-60) }));
+      const stop = new AbortController();
+      stoppers.set(c.id, stop);
+      const put = (p: Partial<Turn> | ((t: Turn) => Partial<Turn>)) => putTurn(c.id, turn.id, p);
+      let readings: Reading[] = [];
+      let frame = 0;
+      try {
+        readings = await Promise.all(ids.map(read));
+        stop.signal.throwIfAborted();
+        const p = prepare(readings, q, roomFor(settings));
+        const eyes = seesPictures(settings);
+        if (!eyes) readings = readings.map((r) => ({ ...r, picture: undefined }));
+        put({ state: "writing", cut: p.cut });
+        const history: ChatTurn[] = before
+          .filter((t) => t.state === "done" || t.answer)
+          .slice(-8)
+          .flatMap((t): ChatTurn[] => [
+            { role: "user", content: t.question },
+            { role: "assistant", content: `${splitReply(t.answer).words || "(I offered changes.)"}${t.changes ? `\n(The changes I offered: ${{ done: "accepted, and in the file now", undone: "accepted, then undone", no: "not accepted" }[t.changes.state as string] ?? "not accepted yet"}.)` : ""}` },
+          ]);
+        const pictures = readings.flatMap((r) => (r.picture ? [r.picture] : [])).slice(0, 8);
+        // The files go with the first message, so Claude doesn't have to read them again for each question.
+        const turns: ChatTurn[] = [...history, { role: "user", content: q }];
+        turns[0] = { ...turns[0]!, files: p.files, ...(pictures.length ? { pictures } : {}) };
+        let latest = "";
+        const show = () => {
+          frame = 0;
+          const { words, making } = splitReply(latest);
+          put({ answer: latest, bits: bitsOf(words, readings), ...(making ? { changes: { state: "writing", file: null, rows: [] } } : {}) });
+        };
+        const answer = await chat(
+          settings,
+          p.system,
+          turns,
+          (all) => {
+            latest = all;
+            frame ||= window.setTimeout(show, 70);
+          },
+          stop.signal,
+          isWork(q) ? "heavy" : "light",
+        );
+        window.clearTimeout(frame);
+        const { words, raw } = splitReply(answer);
+        const done: Partial<Turn> = { state: "done", answer, bits: bitsOf(words, readings), odd: [...numbersToCheck(words, `${q} ${before.map((t) => t.question).join(" ")}`, readings)] };
+        if (raw !== null) {
+          const offer = readOffer(raw, readings);
+          if ("problem" in offer) done.changes = { state: "problem", file: null, rows: [], problem: offer.problem };
+          else {
+            const r = readings[offer.file]!;
+            working.set(turn.id, { offer, reading: r });
+            const rows = showOffer(offer, r);
+            done.changes = rows.every((x) => x.problem) ? { state: "problem", file: null, rows: [], problem: rows[0]!.problem! } : { state: "open", file: { id: r.file.id, name: r.file.name }, rows };
+          }
+        }
+        put(done);
+      } catch (e) {
+        window.clearTimeout(frame);
+        const kind = e instanceof AiError ? e.kind : "other";
+        if (stop.signal.aborted || kind === "stopped") put((t) => ({ state: "stopped", ...(t.changes?.state === "writing" ? { changes: undefined } : {}) }));
+        else put((t) => ({ state: "error", error: message(e), errorKind: kind, ...(t.changes?.state === "writing" ? { changes: undefined } : {}) }));
+      } finally {
+        stoppers.delete(c.id);
+        // The buttons watch the conversation, so tell them it's over.
+        putChat(c.id, (x) => ({ ...x }));
+      }
+      return true;
+    },
+    [chatId, ai, read],
+  );
+
+  const stop = useCallback(() => void (chatId && stoppers.get(chatId)?.abort()), [chatId]);
+
+  const accept = useCallback(
+    async (turnId: string, picked: ReadonlySet<number>) => {
+      const w = working.get(turnId);
+      if (!chatId || !w) return;
+      const put = (changes: Partial<NonNullable<Turn["changes"]>>) => putTurn(chatId, turnId, (t) => ({ changes: { ...t.changes!, ...changes } }));
+      const id = w.reading.file.id;
+      put({ state: "saving", problem: undefined });
+      try {
+        if (!w.offer.copy && liveFor(id)) throw new Error("This file is being edited together right now. Stop the live session first.");
+        await flushFile(id);
+        const file = files.current.find((f) => f.id === id);
+        const blob = file && (await getBytes(file));
+        if (!file || !blob) throw new Error("The file isn't in Crate any more.");
+        const old = new Blob([await blob.arrayBuffer()], { type: blob.type });
+        const next = await applyOffer(w.offer, picked, w.reading, old);
+        if (w.offer.copy) {
+          const made = await createFile(`${file.name.replace(/\.[^.]+$/, "")}.xlsx`, file.folderId, next);
+          working.set(turnId, w);
+          put({ state: "done", made: { id: made.id, name: made.name } });
+          return;
+        }
+        const what = chatNow(chatId)?.turns.find((t) => t.id === turnId);
+        await checkpoint(file, old, `Before AI: ${(what?.label ?? what?.question ?? "changes").slice(0, 80)}`, "ai");
+        const saved = await saveContent(file, next, file.modifiedAt);
+        window.setTimeout(() => reloadFile(id));
+        const undo = async () => {
+          await flushFile(id);
+          const cur = files.current.find((f) => f.id === id);
+          if (!cur) throw new Error("The file isn't in Crate any more.");
+          if (cur.modifiedAt !== saved.modifiedAt) throw new Error("The file has been edited since. Take the old version from Details, under Versions.");
+          await saveContent(cur, old, cur.modifiedAt);
+          window.setTimeout(() => reloadFile(id));
+          putTurn(chatId, turnId, (t) => ({ changes: { ...t.changes!, state: "undone" } }));
+        };
+        working.set(turnId, { ...w, undo });
+        put({ state: "done", rows: (what?.changes?.rows ?? []).filter((r) => picked.has(r.i)) });
+      } catch (e) {
+        put({ state: "open", problem: message(e) });
+      }
+    },
+    [chatId, getBytes, saveContent, checkpoint, createFile],
+  );
+
+  const undo = useCallback(
+    async (turnId: string) => {
+      try {
+        await working.get(turnId)?.undo?.();
+      } catch (e) {
+        toast.show({ message: message(e), tone: "danger" });
+      }
+    },
+    [toast],
+  );
+  const refuse = useCallback((turnId: string) => void (chatId && putTurn(chatId, turnId, (t) => ({ changes: { ...t.changes!, state: "no" } }))), [chatId]);
+
+  return { ask, stop, accept, undo, refuse, ai };
+}
+
+export const openFileHref = (f: Pick<FileRecord, "id">) => fileHref(f.id);

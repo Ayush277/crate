@@ -8,7 +8,8 @@ import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { useShell } from "@/components/shell/shell-context";
 import { useTextIndex } from "@/components/search/text-index";
 import { toolHref } from "@/lib/tools/list";
-import { chat, getClaudeKey, providerLabel, setClaudeKey } from "@/lib/ai/ai";
+import { AiChoices } from "@/components/ai/connect-ai";
+import { chat, providerLabel } from "@/lib/ai/ai";
 
 function Row({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
   return (
@@ -28,7 +29,6 @@ export function SearchAndAi() {
   const { prefs, setPrefs } = useShell();
   const index = useTextIndex();
   const toast = useToast();
-  const [key, setKey] = useState(getClaudeKey);
   const [testing, setTesting] = useState(false);
   const [test, setTest] = useState<{ ok: boolean; text: string } | null>(null);
   const s = index.status;
@@ -125,94 +125,50 @@ export function SearchAndAi() {
       </section>
 
       <section aria-label="AI">
-        <h3 className="mb-1 text-md font-semibold text-ink">AI for Ask and Extract</h3>
-        <p className="mb-4 max-w-[64ch] text-xs text-ink-2">
-          Crate has no AI service of its own and charges nothing for this. Choose one: Claude with your own Anthropic API key (Anthropic bills you), or a model running on this computer with Ollama (free, nothing leaves the device). When you ask, Crate sends your question and the passages it shows you under it; when you extract, it sends the text of the files you picked. Its button in Name by what's inside sends those files' names and first words.
-        </p>
-        <Row label="AI">
-          <Segmented<"none" | "claude" | "ollama">
-            label="AI"
-            value={prefs.aiProvider}
-            onValueChange={(aiProvider) => {
-              setPrefs({ aiProvider });
-              setTest(null);
-            }}
-            options={[
-              { value: "none", label: "None" },
-              { value: "claude", label: "Claude" },
-              { value: "ollama", label: "Ollama" },
-            ]}
-          />
-        </Row>
-        {prefs.aiProvider === "claude" ? (
-          <>
-            <Row
-              label="Anthropic API key"
-              hint={
-                <>
-                  Create one at platform.claude.com under API keys. It is kept in this browser only and sent only to api.anthropic.com. Anyone using this browser profile can use it, so remove it on shared computers.
-                </>
-              }
-            >
-              <form
-                className="flex items-end gap-2"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setClaudeKey(key);
+        <h3 className="mb-1 text-md font-semibold text-ink">AI</h3>
+        <p className="mb-4 max-w-[64ch] text-xs text-ink-2">Crate has no AI of its own and charges nothing for this. Connect a free one, use your own key, or run one on this computer. Your files are sent only when you ask something about them, and only the parts that are needed.</p>
+        <Row label="AI" hint={prefs.aiProvider === "none" ? "Off. Nothing is sent anywhere." : `On, using ${providerLabel(prefs)}.`}>
+          {prefs.aiProvider === "none" ? null : (
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" onClick={() => void runTest()} disabled={testing} icon={testing ? <Loader2 size={14} aria-hidden className="animate-spin motion-reduce:animate-none" /> : undefined}>
+                Test it
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setPrefs({ aiProvider: "none" });
                   setTest(null);
-                  toast.show({ message: key.trim() ? "API key saved in this browser." : "API key removed." });
                 }}
               >
-                <TextField label="Anthropic API key" hideLabel type="password" autoComplete="off" spellCheck={false} placeholder="sk-ant-…" value={key} onChange={(e) => setKey(e.target.value)} className="w-64" />
-                <Button size="sm" type="submit">
-                  Save
-                </Button>
-              </form>
-            </Row>
-            <Row label="Model" hint="Claude Opus 5.5 by default. Any model id your key can use works here.">
-              <TextField label="Claude model" hideLabel defaultValue={prefs.claudeModel} spellCheck={false} onBlur={(e) => e.target.value.trim() && setPrefs({ claudeModel: e.target.value.trim() })} className="w-64" />
-            </Row>
-          </>
+                Turn off
+              </Button>
+            </div>
+          )}
+        </Row>
+        {test ? (
+          <p role="status" className={`py-3 text-xs ${test.ok ? "text-ink-2" : "text-warn"}`}>
+            {test.text}
+          </p>
         ) : null}
+        <div className="max-w-[560px] pt-4">
+          <AiChoices onReady={() => setTest(null)} />
+        </div>
         {prefs.aiProvider === "ollama" ? (
-          <>
-            <Row
-              label="Model"
-              hint={
-                <>
-                  Install Ollama from ollama.com, then run <code className="rounded-xs bg-sunken px-1">ollama pull {prefs.ollamaModel}</code>. The Mac app can reach it as it is; for the website, start Ollama with OLLAMA_ORIGINS set to this site&apos;s address.
-                </>
-              }
-            >
-              <TextField label="Ollama model" hideLabel defaultValue={prefs.ollamaModel} spellCheck={false} onBlur={(e) => e.target.value.trim() && setPrefs({ ollamaModel: e.target.value.trim() })} className="w-64" />
-            </Row>
-            <Row label="Address" hint="Where Ollama listens on this computer.">
-              <TextField
-                label="Ollama address"
-                hideLabel
-                defaultValue={prefs.ollamaUrl}
-                spellCheck={false}
-                onBlur={(e) => {
-                  const v = e.target.value.trim();
-                  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(v)) setPrefs({ ollamaUrl: v.replace(/\/$/, "") });
-                  else toast.show({ message: "Use an address on this computer, like http://localhost:11434." });
-                }}
-                className="w-64"
-              />
-            </Row>
-          </>
-        ) : null}
-        {prefs.aiProvider !== "none" ? (
-          <div className="flex flex-wrap items-center gap-3 py-4">
-            <Button size="sm" onClick={() => void runTest()} disabled={testing} icon={testing ? <Loader2 size={14} aria-hidden className="animate-spin motion-reduce:animate-none" /> : undefined}>
-              Test connection
-            </Button>
-            {test ? (
-              <p role="status" className={test.ok ? "text-xs text-ink-2" : "text-xs text-warn"}>
-                {test.text}
-              </p>
-            ) : null}
-          </div>
+          <Row label="Address" hint="Where Ollama listens on this computer.">
+            <TextField
+              label="Ollama address"
+              hideLabel
+              defaultValue={prefs.ollamaUrl}
+              spellCheck={false}
+              onBlur={(e) => {
+                const v = e.target.value.trim();
+                if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(v)) setPrefs({ ollamaUrl: v.replace(/\/$/, "") });
+                else toast.show({ message: "Use an address on this computer, like http://localhost:11434." });
+              }}
+              className="w-64"
+            />
+          </Row>
         ) : null}
       </section>
       <VoiceSettings />

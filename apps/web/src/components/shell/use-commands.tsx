@@ -47,6 +47,7 @@ import {
   Wallet,
   Bookmark,
   SquareKanban,
+  Sparkles,
 } from "lucide-react";
 import { useCallback, useEffect, useEffectEvent, useMemo } from "react";
 import { translate } from "@/lib/i18n";
@@ -108,6 +109,7 @@ function isTyping(el: Element | null): boolean {
 export function useShortcutActions(): Record<ShortcutId, () => void> {
   const { prefs, setPrefs, dispatchTabs, setOverlay, navigate, tabs, path, reading, setReading } = useShell();
   const ui = useLibraryUI();
+  const { requireAccount } = useAccount();
   return useMemo(() => {
     const go = (id: PlaceId) => () => navigate(places.find((p) => p.id === id)!.href);
     return {
@@ -147,9 +149,13 @@ export function useShortcutActions(): Record<ShortcutId, () => void> {
       newDocument: () => ui.createNew("document"),
       toggleInspector: () => setPrefs({ inspector: !prefs.inspector }),
       readMode: () => setReading(path === "/app/file/" && !reading),
+      askAi: () => {
+        if (path !== "/app/file/") navigate("/app/ask/");
+        else if (requireAccount("ask")) setPrefs({ assistant: !prefs.assistant, ...(prefs.assistant ? {} : { inspector: false }) });
+      },
       quickLook: () => undefined, // The list of files does this itself (file-list.tsx).
     };
-  }, [prefs.sidebarCollapsed, prefs.inspector, setPrefs, dispatchTabs, setOverlay, navigate, tabs, ui, path, reading, setReading]);
+  }, [prefs.sidebarCollapsed, prefs.inspector, prefs.assistant, requireAccount, setPrefs, dispatchTabs, setOverlay, navigate, tabs, ui, path, reading, setReading]);
 }
 
 /** Global keyboard handling. Disabled while a modal overlay owns the keyboard. */
@@ -328,7 +334,7 @@ export function usePaletteItems(): PaletteItem[] {
     items.push(
       { id: "sidebar", group: "View", label: "Toggle sidebar", icon: <PanelLeft size={16} aria-hidden />, shortcut: keys("toggleSidebar"), run: actions.toggleSidebar },
       { id: "inspector", group: "View", label: "Show or hide details panel", icon: <PanelRight size={16} aria-hidden />, shortcut: keys("toggleInspector"), run: actions.toggleInspector },
-      ...(path === "/app/file/" ? [{ id: "read", group: "View", label: "Read in full screen", icon: <BookOpen size={16} aria-hidden />, shortcut: keys("readMode"), run: actions.readMode }] : []),
+      ...(path === "/app/file/" ? [{ id: "read", group: "View", label: "Read in full screen", icon: <BookOpen size={16} aria-hidden />, shortcut: keys("readMode"), run: actions.readMode }, { id: "ask-ai", group: "View", label: "Ask AI about this file", keywords: ["chat", "assistant", "explain", "change"], icon: <Sparkles size={16} aria-hidden />, shortcut: keys("askAi"), run: actions.askAi }] : []),
       { id: "blur", group: "View", label: prefs.blurPreviews ? "Show file previews" : "Blur file previews", keywords: ["privacy", "hide", "screen share"], icon: <EyeOff size={16} aria-hidden />, run: () => setPrefs({ blurPreviews: !prefs.blurPreviews }) },
       { id: "website", group: "Help", label: "Help and website", keywords: ["guide", "how to", "welcome", "support", "faq"], icon: <LifeBuoy size={16} aria-hidden />, run: () => window.open("/welcome/", "_blank", "noopener") },
       { id: "shortcuts", group: "Help", label: "Keyboard shortcuts", icon: <Keyboard size={16} aria-hidden />, shortcut: keys("shortcuts"), run: actions.shortcuts },

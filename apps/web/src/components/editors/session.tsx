@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { takenNames } from "@/lib/library/ops";
 import { fileHref } from "@/lib/places";
+import { onFlush } from "@/lib/editing/bus";
 import { Autosave, saveStateLabel, type SaveState } from "@/lib/editing/autosave";
 import { SaveSpot } from "./save-spot";
 import type { Draft } from "@/lib/library/store";
@@ -60,11 +61,16 @@ export function useEditorSession<T>({ file, kind, serialize }: { file: FileRecor
       onState: setState,
     });
     auto.current = a;
+    const off = onFlush(file.id, async () => {
+      await a.flush();
+      if (a.pending) throw new Error("Your last changes to this file couldn't be saved. Fix that first.");
+    });
     const warn = (e: BeforeUnloadEvent) => {
       if (a.pending) e.preventDefault();
     };
     window.addEventListener("beforeunload", warn);
     return () => {
+      off();
       window.removeEventListener("beforeunload", warn);
       // Leaving the page (or another file) saves what's pending; the draft covers a failure.
       void a.flush().finally(() => a.dispose());

@@ -51,20 +51,23 @@ const CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
-  // Profile pictures: from the account service's bucket, or Google's own profile pictures.
-  `img-src 'self' data: blob:${ACCOUNTS ? ` ${ACCOUNTS} https://lh3.googleusercontent.com` : ""}`,
+  // Profile pictures: from the account service's bucket, or Google's own profile pictures. And the
+  // pictures of YouTube videos the person saved.
+  `img-src 'self' data: blob: https://i.ytimg.com${ACCOUNTS ? ` ${ACCOUNTS} https://lh3.googleusercontent.com` : ""}`,
   "font-src 'self' data:",
   "media-src 'self' blob:",
-  // The only other places Crate may talk to: the person's own AI (decision 0065), Anthropic's API with
-  // their own key or Ollama on their own computer; and a live-editing relay the person chooses
+  // The only other places Crate may talk to: the AI the person connected (lib/ai/providers.ts), with
+  // their own key, or Ollama on their own computer; YouTube, for the name of a video they save; Apple's
+  // podcast search, Zotero and Readwise when they bring things in from there; and a live-editing relay the person chooses
   // (decision 0069), which only ever receives end-to-end encrypted data. wss: has to be open because
   // the relay's address is theirs to pick; plain ws: only to this computer.
   // The account service, when there is one, for sign-in, profiles and feedback.
   // Google Drive, for sync, only when someone turns it on (and only the "Crate" folder there).
-  `connect-src 'self' blob: data: ipc: http://ipc.localhost https://api.anthropic.com https://api.github.com http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:* wss:${ACCOUNTS ? ` ${ACCOUNTS}` : ""}${GOOGLE_DRIVE ? " https://www.googleapis.com" : ""}`,
+  `connect-src 'self' blob: data: ipc: http://ipc.localhost https://api.anthropic.com https://openrouter.ai https://generativelanguage.googleapis.com https://api.openai.com https://www.youtube.com https://itunes.apple.com https://api.zotero.org https://readwise.io https://api.github.com http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:* wss:${ACCOUNTS ? ` ${ACCOUNTS}` : ""}${GOOGLE_DRIVE ? " https://www.googleapis.com" : ""}`,
   "worker-src 'self' blob:",
-  // Google's sign-in, in a hidden frame, to renew Drive access for sync without a pop-up.
-  `frame-src 'self' blob: data:${GOOGLE_DRIVE ? " https://accounts.google.com" : ""}`,
+  // Google's sign-in, in a hidden frame, to renew Drive access for sync without a pop-up. And YouTube's
+  // own player, for videos the person saved.
+  `frame-src 'self' blob: data: https://www.youtube-nocookie.com${GOOGLE_DRIVE ? " https://accounts.google.com" : ""}`,
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'none'",

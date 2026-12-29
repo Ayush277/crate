@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { FindBar } from "@/components/find/find-bar";
 import { findPattern, matchesIn, NO_OPTIONS, type FindOptions } from "@/lib/find";
 import { cx } from "@crate/ui";
+import { cellAt, useSpot } from "@/lib/spot";
 import { delimiterLabel, parseDelimited } from "@/lib/viewers/parse";
 import { Meta, Sep, ToolbarToggle, truncationNotice, ViewerError, ViewerFrame, ViewerNotice, type ViewerProps } from "./frame";
 import { useDecoded } from "./text-viewer";
@@ -41,7 +42,9 @@ export default function CsvViewer({ file, blob }: ViewerProps) {
     return out;
   }, [re, table, body, header]);
   const marked = useMemo(() => new Set(hits.map((h) => `${h.r}:${h.c}`)), [hits]);
-  const now = hits[Math.min(hit, hits.length - 1)] ?? null;
+  /** The cell an answer pointed at. */
+  const [spot, setSpot] = useState<{ r: number; c: number } | null>(null);
+  const now = finding ? (hits[Math.min(hit, hits.length - 1)] ?? null) : spot;
   const cell = (r: number, c: number) => (now?.r === r && now.c === c ? "bg-[#ff9d2e] text-black" : marked.has(`${r}:${c}`) ? "bg-warn/25" : "");
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual manages its own memoisation
   const virtual = useVirtualizer({ count: body.length, getScrollElement: () => scroller.current, estimateSize: () => ROW_H, overscan: 20 });
@@ -54,6 +57,14 @@ export default function CsvViewer({ file, blob }: ViewerProps) {
     if (el && (left < el.scrollLeft + NUM_W || left + COL_W > el.scrollLeft + el.clientWidth)) el.scrollLeft = Math.max(0, left - el.clientWidth / 2);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the current match changes
   }, [now]);
+
+  useSpot(file.id, table !== null, (s) => {
+    const at = s.cell ? cellAt(s.cell) : null;
+    if (!at) return false;
+    setFinding(false);
+    setSpot({ r: at.r - (header ? 1 : 0), c: at.c });
+    return true;
+  });
 
   if (d === null || table === null) return <p className="p-6 text-sm text-ink-3" role="status">Reading…</p>;
   if ("error" in d) return <ViewerError file={file} title="Couldn't read this file">{d.error}</ViewerError>;

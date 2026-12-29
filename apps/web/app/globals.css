@@ -117,6 +117,14 @@
   --border-subtle: var(--solid-line-subtle); --border: var(--solid-line);
   --elev-0: var(--solid-elev-0); --elev-1: var(--solid-elev-1); --elev-2: var(--solid-elev-2);
 }
+/* On a phone the chat is a sheet over the file, so it's solid: nothing under it shows through the words. */
+@media (max-width: 1023px) {
+  .crate-chat-pane {
+    --bg-surface: var(--solid-surface); --bg-app: var(--solid-app); --bg-sunken: var(--solid-sunken);
+    --border-subtle: var(--solid-line-subtle); --border: var(--solid-line);
+    --elev-0: var(--solid-elev-0); --elev-1: var(--solid-elev-1); --elev-2: var(--solid-elev-2);
+  }
+}
 /* The desk around a document's pages: the glass shows through it. */
 .crate-viewer:has(.crate-pdf-canvas):not(:fullscreen) { background-color: transparent; }
 .crate-float {
@@ -721,6 +729,8 @@ a, button, summary, [role="button"], [role="tab"] { -webkit-tap-highlight-color:
 ::highlight(crate-find-current) { background-color: rgb(255 140 0 / 0.75); color: inherit; }
 .textLayer ::highlight(crate-find), .textLayer ::highlight(crate-find-current) { color: transparent; }
 ::highlight(crate-speak) { background-color: color-mix(in srgb, var(--accent) 28%, transparent); }
+::highlight(crate-spot) { background-color: rgb(255 214 10 / 0.55); color: inherit; }
+.textLayer ::highlight(crate-spot) { background-color: rgb(255 214 10 / 0.5); color: transparent; }
 .textLayer ::highlight(crate-speak) { background-color: rgb(39 71 217 / 0.25); color: transparent; }
 
 /* A page's outline while a file opens; it waits a moment, so files that open at once don't flicker. */

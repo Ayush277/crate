@@ -2,7 +2,7 @@
 
 import type { FileRecord } from "@crate/file-core";
 import { Button, cx, IconButton, Segmented, Tooltip } from "@crate/ui";
-import { ALargeSmall, ArrowDownToLine, ChevronLeft, ChevronRight, Minus, PanelTop, Pause, Pencil, Plus, SlidersHorizontal, Volume2, X } from "lucide-react";
+import { ALargeSmall, ArrowDownToLine, ChevronLeft, ChevronRight, Minus, PanelTop, Pause, Pencil, Plus, SlidersHorizontal, Sparkles, Volume2, X } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useShell } from "@/components/shell/shell-context";
 import { enterFullscreen, isFullscreen, leaveFullscreen } from "@/lib/fullscreen";
@@ -46,7 +46,7 @@ export interface Neighbours {
  * page's colour and text the way you like, and shows controls that fade while you read. On a phone
  * nothing shows but a small button, and the controls wait behind it.
  */
-export function Reader({ file, kind, neighbours, onEdit, children }: { file: FileRecord; kind: ReaderKind | null; neighbours: Neighbours; /** Leaves reading and starts editing, for files that can. */ onEdit?: (() => void) | undefined; children: ReactNode }) {
+export function Reader({ file, kind, neighbours, onEdit, onAsk, children }: { file: FileRecord; kind: ReaderKind | null; neighbours: Neighbours; /** Leaves reading and starts editing, for files that can. */ onEdit?: (() => void) | undefined; /** Leaves reading and opens the chat about this file. */ onAsk?: (() => void) | undefined; children: ReactNode }) {
   const { prefs, reading } = useShell();
   const quiet = useHandheld();
   const host = useRef<HTMLDivElement>(null);
@@ -63,7 +63,7 @@ export function Reader({ file, kind, neighbours, onEdit, children }: { file: Fil
       style={on ? ({ "--read-size": prefs.readSize, "--read-line": SPACING[prefs.readSpacing], "--read-width": WIDTH[prefs.readWidth], "--read-face": FACE[prefs.readFace] } as CSSProperties) : undefined}
     >
       {children}
-      {on ? <Controls file={file} kind={kind} scroller={scroller} place={place} neighbours={neighbours} quiet={quiet} onEdit={onEdit} /> : null}
+      {on ? <Controls file={file} kind={kind} scroller={scroller} place={place} neighbours={neighbours} quiet={quiet} onEdit={onEdit} onAsk={onAsk} /> : null}
     </div>
   );
 }
@@ -175,7 +175,7 @@ function useAutoScroll(scroller: HTMLElement | null, speed: number) {
   return { on: on && !!scroller, toggle: () => setOn((v) => !v) };
 }
 
-function Controls({ file, kind, scroller, place, neighbours, quiet, onEdit }: { file: FileRecord; kind: ReaderKind; scroller: HTMLElement | null; place: Place | null; neighbours: Neighbours; /** On a phone: nothing shows until its button is pressed. */ quiet: boolean; onEdit?: (() => void) | undefined }) {
+function Controls({ file, kind, scroller, place, neighbours, quiet, onEdit, onAsk }: { file: FileRecord; kind: ReaderKind; scroller: HTMLElement | null; place: Place | null; neighbours: Neighbours; /** On a phone: nothing shows until its button is pressed. */ quiet: boolean; onEdit?: (() => void) | undefined; onAsk?: (() => void) | undefined }) {
   const { prefs, setPrefs, setReading, overlay } = useShell();
   const [awake, setAwake] = useState(true);
   const [panel, setPanel] = useState(false);
@@ -319,6 +319,11 @@ function Controls({ file, kind, scroller, place, neighbours, quiet, onEdit }: { 
               {onEdit ? (
                 <Button size="sm" variant="ghost" icon={<Pencil size={14} aria-hidden />} onClick={onEdit}>
                   {kind === "pdf" ? "Annotate" : "Edit"}
+                </Button>
+              ) : null}
+              {onAsk ? (
+                <Button size="sm" variant="ghost" icon={<Sparkles size={14} aria-hidden />} onClick={onAsk}>
+                  Ask AI
                 </Button>
               ) : null}
             </>

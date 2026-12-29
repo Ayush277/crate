@@ -36,6 +36,7 @@ export type ShortcutId =
   | "newDocument"
   | "toggleInspector"
   | "readMode"
+  | "askAi"
   | "quickLook";
 
 /** A single chord: modifiers plus a KeyboardEvent.code. */
@@ -69,6 +70,7 @@ export const shortcuts: readonly Shortcut[] = [
   { id: "newDocument", label: "New document", group: "Files", chords: [{ alt: true, code: "KeyN" }] },
   { id: "toggleInspector", label: "Show or hide details", group: "Files", chords: [{ alt: true, code: "KeyI" }] },
   { id: "readMode", label: "Read in full screen", group: "Files", chords: [{ alt: true, code: "KeyR" }] },
+  { id: "askAi", label: "Ask AI about the open file", group: "Files", chords: [{ alt: true, code: "KeyA" }] },
   { id: "quickLook", label: "Quick look at the chosen file", group: "Files", chords: [{ code: "Space" }], inLists: true },
   { id: "newTab", label: "New tab", group: "Tabs", chords: [{ alt: true, code: "KeyT" }] },
   { id: "closeTab", label: "Close tab", group: "Tabs", chords: [{ alt: true, code: "KeyW" }] },

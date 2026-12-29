@@ -11,7 +11,9 @@ import { useLibrary } from "@/components/library/library-context";
 import { fileActive, folderMap } from "@/lib/library/ops";
 import { AppPage } from "@/components/shell/page";
 import { useShell } from "@/components/shell/shell-context";
-import { getClaudeKey, providerLabel } from "@/lib/ai/ai";
+import { providerLabel } from "@/lib/ai/ai";
+import { useKeyed } from "@/lib/ai/keys";
+import { PROVIDERS, type ProviderId } from "@/lib/ai/providers";
 import { useT } from "@/lib/i18n";
 import { dropDraft, readDraft } from "@/lib/account/sign-up-draft";
 import { LIMITS, profileProblems, type Profile, type ProfileEdit } from "@/lib/account/profile";
@@ -555,8 +557,7 @@ function PictureControls({ profile }: { profile: Profile }) {
 /** AI keys are kept on each device, never in the account (decision 0072). */
 function AiKeys() {
   const { prefs, navigate } = useShell();
-  const [hasKey, setHasKey] = useState(false);
-  useEffect(() => setHasKey(!!getClaudeKey()), []); // eslint-disable-line react-hooks/set-state-in-effect
+  const keyed = useKeyed().split(",").filter(Boolean);
   return (
     <Card title="AI keys on this device" icon={<KeyRound size={15} />}>
       <dl className="grid gap-1.5 text-sm">
@@ -565,15 +566,15 @@ function AiKeys() {
           <dd className="font-medium">{providerLabel(prefs)}</dd>
         </div>
         <div className="flex flex-wrap gap-2">
-          <dt className="text-ink-3">Claude API key</dt>
-          <dd className="font-medium">{hasKey ? "Added on this device" : "Not added"}</dd>
+          <dt className="text-ink-3">Connected on this device</dt>
+          <dd className="font-medium">{keyed.length ? keyed.map((id) => PROVIDERS[id as ProviderId].name).join(", ") : "None yet"}</dd>
         </div>
       </dl>
       <p className="mt-2 text-xs text-ink-3">
-        With your own key, Ask and Extract run on your paid AI account. Keys stay in this browser and are never saved to your Crate account, so add them on each device you use.
+        Keys stay in this browser and are never saved to your Crate account, so connect your AI on each device you use.
       </p>
       <Button size="sm" className="mt-3" onClick={() => navigate("/app/settings/ai/")}>
-        Manage AI keys
+        Choose your AI
       </Button>
     </Card>
   );

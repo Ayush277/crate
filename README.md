@@ -130,7 +130,10 @@ Eighteen of them, under **Tools** in the sidebar, free with a free account. They
 - **Copy text from a photo.** Printed English words, read on your device.
 - **Lock files with a password.** One encrypted file (AES-256-GCM) that hides names as well as contents. A forgotten password can't be recovered.
 - **Tags and ZIP.** Tag files and filter by tag, or pack several into one ZIP.
-- **Ask your files.** Answers with the passages they came from, and Extract to spreadsheet, using your own Claude API key or a model on your own computer (Ollama). Off until you choose one.
+- **Ask AI beside any file.** Every answer points to the exact page, line or cell, and pressing it takes you there. Sums are worked out by Crate from the sheet, not guessed by the AI, and a number or a source that doesn't check out is marked.
+- **Tell a file what to do.** “Total this by month”, “fix the spelling”, “add GST at 18%”: in Excel, CSV, Word, PowerPoint and text files. You see every change, untick what you don't want, accept, and undo any time. Formatting stays.
+- **Bring the AI you like.** Free ones without a card (OpenRouter, Google Gemini), your own Claude or OpenAI key, or a model on your own computer (Ollama). Off until you choose one. Keys stay on your device, and Crate says where your text goes before the first question.
+- **Ask your files.** Questions over the whole library, with the passages the answer came from, and Extract to spreadsheet.
 - **Share a link.** A read-only copy of a file packed into the link itself (the part after `#`), so nothing is uploaded. Signed in, you can make a short link instead: the file is encrypted on your device first, the key stays in the link, and you can delete it any time.
 - **Edit together, live.** Crate documents, Markdown and text files can be edited by several people at once, with everyone's cursor and name. Send an edit link or a view-only link from the file's **Live** button. Changes are encrypted on each device with a key that only travels in the link, so the relay that passes them on can't read them, and it refuses changes from view-only links. Everyone keeps their own copy, offline edits merge on reconnecting, and the owner can stop sharing for everyone. See [the relay](apps/relay/README.md).
 - **Your language.** Menus, navigation, the library and settings in English, हिन्दी (Hindi), Español or Français. Settings → Appearance → Language.
@@ -153,7 +156,7 @@ On an Intel Mac, Windows or a Chromebook, install Crate from the browser instead
 
 ## Calm by design
 
-- **Your files stay on your device.** They live in your browser (IndexedDB and OPFS) or, in the Mac app, on disk. Crate sends nothing unless you choose to: Drive sync copies files to your own Google Drive, Ask with Claude sends passages to Anthropic, a short link stores an encrypted copy, and live files, Phone to computer and Collect files pass encrypted data through a relay when they need one.
+- **Your files stay on your device.** They live in your browser (IndexedDB and OPFS) or, in the Mac app, on disk. Crate sends nothing unless you choose to: Drive sync copies files to your own Google Drive, asking AI sends the question and the text of the files it's about to the AI you chose, a short link stores an encrypted copy, and live files, Phone to computer and Collect files pass encrypted data through a relay when they need one.
 - **Works without a connection.** After it has been opened once, Crate opens with no internet.
 - **Files are untrusted.** Nothing inside a file is ever run: no scripts in PDFs or SVGs, no macros, no remote images.
 - **Honest labels.** Each format is tested before it's marked available, the notes say where that was only on sample files, and anything that isn't kept is listed.

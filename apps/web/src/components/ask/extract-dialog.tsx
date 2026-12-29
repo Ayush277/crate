@@ -7,6 +7,7 @@ import { useRef, useState } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { useShell } from "@/components/shell/shell-context";
 import { useTextIndex } from "@/components/search/text-index";
+import { chooseAi } from "@/components/ai/use-ai";
 import { aiReady, providerLabel, structured } from "@/lib/ai/ai";
 import { EXTRACT_SYSTEM, extractPrompt, foundInText, parseColumns, PRESETS, rowSchema, rowsToBook, type ExtractRow } from "@/lib/ai/extract";
 import { fileHref } from "@/lib/places";
@@ -102,12 +103,9 @@ export default function ExtractDialog({ files, onClose }: { files: FileRecord[];
             ) : (
               <Button
                 variant="primary"
-                onClick={() => {
-                  onClose();
-                  navigate("/app/settings/ai/");
-                }}
+                onClick={() => void chooseAi()}
               >
-                Choose an AI
+                Choose your AI
               </Button>
             )}
           </>

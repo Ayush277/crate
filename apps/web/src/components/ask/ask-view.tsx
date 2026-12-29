@@ -8,6 +8,7 @@ import { AppPage } from "@/components/shell/page";
 import { useShell } from "@/components/shell/shell-context";
 import { useLibrary } from "@/components/library/library-context";
 import { useTextIndex } from "@/components/search/text-index";
+import { chooseAi } from "@/components/ai/use-ai";
 import { aiReady, chat, providerLabel, type ChatTurn } from "@/lib/ai/ai";
 import { ASK_SYSTEM, askMessage, pickSources, splitCitations, type Source } from "@/lib/ai/ask";
 import { askWithSkills, fillInstructions, findMentions, searchSkills, stripMentions, type Skill } from "@/lib/ai/skills";
@@ -150,7 +151,7 @@ export function AskView() {
       }
     >
         <div className="mx-auto flex max-w-[760px] flex-col gap-6">
-          {ready.ok ? null : <BringYourOwnAi onSettings={() => navigate("/app/settings/ai/")} />}
+          {ready.ok ? null : <BringYourOwnAi onConnect={() => void chooseAi()} />}
           <div className="flex flex-wrap items-center gap-2 text-xs text-ink-2">
             <span>Asking</span>
             {scopeFile ? (
@@ -298,22 +299,18 @@ export function AskView() {
 }
 
 /** Says plainly that written answers need an AI of the person's own, and what each choice costs. */
-function BringYourOwnAi({ onSettings }: { onSettings: () => void }) {
+function BringYourOwnAi({ onConnect }: { onConnect: () => void }) {
   return (
     <section aria-label="Bring your own AI" className="flex flex-wrap items-start gap-x-4 gap-y-3 rounded-lg border border-line-subtle bg-surface p-4">
       <span className="grid size-9 shrink-0 place-items-center rounded-md bg-accent/12 text-accent">
         <KeyRound size={17} aria-hidden />
       </span>
       <div className="min-w-[220px] flex-1">
-        <h3 className="text-sm font-semibold text-ink">Written answers: bring your own AI</h3>
-        <p className="mt-1 text-sm text-ink-2">Crate is free and has no AI of its own. Without one, this page still finds the right passages, on this device. For answers in sentences, connect either:</p>
-        <ul className="mt-2 flex list-disc flex-col gap-0.5 pl-5 text-sm text-ink-2">
-          <li>Claude, with your own Anthropic API key. Anthropic charges you for what you use.</li>
-          <li>Ollama, a free model that runs on your own computer.</li>
-        </ul>
+        <h3 className="text-sm font-semibold text-ink">Want written answers?</h3>
+        <p className="mt-1 text-sm text-ink-2">Without one, this page still finds the right passages, on this device. For answers in sentences, connect a free AI in two clicks, no card needed, or use your own key.</p>
       </div>
-      <Button size="sm" onClick={onSettings}>
-        Connect an AI
+      <Button size="sm" onClick={onConnect}>
+        Choose your AI
       </Button>
     </section>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSpot } from "@/lib/spot";
 import { getFormat } from "@crate/file-core";
 import { useEffect, useRef, useState } from "react";
 import { Meta, Sep, ViewerError, ViewerFrame, ViewerNotice, type ViewerProps } from "./frame";
@@ -33,6 +34,12 @@ export default function MediaViewer({ file, blob }: ViewerProps) {
 
   // canPlayType is only a hint ("maybe"), so the element's own error is what decides.
   const support = typeof document !== "undefined" ? document.createElement(audio ? "audio" : "video").canPlayType(mime) : "";
+  useSpot(file.id, meta !== null, (s) => {
+    if (s.at === undefined || !el.current) return false;
+    el.current.currentTime = s.at;
+    void el.current.play().catch(() => undefined);
+    return true;
+  });
 
   if (failed) {
     return (

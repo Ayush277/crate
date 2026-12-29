@@ -1,5 +1,6 @@
 "use client";
 
+import { ConnectAiHost } from "@/components/ai/connect-ai";
 import { IconPickerHost } from "@/components/library/custom-icon";
 import { MeetingNotesHost } from "@/components/meetings/meeting-notes";
 import { Welcome } from "./welcome";
@@ -166,6 +167,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
       <ShortcutsDialog />
       <MeetingNotesHost />
       <IconPickerHost />
+      <ConnectAiHost />
       <NavDrawer />
       <Welcome />
       <PlannerReminders />

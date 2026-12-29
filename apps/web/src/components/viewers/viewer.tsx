@@ -6,6 +6,7 @@ import { useEffect, useState, type ComponentType } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { ViewerError, type ViewerProps } from "./frame";
 import { ViewerSkeleton } from "./skeleton";
+import { useReload } from "@/lib/editing/bus";
 import type { LiveProvider } from "@/lib/live/provider";
 
 const loading = () => <ViewerSkeleton label="Loading…" />;
@@ -98,6 +99,7 @@ export function FileViewer({ file, editing, live, room = null }: { file: FileRec
     setBlob(null);
     setGeneration((g) => g + 1);
   };
+  useReload(file.id, reload);
 
   // Editors own their content once open; viewers re-read after a save so they show the latest.
   // Annotating a PDF doesn't touch its bytes, so it doesn't count: re-reading would reload the PDF.

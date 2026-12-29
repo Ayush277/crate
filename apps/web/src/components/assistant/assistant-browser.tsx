@@ -1,8 +1,10 @@
 "use client";
 
-import { Button, cx, IconButton, Tooltip } from "@crate/ui";
-import { AppWindow, ExternalLink, Magnet, PanelRightOpen, RotateCw, X } from "lucide-react";
+import type { FileRecord } from "@crate/file-core";
+import { Button, cx, IconButton, Tooltip, useToast } from "@crate/ui";
+import { AppWindow, ClipboardCopy, ExternalLink, Magnet, PanelRightOpen, RotateCw, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useTextIndex } from "@/components/search/text-index";
 import { call, useOnDesktop } from "@/lib/desktop/native";
 
 export const AI_SITES = [
@@ -27,8 +29,21 @@ const OVERLAY = '[role="dialog"][data-state="open"], [role="alertdialog"][data-s
  * placed exactly over this panel; in a web browser those sites refuse to be shown inside another
  * page, so Crate opens them in a window placed beside this one instead.
  */
-export function AssistantBrowser() {
+export function AssistantBrowser({ file }: { file: FileRecord }) {
   const desktop = useOnDesktop();
+  const index = useTextIndex();
+  const toast = useToast();
+  /** These sites know nothing about the file, so its text can be copied to paste there. */
+  const copyText = async () => {
+    try {
+      const text = ((await index.ensure(file))?.pages ?? []).join("\n\n").trim();
+      if (!text) throw new Error();
+      await navigator.clipboard.writeText(`“${file.name}”:\n\n${text.slice(0, 60_000)}`);
+      toast.show({ message: text.length > 60_000 ? "Copied the first part of the file. Paste it into the chat." : "Copied the file's text. Paste it into the chat." });
+    } catch {
+      toast.show({ message: "Couldn't copy the text of this file.", tone: "danger" });
+    }
+  };
   const [site, setSite] = useState<AiSiteId>(() => {
     try {
       const v = window.localStorage.getItem(SITE_KEY);
@@ -167,6 +182,11 @@ export function AssistantBrowser() {
           ))}
         </div>
         <span className="flex-1" />
+        <Tooltip content="Copy this file's text, to paste into the site">
+          <IconButton label="Copy this file's text" size="sm" onClick={() => void copyText()}>
+            <ClipboardCopy size={14} aria-hidden />
+          </IconButton>
+        </Tooltip>
         {desktop ? (
           <IconButton label={`Reload ${current.name}`} size="sm" onClick={() => void call("ai_reload").catch(() => undefined)}>
             <RotateCw size={14} aria-hidden />
@@ -216,7 +236,7 @@ export function AssistantBrowser() {
           <Button variant="primary" icon={<PanelRightOpen size={14} aria-hidden />} onClick={() => dock()}>
             Dock {current.name} here
           </Button>
-          <p className="max-w-[36ch] text-2xs text-ink-3">You sign in to {current.name} yourself; Crate never sees what you type there. Use the Prompt tab to gather text from this file to paste in.</p>
+          <p className="max-w-[36ch] text-2xs text-ink-3">You sign in to {current.name} yourself; Crate never sees what you type there, and the site doesn&apos;t see your file. Copy its text with the button above.</p>
         </div>
       )}
     </div>
