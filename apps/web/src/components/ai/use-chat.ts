@@ -5,16 +5,19 @@ import { useToast } from "@crate/ui";
 import { useCallback, useEffect, useRef } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { useTextIndex } from "@/components/search/text-index";
-import { AiError, chat, roomFor, seesPictures, type AiSettings, type ChatTurn } from "@/lib/ai/ai";
+import { AiError, aiReady, chat, roomFor, seesPictures, type AiSettings, type ChatTurn } from "@/lib/ai/ai";
 import { applyOffer, bitsOf, isWork, numbersToCheck, prepare, readOffer, showOffer, splitReply } from "@/lib/ai/assistant";
 import { ASK_BOARD_SYSTEM, boardBits, boardText, cardsOn } from "@/lib/ai/board";
 import { chatNow, putChat, putTurn, stoppers, working, type Turn } from "@/lib/ai/chats";
 import { readForAi, strangeNumbers, type Reading } from "@/lib/ai/reading";
 import { cardWords, parseCanvas } from "@/lib/canvas/model";
 import { openBoard } from "@/lib/canvas/open-board";
+import { inOrder } from "@/lib/check/finding";
+import { checkByAi, checkByCrate } from "@/lib/check/run";
 import { flushFile, reloadFile } from "@/lib/editing/bus";
 import { liveFor } from "@/lib/live/rooms";
 import { fileHref } from "@/lib/places";
+import { dayKey } from "@/lib/planner/model";
 import { useAi } from "./use-ai";
 
 const BOARD_REFS = /\s*\[c\d+(?:\s*[,;]\s*c\d+)*\]/gi;
@@ -161,6 +164,44 @@ export function useChat(chatId: string | null) {
     [chatId, ai, read, getBytes],
   );
 
+  /** Check before you send: Crate's own checks first, at once and without AI, then the person's AI if there is one. */
+  const check = useCallback(async () => {
+    const c = chatId ? chatNow(chatId) : undefined;
+    const file = files.current.find((f) => f.id === c?.fileId);
+    if (!c || !file || stoppers.has(c.id)) return;
+    const label = "Check before I send it";
+    const turn: Turn = { id: crypto.randomUUID(), question: "Check this file before I send it: is anything wrong, missing or not matching?", label, files: [{ id: file.id, name: file.name }], state: "reading", answer: "", bits: [], odd: [], cut: [], at: Date.now() };
+    putChat(c.id, (x) => ({ ...x, at: turn.at, title: x.turns.length ? x.title : label, turns: [...x.turns, turn].slice(-60) }));
+    const stop = new AbortController();
+    stoppers.set(c.id, stop);
+    const put = (p: Partial<Turn>) => putTurn(c.id, turn.id, p);
+    try {
+      const r = await read(file.id);
+      const blob = await getBytes(files.current.find((f) => f.id === file.id) ?? file);
+      stop.signal.throwIfAborted();
+      const own = await checkByCrate(r, blob ?? new Blob(), dayKey(new Date()));
+      const answer = (list: typeof own) => list.map((f) => `${f.title}: ${f.note}`).join("\n") || "Nothing wrong found.";
+      if (!aiReady(ai.settings).ok || (r.kind === "lines" && !r.lines.length)) {
+        put({ state: "done", answer: answer(own), check: { state: "alone", list: own } });
+        return;
+      }
+      put({ state: "writing", check: { state: "looking", list: own } });
+      try {
+        const more = await checkByAi(ai.settings, r, own, stop.signal);
+        const all = inOrder([...own, ...more]);
+        put({ state: "done", answer: answer(all), check: { state: "done", list: all } });
+      } catch (e) {
+        put({ state: "done", answer: answer(own), check: stop.signal.aborted ? { state: "alone", list: own } : { state: "failed", list: own, problem: message(e) } });
+      }
+    } catch (e) {
+      if (stop.signal.aborted) put({ state: "stopped" });
+      else put({ state: "error", error: message(e), errorKind: "other" });
+    } finally {
+      stoppers.delete(c.id);
+      putChat(c.id, (x) => ({ ...x }));
+    }
+  }, [chatId, ai.settings, read, getBytes]);
+
   const stop = useCallback(() => void (chatId && stoppers.get(chatId)?.abort()), [chatId]);
 
   const accept = useCallback(
@@ -218,7 +259,7 @@ export function useChat(chatId: string | null) {
   );
   const refuse = useCallback((turnId: string) => void (chatId && putTurn(chatId, turnId, (t) => ({ changes: { ...t.changes!, state: "no" } }))), [chatId]);
 
-  return { ask, stop, accept, undo, refuse, ai };
+  return { ask, check, stop, accept, undo, refuse, ai };
 }
 
 export const openFileHref = (f: Pick<FileRecord, "id">) => fileHref(f.id);

@@ -29,12 +29,15 @@ import {
   PinOff,
   TableProperties,
   FileArchive, FolderCog, Lock, MoreHorizontal, Tag, Link2, Radio, Archive, ArchiveRestore, LayoutTemplate, NotebookPen } from "lucide-react";
-import { ScanLine } from "lucide-react";
+import { ClipboardCheck, GitCompareArrows, Languages, PenLine, Presentation, ScanLine, Sparkles } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { SCAN_HREF, scannable, sendToScanner } from "@/lib/tools/scan-inbox";
 import { fileHref, folderHref } from "@/lib/places";
 import { itemId, type Item } from "@/lib/library/ops";
 import { useShell } from "@/components/shell/shell-context";
+import { readableByAi } from "@/lib/ai/readable";
+import { toolHref, type ToolId } from "@/lib/tools/list";
+import type { FileRecord } from "@crate/file-core";
 import { useLibrary } from "./library-context";
 import { useLibraryUI } from "./library-ui";
 import { extractable } from "@/lib/search/extract";
@@ -47,6 +50,8 @@ import { FOLDER_COLOURS, togglePin } from "@/lib/pins";
 import { useT } from "@/lib/i18n";
 import { liveKind } from "@/components/live/live-kind";
 import { notebookable, useNotebookCopy } from "./notebook-copy";
+
+const readable = (f: FileRecord) => f.formatId !== "canvas" && readableByAi(f);
 
 /** Whether the files share at least one conversion (checked by format, so it's cheap). */
 function convertible(files: { formatId: string }[]): boolean {
@@ -85,6 +90,8 @@ export function useItemActions(context: ListContext) {
   const ui = useLibraryUI();
   const { dispatchTabs, navigate, prefs, setPrefs } = useShell();
   const open = useOpenItem();
+  /** The page for a job, with the files it's for. */
+  const job = (id: ToolId, files: readonly FileRecord[]) => navigate(`${toolHref(id)}&f=${files.map((f) => encodeURIComponent(f.id)).join(",")}`);
 
   /** `look` is the list's own quick look, whose arrow keys go through the files around this one. */
   return (items: Item[], look?: (item: Item) => void): Action[] => {
@@ -156,7 +163,17 @@ export function useItemActions(context: ListContext) {
       a.push({ id: "scan", label: t("Scan to PDF…"), icon: <ScanLine size={14} aria-hidden />, run: () => (sendToScanner(files), navigate(SCAN_HREF)) });
     }
     if (files.length && files.length === items.length && files.length <= 100 && files.every((f) => extractable(f))) {
-      a.push({ id: "extract", label: t("Extract to spreadsheet…"), icon: <TableProperties size={14} aria-hidden />, run: () => ui.openExtract(files) });
+      a.push({ id: "extract", label: t("Put into Excel…"), icon: <TableProperties size={14} aria-hidden />, run: () => job("bills", files) });
+    }
+    if (single?.type === "file" && readable(single.file)) {
+      a.push({ id: "check", label: t("Check before you send"), icon: <ClipboardCheck size={14} aria-hidden />, run: () => job("check", files) });
+      a.push({ id: "translate", label: t("Translate…"), icon: <Languages size={14} aria-hidden />, run: () => job("translate", files) });
+      a.push({ id: "slides", label: t("Make slides from it…"), icon: <Presentation size={14} aria-hidden />, run: () => job("slides", files) });
+      if (single.file.formatId === "pdf") a.push({ id: "fill", label: t("Fill this form…"), icon: <PenLine size={14} aria-hidden />, run: () => job("fill", files) });
+    }
+    if (files.length === items.length && (files.length === 1 || files.length === 2) && files.every(readable)) {
+      // The newer one first.
+      a.push({ id: "compare", label: files.length === 2 ? t("What changed between them?") : t("What changed?"), icon: <GitCompareArrows size={14} aria-hidden />, run: () => job("compare", [...files].sort((x, y) => y.modifiedAt - x.modifiedAt)) });
     }
     if (single?.type === "file" && single.file.formatId === "pdf") {
       a.push({ id: "pdfTools", label: t("PDF tools…"), icon: <Layers size={14} aria-hidden />, run: () => ui.openPdfTools(single.file) });
@@ -206,7 +223,8 @@ export function useItemActions(context: ListContext) {
 const TOP = ["open", "quickLook", "sideBySide", "rename", "share", "star", "move", "restore"];
 const GROUPS: { id: string; label: string; icon: ReactNode; ids: string[] }[] = [
   { id: "organise", label: "Organise", icon: <FolderCog size={14} aria-hidden />, ids: ["newFolderWith", "names", "tags", "pin", "icon", "folderColour", "template", "archive", "unarchive"] },
-  { id: "convert", label: "Convert and combine", icon: <ArrowRightLeft size={14} aria-hidden />, ids: ["convert", "scan", "extract", "pdfTools", "mergePdfs", "notebook", "zip"] },
+  { id: "jobs", label: "Work on it", icon: <Sparkles size={14} aria-hidden />, ids: ["check", "extract", "compare", "fill", "translate", "slides"] },
+  { id: "convert", label: "Convert and combine", icon: <ArrowRightLeft size={14} aria-hidden />, ids: ["convert", "scan", "pdfTools", "mergePdfs", "notebook", "zip"] },
   { id: "more", label: "More", icon: <MoreHorizontal size={14} aria-hidden />, ids: ["openTab", "reveal", "live", "duplicate", "download", "lock"] },
 ];
 const LAST = ["trash", "deleteForever"];

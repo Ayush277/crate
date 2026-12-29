@@ -1,4 +1,5 @@
 import type { ShortcutId } from "./shortcuts.ts";
+import { TOOLS } from "./tools/list.ts";
 
 export type PlaceId = "home" | "recent" | "starred" | "library" | "money" | "planner" | "saved" | "boards" | "graph" | "templates" | "tools" | "ask" | "team" | "archive" | "trash" | "settings";
 
@@ -98,7 +99,8 @@ export function titleForPath(path: string): string {
     const s = settingsSections.find((x) => x.id === section);
     return s ? `Settings · ${s.label}` : "Settings";
   }
-  return places.find((x) => x.href === p)?.label ?? "Crate";
+  const tool = p === "/app/tools/" ? hrefParam(path, "t") : null;
+  return TOOLS.find((x) => x.id === tool)?.label ?? places.find((x) => x.href === p)?.label ?? "Crate";
 }
 
 export function placeForPath(path: string): PlaceId | null {
@@ -136,4 +138,15 @@ export function takeJumped(id: string): boolean {
   if (jumped !== id) return pages.has(id);
   jumped = null;
   return true;
+}
+
+/** The page a full web address leads to when it's one of Crate's own, or null. */
+export function inCrate(url: string): string | null {
+  try {
+    const u = new URL(url);
+    const own = u.hostname === "cratefiles.vercel.app" || (typeof location !== "undefined" && u.host === location.host);
+    return own && u.pathname.startsWith("/app/") ? `${u.pathname}${u.search}` : null;
+  } catch {
+    return null;
+  }
 }

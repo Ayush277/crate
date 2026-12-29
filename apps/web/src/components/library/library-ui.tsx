@@ -24,7 +24,6 @@ const PdfToolsDialog = lazy(() => import("@/components/pdf-tools/pdf-tools-dialo
 import type { PdfToolMode } from "@/components/pdf-tools/pdf-tools-dialog";
 const MergeDialog = lazy(() => import("@/components/pdf-tools/merge-dialog"));
 const ConvertDialog = lazy(() => import("@/components/convert/convert-dialog"));
-const ExtractDialog = lazy(() => import("@/components/ask/extract-dialog"));
 const ShareDialog = lazy(() => import("@/components/share/share-dialog"));
 const LockDialog = lazy(() => import("./lock-dialog"));
 const TagsDialog = lazy(() => import("./tags-dialog"));
@@ -41,7 +40,6 @@ type DialogState =
   | { kind: "pdfTools"; file: FileRecord; mode?: PdfToolMode }
   | { kind: "mergePdfs"; files: FileRecord[] }
   | { kind: "convert"; files: FileRecord[] }
-  | { kind: "extract"; files: FileRecord[] }
   | { kind: "share"; file: FileRecord }
   | { kind: "live"; file: FileRecord }
   | { kind: "tags"; files: FileRecord[] }
@@ -71,7 +69,6 @@ interface LibraryUIValue {
   /** Join whole PDFs into one new file. */
   openMerge: (files: FileRecord[]) => void;
   /** Read the same fields out of several files into one new spreadsheet. */
-  openExtract: (files: FileRecord[]) => void;
   /** Pack a file into a read-only link. */
   openShare: (file: FileRecord) => void;
   openLive: (file: FileRecord) => void;
@@ -287,7 +284,6 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       openPdfTools: (file: FileRecord, mode?: PdfToolMode) => requireAccount("pdf") && setDialog({ kind: "pdfTools", file, mode }),
       openMerge: (files: FileRecord[]) => requireAccount("merge") && setDialog({ kind: "mergePdfs", files }),
       openConvert: (files: FileRecord[]) => requireAccount("convert") && setDialog({ kind: "convert", files }),
-      openExtract: (files: FileRecord[]) => requireAccount("extract") && setDialog({ kind: "extract", files }),
       openShare: (file: FileRecord) => requireAccount("share") && setDialog({ kind: "share", file }),
       openLive: (file: FileRecord) => requireAccount("live") && setDialog({ kind: "live", file }),
       openTags: (files) => setDialog({ kind: "tags", files }),
@@ -353,9 +349,9 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       {dialog?.kind === "move" ? <MoveDialog items={dialog.items} onClose={close} /> : null}
       {dialog?.kind === "newFolder" ? <NewFolderDialog parentId={dialog.parentId} preselected={dialog.files ?? []} onClose={close} /> : null}
       {dialog?.kind === "newFile" ? <NewFileDialog kind={dialog.fileKind} folderId={dialog.folderId} onClose={close} /> : null}
-      {dialog?.kind === "pdfTools" || dialog?.kind === "mergePdfs" || dialog?.kind === "convert" || dialog?.kind === "extract" || dialog?.kind === "share" || dialog?.kind === "live" ? (
+      {dialog?.kind === "pdfTools" || dialog?.kind === "mergePdfs" || dialog?.kind === "convert" || dialog?.kind === "share" || dialog?.kind === "live" ? (
         <Suspense fallback={null}>
-          {dialog.kind === "pdfTools" ? <PdfToolsDialog file={dialog.file} mode={dialog.mode} onClose={close} /> : dialog.kind === "mergePdfs" ? <MergeDialog files={dialog.files} onClose={close} /> : dialog.kind === "extract" ? <ExtractDialog files={dialog.files} onClose={close} /> : dialog.kind === "share" ? <ShareDialog file={dialog.file} onClose={close} /> : dialog.kind === "live" ? <LiveDialog file={dialog.file} onClose={close} /> : <ConvertDialog files={dialog.files} onClose={close} />}
+          {dialog.kind === "pdfTools" ? <PdfToolsDialog file={dialog.file} mode={dialog.mode} onClose={close} /> : dialog.kind === "mergePdfs" ? <MergeDialog files={dialog.files} onClose={close} /> : dialog.kind === "share" ? <ShareDialog file={dialog.file} onClose={close} /> : dialog.kind === "live" ? <LiveDialog file={dialog.file} onClose={close} /> : <ConvertDialog files={dialog.files} onClose={close} />}
         </Suspense>
       ) : null}
       {dialog?.kind === "quickLook" ? (

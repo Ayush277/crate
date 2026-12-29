@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { Bit, Offer, OfferRow } from "./assistant";
+import type { Checked } from "@/components/ai/check-list";
 import type { Reading } from "./reading";
 
 /**
@@ -26,6 +27,8 @@ export interface Turn {
   error?: string;
   errorKind?: "setup" | "limit" | "stopped" | "other";
   changes?: Changes;
+  /** The list from Check before you send. */
+  check?: Checked;
   at: number;
 }
 export interface Changes {
@@ -66,7 +69,7 @@ function load(): readonly Chat[] {
       .map((c) => ({
         ...c,
         // Whatever was going on when the page closed is over.
-        turns: c.turns.map((t) => ({ ...t, state: t.state === "reading" || t.state === "writing" ? ("stopped" as const) : t.state, ...(t.changes && ["writing", "open", "saving"].includes(t.changes.state) ? { changes: { ...t.changes, state: "gone" as const } } : {}) })),
+        turns: c.turns.map((t) => ({ ...t, state: t.state === "reading" || t.state === "writing" ? ("stopped" as const) : t.state, ...(t.check?.state === "looking" ? { check: { ...t.check, state: "alone" as const } } : {}), ...(t.changes && ["writing", "open", "saving"].includes(t.changes.state) ? { changes: { ...t.changes, state: "gone" as const } } : {}) })),
       }));
   } catch {
     chats = [];

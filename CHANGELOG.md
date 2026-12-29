@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Six office jobs, in Tools, in a file's menu (Work on it) and as buttons in the chat. Each value or line opens the file at the place it came from.
+  - Bills to Excel: drop many bills, photos, scans or bank statements, and get one sheet with a row for each, live totals, sums by month and by seller, and a link back to every bill. Totals that don't add up, a GST number that can't be right and the same bill twice are marked. Without an AI, Crate reads plain bills by itself. Also for agreements, CVs, or columns you name. It replaces Extract to spreadsheet.
+  - Check before you send: wrong totals, dates that don't exist or don't match their weekday, blanks, amounts that differ in words and figures, names spelled two ways, sheet formulas that miss a row, and what's hidden inside a file, such as comments, tracked changes and a photo's location. Crate does this alone; your AI then reads it once more if you have one, and can fix the wording.
+  - What changed: two files, or a file and one of its older versions, with every changed amount, date and sentence. It can be saved as a Word file.
+  - Fill my form: a PDF form filled from your own papers, with the source beside each answer.
+  - Translate: into 22 languages, with the layout, tables and pictures of Word, PowerPoint and Excel files kept. Crate checks that every number is still there. A PDF comes out as a Word file.
+  - File to presentation: slides you look over and change first, then a PowerPoint with real charts. Crate reads or works out every number in a chart, and each slide says where it's from.
+- Tools tabs carry the name of the tool. New sheets made by Crate have columns wide enough for dates and money.
 - Boards, with AI. Drop files on a board and each one becomes short cards in its own frame: amounts, dates, people, things to do. Press a card's source and the file opens beside the board at that exact line, page or cell. Crate looks up the words itself, so a card it can't back says “No source”, and totals from a sheet are worked out by Crate. Cards from different files that are about the same thing are joined, and the ones that don't agree are marked in red. Ask the whole board a question, see every name, amount and date on it, make a mind map of a file or of the board, or turn it into a Word report, slides or an Excel list with the sources listed. Reading can be stopped and carried on later, and new cards are added to a board without moving what's there.
 - Boards open again. A board opened as a file Crate couldn't show, with only a Download button. They're called boards everywhere now, not canvases; the files haven't changed.
 - PowerPoint files made by Crate from documents, notes and boards have an opening slide, left-aligned titles and text sized to fit. Markdown can become a Word or PowerPoint file, and headings in new Word files have room above them.

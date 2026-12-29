@@ -1,4 +1,10 @@
 export const TOOLS = [
+  { id: "bills", label: "Bills to Excel", note: "Many bills, receipts or statements become one sheet. Each row opens the bill it came from.", words: ["invoice", "receipts", "extract", "spreadsheet", "gst", "accountant", "statement", "data entry", "ai", "purchase register"] },
+  { id: "check", label: "Check before you send", note: "Finds wrong totals, blanks left empty, dates that don't exist and names that don't match.", words: ["mistakes", "proofread", "errors", "review", "spelling", "verify", "ai", "hidden", "comments"] },
+  { id: "compare", label: "What changed?", note: "Two versions of a file side by side: every changed amount, date and sentence.", words: ["compare", "difference", "diff", "versions", "contract", "agreement", "track changes"] },
+  { id: "fill", label: "Fill my form", note: "Fills a PDF form from your own papers. You check each answer, then sign.", words: ["pdf form", "application", "autofill", "fill in", "ai", "admission", "kyc"] },
+  { id: "translate", label: "Translate a file", note: "The same file in another language, with its layout, tables and pictures kept.", words: ["hindi", "english", "spanish", "language", "translation", "ai", "word", "powerpoint"] },
+  { id: "slides", label: "File to presentation", note: "A report or a sheet becomes slides, with charts drawn from the real numbers.", words: ["powerpoint", "pptx", "slides", "deck", "presentation", "ai", "charts"] },
   { id: "phone", label: "Phone to computer", note: "Scan a code with your phone and its files land here. No cable, app or account.", words: ["transfer", "airdrop", "send", "photos", "android", "iphone", "receive", "share", "wifi"] },
   { id: "collect", label: "Collect files", note: "Send one link, and other people's files arrive in a folder of yours.", words: ["file request", "receive", "upload", "assignment", "dropbox", "link", "share"] },
   { id: "focus", label: "Focus", note: "One file, a timer, and everything else out of the way.", words: ["timer", "pomodoro", "concentrate", "deep work", "study", "distraction"] },
@@ -22,6 +28,7 @@ export type ToolId = (typeof TOOLS)[number]["id"];
 
 /** The Tools page, by what you came to do. Each tool is in exactly one group. */
 export const TOOL_GROUPS: readonly { label: string; tools: readonly ToolId[] }[] = [
+  { label: "Office work", tools: ["bills", "check", "compare", "fill", "translate", "slides"] },
   { label: "Scan and photos", tools: ["scan", "photo", "passport", "qr"] },
   { label: "Study", tools: ["exam", "cards", "focus", "voice", "links"] },
   { label: "Money", tools: ["invoice", "money"] },

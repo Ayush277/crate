@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { useLibraryUI } from "@/components/library/library-ui";
 import { PickFiles } from "@/components/library/pick-files";
-import { readableByAi } from "@/components/ai/chat-box";
+import { readableByAi } from "@/lib/ai/readable";
 import { AppPage } from "@/components/shell/page";
 import { colourOf, parseCanvas, type CanvasDoc } from "@/lib/canvas/model";
 import { setOpenBoard } from "@/lib/canvas/open-board";

@@ -32,7 +32,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { readableByAi } from "@/components/ai/chat-box";
+import { readableByAi } from "@/lib/ai/readable";
 import { CardProof, kindIcon, NamesPane, ProofPane, proofSpot, WorkStrip } from "@/components/boards/board-parts";
 import { useBoardAi } from "@/components/boards/use-board-ai";
 import { useLibrary } from "@/components/library/library-context";

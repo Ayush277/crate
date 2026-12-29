@@ -14,7 +14,7 @@ import { columnName } from "@/components/viewers/csv-viewer";
 import { Meta, Sep, ToolbarToggle, ViewerError, ViewerFrame, ViewerNotice, ViewSwitch, type ViewerProps } from "@/components/viewers/frame";
 import { downloadBlob } from "@/lib/download";
 import { takenNames } from "@/lib/library/ops";
-import { fileHref } from "@/lib/places";
+import { fileHref, inCrate } from "@/lib/places";
 import {
   cellLink,
   columnCount,
@@ -202,7 +202,7 @@ interface Active {
 
 function Workspace({ file, blob, loaded, initial, editable, session, onReload, room }: { file: FileRecord; blob: Blob; loaded: LoadedBook; initial: BookModel; editable: boolean; session: Session<BookModel>; onReload: () => void; room: LiveProvider | null }) {
   const { guest } = useAccount();
-  const { prefs, setPrefs } = useShell();
+  const { prefs, setPrefs, navigate } = useShell();
   const [book, setBook] = useState(initial);
   const [past, setPast] = useState<BookModel[]>([]);
   const [future, setFuture] = useState<BookModel[]>([]);
@@ -1374,7 +1374,18 @@ function Workspace({ file, blob, loaded, initial, editable, session, onReload, r
           )}
           {!editable ? <span className="flex-1" /> : null}
           {activeLink ? (
-            <a href={activeLink} target="_blank" rel="noopener noreferrer" className="flex h-6 shrink-0 items-center gap-1 rounded-sm px-1.5 font-sans font-medium text-accent outline-none hover:bg-hover focus-visible:shadow-focus">
+            <a
+              href={activeLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => {
+                // A link to a file in Crate, as in a sheet of bills, opens here.
+                const own = inCrate(activeLink);
+                if (!own) return;
+                e.preventDefault();
+                navigate(own);
+              }}
+              className="flex h-6 shrink-0 items-center gap-1 rounded-sm px-1.5 font-sans font-medium text-accent outline-none hover:bg-hover focus-visible:shadow-focus">
               <ExternalLink size={12} aria-hidden /> Open link
             </a>
           ) : null}

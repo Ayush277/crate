@@ -68,7 +68,7 @@ export function CardProof({ info, clash, onProof }: { info: CardInfo; clash: boo
 }
 
 /** The file beside the board, open at the exact place a card came from. */
-export function ProofPane({ proof, file, onOpen, onClose }: { proof: Proof; file: FileRecord | null; onOpen: () => void; onClose: () => void }) {
+export function ProofPane({ proof, file, className, onOpen, onClose }: { proof: Proof; file: FileRecord | null; /** Where it sits; over the right side of the board unless said. */ className?: string; onOpen: () => void; onClose: () => void }) {
   useEffect(() => {
     if (file) askSpot(file.id, proofSpot(proof));
   }, [file, proof]);
@@ -82,7 +82,7 @@ export function ProofPane({ proof, file, onOpen, onClose }: { proof: Proof; file
     <section
       aria-label={`Proof in ${proof.name}`}
       data-proof
-      className="crate-solid crate-proof absolute inset-y-0 right-0 z-20 flex w-[min(560px,56%)] flex-col border-l border-line-subtle bg-raised shadow-2 max-md:inset-x-0 max-md:top-auto max-md:h-[68%] max-md:w-full max-md:rounded-t-xl max-md:border-l-0 max-md:border-t"
+      className={cx("crate-solid crate-proof flex flex-col border-line-subtle bg-raised", className ?? "absolute inset-y-0 right-0 z-20 w-[min(560px,56%)] border-l shadow-2 max-md:inset-x-0 max-md:top-auto max-md:h-[68%] max-md:w-full max-md:rounded-t-xl max-md:border-l-0 max-md:border-t")}
     >
       <header className="flex items-start gap-2 border-b border-line-subtle px-3 py-2">
         <div className="min-w-0 flex-1">

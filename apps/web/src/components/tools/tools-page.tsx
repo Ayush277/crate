@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@crate/ui";
-import { ArrowLeft, Bookmark, CalendarCheck, CalendarClock, CalendarRange, Crop, Files, FolderInput, GraduationCap, ImageDown, Inbox, Loader2, Mic, QrCode, ReceiptText, ScanLine, Smartphone, Timer, WalletCards, WandSparkles } from "lucide-react";
+import { ArrowLeft, Bookmark, ClipboardCheck, FileSpreadsheet, GitCompareArrows, Languages, PenLine, Presentation, CalendarCheck, CalendarClock, CalendarRange, Crop, Files, FolderInput, GraduationCap, ImageDown, Inbox, Loader2, Mic, QrCode, ReceiptText, ScanLine, Smartphone, Timer, WalletCards, WandSparkles } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, type ComponentType } from "react";
@@ -13,6 +13,12 @@ import { mostUsed, TOOL_GROUPS, TOOLS, toolHref, type ToolId } from "@/lib/tools
 
 const loading = () => <Loader2 size={18} aria-label="Loading" className="m-8 animate-spin text-ink-3 motion-reduce:animate-none" />;
 const views: Partial<Record<ToolId, ComponentType>> = {
+  bills: dynamic(() => import("@/components/jobs/bills-job"), { ssr: false, loading }),
+  check: dynamic(() => import("@/components/jobs/check-job"), { ssr: false, loading }),
+  compare: dynamic(() => import("@/components/jobs/compare-job"), { ssr: false, loading }),
+  fill: dynamic(() => import("@/components/jobs/fill-job"), { ssr: false, loading }),
+  translate: dynamic(() => import("@/components/jobs/translate-job"), { ssr: false, loading }),
+  slides: dynamic(() => import("@/components/jobs/slides-job"), { ssr: false, loading }),
   phone: dynamic(() => import("./phone-tool"), { ssr: false, loading }),
   collect: dynamic(() => import("./collect-tool"), { ssr: false, loading }),
   focus: dynamic(() => import("./focus-tool"), { ssr: false, loading }),
@@ -30,7 +36,7 @@ const views: Partial<Record<ToolId, ComponentType>> = {
   dates: dynamic(() => import("./dates-tool"), { ssr: false, loading }),
   duplicates: dynamic(() => import("./duplicates-tool"), { ssr: false, loading }),
 };
-export const toolIcons: Record<ToolId, typeof ScanLine> = { phone: Smartphone, collect: Inbox, focus: Timer, exam: CalendarCheck, week: CalendarRange, scan: ScanLine, photo: ImageDown, passport: Crop, qr: QrCode, voice: Mic, links: Bookmark, invoice: ReceiptText, money: WalletCards, cards: GraduationCap, duplicates: Files, names: WandSparkles, sort: FolderInput, dates: CalendarClock };
+export const toolIcons: Record<ToolId, typeof ScanLine> = { bills: FileSpreadsheet, check: ClipboardCheck, compare: GitCompareArrows, fill: PenLine, translate: Languages, slides: Presentation, phone: Smartphone, collect: Inbox, focus: Timer, exam: CalendarCheck, week: CalendarRange, scan: ScanLine, photo: ImageDown, passport: Crop, qr: QrCode, voice: Mic, links: Bookmark, invoice: ReceiptText, money: WalletCards, cards: GraduationCap, duplicates: Files, names: WandSparkles, sort: FolderInput, dates: CalendarClock };
 
 /** One tool as a card. */
 function Card({ id }: { id: ToolId }) {
@@ -104,7 +110,7 @@ export function ToolsPage() {
   const often = mostUsed(prefs.toolUses);
   const groups = [...(often.length ? [{ label: "Most used", tools: often }] : []), ...TOOL_GROUPS];
   return (
-    <AppPage title="Tools" description="Everyday jobs, done on this device. Only Phone to computer and Collect files talk to another one. Results are saved in your library as ordinary files.">
+    <AppPage title="Tools" description="Everyday jobs, done on this device. The ones that can use an AI say where your words go before anything is sent. Results are saved in your library as ordinary files.">
       <div className="flex flex-col gap-8">
         {groups.map((g) => (
           <section key={g.label} aria-label={t(g.label)}>

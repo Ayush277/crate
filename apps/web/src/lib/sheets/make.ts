@@ -1,5 +1,8 @@
 import type { BookModel, Cell, SheetModel } from "./book";
 
+/** Rupees with lakhs and crores (₹1,23,456.00). Minus amounts need the plain form, or they'd lose their sign. */
+export const rupees = (minus = false) => (minus ? '"₹"#,##0.00' : '[>=10000000]"₹"##\\,##\\,##\\,##0.00;[>=100000]"₹"##\\,##\\,##0.00;"₹"#,##0.00');
+
 /** A clean new sheet from plain rows: a bold header that stays put, columns wide enough to read, long text wrapped. */
 export function makeSheet(name: string, head: readonly string[], rows: readonly (readonly (Cell | string | number | null)[])[]): SheetModel {
   const cells = rows.map((r) => head.map((_, i): Cell | null => {
@@ -7,8 +10,9 @@ export function makeSheet(name: string, head: readonly string[], rows: readonly 
     if (c === null || c === "") return null;
     return typeof c === "object" ? c : { v: c };
   }));
-  const len = (c: Cell | null) => (c && c.v !== null ? String(c.v).length : 0);
-  const widths = head.map((h, i) => Math.min(52, Math.max(9, h.length + 3, ...cells.slice(0, 300).map((r) => len(r[i]!) + 2))));
+  // As it will show: a date is longer than its number, and so is money.
+  const len = (c: Cell | null) => (!c || c.v === null ? 0 : typeof c.v === "number" && c.z ? (/y/i.test(c.z) ? 11 : c.v.toLocaleString("en-IN", { minimumFractionDigits: /\.0/.test(c.z) ? 2 : 0 }).length + 3) : String(c.v).length);
+  const widths = head.map((h, i) => Math.min(52, Math.max(9, h.length + 3, ...cells.slice(0, 300).map((r) => len(r[i]!) + 3))));
   return {
     name: name.replace(/[[\]:*?/\\]/g, " ").slice(0, 31),
     merges: 0,

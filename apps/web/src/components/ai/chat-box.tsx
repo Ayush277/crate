@@ -12,21 +12,21 @@ import { chosenModel } from "@/lib/ai/ai";
 import { newChat, putChat, stoppers, useChats, working, type Chat, type Turn } from "@/lib/ai/chats";
 import { plainAnswer, tableIn } from "@/lib/ai/markdown";
 import { FREE_WARNING, PROVIDERS, whereItGoes } from "@/lib/ai/providers";
-import type { Pointer } from "@/lib/ai/reading";
-import { readyFor } from "@/lib/ai/ready";
+import { changeable, type Pointer } from "@/lib/ai/reading";
+import { readableByAi } from "@/lib/ai/readable";
+import { readyFor, type Ready } from "@/lib/ai/ready";
 import { openBoard } from "@/lib/canvas/open-board";
+import { fixWords } from "@/lib/check/run";
+import { takeCheck } from "@/lib/check/soon";
 import { fileHref } from "@/lib/places";
-import { extractable } from "@/lib/search/extract";
-import { SHEET_FORMATS } from "@/lib/sheets/book";
 import { askSpot, type Spot } from "@/lib/spot";
+import { toolHref } from "@/lib/tools/list";
 import { Answer } from "./answer";
 import { ChangeList } from "./change-list";
+import { CheckList } from "./check-list";
 import { FreeLeft, ModelPicker } from "./model-picker";
 import { chooseAi } from "./use-ai";
 import { useChat } from "./use-chat";
-
-/** Files the chat can read: anything with words, cells or a picture. */
-export const readableByAi = (f: Pick<FileRecord, "formatId" | "size">): boolean => extractable(f) !== null || f.formatId in SHEET_FORMATS;
 
 /** Words the person has selected in the open file. */
 function selectedWords(): string {
@@ -72,7 +72,7 @@ export function ChatBox({ file, chat, onWent }: { file: FileRecord; chat: Chat; 
   const { prefs, navigate } = useShell();
   const { snapshot, createFile } = useLibrary();
   const toast = useToast();
-  const { ask, stop, accept, undo, refuse, ai } = useChat(chat.id);
+  const { ask, check, stop, accept, undo, refuse, ai } = useChat(chat.id);
   const [draft, setDraft] = useState("");
   const [picking, setPicking] = useState(false);
   const [quote, setQuote] = useState("");
@@ -150,6 +150,25 @@ export function ChatBox({ file, chat, onWent }: { file: FileRecord; chat: Chat; 
     }
   };
 
+  const press = (r: Ready) => {
+    if (busy) return;
+    near.current = true;
+    if (r.job === "check") void check();
+    else if (r.tool) navigate(`${toolHref(r.tool)}&f=${encodeURIComponent(file.id)}`);
+    else void send(r.ask!, r.label);
+  };
+  // Asked for from Tools or a file's menu: starts by itself once the chat is here.
+  const checking = useRef(check);
+  useEffect(() => {
+    checking.current = check;
+  });
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      if (takeCheck(file.id)) void checking.current();
+    }, 300);
+    return () => window.clearTimeout(t);
+  }, [file.id]);
+
   const provider = prefs.aiProvider === "none" ? null : prefs.aiProvider;
   // Beside another file, the chat's own file is one of the attached ones.
   const extra = [...(chat.fileId === file.id ? [] : [chat.fileId]), ...chat.extra.filter((id) => id !== file.id)].flatMap((id) => snapshot.files.find((f) => f.id === id) ?? []);
@@ -175,7 +194,7 @@ export function ChatBox({ file, chat, onWent }: { file: FileRecord; chat: Chat; 
             {chat.turns.map((t) => (
               <li key={t.id} className="space-y-3">
                 <p className="ml-auto w-fit max-w-[88%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-accent px-3 py-2 text-sm leading-[1.5] text-accent-ink [overflow-wrap:anywhere]">{t.label ?? t.question}</p>
-                {t.state === "reading" || (t.state === "writing" && !t.bits.length && !t.changes) ? (
+                {t.state === "reading" || (t.state === "writing" && !t.bits.length && !t.changes && !t.check) ? (
                   <p role="status" className="flex items-center gap-2 text-sm text-ink-3">
                     <Loader2 size={14} aria-hidden className="animate-spin text-accent motion-reduce:animate-none" />
                     {t.state === "reading" ? `Reading ${t.files.length === 1 ? t.files[0]!.name : `${t.files.length} files`}…` : "Thinking…"}
@@ -198,6 +217,7 @@ export function ChatBox({ file, chat, onWent }: { file: FileRecord; chat: Chat; 
                   />
                 ) : null}
                 {t.changes ? <ChangeList changes={t.changes} canUndo={!!working.get(t.id)?.undo} onAccept={(p) => void accept(t.id, p)} onRefuse={() => refuse(t.id)} onUndo={() => void undo(t.id)} onGo={(s) => t.changes?.file && go(t.changes.file.id, s)} onOpen={(id) => navigate(fileHref(id))} /> : null}
+                {t.check ? <CheckList checked={t.check} slides={/\.(pptx?|odp)$/i.test(t.files[0]?.name ?? "")} busy={busy} canFix={t.check.state !== "alone" && changeable(file) !== null && t.files[0]?.id === file.id} onGo={(s, w) => t.files[0] && go(t.files[0].id, s, w)} onFix={(list) => void send(fixWords(list), "Fix what was found")} /> : null}
                 {t.state === "stopped" ? <p className="text-xs text-ink-3">Stopped.</p> : null}
                 {t.state === "error" ? (
                   <div role="alert" className="space-y-2 rounded-lg border border-warn/40 bg-warn/8 px-3 py-2.5 text-sm text-ink">
@@ -262,7 +282,7 @@ export function ChatBox({ file, chat, onWent }: { file: FileRecord; chat: Chat; 
             {canRead ? (
               <div className="flex flex-wrap gap-1.5">
                 {ready.map((r) => (
-                  <button key={r.label} type="button" onClick={() => void send(r.ask, r.label)} className="rounded-full border border-line bg-raised px-3 py-1.5 text-sm text-ink outline-none transition-colors hover:border-accent hover:text-accent focus-visible:shadow-focus">
+                  <button key={r.label} type="button" onClick={() => press(r)} className="rounded-full border border-line bg-raised px-3 py-1.5 text-sm text-ink outline-none transition-colors hover:border-accent hover:text-accent focus-visible:shadow-focus">
                     {r.label}
                   </button>
                 ))}
@@ -289,7 +309,7 @@ export function ChatBox({ file, chat, onWent }: { file: FileRecord; chat: Chat; 
         {chat.turns.length && canRead && !busy ? (
           <div className="mb-2 flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
             {ready.map((r) => (
-              <button key={r.label} type="button" onClick={() => void send(r.ask, r.label)} className="shrink-0 rounded-full border border-line-subtle px-2.5 py-1 text-xs text-ink-2 outline-none hover:border-accent hover:text-accent focus-visible:shadow-focus">
+              <button key={r.label} type="button" onClick={() => press(r)} className="shrink-0 rounded-full border border-line-subtle px-2.5 py-1 text-xs text-ink-2 outline-none hover:border-accent hover:text-accent focus-visible:shadow-focus">
                 {r.label}
               </button>
             ))}
