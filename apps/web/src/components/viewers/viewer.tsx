@@ -21,6 +21,7 @@ const Csv = dynamic(() => import("./csv-viewer"), { ssr: false, loading });
 const TextEditor = dynamic(() => import("@/components/editors/text-editor"), { ssr: false, loading });
 const MarkdownEditor = dynamic(() => import("@/components/editors/markdown-editor"), { ssr: false, loading });
 const PlanEditor = dynamic(() => import("@/components/editors/plan-editor"), { ssr: false, loading });
+const BoardViewer = dynamic(() => import("@/components/boards/board-viewer"), { ssr: false, loading });
 const CanvasEditor = dynamic(() => import("@/components/editors/canvas-editor"), { ssr: false, loading });
 const SheetEditor = dynamic(() => import("@/components/editors/sheet-editor"), { ssr: false, loading });
 const DocEditor = dynamic(() => import("@/components/editors/doc-editor"), { ssr: false, loading });
@@ -73,7 +74,7 @@ const has = (file: FileRecord, c: "view" | "edit") => isAvailable(getFormat(file
 
 /** True when this build has a tested viewer or editor for the file's format. */
 export function canView(file: FileRecord): boolean {
-  return has(file, "view") && (file.formatId in viewers || WORKBOOKS.has(file.formatId) || file.formatId === "cratedoc" || file.formatId === "docx" || file.formatId === "odt" || file.formatId === "doc" || file.formatId === "plan");
+  return has(file, "view") && (file.formatId in viewers || WORKBOOKS.has(file.formatId) || file.formatId === "cratedoc" || file.formatId === "docx" || file.formatId === "odt" || file.formatId === "doc" || file.formatId === "plan" || file.formatId === "canvas");
 }
 
 /** Formats with a separate Edit mode (the page shows Edit / Done). For PDFs that mode is Annotate. */
@@ -83,7 +84,7 @@ export function canToggleEdit(file: FileRecord): boolean {
 
 /** Shown by a viewer with no editing at all (documents and workbooks edit in place, so they don't count). */
 export function viewOnly(file: FileRecord): boolean {
-  return canView(file) && !canToggleEdit(file) && !["cratedoc", "docx", "pptx", "plan", "cratelock"].includes(file.formatId) && !WORKBOOKS.has(file.formatId);
+  return canView(file) && !canToggleEdit(file) && !["cratedoc", "docx", "pptx", "plan", "canvas", "cratelock"].includes(file.formatId) && !WORKBOOKS.has(file.formatId);
 }
 
 /** PDFs get annotations kept beside them until the person saves them into the PDF. */
@@ -141,7 +142,7 @@ export function FileViewer({ file, editing, live, room = null }: { file: FileRec
   if (WORKBOOKS.has(id)) return <SheetEditor key={generation} {...props} onReload={reload} editable={live && file.origin === "crate"} live={live} />;
   if (editing && live && TABLE_EDIT.has(id)) return <SheetEditor key={generation} {...props} onReload={reload} editable />;
   if (id === "plan") return <PlanEditor key={generation} {...props} onReload={reload} editable={live} />;
-  if (id === "canvas" && (editing && live)) return <CanvasEditor key={generation} {...props} onReload={reload} />;
+  if (id === "canvas") return live ? <CanvasEditor key={generation} {...props} onReload={reload} /> : <BoardViewer {...props} />;
   if (editing && live && id === "md") return <MarkdownEditor key={generation} {...props} onReload={reload} />;
   if (editing && live && TEXT_EDIT.has(id)) return <TextEditor key={generation} {...props} onReload={reload} />;
   const View = viewers[id];

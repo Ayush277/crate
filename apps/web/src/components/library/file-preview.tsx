@@ -384,7 +384,7 @@ const longDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 /** The command palette's side panel for a highlighted file. */
 export function PaletteFilePreview({ file, where }: { file: FileRecord; where: string }) {
   const fmt = getFormat(file.formatId);
-  const ext = file.name.includes(".") ? file.name.slice(file.name.lastIndexOf(".") + 1).slice(0, 5) : file.formatId;
+  const ext = file.name.includes(".") ? file.name.slice(file.name.lastIndexOf(".") + 1).slice(0, 6) : file.formatId;
   return (
     <div className="flex h-full flex-col p-3">
       <div className="h-36 overflow-hidden rounded-md border border-line-subtle bg-sunken">

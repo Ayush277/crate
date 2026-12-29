@@ -14,7 +14,7 @@ const KINDS: [NewFileKind, string, typeof FileText][] = [
   ["spreadsheet", "Spreadsheet", Sheet],
   ["presentation", "Presentation", Presentation],
   ["organizer", "Organizer", CalendarCheck],
-  ["canvas", "Canvas", Waypoints],
+  ["canvas", "Board", Waypoints],
   ["text", "Text file", FileType],
   ["markdown", "Markdown file", FileText],
 ];

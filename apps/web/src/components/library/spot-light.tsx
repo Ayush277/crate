@@ -9,7 +9,7 @@ import { spotPatterns, useSpot, type Spot } from "@/lib/spot";
  * Shows a place in the open file by marking its words, for every viewer that puts its text on the page:
  * PDFs, Word files, notes, text and code. Sheets, slides and recordings show their own.
  */
-export function SpotLight({ file }: { file: FileRecord }) {
+export function SpotLight({ file, within = 'section[aria-label="Preview"]' }: { file: FileRecord; /** Where the file is shown. */ within?: string }) {
   const stop = useRef<() => void>(() => undefined);
   useEffect(() => () => stop.current(), []);
 
@@ -22,7 +22,7 @@ export function SpotLight({ file }: { file: FileRecord }) {
     let clear = 0;
     const patterns = s.text ? spotPatterns(s.text) : [];
     const look = window.setInterval(() => {
-      const root = document.querySelector<HTMLElement>('section[aria-label="Preview"]');
+      const root = document.querySelector<HTMLElement>(within);
       const page = s.page ? root?.querySelector<HTMLElement>(`[data-page="${s.page}"]`) : null;
       if (page && !went) {
         went = true;

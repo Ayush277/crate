@@ -347,7 +347,7 @@ function Intro({ nodes, edges }: { nodes: readonly GNode[]; edges: readonly GEdg
         <li>
           In a note or document, write <code className="rounded-xs bg-sunken px-1 font-mono text-xs text-ink">[[File name]]</code>.
         </li>
-        <li>Give files the same tag, or put them on one canvas.</li>
+        <li>Give files the same tag, or put them on one board.</li>
       </ul>
     </div>
   );
@@ -361,7 +361,7 @@ function reason(e: GEdge, mine: boolean): string {
     case "mention":
       return mine ? "Mentioned here" : "Mentions this";
     case "canvas":
-      return e.why ?? (mine ? "On this canvas" : "Canvas it's on");
+      return e.why ?? (mine ? "On this board" : "Board it's on");
     case "pinned":
       return mine ? "Pinned here" : "Pins this";
     case "similar":

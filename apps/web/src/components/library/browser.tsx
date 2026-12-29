@@ -404,7 +404,7 @@ export function AddButtons({ folderId }: { folderId: string | null }) {
               {t("Markdown file")}
             </MenuItem>
             <MenuItem icon={<Waypoints size={14} aria-hidden />} onSelect={() => ui.createNew("canvas", folderId)}>
-              {t("Canvas")}
+              {t("Board")}
             </MenuItem>
             <MenuItem icon={<Braces size={14} aria-hidden />} onSelect={() => ui.createNew("json", folderId)}>
               {t("JSON file")}

@@ -7,12 +7,17 @@ import { useLibrary } from "@/components/library/library-context";
 import { useTextIndex } from "@/components/search/text-index";
 import { AiError, chat, roomFor, seesPictures, type AiSettings, type ChatTurn } from "@/lib/ai/ai";
 import { applyOffer, bitsOf, isWork, numbersToCheck, prepare, readOffer, showOffer, splitReply } from "@/lib/ai/assistant";
+import { ASK_BOARD_SYSTEM, boardBits, boardText, cardsOn } from "@/lib/ai/board";
 import { chatNow, putChat, putTurn, stoppers, working, type Turn } from "@/lib/ai/chats";
-import { readForAi, type Reading } from "@/lib/ai/reading";
+import { readForAi, strangeNumbers, type Reading } from "@/lib/ai/reading";
+import { cardWords, parseCanvas } from "@/lib/canvas/model";
+import { openBoard } from "@/lib/canvas/open-board";
 import { flushFile, reloadFile } from "@/lib/editing/bus";
 import { liveFor } from "@/lib/live/rooms";
 import { fileHref } from "@/lib/places";
 import { useAi } from "./use-ai";
+
+const BOARD_REFS = /\s*\[c\d+(?:\s*[,;]\s*c\d+)*\]/gi;
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -74,9 +79,28 @@ export function useChat(chatId: string | null) {
       let readings: Reading[] = [];
       let frame = 0;
       try {
-        readings = await Promise.all(ids.map(read));
+        // Beside a board, the questions are about its cards.
+        const board = files.current.find((f) => f.id === c.fileId && f.formatId === "canvas");
+        let cards: ReturnType<typeof cardsOn> = [];
+        if (board) {
+          let doc = openBoard(board.id)?.doc();
+          if (!doc) {
+            const blob = await getBytes(board);
+            const parsed = parseCanvas(blob ? await blob.text() : "");
+            if (!parsed.ok) throw new Error(parsed.message);
+            doc = parsed.doc;
+          }
+          cards = cardsOn(doc);
+          if (!cards.length) throw new Error("There are no cards on this board yet.");
+        } else readings = await Promise.all(ids.map(read));
         stop.signal.throwIfAborted();
-        const p = prepare(readings, q, roomFor(settings));
+        const asBits = (words: string): Turn["bits"] => {
+          if (!board) return bitsOf(words, readings);
+          const by = new Map(cards.map((x) => [x.id, x]));
+          return boardBits(words, cards).map((b) => ("text" in b ? { kind: "text", text: b.text } : { kind: "card", id: b.card, title: by.get(b.card)!.title || cardWords(by.get(b.card)!.body).title, words: by.get(b.card)!.body }));
+        };
+        const shown = board ? boardText(cards, q, roomFor(settings)) : null;
+        const p = shown ? { system: ASK_BOARD_SYSTEM, files: `${shown.text}\n\n`, cut: shown.cut ? [board!.name] : [] } : prepare(readings, q, roomFor(settings));
         const eyes = seesPictures(settings);
         if (!eyes) readings = readings.map((r) => ({ ...r, picture: undefined }));
         put({ state: "writing", cut: p.cut });
@@ -85,7 +109,7 @@ export function useChat(chatId: string | null) {
           .slice(-8)
           .flatMap((t): ChatTurn[] => [
             { role: "user", content: t.question },
-            { role: "assistant", content: `${splitReply(t.answer).words || "(I offered changes.)"}${t.changes ? `\n(The changes I offered: ${{ done: "accepted, and in the file now", undone: "accepted, then undone", no: "not accepted" }[t.changes.state as string] ?? "not accepted yet"}.)` : ""}` },
+            { role: "assistant", content: `${(board ? t.answer.replace(BOARD_REFS, "") : splitReply(t.answer).words) || "(I offered changes.)"}${t.changes ? `\n(The changes I offered: ${{ done: "accepted, and in the file now", undone: "accepted, then undone", no: "not accepted" }[t.changes.state as string] ?? "not accepted yet"}.)` : ""}` },
           ]);
         const pictures = readings.flatMap((r) => (r.picture ? [r.picture] : [])).slice(0, 8);
         // The files go with the first message, so Claude doesn't have to read them again for each question.
@@ -95,7 +119,7 @@ export function useChat(chatId: string | null) {
         const show = () => {
           frame = 0;
           const { words, making } = splitReply(latest);
-          put({ answer: latest, bits: bitsOf(words, readings), ...(making ? { changes: { state: "writing", file: null, rows: [] } } : {}) });
+          put({ answer: latest, bits: asBits(words), ...(making ? { changes: { state: "writing", file: null, rows: [] } } : {}) });
         };
         const answer = await chat(
           settings,
@@ -110,7 +134,7 @@ export function useChat(chatId: string | null) {
         );
         window.clearTimeout(frame);
         const { words, raw } = splitReply(answer);
-        const done: Partial<Turn> = { state: "done", answer, bits: bitsOf(words, readings), odd: [...numbersToCheck(words, `${q} ${before.map((t) => t.question).join(" ")}`, readings)] };
+        const done: Partial<Turn> = { state: "done", answer, bits: asBits(words), odd: [...(board ? strangeNumbers(words.replace(BOARD_REFS, ""), `${q} ${before.map((t) => t.question).join(" ")} ${cards.map((x) => `${x.title} ${x.body} ${x.info?.proof?.quote ?? ""} ${x.info?.proof?.name ?? ""} ${x.info?.proof?.page ?? ""} ${x.info?.proof?.cell ?? ""}`).join("\n")}`) : numbersToCheck(words, `${q} ${before.map((t) => t.question).join(" ")}`, readings))] };
         if (raw !== null) {
           const offer = readOffer(raw, readings);
           if ("problem" in offer) done.changes = { state: "problem", file: null, rows: [], problem: offer.problem };
@@ -134,7 +158,7 @@ export function useChat(chatId: string | null) {
       }
       return true;
     },
-    [chatId, ai, read],
+    [chatId, ai, read, getBytes],
   );
 
   const stop = useCallback(() => void (chatId && stoppers.get(chatId)?.abort()), [chatId]);

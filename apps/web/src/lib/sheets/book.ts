@@ -50,6 +50,8 @@ export interface SheetModel {
   freeze?: { rows: number; cols: number };
   /** The file this sheet was opened from (a mark of its bytes), so it can be saved back into it. */
   src?: string;
+  /** Column widths in letters, for a sheet made here. */
+  widths?: number[];
   /** Rows and columns added or removed since it was opened, in order. */
   moved?: { axis: "row" | "col"; at: number; count: number }[];
 }
@@ -318,6 +320,7 @@ export function writeBook(model: BookModel, base: XLSX.WorkBook | null, bookType
     const old = base?.Sheets[sheet.origin ?? sheet.name];
     if (old?.["!merges"] && sheet.merges) ws["!merges"] = old["!merges"];
     if (old?.["!cols"]) ws["!cols"] = old["!cols"];
+    else if (sheet.widths) ws["!cols"] = sheet.widths.map((wch) => ({ wch }));
     XLSX.utils.book_append_sheet(wb, ws, sheet.name);
   }
   if (base?.Workbook?.Names) wb.Workbook = { Names: base.Workbook.Names };

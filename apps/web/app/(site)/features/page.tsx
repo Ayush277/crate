@@ -123,8 +123,8 @@ const GROUPS: { id: string; tag: string; title: string; dim: string; side: strin
     dim: "Keep them beside the files.",
     side: "Link files and ideas, plan your week, and turn talk into notes, right beside the files they're about.",
     items: [
-      { icon: Waypoints, title: "Canvas and connections", body: "Put files, notes and links on one board and connect them with labelled lines, like a mind map. Saved as JSON Canvas, so Obsidian opens it too." },
-      { icon: Share2, title: "Graph of your files", body: "Every file, folder and tag by name, joined by mentions, tags, canvases and shared words. Filter it, colour it, or see only what's around one file." },
+      { icon: Waypoints, title: "Boards that show the proof", body: "Drop files on a board and AI turns them into short cards. Press one and the file opens at the exact place it came from. Things that don't match are marked in red. Turn the board into a report, slides or a list. Needs an AI you choose; free ones work." },
+      { icon: Share2, title: "Graph of your files", body: "Every file, folder and tag by name, joined by mentions, tags, boards and shared words. Filter it, colour it, or see only what's around one file." },
       { icon: CalendarDays, title: "Planner", body: "Days, weeks and months. Type “Call Sam tomorrow 3pm” and it lands on the right hour. Drag tasks, set repeats and reminders, doodle notes." },
       { icon: LayoutTemplate, title: `${TEMPLATES.length} templates`, body: "Journals, to-dos, budgets, trackers, planners and meeting notes. Each makes a normal file you can edit, and you can save your own." },
       { icon: Mic, title: "Speak to write", body: "Press Dictate and talk. Say “my to-do list is…” and it becomes a checklist with boxes; list your points and they become bullets; anything else becomes tidy paragraphs. Uses your browser's own speech recognition." },

@@ -12,6 +12,14 @@ const HINDI: Ready = { label: "Explain in Hindi", ask: `${EXPLAIN} Answer in sim
 
 export function readyFor(file: Pick<FileRecord, "formatId">): Ready[] {
   const id = file.formatId;
+  if (id === "canvas")
+    return [
+      { label: "What doesn't match?", ask: "Which cards contradict each other, or don't agree on an amount, a date or a name? Give both sides for each. If everything agrees, say so." },
+      { label: "What do I have to do?", ask: "What do I have to do, and by when? List the tasks and last dates on this board, the nearest first." },
+      { label: "Short summary", ask: "Sum this board up in five short points." },
+      { label: "Dates and amounts", ask: "List every date and every amount on this board in a table: what it is, the date or amount, and the card." },
+      { label: "Who is who?", ask: "Who are the people and companies on this board, and what does each have to do with the others?" },
+    ];
   if (id in SHEET_FORMATS)
     return [
       { label: "Total by month", ask: "Make a new sheet with the total for each month. If there is no column with dates, group by the column that makes the most sense instead, and say which one you used." },

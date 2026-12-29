@@ -47,6 +47,8 @@ export const cardSchema = z.object({
   people: words.optional().catch(undefined),
   amounts: words.optional().catch(undefined),
   dates: words.optional().catch(undefined),
+  /** Part of a mind map that isn't a fact of its own: a heading, a copy of a card on the board, or a copy of the person's own note. */
+  map: z.enum(["heading", "copy", "note"]).optional().catch(undefined),
 });
 export type CardInfo = z.infer<typeof cardSchema>;
 

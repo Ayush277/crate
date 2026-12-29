@@ -14,6 +14,8 @@ export interface AnswerProps {
   files: readonly { id: string; name: string; slides?: boolean }[];
   onGo: (at: Pointer) => void;
   onSum?: (file: number, formula: string) => void;
+  /** A card on the board. */
+  onCard?: (id: string) => void;
 }
 
 const short = (name: string) => {
@@ -22,7 +24,7 @@ const short = (name: string) => {
 };
 
 /** An answer with its proof: every place opens the file right there, and every sum is one Crate did. */
-export const Answer = memo(function Answer({ bits, odd = [], files, onGo, onSum }: AnswerProps) {
+export const Answer = memo(function Answer({ bits, odd = [], files, onGo, onSum, onCard }: AnswerProps) {
   const blocks = useMemo(() => blocksOf(bits), [bits]);
   const strange = useMemo(() => (odd.length ? new RegExp(`(${odd.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`) : null), [odd]);
 
@@ -72,6 +74,14 @@ export const Answer = memo(function Answer({ bits, odd = [], files, onGo, onSum 
           </Tooltip>
         );
       }
+      if (b.kind === "card")
+        return (
+          <Tooltip key={i} content={<span className="line-clamp-6 max-w-[320px]">{b.words || b.title}</span>}>
+            <button type="button" onClick={() => onCard?.(b.id)} aria-label={`Show the card “${b.title}”`} className="mx-0.5 inline-flex max-w-full items-center rounded-xs bg-accent/10 px-1 align-baseline text-[0.8em] font-medium leading-[1.5] text-accent outline-none transition-colors hover:bg-accent/20 focus-visible:shadow-focus">
+              <span className="max-w-[150px] truncate">{b.title}</span>
+            </button>
+          </Tooltip>
+        );
       if (b.kind === "sum")
         return (
           <Tooltip key={i} content={<span className="max-w-[320px] break-words">Worked out by Crate from the sheet: <span className="font-mono">{b.formula}</span></span>}>

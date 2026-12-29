@@ -39,7 +39,7 @@ import { LayoutToggle, parseWith, SplitPane, SplitPicker, splitHref } from "./sp
 /** A file's own page: the viewer for formats that have one, otherwise an honest placeholder, plus details. */
 
 /** Formats that open straight into their editor, like a writing app. */
-const TYPE_FIRST = new Set(["txt", "md", "log", "canvas"]);
+const TYPE_FIRST = new Set(["txt", "md", "log"]);
 
 /** Files you work in rather than read, and sound: on a phone these open with their tools as usual. */
 const HANDS_ON = new Set(["canvas", "plan", "cratelock", "zip", "mp3", "wav", "ogg", "m4a", "weba"]);

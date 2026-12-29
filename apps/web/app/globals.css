@@ -751,6 +751,13 @@ a, button, summary, [role="button"], [role="tab"] { -webkit-tap-highlight-color:
 .crate-viewer[data-quiet] :is(.crate-toolbar, .crate-tools, [role="toolbar"], div[role="note"], [data-reader-hide], .crate-sheet-tabs, .crate-page-count):not(.crate-read-bar *) { display: none; }
 /* Quick look: the file without its tools; a workbook keeps its sheet tabs. */
 .crate-viewer[data-glance] :is(.crate-toolbar, .crate-tools, [role="toolbar"], div[role="note"], [data-testid="marks-note"], [data-reader-hide]) { display: none; }
+/* Boards: cards settle in as they arrive, and the proof slides in from the side. */
+.crate-card { animation: crate-card-in 420ms var(--ease-out) both; }
+@keyframes crate-card-in { from { opacity: 0; transform: translateY(10px) scale(0.97); } }
+.crate-proof { animation: crate-proof-in 260ms var(--ease-out) both; }
+@keyframes crate-proof-in { from { opacity: 0; transform: translateX(24px); } }
+@media (max-width: 767px) { @keyframes crate-proof-in { from { opacity: 0; transform: translateY(40px); } } }
+@media (prefers-reduced-motion: reduce) { .crate-card, .crate-proof { animation: none; } }
 .crate-reader[data-reading] [data-reader-scroll] { background-color: var(--bg-surface); background-image: none; color: var(--text); outline: none; box-shadow: none; scrollbar-width: thin; scrollbar-color: var(--border) transparent; transition: background-color 250ms ease, color 250ms ease; }
 .crate-reader[data-reading] [data-reader-scroll="pdf"] { background-color: color-mix(in oklab, var(--bg-sunken) 94%, #000); }
 .crate-reader[data-reading] :is(.crate-md, [data-reader-text]) { font-family: var(--read-face); font-size: calc(17px * var(--read-size)); line-height: var(--read-line); max-width: var(--read-width); padding-block: 9vh 28vh; text-wrap: pretty; hanging-punctuation: first; }

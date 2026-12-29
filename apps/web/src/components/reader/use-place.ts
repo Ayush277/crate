@@ -64,7 +64,8 @@ export function useScroller(host: RefObject<HTMLElement | null>): HTMLElement | 
     let frame = 0;
     const look = () => {
       frame = 0;
-      setScroller(el.querySelector<HTMLElement>("[data-reader-scroll]"));
+      // A file shown inside this one, as a card's proof, keeps no place of its own.
+      setScroller([...el.querySelectorAll<HTMLElement>("[data-reader-scroll]")].find((x) => !x.closest("[data-glance]")) ?? null);
     };
     const obs = new MutationObserver(() => {
       if (!frame) frame = requestAnimationFrame(look);

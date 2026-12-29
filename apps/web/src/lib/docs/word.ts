@@ -182,7 +182,7 @@ export async function exportDocx(doc: JSONContent, title: string): Promise<Expor
           );
           break;
         case "heading":
-          out.push(new Paragraph({ heading: headings[Math.min(4, Number(n.attrs?.level ?? 1)) - 1], children: runs(n.content), ...align(n), ...spacing(n) }));
+          out.push(new Paragraph({ heading: headings[Math.min(4, Number(n.attrs?.level ?? 1)) - 1], children: runs(n.content), ...align(n), spacing: { before: Number(n.attrs?.level ?? 1) === 1 ? 240 : 280, after: 100, ...spacing(n).spacing } }));
           break;
         case "pageBreak":
           out.push(new Paragraph({ children: [new PageBreak()] }));

@@ -14,7 +14,8 @@ import { dropPlaceAt, HeldStack, lightUp } from "./use-item-drag";
 import { useLibrary } from "./library-context";
 import { listenDesktop, onDesktop, pickFiles as pickNative, placeWords, readSelection, useOnDesktop, type NativeSelection } from "@/lib/desktop/native";
 import { useHandheld } from "@/lib/handheld";
-import { describeError } from "@/lib/library/import";
+import { boardAt } from "@/lib/canvas/open-board";
+import { describeError, type ImportOutcome } from "@/lib/library/import";
 import { useTextIndex } from "@/components/search/text-index";
 import { nameable, suggestName, type NameIdea } from "@/lib/naming/names";
 
@@ -83,6 +84,8 @@ interface LibraryUIValue {
   confirmEmptyTrash: () => void;
 }
 
+const added = (done: readonly ImportOutcome[]) => done.flatMap((r) => (r.status === "added" ? [r.record] : []));
+
 const Ctx = createContext<LibraryUIValue | null>(null);
 
 export function useLibraryUI(): LibraryUIValue {
@@ -139,10 +142,11 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
           const n = chosen.skipped.length;
           notice.show({ message: `${n} ${n === 1 ? "item wasn't" : "items weren't"} added: folders and links can't be imported yet (${chosen.skipped.slice(0, 3).join(", ")}${n > 3 ? "…" : ""}).` });
         }
-        if (chosen.files.length) await lib.importFiles(await readSelection(chosen), folderId);
+        if (chosen.files.length) return await lib.importFiles(await readSelection(chosen), folderId);
       } catch (e) {
         notice.show({ message: describeError(e), tone: "danger" });
       }
+      return [];
     },
     [lib, notice],
   );
@@ -222,6 +226,11 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       const over = dropPlaceAt(e.target);
       const target = dropTarget();
       const files = [...(e.dataTransfer?.files ?? [])].filter((f) => f.size > 0 || f.type !== "");
+      const board = over ? undefined : boardAt(e.target);
+      if (board) {
+        void lib.importFiles(files, target).then((done) => board.take(added(done)));
+        return;
+      }
       void addFiles(files.length ? files : [...(e.dataTransfer?.files ?? [])], over?.kind === "folder" ? over.folderId : target);
     };
     window.addEventListener("dragenter", enter);
@@ -234,7 +243,7 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("dragleave", leave);
       window.removeEventListener("drop", drop);
     };
-  }, [addFiles, dropTarget]);
+  }, [addFiles, dropTarget, lib]);
 
   // Mac app: Finder drops arrive as native events with the dropped files already granted.
   useEffect(
@@ -243,7 +252,8 @@ export function LibraryUIProvider({ children }: { children: ReactNode }) {
         drag: (over) => setDragging(over),
         drop: (sel) => {
           setDragging(false);
-          void importNative(sel, dropTarget());
+          const board = boardAt(null);
+          void importNative(sel, dropTarget()).then((done) => board?.take(added(done)));
         },
       }),
     [importNative, dropTarget],
@@ -762,7 +772,7 @@ export const NEW_FILE_KINDS = {
   markdown: { label: "Markdown file", ext: "md", base: "Untitled", note: "Markdown text, shown formatted in View and edited as text." },
   json: { label: "JSON file", ext: "json", base: "data", note: "JSON data, starting as an empty object." },
   organizer: { label: "Organizer", ext: "crateplan", base: "My day", note: "A page to plan your day: a banner and title, boxes of tick lists, a calendar to mark days, and notes. Links to Google Calendar." },
-  canvas: { label: "Canvas", ext: "canvas", base: "Untitled canvas", note: "A board of cards for notes, files and links, joined by labelled lines. Saved as JSON Canvas, which Obsidian also opens." },
+  canvas: { label: "Board", ext: "canvas", base: "Untitled board", note: "Drop files on it and AI turns them into cards, each with its proof. Add your own notes and links too. Saved as JSON Canvas, which Obsidian also opens." },
 } as const;
 export type NewFileKind = keyof typeof NEW_FILE_KINDS;
 

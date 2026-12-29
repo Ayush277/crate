@@ -45,7 +45,7 @@
 | **Freelancers** | A contract, a brief and a budget from one client | Sign PDFs, invoices, share links with a password and an end date, locked folders |
 | **Teachers** | Thirty assignments in thirty chats | One link collects them in a folder, mark on the PDF, marks in a sheet, quick quizzes |
 | **Accounts and finance** | 94856.xlsx, final.xlsx or final (2).xlsx | Names from what's inside, duplicates found, scanned bills searched, older versions |
-| **Writers and researchers** | Notes in one app, sources in another | Split view, canvas and graph, books, answers from your own files |
+| **Writers and researchers** | Notes in one app, sources in another | Split view, boards and graph, books, answers from your own files |
 | **Everyone at home** | Where did that insurance paper go? | Scan it once and find it by any word, expiry dates, phone to computer without a cable |
 
 ## What's new
@@ -124,14 +124,15 @@ Eighteen of them, under **Tools** in the sidebar, free with a free account. They
 - **Names that say something.** New files with a meaningless name get one from their title, the kind of paper they are, or a sheet's columns. Names that already say something are left alone, and Settings → Search & AI switches it off.
 - **Sync through your own Google Drive.** Turn it on in Profile → Sync. Files go from your browser to a “Crate” folder in your Drive, and Crate can't see anything else there. Sign in on another device to open them.
 - **Backups when you want them.** Download everything as one ZIP, or have copies added to a folder you choose, daily or weekly. Nothing is saved by itself unless you turn it on.
-- **A graph of your files.** Every file, folder and tag by name, joined by mentions, canvases, tags and shared words, with filters, colour groups and a local view, in the manner of Obsidian.
+- **A graph of your files.** Every file, folder and tag by name, joined by mentions, boards, tags and shared words, with filters, colour groups and a local view, in the manner of Obsidian.
 - **A Home that opens things.** Your folders and files, one click each: Recent, Starred, Added, Edited or All files, by type, in seven orders, as cards or a list.
-- **Plan beside your files.** Planner for days, weeks and months, organizer pages, canvases that link files and notes, templates, and today's tasks on Home.
+- **Plan beside your files.** Planner for days, weeks and months, organizer pages, boards that link files and notes, templates, and today's tasks on Home.
 - **Copy text from a photo.** Printed English words, read on your device.
 - **Lock files with a password.** One encrypted file (AES-256-GCM) that hides names as well as contents. A forgotten password can't be recovered.
 - **Tags and ZIP.** Tag files and filter by tag, or pack several into one ZIP.
 - **Ask AI beside any file.** Every answer points to the exact page, line or cell, and pressing it takes you there. Sums are worked out by Crate from the sheet, not guessed by the AI, and a number or a source that doesn't check out is marked.
 - **Tell a file what to do.** “Total this by month”, “fix the spelling”, “add GST at 18%”: in Excel, CSV, Word, PowerPoint and text files. You see every change, untick what you don't want, accept, and undo any time. Formatting stays.
+- **Boards that show the proof.** Drop files on a board and AI breaks them into short cards. Press one and the file opens at the exact line, page or cell. Things that don't match between files are marked in red. Ask the whole board, map it, or turn it into a Word report, slides or an Excel list.
 - **Bring the AI you like.** Free ones without a card (OpenRouter, Google Gemini), your own Claude or OpenAI key, or a model on your own computer (Ollama). Off until you choose one. Keys stay on your device, and Crate says where your text goes before the first question.
 - **Ask your files.** Questions over the whole library, with the passages the answer came from, and Extract to spreadsheet.
 - **Share a link.** A read-only copy of a file packed into the link itself (the part after `#`), so nothing is uploaded. Signed in, you can make a short link instead: the file is encrypted on your device first, the key stays in the link, and you can delete it any time.

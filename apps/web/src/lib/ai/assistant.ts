@@ -166,7 +166,7 @@ export async function applyOffer(o: Offer, picked: ReadonlySet<number>, was: Rea
 
 // ---------- showing an answer ----------
 
-export type Bit = { kind: "text"; text: string } | { kind: "ref"; at: Pointer } | { kind: "sum"; formula: string; value: string; file: number } | { kind: "bad"; text: string; why: string };
+export type Bit = { kind: "text"; text: string } | { kind: "ref"; at: Pointer } | { kind: "sum"; formula: string; value: string; file: number } | { kind: "bad"; text: string; why: string } | { kind: "card"; id: string; title: string; words: string };
 
 const MARK = /\{\{\s*(?:(\d{1,2})\s*:\s*)?(=[^{}]+)\}\}|\[((?:\d{1,2}:)?[^[\]\n]{1,80})\]/g;
 

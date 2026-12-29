@@ -83,19 +83,21 @@ export function targetsFor(formatId: string): Target[] {
   if (SHEETS.has(formatId)) ids.push("xlsx", "ods", "pdf", "csv", "tsv", "json");
   else if (formatId === "json") ids.push("yaml", "csv");
   else if (formatId === "yaml") ids.push("json");
-  else if (formatId === "cratedoc") ids.push("docx", "pdf", "md", "html", "txt");
-  else if (formatId === "docx") ids.push("pdf", "cratedoc", "md", "html", "txt");
+  else if (formatId === "cratedoc") ids.push("docx", "pdf", "pptx", "md", "html", "txt");
+  else if (formatId === "docx") ids.push("pdf", "pptx", "cratedoc", "md", "html", "txt");
   else if (formatId === "odt" || formatId === "doc") ids.push("docx", "pdf", "cratedoc", "md", "html", "txt");
-  else if (formatId === "md") ids.push("cratedoc", "pdf", "html");
-  else if (formatId === "txt") ids.push("cratedoc", "pdf");
+  else if (formatId === "md") ids.push("docx", "pdf", "pptx", "cratedoc", "html");
+  else if (formatId === "txt") ids.push("docx", "pdf", "cratedoc");
   else if (formatId === "pptx") ids.push("pdf");
   else if (formatId === "odp" || formatId === "ppt") ids.push("pptx", "pdf");
   else if (formatId === "heic") ids.push("jpeg", "png", "pdf", ...(canWriteWebp() ? (["webp"] as const) : []));
   else if (IMAGES.has(formatId)) ids.push("pdf", "png", "jpeg", ...(canWriteWebp() ? (["webp"] as const) : []));
   else if (formatId === "pdf") ids.push("docx", "cratedoc", "txt", "png-pages", "jpeg-pages");
   const own: Record<string, TargetId> = { xlsx: "xlsx", ods: "ods", csv: "csv", tsv: "tsv", png: "png", jpeg: "jpeg", webp: "webp", cratedoc: "cratedoc" };
-  return ids.filter((id) => id !== own[formatId]).map((id) => (id === "pdf" && !IMAGES.has(formatId) ? { ...T.pdf, note: SHEETS.has(formatId) ? TO_PDF.sheet : DECKS.has(formatId) ? TO_PDF.slides : TO_PDF.doc } : formatId === "pdf" && PDF_TEXT_NOTES[id] ? { ...T[id], note: PDF_TEXT_NOTES[id] } : formatId === "csv" || formatId === "tsv" ? sheetNoteForText(T[id]) : T[id]));
+  return ids.filter((id) => id !== own[formatId]).map((id) => (id === "pdf" && !IMAGES.has(formatId) ? { ...T.pdf, note: SHEETS.has(formatId) ? TO_PDF.sheet : DECKS.has(formatId) ? TO_PDF.slides : TO_PDF.doc } : id === "pptx" && DOCS.has(formatId) ? { ...T.pptx, note: DOC_TO_PPTX } : formatId === "pdf" && PDF_TEXT_NOTES[id] ? { ...T[id], note: PDF_TEXT_NOTES[id] } : formatId === "csv" || formatId === "tsv" ? sheetNoteForText(T[id]) : T[id]));
 }
+
+const DOC_TO_PPTX = "A new slide at each main heading, or at each divider line. Headings, text, lists, the first table and the first picture of each slide are kept; fonts and colours aren't.";
 
 const TO_PDF = {
   doc: "Text you can select and search, with headings, lists, tables, links' words and pictures. Fonts become Times, Helvetica or Courier, so lines and pages can break in other places than in Word.",
@@ -343,6 +345,11 @@ async function doc(file: Source, blob: Blob, t: Target, onProgress?: Progress): 
   if (t.id === "html") {
     const { docHtml } = await import("@/lib/docs/markdown");
     return { outputs: [out(name, t, page(name, docHtml(content)), "text/html")], notes };
+  }
+  if (t.id === "pptx") {
+    const { docToPptx } = await import("@/lib/docs/to-pptx");
+    const r = await docToPptx(content, name);
+    return { outputs: [{ name: `${name}.pptx`, blob: r.blob }], notes: [...notes, ...r.skipped.map((s) => `Not kept in PowerPoint: ${s}.`)] };
   }
   const { exportDocx } = await import("@/lib/docs/word");
   const r = await exportDocx(content, name);

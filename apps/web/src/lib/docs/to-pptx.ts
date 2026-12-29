@@ -13,7 +13,9 @@ type Run = { text: string; options?: Record<string, unknown> };
 
 const W = 13.333; // 16:9, inches
 const H = 7.5;
-const MARGIN = 0.6;
+const MARGIN = 0.75;
+const ACCENT = "1D2BD9";
+const INK = "15161C";
 
 const plain = (n: JSONContent): string => (n.type === "text" ? (n.text ?? "") : n.type === "hardBreak" ? "\n" : (n.content ?? []).map(plain).join(""));
 
@@ -88,20 +90,34 @@ export async function docToPptx(doc: JSONContent, title: string): Promise<{ blob
   pptx.layout = "LAYOUT_WIDE";
   pptx.title = title;
   pptx.company = "Crate";
-  // A real title placeholder, so PowerPoint (and Crate) know each slide's title for outlines and screen readers.
+  // Real title placeholders, so PowerPoint (and Crate) know each slide's title for outlines and screen readers.
+  const place = (x: number, y: number, h: number) => ({ placeholder: { options: { name: "title", type: "title" as const, align: "left" as const, x, y, w: W - x - MARGIN, h }, text: "" } });
   pptx.defineSlideMaster({
     title: "CRATE",
     background: { color: "FFFFFF" },
-    objects: [{ placeholder: { options: { name: "title", type: "title", x: MARGIN, y: MARGIN, w: W - MARGIN * 2, h: 1.1 }, text: "" } }],
+    objects: [{ rect: { x: 0, y: MARGIN + 0.08, w: 0.14, h: 0.74, fill: { color: ACCENT } } }, place(MARGIN, MARGIN - 0.1, 1.1)],
+  });
+  pptx.defineSlideMaster({
+    title: "CRATE OPEN",
+    background: { color: INK },
+    objects: [{ rect: { x: MARGIN, y: 2.35, w: 0.9, h: 0.09, fill: { color: "7C89FF" } } }, place(MARGIN, 2.6, 1.9)],
   });
   const { slides } = splitSlides(doc);
   const skipped = new Set<string>();
 
-  for (const s of slides) {
+  for (const [at, s] of slides.entries()) {
     const blocks = s.content ?? [];
-    const slide = pptx.addSlide({ masterName: "CRATE" });
     const first = blocks[0]?.type === "heading" ? blocks[0] : null;
     const body = first ? blocks.slice(1) : blocks;
+    // A first slide with a title and at most a line or two of text opens the deck.
+    if (!at && first && slides.length > 1 && body.every((b) => b.type === "paragraph") && body.map(plain).join(" ").length < 260) {
+      const open = pptx.addSlide({ masterName: "CRATE OPEN" });
+      open.addText(plain(first), { placeholder: "title", fontSize: plain(first).length > 44 ? 38 : 50, bold: true, color: "FFFFFF", align: "left", valign: "top", fit: "shrink" });
+      const under = body.flatMap((b) => blockRuns(b));
+      if (under.some((r) => r.text.trim())) open.addText(under as never, { x: MARGIN, y: 4.55, w: W * 0.7, h: 1.9, fontSize: 22, color: "C9CCDA", valign: "top", fit: "shrink" });
+      continue;
+    }
+    const slide = pptx.addSlide({ masterName: "CRATE" });
     const table = body.find((b) => b.type === "table");
     const images = body.filter((b) => b.type === "image").map((b) => dataImage(String(b.attrs?.src ?? ""))).filter((x): x is NonNullable<typeof x> => !!x);
     if (body.filter((b) => b.type === "table").length > 1) skipped.add("Extra tables on a slide (only the first is kept)");
@@ -112,8 +128,8 @@ export async function docToPptx(doc: JSONContent, title: string): Promise<{ blob
 
     let top = MARGIN;
     if (first) {
-      slide.addText(plain(first), { placeholder: "title", x: MARGIN, y: MARGIN, w: W - MARGIN * 2, h: 1.1, fontSize: Number(first.attrs?.level ?? 1) === 1 ? 40 : 34, bold: true, color: "18171A", valign: "top", fit: "shrink" });
-      top = MARGIN + 1.3;
+      slide.addText(plain(first), { placeholder: "title", fontSize: plain(first).length > 52 ? 28 : 36, bold: true, color: INK, align: "left", valign: "middle", fit: "shrink" });
+      top = MARGIN + 1.35;
     }
     const area = { x: MARGIN, y: top, w: W - MARGIN * 2, h: H - top - MARGIN };
     const img = images[0];
@@ -121,11 +137,14 @@ export async function docToPptx(doc: JSONContent, title: string): Promise<{ blob
     let textH = textBox.h;
     if (table) textH = hasText ? textBox.h * 0.45 : 0;
 
-    if (hasText) slide.addText(runs as never, { ...textBox, h: textH, fontSize: 22, color: "2A2925", valign: "top", fit: "shrink", paraSpaceAfter: 6 });
+    // Few words are set large, many small, so a slide is neither empty nor spilling over.
+    const long = runs.reduce((n, r) => n + r.text.length, 0) * (textBox.w < area.w ? 1.8 : 1) * (table ? 2 : 1);
+    const size = long < 240 ? 28 : long < 420 ? 24 : long < 700 ? 20 : long < 1100 ? 16 : 13;
+    if (hasText) slide.addText(runs as never, { ...textBox, h: textH, fontSize: size, color: "2B2D36", valign: "top", fit: "shrink", paraSpaceAfter: Math.round(size * 0.55), lineSpacingMultiple: 1.08 });
     if (table) {
-      const rows = (table.content ?? []).map((row, ri) => (row.content ?? []).map((cell) => ({ text: plain(cell), options: { bold: ri === 0 || cell.type === "tableHeader", fill: ri === 0 ? { color: "EEEBE4" } : undefined } })));
+      const rows = (table.content ?? []).map((row, ri) => (row.content ?? []).map((cell) => ({ text: plain(cell), options: { bold: ri === 0 || cell.type === "tableHeader", fill: ri === 0 ? { color: "E9EBFB" } : undefined } })));
       const y = textBox.y + (hasText ? textH + 0.2 : 0);
-      slide.addTable(rows as never, { x: textBox.x, y, w: textBox.w, fontSize: 14, border: { type: "solid", pt: 0.75, color: "BAB4A6" }, autoPage: false });
+      slide.addTable(rows as never, { x: textBox.x, y, w: textBox.w, fontSize: 16, color: "2B2D36", margin: 0.1, border: { type: "solid", pt: 0.75, color: "D4D7E3" }, autoPage: false });
     }
     if (img) {
       const box = hasText || table ? { x: area.x + area.w * 0.58, y: area.y, w: area.w * 0.42, h: area.h } : area;

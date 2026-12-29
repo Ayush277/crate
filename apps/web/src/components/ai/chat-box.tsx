@@ -2,7 +2,7 @@
 
 import type { FileRecord } from "@crate/file-core";
 import { Button, IconButton, Menu, MenuContent, MenuItem, MenuTrigger, NameText, Tooltip, useToast } from "@crate/ui";
-import { ArrowUp, ChevronDown, ClipboardCopy, FileSpreadsheet, FileText, FileType2, Loader2, Paperclip, PlugZap, Quote, RotateCcw, Sparkles, Square, X } from "lucide-react";
+import { ArrowUp, ChevronDown, ClipboardCopy, FileSpreadsheet, FileText, FileType2, Loader2, Paperclip, PlugZap, Quote, RotateCcw, Sparkles, Square, StickyNote, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { PickFiles } from "@/components/library/pick-files";
@@ -14,6 +14,7 @@ import { plainAnswer, tableIn } from "@/lib/ai/markdown";
 import { FREE_WARNING, PROVIDERS, whereItGoes } from "@/lib/ai/providers";
 import type { Pointer } from "@/lib/ai/reading";
 import { readyFor } from "@/lib/ai/ready";
+import { openBoard } from "@/lib/canvas/open-board";
 import { fileHref } from "@/lib/places";
 import { extractable } from "@/lib/search/extract";
 import { SHEET_FORMATS } from "@/lib/sheets/book";
@@ -153,7 +154,8 @@ export function ChatBox({ file, chat, onWent }: { file: FileRecord; chat: Chat; 
   // Beside another file, the chat's own file is one of the attached ones.
   const extra = [...(chat.fileId === file.id ? [] : [chat.fileId]), ...chat.extra.filter((id) => id !== file.id)].flatMap((id) => snapshot.files.find((f) => f.id === id) ?? []);
   const ready = readyFor(file);
-  const canRead = readableByAi(file);
+  const isBoard = file.formatId === "canvas";
+  const canRead = isBoard || readableByAi(file);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -189,6 +191,10 @@ export function ChatBox({ file, chat, onWent }: { file: FileRecord; chat: Chat; 
                       const spot = cellsOf(formula);
                       if (spot && t.files[i]) go(t.files[i].id, spot);
                     }}
+                    onCard={(id) => {
+                      openBoard(file.id)?.show([id]);
+                      onWent("");
+                    }}
                   />
                 ) : null}
                 {t.changes ? <ChangeList changes={t.changes} canUndo={!!working.get(t.id)?.undo} onAccept={(p) => void accept(t.id, p)} onRefuse={() => refuse(t.id)} onUndo={() => void undo(t.id)} onGo={(s) => t.changes?.file && go(t.changes.file.id, s)} onOpen={(id) => navigate(fileHref(id))} /> : null}
@@ -214,6 +220,11 @@ export function ChatBox({ file, chat, onWent }: { file: FileRecord; chat: Chat; 
                     <IconButton label="Copy the answer" size="sm" onClick={() => void navigator.clipboard.writeText(plainAnswer(t.bits)).then(() => toast.show({ message: "Copied." }), () => toast.show({ message: "Couldn't copy.", tone: "danger" }))}>
                       <ClipboardCopy size={14} aria-hidden />
                     </IconButton>
+                    {isBoard ? (
+                      <Button size="sm" variant="ghost" icon={<StickyNote size={13} aria-hidden />} onClick={() => openBoard(file.id)?.put(t.label ?? t.question, plainAnswer(t.bits), [...new Set(t.bits.flatMap((b) => (b.kind === "card" ? [b.id] : [])))])}>
+                        Put on the board
+                      </Button>
+                    ) : null}
                     <Menu>
                       <MenuTrigger asChild>
                         <Button size="sm" variant="ghost">
@@ -245,8 +256,8 @@ export function ChatBox({ file, chat, onWent }: { file: FileRecord; chat: Chat; 
               <span className="grid size-10 place-items-center rounded-xl bg-accent/10 text-accent">
                 <Sparkles size={19} aria-hidden />
               </span>
-              <h3 className="mt-3 text-lg font-semibold tracking-[-0.015em] text-ink">Ask about this file</h3>
-              <p className="mt-1 max-w-[40ch] text-sm text-ink-2">{canRead ? "Every answer points to the exact place in your file. Tell it to change something and you'll see each change before it's made." : "There's nothing to read in this kind of file. Attach another with + and ask about that."}</p>
+              <h3 className="mt-3 text-lg font-semibold tracking-[-0.015em] text-ink">{isBoard ? "Ask this board" : "Ask about this file"}</h3>
+              <p className="mt-1 max-w-[40ch] text-sm text-ink-2">{isBoard ? "It answers from every card at once, and shows which cards it used. Press one to go to it." : canRead ? "Every answer points to the exact place in your file. Tell it to change something and you'll see each change before it's made." : "There's nothing to read in this kind of file. Attach another with + and ask about that."}</p>
             </div>
             {canRead ? (
               <div className="flex flex-wrap gap-1.5">
@@ -318,7 +329,7 @@ export function ChatBox({ file, chat, onWent }: { file: FileRecord; chat: Chat; 
           ) : null}
           <textarea
             ref={input}
-            aria-label="Ask about this file"
+            aria-label={isBoard ? "Ask this board" : "Ask about this file"}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
@@ -328,15 +339,17 @@ export function ChatBox({ file, chat, onWent }: { file: FileRecord; chat: Chat; 
               }
             }}
             rows={1}
-            placeholder={chat.turns.length ? "Ask more, or say what to change…" : "Ask, or say what to change…"}
+            placeholder={isBoard ? "Ask about anything on the board…" : chat.turns.length ? "Ask more, or say what to change…" : "Ask, or say what to change…"}
             className="block max-h-44 min-h-10 w-full resize-none bg-transparent px-3 pb-1 pt-2.5 text-sm text-ink outline-none [field-sizing:content] placeholder:text-ink-3 max-lg:text-md"
           />
           <div className="flex items-center gap-0.5 px-1.5 pb-1.5">
-            <Tooltip content="Attach more files">
-              <IconButton label="Attach files" size="sm" onClick={() => setPicking(true)}>
-                <Paperclip size={14} aria-hidden />
-              </IconButton>
-            </Tooltip>
+            {isBoard ? null : (
+              <Tooltip content="Attach more files">
+                <IconButton label="Attach files" size="sm" onClick={() => setPicking(true)}>
+                  <Paperclip size={14} aria-hidden />
+                </IconButton>
+              </Tooltip>
+            )}
             <MicButton onText={(t) => dictateInto(input, draft, setDraft, t)} label="Speak instead of typing" />
             {ai.ready ? <ModelPicker /> : null}
             <span className="flex-1" />

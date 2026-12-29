@@ -2,16 +2,20 @@
 
 import { splitName, type FileRecord } from "@crate/file-core";
 import { Button } from "@crate/ui";
-import { Plus, Waypoints } from "lucide-react";
+import { Plus, Sparkles, Waypoints } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { useLibraryUI } from "@/components/library/library-ui";
+import { PickFiles } from "@/components/library/pick-files";
+import { readableByAi } from "@/components/ai/chat-box";
 import { AppPage } from "@/components/shell/page";
 import { colourOf, parseCanvas, type CanvasDoc } from "@/lib/canvas/model";
+import { setOpenBoard } from "@/lib/canvas/open-board";
 import { useT } from "@/lib/i18n";
 import { fileActive, folderMap } from "@/lib/library/ops";
 import { fileHref } from "@/lib/places";
+import { useNewBoard } from "./use-new-board";
 
 const day = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" });
 
@@ -75,6 +79,10 @@ export function BoardsPage() {
   const t = useT();
   const { snapshot, status } = useLibrary();
   const ui = useLibraryUI();
+  const make = useNewBoard();
+  const [choosing, setChoosing] = useState(false);
+  // Files dropped anywhere on this page make a board.
+  useEffect(() => setOpenBoard("new", { doc: () => ({ nodes: [], edges: [] }), show: () => undefined, put: () => undefined, take: (files) => void make(files.filter(readableByAi)) }), [make]);
   const boards = useMemo(() => {
     const fm = folderMap(snapshot.folders);
     return snapshot.files.filter((f) => f.formatId === "canvas" && fileActive(fm, f)).sort((a, b) => b.modifiedAt - a.modifiedAt);
@@ -82,13 +90,19 @@ export function BoardsPage() {
   return (
     <AppPage
       title={t("Boards")}
-      description={t("Lay files, notes and links out as cards, and join what belongs together.")}
+      description={t("Drop your files here. AI turns them into cards, each with its proof, and marks what doesn't match.")}
       actions={
-        <Button variant="primary" icon={<Plus size={14} aria-hidden />} onClick={() => ui.createNew("canvas", null)}>
-          {t("Blank board")}
-        </Button>
+        <>
+          <Button icon={<Plus size={14} aria-hidden />} onClick={() => ui.createNew("canvas", null)}>
+            {t("Blank board")}
+          </Button>
+          <Button variant="primary" icon={<Sparkles size={14} aria-hidden />} onClick={() => setChoosing(true)}>
+            {t("From files")}
+          </Button>
+        </>
       }
     >
+      <div data-board="new">
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {boards.map((f) => (
           <BoardCard key={f.id} file={f} />
@@ -104,6 +118,8 @@ export function BoardsPage() {
         </li>
       </ul>
       {status.state === "ready" && !boards.length ? <p className="mt-5 max-w-[56ch] text-sm text-ink-3">{t("Your boards will be here. They're ordinary files, so they're in Files too, and Obsidian opens them.")}</p> : null}
+      </div>
+      {choosing ? <PickFiles title={t("Make a board from files")} many action={t("Make the board")} accept={readableByAi} onPick={(files) => void make(files)} onClose={() => setChoosing(false)} /> : null}
     </AppPage>
   );
 }

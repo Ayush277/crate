@@ -117,11 +117,19 @@ async function askClaude(s: AiSettings, a: Ask): Promise<string> {
 const MISFIT = "The AI's answer didn't have the right shape. Try again.";
 const TOO_LONG = "The answer was too long to finish. Try with fewer files, or a shorter part.";
 
-/** JSON Schema without the version line, which some services refuse. */
-function jsonSchema(schema: z.ZodType): { [key: string]: unknown } {
-  const { $schema: _, ...rest } = z.toJSONSchema(schema) as Record<string, unknown>;
-  return rest;
+/** Limits Claude and some others refuse in a schema. The answer is checked against the full schema here anyway. */
+const NOT_SENT = new Set(["$schema", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf", "minLength", "maxLength", "minItems", "maxItems", "pattern", "default", "propertyNames"]);
+function lean(x: unknown): unknown {
+  if (Array.isArray(x)) return x.map(lean);
+  if (!x || typeof x !== "object") return x;
+  return Object.fromEntries(
+    Object.entries(x)
+      .filter(([k]) => !NOT_SENT.has(k))
+      // Under "properties" the names are the person's data, not limits.
+      .map(([k, v]) => [k, k === "properties" ? Object.fromEntries(Object.entries(v as object).map(([n, s]) => [n, lean(s)])) : lean(v)]),
+  );
 }
+const jsonSchema = (schema: z.ZodType) => lean(z.toJSONSchema(schema)) as { [key: string]: unknown };
 
 const dataUrl = (p: Picture) => `data:${p.type};base64,${p.data}`;
 

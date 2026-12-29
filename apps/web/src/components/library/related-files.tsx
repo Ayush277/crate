@@ -68,11 +68,11 @@ export function RelatedFiles({ file }: { file: FileRecord }) {
           if (!p.ok) continue;
           const mine = new Set(p.doc.nodes.filter((n) => n.type === "file" && n.crateId === file.id).map((n) => n.id));
           if (src.id === file.id) {
-            for (const n of p.doc.nodes) if (n.type === "file" && n.crateId) push(byId.get(n.crateId), "On this canvas");
+            for (const n of p.doc.nodes) if (n.type === "file" && n.crateId) push(byId.get(n.crateId), "On this board");
             continue;
           }
           if (!mine.size) continue;
-          push(src, "Canvas it's on");
+          push(src, "Board it's on");
           const nodes = new Map(p.doc.nodes.map((n) => [n.id, n]));
           for (const e of p.doc.edges) {
             const out = mine.has(e.fromNode);
@@ -109,7 +109,7 @@ export function RelatedFiles({ file }: { file: FileRecord }) {
       {links === null ? (
         <p className="mt-1 text-xs text-ink-3">Looking…</p>
       ) : links.length === 0 ? (
-        <p className="mt-1 text-xs text-ink-3">Nothing links here yet. Add it to a canvas, or pin it in a document, to connect it to other files.</p>
+        <p className="mt-1 text-xs text-ink-3">Nothing links here yet. Add it to a board, or pin it in a document, to connect it to other files.</p>
       ) : (
         <ul className="mt-1 space-y-0.5">
           {links.map((l) => (

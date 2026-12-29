@@ -1,18 +1,28 @@
 "use client";
 
 import { getFormat, type FileRecord } from "@crate/file-core";
-import { Button, cx, Dialog, FileTypeIcon, IconButton, Menu, MenuContent, MenuItem, MenuTrigger, useToast } from "@crate/ui";
+import { Button, cx, Dialog, FileTypeIcon, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, useToast } from "@crate/ui";
 import {
   AlignHorizontalJustifyStart,
   AlignVerticalJustifyStart,
   ArrowRight,
+  ChevronDown,
   Copy,
   ExternalLink,
+  FileSpreadsheet,
+  FileType2,
+  GitCompareArrows,
+  GitFork,
+  LayoutGrid,
+  Presentation,
+  Sparkles,
+  Tags,
   FilePlus2,
   Frame,
   Link2,
   Map as MapIcon,
   Maximize,
+  MessageCircleQuestion,
   Minus,
   Plus,
   Redo2,
@@ -21,14 +31,23 @@ import {
   Trash2,
   Undo2,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { readableByAi } from "@/components/ai/chat-box";
+import { CardProof, kindIcon, NamesPane, ProofPane, proofSpot, WorkStrip } from "@/components/boards/board-parts";
+import { useBoardAi } from "@/components/boards/use-board-ai";
 import { useLibrary } from "@/components/library/library-context";
+import { PickFiles } from "@/components/library/pick-files";
 import { useShell } from "@/components/shell/shell-context";
-import { Meta, Sep, ViewerError, ViewerFrame, ViewerNotice, type ViewerProps } from "@/components/viewers/frame";
+import { Sep, ViewerError, ViewerFrame, ViewerNotice, type ViewerProps } from "@/components/viewers/frame";
 import { useDecoded } from "@/components/viewers/text-viewer";
-import { anchor, bestSides, bounds, colourOf, COLOURS, edgePath, groupMembers, isSafeUrl, newId, nodeText, parseCanvas, placeNew, RELATION_LABELS, serializeCanvas, SIDES, type CanvasDoc, type CanvasEdge, type CanvasNode, type Rect, type Side } from "@/lib/canvas/model";
+import { anchor, bestSides, bounds, cardText, cardWords, colourOf, COLOURS, edgePath, groupMembers, isSafeUrl, newId, nodeText, parseCanvas, placeNew, RELATION_LABELS, serializeCanvas, SIDES, type CanvasDoc, type CanvasEdge, type CanvasNode, type Proof, type Rect, type Side } from "@/lib/canvas/model";
+import { cardHeight, cardsOn, namesOn, rectOf } from "@/lib/ai/board";
+import { strangeNumbers } from "@/lib/ai/reading";
+import { setOpenBoard, takeStart } from "@/lib/canvas/open-board";
 import { fileActive, folderMap, folderPath } from "@/lib/library/ops";
 import { fileHref } from "@/lib/places";
+import { SHEET_FORMATS } from "@/lib/sheets/book";
+import { askSpot } from "@/lib/spot";
 import { ConflictNotice, RecoveryPrompt, SaveStatus, useEditorSession } from "./session";
 
 /** A canvas file: cards for notes, files, links and groups on a board you can pan and zoom, joined by labelled connections. */
@@ -38,10 +57,10 @@ export default function CanvasEditor({ file, blob, onReload }: ViewerProps & { o
   const [restored, setRestored] = useState<string | null>(null);
 
   if (d === null || session.recovery === undefined) return <p className="p-6 text-sm text-ink-3" role="status">Reading…</p>;
-  if ("error" in d) return <ViewerError file={file} title="Couldn't read this canvas">{d.error}</ViewerError>;
+  if ("error" in d) return <ViewerError file={file} title="Couldn't read this board">{d.error}</ViewerError>;
   if (session.recovery) return <RecoveryPrompt draft={session.recovery} file={file} onChoose={(restore) => void session.resolveRecovery(restore).then((v) => setRestored(typeof v === "string" ? v : d.text))} />;
   const parsed = parseCanvas(restored ?? d.text);
-  if (!parsed.ok) return <ViewerError file={file} title="Couldn't open this canvas">{parsed.message}</ViewerError>;
+  if (!parsed.ok) return <ViewerError file={file} title="Couldn't open this board">{parsed.message}</ViewerError>;
   return <Workspace file={file} initial={parsed.doc} dropped={parsed.dropped} session={session} onReload={onReload} />;
 }
 
@@ -58,7 +77,7 @@ const clampZ = (z: number) => Math.min(MAX_Z, Math.max(MIN_Z, z));
 
 function Workspace({ file, initial, dropped, session, onReload }: { file: FileRecord; initial: CanvasDoc; dropped: number; session: ReturnType<typeof useEditorSession<string>>; onReload: () => void }) {
   const { snapshot } = useLibrary();
-  const { navigate } = useShell();
+  const { navigate, setPrefs } = useShell();
   const toast = useToast();
   const [doc, setDoc] = useState<CanvasDoc>(initial);
   const [past, setPast] = useState<CanvasDoc[]>([]);
@@ -67,13 +86,26 @@ function Workspace({ file, initial, dropped, session, onReload }: { file: FileRe
   const [edgeSel, setEdgeSel] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [size, setSize] = useState({ w: 1000, h: 640 });
-  const [view, setView] = useState(() => fitView(initial.nodes, { w: typeof window === "undefined" ? 1000 : window.innerWidth - 320, h: typeof window === "undefined" ? 640 : window.innerHeight - 200 }));
+  const [view, setView] = useState(() => openingView(initial.nodes, { w: typeof window === "undefined" ? 1000 : window.innerWidth - 320, h: typeof window === "undefined" ? 640 : window.innerHeight - 200 }));
   const [drag, setDrag] = useState<Drag | null>(null);
   const [picking, setPicking] = useState<{ at?: { x: number; y: number } } | null>(null);
   const [linking, setLinking] = useState(false);
   const [query, setQuery] = useState("");
   const [hit, setHit] = useState(0);
   const [minimap, setMinimap] = useState(true);
+  // AI on the board: what it's asked to read, the file open as proof, and the cards lit up.
+  const [asking, setAsking] = useState<"cards" | "map" | null>(null);
+  const [proof, setProof] = useState<Proof | null>(null);
+  const [names, setNames] = useState(false);
+  const [lit, setLit] = useState<{ key: string | null; ids: Set<string> } | null>(null);
+  const [glide, setGlide] = useState(false);
+  const follow = useRef(false);
+  /** Nobody has moved the view yet, so it may still settle to the size of the window. */
+  const untouched = useRef(true);
+  const glideOn = () => {
+    untouched.current = false;
+    setGlide(true);
+  };
   const boxRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<Drag | null>(null);
   const viewRef = useRef(view);
@@ -85,12 +117,35 @@ function Workspace({ file, initial, dropped, session, onReload }: { file: FileRe
   const fm = useMemo(() => folderMap(snapshot.folders), [snapshot.folders]);
   const fileFor = (n: CanvasNode): FileRecord | null => (n.type !== "file" ? null : (snapshot.files.find((f) => f.id === n.crateId) ?? snapshot.files.find((f) => f.name === n.file.split("/").pop() && !f.trashedAt) ?? null));
 
+  const latest = useRef(doc);
+  const save = useRef(session.change);
+  useEffect(() => {
+    latest.current = doc;
+    save.current = session.change;
+  });
   const commit = (next: CanvasDoc, base: CanvasDoc = doc) => {
     setPast((p) => [...p.slice(-99), base]);
     setFuture([]);
+    latest.current = next;
     setDoc(next);
     session.change(serializeCanvas(next));
   };
+  /** A change from outside the pointer, such as cards arriving from AI. It waits for a drag to end. */
+  const change = useCallback(async (f: (d: CanvasDoc) => CanvasDoc) => {
+    while (dragRef.current) await new Promise((go) => window.setTimeout(go, 80));
+    const base = latest.current;
+    const next = f(base);
+    if (next === base) return base;
+    latest.current = next;
+    setPast((p) => [...p.slice(-99), base]);
+    setFuture([]);
+    setDoc(next);
+    save.current(serializeCanvas(next));
+    return next;
+  }, []);
+  const now = useCallback(() => latest.current, []);
+  const pathOf = useCallback((f: FileRecord) => [...folderPath(fm, f.folderId).map((x) => x.name), f.name].join("/"), [fm]);
+  const ai = useBoardAi({ file, now, change, pathOf });
   const undo = () => {
     const prev = past.at(-1);
     if (!prev) return;
@@ -119,7 +174,12 @@ function Workspace({ file, initial, dropped, session, onReload }: { file: FileRe
   useEffect(() => {
     const el = boxRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => e && setSize({ w: e.contentRect.width, h: e.contentRect.height }));
+    const ro = new ResizeObserver(([e]) => {
+      if (!e) return;
+      const next = { w: e.contentRect.width, h: e.contentRect.height };
+      setSize(next);
+      if (untouched.current) setView(openingView(latest.current.nodes, next));
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -131,6 +191,9 @@ function Workspace({ file, initial, dropped, session, onReload }: { file: FileRe
     const onWheel = (e: WheelEvent) => {
       if ((e.target as HTMLElement).closest("textarea,[data-scroll]")) return;
       e.preventDefault();
+      follow.current = false;
+      untouched.current = false;
+      setGlide(false);
       const v = viewRef.current;
       if (e.ctrlKey || e.metaKey) {
         const r = el.getBoundingClientRect();
@@ -155,6 +218,10 @@ function Workspace({ file, initial, dropped, session, onReload }: { file: FileRe
     boxRef.current?.focus({ preventScroll: true });
     setEditing(null);
     setEdgeSel(null);
+    setLit(null);
+    follow.current = false;
+    untouched.current = false;
+    setGlide(false);
     if (e.shiftKey) {
       const p = toWorld(e.clientX, e.clientY);
       startDrag(e, { kind: "marquee", x0: p.x, y0: p.y, x: p.x, y: p.y, add: true });
@@ -320,12 +387,120 @@ function Workspace({ file, initial, dropped, session, onReload }: { file: FileRe
     const z = clampZ(view.z * f);
     setView({ z, x: size.w / 2 - ((size.w / 2 - view.x) / view.z) * z, y: size.h / 2 - ((size.h / 2 - view.y) / view.z) * z });
   };
-  const fit = (nodes: CanvasNode[]) => setView(fitView(nodes, size));
+  const fit = (nodes: readonly Rect[]) => {
+    glideOn();
+    setView(fitView(nodes, size));
+  };
   const jumpTo = (n: CanvasNode) => {
     const z = Math.max(view.z, 0.8);
+    glideOn();
     setView({ z, x: size.w / 2 - (n.x + n.width / 2) * z, y: size.h / 2 - (n.y + n.height / 2) * z });
     setSel(new Set([n.id]));
   };
+  /** Goes to some cards and lights them up; the rest step back. */
+  const showCards = (ids: Iterable<string>, key: string | null = null) => {
+    const want = new Set(ids);
+    const b = rectOf(latest.current, want);
+    if (!b) return;
+    setLit({ key, ids: want });
+    setSel(new Set());
+    setEdgeSel(null);
+    const pane = proof && size.w > 700 ? Math.min(560, size.w * 0.56) : 0;
+    const room = { w: size.w - pane, h: size.h };
+    glideOn();
+    setView(fitView([b], { w: Math.max(300, room.w), h: room.h }));
+  };
+  const showEdges = (ids: readonly string[]) => showCards(doc.edges.filter((e) => ids.includes(e.id)).flatMap((e) => [e.fromNode, e.toNode]));
+  /** Opens the file at the place a card came from, with the card still in view beside it. */
+  const showProof = (p: Proof, n: CanvasNode) => {
+    setProof(p);
+    setLit(null);
+    if (size.w > 700) {
+      const free = size.w - Math.min(560, size.w * 0.56);
+      const right = (n.x + n.width) * view.z + view.x;
+      const left = n.x * view.z + view.x;
+      if (right > free - 16 || left < 16) {
+        glideOn();
+        setView({ ...view, x: view.x + Math.max(20, (free - n.width * view.z) / 2) - left });
+      }
+    } else {
+      glideOn();
+      const z = Math.max(0.7, view.z);
+      setView({ z, x: size.w / 2 - (n.x + n.width / 2) * z, y: size.h * 0.16 - (n.y + n.height / 2) * z });
+    }
+  };
+  /** Goes to some cards without changing how the rest look. */
+  const goTo = (ids: Iterable<string>) => {
+    const b = rectOf(latest.current, new Set(ids));
+    if (!b) return;
+    setLit(null);
+    setSel(new Set());
+    glideOn();
+    setView(fitView([b], size));
+  };
+  const putAnswer = (title: string, words: string, from: string[]) => {
+    setLit(null);
+    const body = words.replace(/^#+\s*/gm, "").replace(/\*\*/g, "").trim();
+    const w = 320;
+    const h = Math.min(420, cardHeight(title, body, w));
+    const b = bounds(doc.nodes);
+    const n: CanvasNode = { id: newId(), type: "text", text: cardText(title, body), x: b ? b.x + b.width + 90 : 0, y: b ? b.y : 0, width: w, height: h, color: "6" };
+    commit({ ...doc, nodes: [...doc.nodes, n], edges: [...doc.edges, ...from.filter((id) => byId.has(id)).slice(0, 12).map((id): CanvasEdge => ({ id: newId(), fromNode: n.id, toNode: id, toEnd: "none", style: "dotted" }))] });
+    glideOn();
+    const z = Math.max(0.6, Math.min(1, view.z));
+    setView({ z, x: size.w / 2 - (n.x + w / 2) * z, y: size.h / 2 - (n.y + h / 2) * z });
+    setSel(new Set([n.id]));
+  };
+  const start = (list: FileRecord[], begin = true) => {
+    follow.current = true;
+    setLit(null);
+    void ai.makeCards(list, begin);
+  };
+  const board = useRef({ showCards, goTo, putAnswer, start });
+  useEffect(() => {
+    board.current = { showCards, goTo, putAnswer, start };
+  });
+  useEffect(
+    () =>
+      setOpenBoard(file.id, {
+        doc: () => latest.current,
+        show: (ids) => board.current.showCards(ids),
+        put: (t, w, from) => board.current.putAnswer(t, w, from),
+        take: (files) => {
+          const good = files.filter(readableByAi);
+          if (good.length) board.current.start(good, ai.ready);
+        },
+      }),
+    [file.id, ai.ready],
+  );
+  const seen = ai.news?.see;
+  useEffect(() => {
+    if (seen) board.current.goTo(seen);
+  }, [seen]);
+  // A board just made from files starts reading them at once.
+  const { carryOn } = ai;
+  useEffect(() => {
+    if (!takeStart(file.id)) return;
+    follow.current = true;
+    void carryOn();
+  }, [file.id, carryOn]);
+  // While cards arrive the whole board stays in sight, until the person moves it themselves.
+  const count = doc.nodes.length;
+  useEffect(() => {
+    if (!follow.current || !count) return;
+    glideOn();
+    setView(fitView(latest.current.nodes, size));
+  }, [count, size]);
+
+  const cards = useMemo(() => cardsOn(doc), [doc]);
+  const allNames = useMemo(() => (names ? namesOn(cards) : []), [names, cards]);
+  const clashes = useMemo(() => doc.edges.filter((e) => e.found === "clash"), [doc.edges]);
+  const clashing = useMemo(() => new Set(clashes.flatMap((e) => [e.fromNode, e.toNode])), [clashes]);
+  /** Files on the board that nobody has read into cards yet. */
+  const unread = useMemo(() => {
+    const read = new Set(cards.flatMap((c) => (c.info?.proof ? [c.info.proof.id] : [])));
+    return doc.nodes.flatMap((n) => (n.type === "file" && n.crateId && !read.has(n.crateId) ? (snapshot.files.find((f) => f.id === n.crateId && !f.trashedAt && readableByAi(f)) ?? []) : []));
+  }, [cards, doc.nodes, snapshot.files]);
   const matches = query.trim() ? doc.nodes.filter((n) => nodeText(n).toLowerCase().includes(query.trim().toLowerCase()) || (n.type === "file" && (fileFor(n)?.name ?? "").toLowerCase().includes(query.trim().toLowerCase()))) : [];
 
   const onKey = (e: React.KeyboardEvent) => {
@@ -338,6 +513,7 @@ function Workspace({ file, initial, dropped, session, onReload }: { file: FileRe
     else if (mod && e.key.toLowerCase() === "a") setSel(new Set(doc.nodes.map((n) => n.id)));
     else if (mod && e.key.toLowerCase() === "g") groupSelection();
     else if (e.key === "Escape") {
+      setLit(null);
       setSel(new Set());
       setEdgeSel(null);
     }
@@ -357,6 +533,13 @@ function Workspace({ file, initial, dropped, session, onReload }: { file: FileRe
 
   const selected = doc.nodes.filter((n) => sel.has(n.id));
   const edge = edgeSel ? doc.edges.find((e) => e.id === edgeSel) : undefined;
+  /** Some of the board is out of sight, so the small map is of use. */
+  const beyond = (() => {
+    const b = bounds(doc.nodes);
+    return !!b && (b.x * view.z + view.x < -8 || b.y * view.z + view.y < -8 || (b.x + b.width) * view.z + view.x > size.w + 8 || (b.y + b.height) * view.z + view.y > size.h + 8);
+  })();
+  // Far out, the dots are spaced wider so they stay a quiet background.
+  const dots = view.z < 0.2 ? 192 : view.z < 0.36 ? 96 : view.z < 0.7 ? 48 : 24;
   const connecting = drag?.kind === "connect" ? drag : null;
   const marquee = drag?.kind === "marquee" ? drag : null;
 
@@ -365,6 +548,69 @@ function Workspace({ file, initial, dropped, session, onReload }: { file: FileRe
       toolbar={
         <>
           <SaveStatus session={session} sep />
+          <Menu>
+            <MenuTrigger asChild>
+              <Button size="sm" variant="primary" icon={<Sparkles size={14} aria-hidden />}>
+                Make cards
+              </Button>
+            </MenuTrigger>
+            <MenuContent align="start" label="Make cards">
+              {unread.length ? (
+                <MenuItem icon={<LayoutGrid size={14} aria-hidden />} disabled={!!ai.work} onSelect={() => start(unread)}>
+                  {unread.length === 1 ? `Cards from ${unread[0]!.name.length > 26 ? `${unread[0]!.name.slice(0, 24)}…` : unread[0]!.name}` : `Cards from the ${unread.length} files here`}
+                </MenuItem>
+              ) : null}
+              <MenuItem icon={<FilePlus2 size={14} aria-hidden />} disabled={!!ai.work} onSelect={() => setAsking("cards")}>
+                Cards from files…
+              </MenuItem>
+              <MenuItem icon={<GitFork size={14} aria-hidden />} disabled={!!ai.work} onSelect={() => setAsking("map")}>
+                Mind map of a file…
+              </MenuItem>
+              {cards.length > 2 ? (
+                <>
+                  <MenuSeparator />
+                  <MenuItem icon={<MessageCircleQuestion size={14} aria-hidden />} onSelect={() => setPrefs({ assistant: true, inspector: false })}>
+                    Ask this board
+                  </MenuItem>
+                  <MenuItem icon={<GitFork size={14} aria-hidden />} disabled={!!ai.work} onSelect={() => void ai.mapAll()}>
+                    Mind map of this board
+                  </MenuItem>
+                  <MenuItem icon={<GitCompareArrows size={14} aria-hidden />} disabled={!!ai.work} onSelect={() => void ai.compare()}>
+                    Compare the cards again
+                  </MenuItem>
+                  <MenuItem icon={<LayoutGrid size={14} aria-hidden />} onSelect={() => (ai.tidy(), window.setTimeout(() => fit(latest.current.nodes), 60))}>
+                    Tidy up
+                  </MenuItem>
+                </>
+              ) : null}
+            </MenuContent>
+          </Menu>
+          {cards.length ? (
+            <Menu>
+              <MenuTrigger asChild>
+                <Button size="sm" variant="ghost">
+                  Turn into <ChevronDown size={12} aria-hidden />
+                </Button>
+              </MenuTrigger>
+              <MenuContent align="start" label="Turn this board into">
+                <MenuItem icon={<FileType2 size={14} aria-hidden />} disabled={!!ai.work} onSelect={() => void ai.turnInto("docx")}>
+                  Word report
+                </MenuItem>
+                <MenuItem icon={<Presentation size={14} aria-hidden />} disabled={!!ai.work} onSelect={() => void ai.turnInto("pptx")}>
+                  PowerPoint slides
+                </MenuItem>
+                <MenuItem icon={<FileSpreadsheet size={14} aria-hidden />} onSelect={() => void ai.turnInto("xlsx")}>
+                  Excel list
+                </MenuItem>
+              </MenuContent>
+            </Menu>
+          ) : null}
+          {cards.some((c) => c.info) ? (
+            <IconButton label="People, amounts and dates" size="sm" aria-pressed={names} onClick={() => setNames((v) => !v)}>
+              <Tags size={14} aria-hidden />
+            </IconButton>
+          ) : null}
+          <Sep />
           <IconButton label="Add a note card (or double-click the board)" size="sm" onClick={() => addText()}>
             <StickyNote size={14} aria-hidden />
           </IconButton>
@@ -384,35 +630,10 @@ function Workspace({ file, initial, dropped, session, onReload }: { file: FileRe
           <IconButton label="Redo (⇧⌘Z)" size="sm" disabled={!future.length} onClick={redo}>
             <Redo2 size={14} aria-hidden />
           </IconButton>
-          <Sep />
-          <IconButton label="Zoom out (−)" size="sm" onClick={() => zoomBy(1 / 1.2)}>
-            <Minus size={14} aria-hidden />
-          </IconButton>
-          <Meta>{Math.round(view.z * 100)}%</Meta>
-          <IconButton label="Zoom in (+)" size="sm" onClick={() => zoomBy(1.2)}>
-            <Plus size={14} aria-hidden />
-          </IconButton>
-          <Menu>
-            <MenuTrigger asChild>
-              <Button size="sm" variant="ghost" icon={<Maximize size={14} aria-hidden />}>
-                Fit
-              </Button>
-            </MenuTrigger>
-            <MenuContent label="Fit">
-              <MenuItem onSelect={() => fit(doc.nodes)}>Zoom to fit everything (⇧1)</MenuItem>
-              <MenuItem disabled={!sel.size} onSelect={() => fit(selected)}>
-                Zoom to selection (⇧2)
-              </MenuItem>
-              <MenuItem onSelect={() => setView({ ...view, z: 1 })}>Actual size</MenuItem>
-            </MenuContent>
-          </Menu>
-          <IconButton label={minimap ? "Hide the minimap" : "Show the minimap"} size="sm" aria-pressed={minimap} onClick={() => setMinimap((m) => !m)}>
-            <MapIcon size={14} aria-hidden />
-          </IconButton>
           <span className="flex-1" />
           <label className="flex h-7 items-center gap-1.5 rounded-sm border border-line bg-surface px-2">
             <Search size={13} aria-hidden className="text-ink-3" />
-            <span className="sr-only">Search this canvas</span>
+            <span className="sr-only">Search this board</span>
             <input
               value={query}
               onChange={(e) => (setQuery(e.target.value), setHit(0))}
@@ -430,14 +651,15 @@ function Workspace({ file, initial, dropped, session, onReload }: { file: FileRe
         </>
       }
     >
-      <div className="flex h-full min-h-0 flex-col">
+      <div className="relative flex h-full min-h-0 flex-col">
         <ConflictNotice session={session} onReload={onReload} />
         {dropped ? <ViewerNotice tone="warn">{dropped} card{dropped === 1 ? "" : "s"} or connection{dropped === 1 ? "" : "s"} in this file couldn&apos;t be read and will be left out when it&apos;s saved.</ViewerNotice> : null}
         <div
           ref={boxRef}
           tabIndex={0}
           role="application"
-          aria-label={`Canvas ${file.name}: ${doc.nodes.length} cards, ${doc.edges.length} connections. Double-click to add a card, drag to pan, Shift-drag to select.`}
+          data-board={file.id}
+          aria-label={`Board ${file.name}: ${doc.nodes.length} cards, ${doc.edges.length} connections. Double-click to add a card, drag to pan, Shift-drag to select.`}
           onPointerDown={onBoardDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
@@ -445,9 +667,9 @@ function Workspace({ file, initial, dropped, session, onReload }: { file: FileRe
           onDoubleClick={(e) => e.target === e.currentTarget && addText(toWorld(e.clientX, e.clientY))}
           onKeyDown={onKey}
           className={cx("relative min-h-0 flex-1 touch-none overflow-hidden bg-sunken/60 outline-none", drag?.kind === "pan" ? "cursor-grabbing" : "cursor-default")}
-          style={{ backgroundImage: "radial-gradient(circle, var(--line) 1px, transparent 1px)", backgroundSize: `${24 * view.z}px ${24 * view.z}px`, backgroundPosition: `${view.x}px ${view.y}px` }}
+          style={{ backgroundImage: "radial-gradient(circle, var(--border-strong) 1px, transparent 1px)", backgroundSize: `${dots * view.z}px ${dots * view.z}px`, backgroundPosition: `${view.x}px ${view.y}px`, ...(glide ? { transition: "background-position 520ms cubic-bezier(0.22,1,0.36,1), background-size 520ms cubic-bezier(0.22,1,0.36,1)" } : {}) }}
         >
-          <div className="pointer-events-none absolute left-0 top-0 origin-top-left" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
+          <div className={cx("pointer-events-none absolute left-0 top-0 origin-top-left", glide && "transition-transform duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none")} style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
             {/* Groups first, under everything. */}
             {doc.nodes
               .filter((n) => n.type === "group")
@@ -461,10 +683,10 @@ function Workspace({ file, initial, dropped, session, onReload }: { file: FileRe
                 if (!a || !b) return null;
                 const [fs, ts] = bestSides(a, b);
                 const p = edgePath(a, e.fromSide ?? fs, b, e.toSide ?? ts);
-                const colour = colourOf(e.color) ?? "var(--ink-3)";
+                const colour = colourOf(e.color) ?? "var(--text-3)";
                 const on = edgeSel === e.id;
                 return (
-                  <g key={e.id}>
+                  <g key={e.id} className="transition-opacity" opacity={lit && !(lit.ids.has(e.fromNode) && lit.ids.has(e.toNode)) ? 0.15 : 1}>
                     <path
                       d={p.d}
                       stroke="transparent"
@@ -489,25 +711,6 @@ function Workspace({ file, initial, dropped, session, onReload }: { file: FileRe
               ) : null}
               {marquee ? <rect x={Math.min(marquee.x0, marquee.x)} y={Math.min(marquee.y0, marquee.y)} width={Math.abs(marquee.x - marquee.x0)} height={Math.abs(marquee.y - marquee.y0)} fill="color-mix(in srgb, var(--accent) 10%, transparent)" stroke="var(--accent)" strokeWidth={1 / view.z} /> : null}
             </svg>
-            {doc.edges.map((e) => {
-              if (!e.label) return null;
-              const a = byId.get(e.fromNode);
-              const b = byId.get(e.toNode);
-              if (!a || !b) return null;
-              const [fs, ts] = bestSides(a, b);
-              const { mid } = edgePath(a, e.fromSide ?? fs, b, e.toSide ?? ts);
-              return (
-                <button
-                  key={e.id}
-                  type="button"
-                  onPointerDown={(ev) => (ev.stopPropagation(), setEdgeSel(e.id), setSel(new Set()))}
-                  className={cx("pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border bg-surface px-2 py-0.5 text-xs shadow-1", edgeSel === e.id ? "border-accent text-accent" : "border-line text-ink-2")}
-                  style={{ left: mid.x, top: mid.y }}
-                >
-                  {e.label}
-                </button>
-              );
-            })}
             {doc.nodes
               .filter((n) => n.type !== "group")
               .map((n) => (
@@ -518,6 +721,9 @@ function Workspace({ file, initial, dropped, session, onReload }: { file: FileRe
                   editing={editing === n.id}
                   matched={!!query.trim() && matches.includes(n)}
                   file={fileFor(n)}
+                  dim={!!lit && !lit.ids.has(n.id)}
+                  clash={clashing.has(n.id)}
+                  onProof={(p) => showProof(p, n)}
                   folder={n.type === "file" ? folderPath(fm, fileFor(n)?.folderId ?? null).map((x) => x.name).join(" / ") || "Files" : undefined}
                   onDown={onNodeDown}
                   onEdit={() => setEditing(n.id)}
@@ -534,19 +740,41 @@ function Workspace({ file, initial, dropped, session, onReload }: { file: FileRe
                   }}
                 />
               ))}
+            {doc.edges.map((e) => {
+              if (!e.label) return null;
+              const a = byId.get(e.fromNode);
+              const b = byId.get(e.toNode);
+              if (!a || !b) return null;
+              const [fs, ts] = bestSides(a, b);
+              const { mid } = edgePath(a, e.fromSide ?? fs, b, e.toSide ?? ts);
+              return (
+                <button
+                  key={e.id}
+                  type="button"
+                  onPointerDown={(ev) => (ev.stopPropagation(), setEdgeSel(e.id), setSel(new Set()))}
+                  className={cx("pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border bg-surface px-2 py-0.5 text-xs shadow-1", edgeSel === e.id ? "border-accent text-accent" : e.found === "clash" ? "border-danger/50 font-medium text-danger" : "border-line text-ink-2", lit && !(lit.ids.has(e.fromNode) && lit.ids.has(e.toNode)) && "opacity-15")}
+                  style={{ left: mid.x, top: mid.y }}
+                >
+                  {e.label}
+                </button>
+              );
+            })}
           </div>
 
           {doc.nodes.length === 0 ? (
             <div className="pointer-events-none absolute inset-0 grid place-items-center">
-              <div className="pointer-events-auto max-w-sm rounded-lg bg-surface p-5 text-center shadow-2">
-                <p className="text-sm font-medium text-ink">An empty canvas</p>
-                <p className="mt-1 text-xs text-ink-2">Double-click to add a note, add files from your library, then drag from a card&apos;s edge dot to another card to connect them.</p>
-                <div className="mt-3 flex justify-center gap-2">
-                  <Button size="sm" icon={<StickyNote size={13} aria-hidden />} onClick={() => addText()}>
-                    Note
+              <div className="pointer-events-auto mx-4 max-w-md rounded-xl bg-surface p-6 text-center shadow-2" onPointerDown={(e) => e.stopPropagation()}>
+                <span className="mx-auto grid size-11 place-items-center rounded-xl bg-accent/10 text-accent">
+                  <LayoutGrid size={21} aria-hidden />
+                </span>
+                <p className="mt-3 text-lg font-semibold tracking-[-0.015em] text-ink">Drop your files here</p>
+                <p className="mx-auto mt-1.5 max-w-[42ch] text-sm leading-relaxed text-ink-2">AI breaks each one into short cards. Press a card and the file opens at the exact place it came from. Things that don&apos;t agree are marked in red.</p>
+                <div className="mt-4 flex flex-wrap justify-center gap-2">
+                  <Button variant="primary" icon={<Sparkles size={14} aria-hidden />} onClick={() => setAsking("cards")}>
+                    Choose files
                   </Button>
-                  <Button size="sm" variant="primary" icon={<FilePlus2 size={13} aria-hidden />} onClick={() => setPicking({})}>
-                    Add files
+                  <Button icon={<StickyNote size={14} aria-hidden />} onClick={() => addText()}>
+                    Write a note
                   </Button>
                 </div>
               </div>
@@ -591,21 +819,90 @@ function Workspace({ file, initial, dropped, session, onReload }: { file: FileRe
               <IconButton label="Duplicate (⌘D)" size="xs" onClick={duplicate}>
                 <Copy size={13} aria-hidden />
               </IconButton>
-              <IconButton label="Remove from canvas (files stay in your library)" size="xs" onClick={removeSelection}>
+              <IconButton label="Remove from the board (files stay in your library)" size="xs" onClick={removeSelection}>
                 <Trash2 size={13} aria-hidden />
               </IconButton>
             </div>
           ) : null}
 
-          {minimap && doc.nodes.length ? <Minimap doc={doc} view={view} size={size} onJump={(x, y) => setView({ ...view, x: size.w / 2 - x * view.z, y: size.h / 2 - y * view.z })} /> : null}
+          {names ? <NamesPane names={allNames} clashes={clashes.map((e) => ({ id: e.id, label: e.label ?? "Two cards" }))} picked={lit?.key ?? null} onPick={(key, ids) => (key ? showCards(ids, key) : setLit(null))} onClash={(id) => showEdges([id])} onClose={() => setNames(false)} /> : null}
+          <WorkStrip ai={ai} todo={doc.todo ?? []} onShow={showEdges} {...(proof && size.w > 700 ? { free: size.w - Math.min(560, size.w * 0.56) } : {})} />
+
+          <div className={cx("crate-solid absolute bottom-3 z-10 flex items-center gap-0.5 rounded-lg bg-raised px-1 py-1 text-xs text-ink-2 shadow-2", proof ? "left-3" : "right-3")} onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+            <IconButton label="Zoom out (−)" size="sm" onClick={() => zoomBy(1 / 1.2)}>
+              <Minus size={14} aria-hidden />
+            </IconButton>
+            <Menu>
+              <MenuTrigger asChild>
+                <Button size="sm" variant="ghost" className="min-w-[52px] tabular-nums" aria-label={`Zoom: ${Math.round(view.z * 100)}%`}>
+                  {Math.round(view.z * 100)}%
+                </Button>
+              </MenuTrigger>
+              <MenuContent align="end" label="Zoom">
+                <MenuItem icon={<Maximize size={14} aria-hidden />} onSelect={() => fit(doc.nodes)}>
+                  Show everything (⇧1)
+                </MenuItem>
+                <MenuItem disabled={!sel.size} onSelect={() => fit(selected)}>
+                  Zoom to selection (⇧2)
+                </MenuItem>
+                <MenuItem onSelect={() => zoomBy(1 / view.z)}>Actual size</MenuItem>
+                <MenuItem icon={<MapIcon size={14} aria-hidden />} onSelect={() => setMinimap((m) => !m)}>
+                  {minimap ? "Hide the small map" : "Show the small map"}
+                </MenuItem>
+              </MenuContent>
+            </Menu>
+            <IconButton label="Zoom in (+)" size="sm" onClick={() => zoomBy(1.2)}>
+              <Plus size={14} aria-hidden />
+            </IconButton>
+          </div>
+          {minimap && !proof && beyond ? <Minimap doc={doc} view={view} size={size} onJump={(x, y) => setView({ ...view, x: size.w / 2 - x * view.z, y: size.h / 2 - y * view.z })} /> : null}
         </div>
+        {proof ? (
+          <ProofPane
+            proof={proof}
+            file={snapshot.files.find((f) => f.id === proof.id && !f.trashedAt) ?? snapshot.files.find((f) => f.name === proof.name && !f.trashedAt) ?? null}
+            onOpen={() => {
+              const f = snapshot.files.find((x) => x.id === proof.id && !x.trashedAt) ?? snapshot.files.find((x) => x.name === proof.name && !x.trashedAt);
+              if (!f) return;
+              askSpot(f.id, proofSpot(proof));
+              navigate(fileHref(f.id));
+            }}
+            onClose={() => setProof(null)}
+          />
+        ) : null}
       </div>
+      {asking ? (
+        <PickFiles
+          title={asking === "map" ? "Make a mind map of a file" : "Make cards from files"}
+          many={asking === "cards"}
+          action={asking === "map" ? "Make a mind map" : "Make cards"}
+          accept={asking === "map" ? mappable : readableByAi}
+          onPick={(fs) => {
+            if (asking === "cards") start(fs);
+            else if (fs[0]) {
+              follow.current = true;
+              void ai.makeMap(fs[0]);
+            }
+          }}
+          onClose={() => setAsking(null)}
+        />
+      ) : null}
       {picking ? <FilePicker exclude={file.id} onClose={() => setPicking(null)} onPick={(files) => (addFiles(files, picking.at), setPicking(null))} /> : null}
       {linking ? <LinkDialog onClose={() => setLinking(false)} onAdd={(u) => (addLink(u), setLinking(false))} /> : null}
     </ViewerFrame>
   );
 }
 
+const mappable = (f: FileRecord) => readableByAi(f) && !(f.formatId in SHEET_FORMATS);
+
+/** Everything at once, or, where that would be too small to read, the first frame at a size that can be read. */
+function openingView(nodes: readonly CanvasNode[], size: { w: number; h: number }) {
+  const all = fitView(nodes, size);
+  if (all.z >= 0.34 || size.w > 700) return all;
+  const first = [...(nodes.some((n) => n.type === "group") ? nodes.filter((n) => n.type === "group") : nodes)].sort((a, b) => a.x + a.y - b.x - b.y)[0]!;
+  const z = clampZ(Math.min(1, Math.max(0.5, (size.w - 24) / first.width)));
+  return { z, x: 12 - first.x * z, y: 40 - first.y * z };
+}
 function fitView(nodes: readonly Rect[], size: { w: number; h: number }) {
   const b = bounds(nodes);
   if (!b) return { x: size.w / 2, y: size.h / 2, z: 1 };
@@ -676,12 +973,15 @@ function Card({
   matched,
   file,
   folder,
+  dim = false,
+  clash = false,
   onDown,
   onEdit,
   onDone,
   onResize,
   onConnect,
   onOpen,
+  onProof,
 }: {
   node: CanvasNode;
   selected: boolean;
@@ -689,21 +989,27 @@ function Card({
   matched: boolean;
   file: FileRecord | null;
   folder?: string;
+  /** Other cards are lit up. */
+  dim?: boolean;
+  /** Another card says something else. */
+  clash?: boolean;
   onDown: (e: ReactPointerEvent, n: CanvasNode) => void;
   onEdit: () => void;
   onDone: (patch: Partial<CanvasNode> | null) => void;
   onResize: (e: ReactPointerEvent) => void;
   onConnect: (e: ReactPointerEvent, side: Side) => void;
   onOpen: () => void;
+  onProof?: (p: Proof) => void;
 }) {
   const colour = colourOf(n.color);
   const group = n.type === "group";
   const [draft, setDraft] = useState(n.type === "text" ? n.text : group ? (n.label ?? "") : "");
+  const words = cardWords(n.type === "text" ? n.text : "");
   const ring = selected ? "ring-2 ring-accent" : matched ? "ring-2 ring-[rgb(245_165_36)]" : "";
   return (
     <div
-      className={cx("pointer-events-auto absolute select-none rounded-lg", group ? "border-2 border-dashed" : "border bg-surface shadow-1", ring)}
-      style={{ left: n.x, top: n.y, width: n.width, height: n.height, borderColor: colour ?? (group ? "var(--line)" : "var(--line-subtle)"), background: group ? (colour ? `color-mix(in srgb, ${colour} 6%, transparent)` : "color-mix(in srgb, var(--ink) 3%, transparent)") : undefined }}
+      className={cx("pointer-events-auto absolute select-none rounded-lg", group ? "border-2 border-dashed" : "crate-card border bg-surface shadow-1 transition-opacity duration-200", dim && "opacity-20", ring)}
+      style={{ left: n.x, top: n.y, width: n.width, height: n.height, borderColor: colour ?? (group ? "var(--border-strong)" : clash ? "color-mix(in srgb, var(--danger) 45%, transparent)" : "var(--border-subtle)"), background: group ? (colour ? `color-mix(in srgb, ${colour} 6%, transparent)` : "color-mix(in srgb, var(--text) 3%, transparent)") : undefined }}
       onPointerDown={(e) => onDown(e, n)}
       onDoubleClick={(e) => {
         e.stopPropagation();
@@ -735,10 +1041,21 @@ function Card({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onPointerDown={(e) => e.stopPropagation()}
-            onBlur={() => onDone(draft !== n.text ? { text: draft } : null)}
+            onBlur={() => onDone(draft === n.text ? null : { text: draft, ...(n.card ? { card: { ...n.card, odd: [...strangeNumbers(draft, `${n.text} ${n.card.proof?.quote ?? ""}`)] } } : {}) })}
             onKeyDown={(e) => e.key === "Escape" && (e.currentTarget as HTMLTextAreaElement).blur()}
             className="size-full resize-none rounded-lg bg-transparent p-3 text-sm text-ink outline-none"
           />
+        ) : n.text && (n.card || /^\*\*[^\n]+\*\*(\n|$)/.test(n.text)) ? (
+          <div className="flex size-full flex-col gap-1 p-3 pt-2.5">
+            <div data-scroll className="min-h-0 flex-1 overflow-auto break-words text-sm leading-[19px]">
+              <p className="flex items-start gap-1.5 font-semibold leading-5 text-ink">
+                {n.card && kindIcon(n.card.kind) ? <span className="mt-1 shrink-0 text-accent">{kindIcon(n.card.kind)}</span> : null}
+                <span className="min-w-0">{words.title}</span>
+              </p>
+              {words.body ? <p className="mt-1 whitespace-pre-wrap text-ink-2">{words.body}</p> : null}
+            </div>
+            {n.card ? <CardProof info={n.card} clash={clash} onProof={(p) => onProof?.(p)} /> : null}
+          </div>
         ) : (
           <div data-scroll className="size-full overflow-auto whitespace-pre-wrap break-words p-3 text-sm text-ink">{n.text || <span className="text-ink-3">Double-click to write</span>}</div>
         )
@@ -811,7 +1128,7 @@ function Minimap({ doc, view, size, onJump }: { doc: CanvasDoc; view: { x: numbe
       height={H}
       role="img"
       aria-label="Minimap. Click to move there."
-      className="absolute bottom-3 right-3 cursor-pointer rounded-md bg-surface/90 shadow-2"
+      className="absolute bottom-14 right-3 cursor-pointer rounded-md bg-surface/90 shadow-2 max-md:hidden"
       onPointerDown={(e) => {
         e.stopPropagation();
         const r = e.currentTarget.getBoundingClientRect();
@@ -819,7 +1136,7 @@ function Minimap({ doc, view, size, onJump }: { doc: CanvasDoc; view: { x: numbe
       }}
     >
       {doc.nodes.map((n) => (
-        <rect key={n.id} x={n.x * s + ox} y={n.y * s + oy} width={Math.max(2, n.width * s)} height={Math.max(2, n.height * s)} rx={2} fill={n.type === "group" ? "none" : (colourOf(n.color) ?? "var(--ink-3)")} stroke={n.type === "group" ? "var(--ink-3)" : "none"} opacity={0.6} />
+        <rect key={n.id} x={n.x * s + ox} y={n.y * s + oy} width={Math.max(2, n.width * s)} height={Math.max(2, n.height * s)} rx={2} fill={n.type === "group" ? "none" : (colourOf(n.color) ?? "var(--text-3)")} stroke={n.type === "group" ? "var(--text-3)" : "none"} opacity={0.6} />
       ))}
       <rect x={vp.x * s + ox} y={vp.y * s + oy} width={vp.width * s} height={vp.height * s} fill="none" stroke="var(--accent)" strokeWidth={1.5} />
     </svg>
@@ -836,7 +1153,7 @@ function FilePicker({ exclude, onClose, onPick }: { exclude: string; onClose: ()
     <Dialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title="Add files to the canvas"
+      title="Add files to the board"
       description="Cards point at your files; nothing is moved or copied."
       width={560}
       footer={

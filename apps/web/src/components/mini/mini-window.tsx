@@ -467,7 +467,7 @@ const NEW: { what: string; label: string; icon: LucideIcon }[] = [
   { what: "spreadsheet", label: "Spreadsheet", icon: FileSpreadsheet },
   { what: "presentation", label: "Presentation", icon: Presentation },
   { what: "organizer", label: "Organizer", icon: Calendar },
-  { what: "canvas", label: "Canvas", icon: Workflow },
+  { what: "canvas", label: "Board", icon: Workflow },
   { what: "markdown", label: "Markdown file", icon: NotebookPen },
 ];
 
