@@ -20,11 +20,17 @@ process.env.CRATE_BUILD_ID ??= process.env.VERCEL_GIT_COMMIT_SHA || String(Date.
 rmSync(held, { recursive: true, force: true });
 try {
   // Vercel's own adapter is left out of the first build: that one is for the Mac app, not for hosting.
-  const plain = { ...process.env, CRATE_PACK_UPDATE: "1" };
+  // It adds Vercel's salt to the names of code files, so the first build does too.
+  const { NEXT_HASH_SALT = "", VERCEL_HASH_SALT = "" } = process.env;
+  const plain = { ...process.env, CRATE_PACK_UPDATE: "1", NEXT_HASH_SALT: NEXT_HASH_SALT + VERCEL_HASH_SALT };
   delete plain.NEXT_ADAPTER_PATH;
   run("npm", ["run", "build"], plain);
   cpSync(join(web, "out", "app-update"), held, { recursive: true });
-  run("npx", ["next", "build"]);
+  // Without Vercel's toolbar: Crate's own rules stop it from loading, and it holds the deployment's id, so
+  // everyone would download that code again with each version.
+  const live = { ...process.env };
+  delete live.VERCEL_PREVIEW_COMMENTS_ENABLED;
+  run("npx", ["next", "build"], live);
   const update = join(web, "out", "app-update");
   if (!existsSync(join(update, "manifest.json"))) throw new Error("The Mac app's update is missing from the build.");
   // The offline copy works by itself, so a difference is worth knowing about but breaks nothing.
