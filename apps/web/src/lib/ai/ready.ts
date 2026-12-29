@@ -17,6 +17,8 @@ const COMPARE: Ready = { label: "What changed?", tool: "compare" };
 const TRANSLATE: Ready = { label: "Translate it", tool: "translate" };
 const SLIDES: Ready = { label: "Make slides from it", tool: "slides" };
 
+const TASKS: Ready = { label: "Find the tasks", tool: "meeting" };
+const ENDS: Ready = { label: "Warn me before it ends", tool: "renewals" };
 const STUDY: Ready = { label: "Study from it", tool: "study" };
 
 const EXPLAIN = "Explain this in simple words: what it is, what it says that matters, and what I have to do (with any last date and amount), if anything. Start with one sentence that sums it up.";
@@ -53,6 +55,7 @@ export function readyFor(file: Pick<FileRecord, "formatId">): Ready[] {
       TRANSLATE,
       SLIDES,
       STUDY,
+      TASKS,
       COMPARE,
     ];
   if (id === "pptx")
@@ -77,6 +80,7 @@ export function readyFor(file: Pick<FileRecord, "formatId">): Ready[] {
       TRANSLATE,
       SLIDES,
       STUDY,
+      ENDS,
       COMPARE,
     ];
   if (["png", "jpeg", "webp", "gif", "heic", "svg"].includes(id))

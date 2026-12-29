@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Client papers: a checklist for each client and one link to send them. Their page shows what's still missing, and they send it from a phone with no account. Crate works out what each paper is, checks its month and the name on it, and ticks it off or says what's wrong. Reminders open WhatsApp with the message written. Papers come in while Crate is open.
+- Match bills with the bank: a statement beside your bills, showing what's paid, what isn't, payments with no bill and ones that look paid twice. One payment for several bills, a bill paid in parts and tax held back are understood. Every line opens its paper, and the whole list saves as Excel.
+- Meeting to tasks: notes or a transcript become tasks with a person, a date and the line that says so. Crate works out the date from the day of the meeting.
+- Dates that cost money: when each agreement, policy or contract ends, the notice it asks for, what it costs and whether it renews by itself. Crate says so before the last day to say no, and writes the notice for you to change and send.
+- Home starts with what needs you today: late tasks, bills, dates and papers from clients, each a press away.
 - Study pack: notes, slides or a scan become what matters, cards, a quiz and questions you answer in your own words or by speaking. Every line opens its page, one the notes don't back says “No source”, and what you keep getting wrong lists the pages to read again. Save it as a Word file.
 - Databases: SQLite files (.sqlite, .db) open, with every table to page through, sort, search and save as Excel. Ask in plain words; your AI writes the query, Crate runs it on your device over the whole database, and you can see how it was worked out. The file is only ever read. Password-protected ones can't be opened.
 - Readwise and Zotero: bring your highlights, notes and papers into Highlights with your own key from each. The key stays on the device, and nothing there is changed. Built from their documents and tried with made-up replies, not with a real account yet. Highlights can be searched and put on a board.

@@ -118,13 +118,37 @@ function Send({ link }: { link: SendLink }) {
         add(e.dataTransfer.files);
       }}
     >
-      <h1 className="text-balance text-center text-2xl font-semibold tracking-tight">{pair ? "Send to your computer" : me?.title ? `Send files for “${me.title}”` : "Send your files"}</h1>
+      <h1 className="text-balance text-center text-2xl font-semibold tracking-tight">{pair ? "Send to your computer" : me?.asks.length ? me.title : me?.title ? `Send files for “${me.title}”` : "Send your files"}</h1>
       <p role="status" className="mt-2 flex items-center justify-center gap-2 text-sm text-ink-2">
         {here ? <span aria-hidden className="size-2 rounded-full bg-ok" /> : <Loader2 size={14} aria-hidden className="animate-spin motion-reduce:animate-none" />}
         {status}
       </p>
 
-      <Card className="mt-6">
+      {me?.asks.length ? (
+        <Card className="mt-6">
+          <h2 className="flex items-baseline justify-between text-sm font-semibold">
+            What to send
+            <span className="text-xs font-normal tabular-nums text-ink-2">
+              {me.asks.filter((a) => a.got).length} of {me.asks.length} received
+            </span>
+          </h2>
+          <ul className="mt-2 divide-y divide-line-subtle">
+            {me.asks.map((a, i) => (
+              <li key={i} className="flex items-start gap-2.5 py-2">
+                <span aria-hidden className={cx("mt-px grid size-[18px] shrink-0 place-items-center rounded-full", a.got ? "bg-ok text-white" : "border-[1.5px] border-line-strong")}>
+                  {a.got ? <Check size={11} strokeWidth={3} /> : null}
+                </span>
+                <span className="min-w-0 text-sm">
+                  <span className={a.got ? "text-ink-2" : "font-medium text-ink"}>{a.text}</span>
+                  {a.got ? <span className="sr-only"> received</span> : a.note ? <span className="block text-xs text-ink-2">{a.note}</span> : null}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+
+      <Card className="mt-4">
         {pair ? null : (
           <div className="mb-4">
             <label htmlFor={nameId} className="mb-1 block text-xs font-medium text-ink-2">

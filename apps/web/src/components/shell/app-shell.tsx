@@ -39,6 +39,7 @@ import { TitleBar } from "./title-bar";
 import { useContentResults, useGlobalShortcuts, usePaletteItems } from "./use-commands";
 
 /** Only when someone sends files to this copy of Crate; it brings its own code. */
+const ClientWatch = dynamic(() => import("@/components/work/client-watch"), { ssr: false });
 const SendHosts = dynamic(() => import("@/components/send/send-hosts"), { ssr: false });
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -179,6 +180,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
       <FileNotices />
       <WebClips />
       <SendHosts />
+      <ClientWatch />
       <SoundBar />
       <SuggestionsHost />
     </div>

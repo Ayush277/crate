@@ -1,7 +1,7 @@
 /** The sending side: a page anyone can open from a link or a QR code, without Crate or an account. */
 import { guestId, joined, makeKeys, Seal, type Bytes, type SendLink } from "./code";
 import { Line, type LineState } from "./line";
-import { Peer } from "./peer";
+import { Peer, type Ask } from "./peer";
 
 export type GuestState = "finding" | "together" | "away" | "busy";
 const AWAY = 26_000;
@@ -10,6 +10,8 @@ export class Sender {
   state: GuestState = "finding";
   line: LineState = "waking";
   title = "";
+  /** What they are asking for, when they made a list. */
+  asks: Ask[] = [];
   peer: Peer | null = null;
   /** Files that came the other way, for this page to offer. */
   readonly received: File[] = [];
@@ -51,6 +53,7 @@ export class Sender {
         said: (m) => {
           if (m.t === "welcome") {
             this.title = String(m.title).slice(0, 80);
+            this.asks = Array.isArray(m.asks) ? m.asks.slice(0, 40).map((a) => ({ text: String(a.text).slice(0, 80), note: String(a.note ?? "").slice(0, 120), got: a.got === true })) : [];
             const before = this.state;
             this.state = "together";
             if (before !== "together" || peer.way === "relay") void peer.reach();

@@ -10,6 +10,7 @@ import { useAccount } from "@/components/account/account-context";
 import { ComingUp } from "@/components/dates/coming-up";
 import { BackupBanner } from "@/components/backup/backup-context";
 import { CrateAlive } from "@/components/crate-alive";
+import { Brief } from "@/components/home/brief";
 import { MonthSoFar } from "@/components/home/month-so-far";
 import { OneBox } from "@/components/home/one-box";
 import { HomeFiles } from "@/components/home/home-files";
@@ -164,6 +165,7 @@ export default function HomePage() {
     <AppPage title="Home" heading={null}>
       <HomeHero {...totals} empty={empty} />
       <OneBox className="mt-3" />
+      {empty ? null : <Brief className="mt-3" />}
       {empty ? null : (
         <div className="mt-3">
           <StartNew />

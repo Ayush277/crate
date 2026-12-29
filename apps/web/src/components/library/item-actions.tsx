@@ -1,7 +1,7 @@
 "use client";
 
 import { stopGuest } from "@/lib/account/guest";
-import { Smile } from "lucide-react";
+import { ListTodo, BellRing, Smile } from "lucide-react";
 import { openIconPicker } from "./custom-icon";
 import { cx, MenuItem, MenuSeparator, MenuSub } from "@crate/ui";
 import {
@@ -170,6 +170,8 @@ export function useItemActions(context: ListContext) {
       a.push({ id: "translate", label: t("Translate…"), icon: <Languages size={14} aria-hidden />, run: () => job("translate", files) });
       a.push({ id: "slides", label: t("Make slides from it…"), icon: <Presentation size={14} aria-hidden />, run: () => job("slides", files) });
       a.push({ id: "study", label: t("Study from it…"), icon: <Brain size={14} aria-hidden />, run: () => job("study", files) });
+      if (["md", "txt", "docx", "cratedoc", "pdf"].includes(single.file.formatId)) a.push({ id: "meeting", label: t("Find the tasks in it…"), icon: <ListTodo size={14} aria-hidden />, run: () => job("meeting", files) });
+      if (["pdf", "docx", "png", "jpeg", "heic", "webp"].includes(single.file.formatId)) a.push({ id: "renewals", label: t("Warn me before it ends…"), icon: <BellRing size={14} aria-hidden />, run: () => job("renewals", files) });
       if (single.file.formatId === "pdf") a.push({ id: "fill", label: t("Fill this form…"), icon: <PenLine size={14} aria-hidden />, run: () => job("fill", files) });
     }
     if (files.length === items.length && (files.length === 1 || files.length === 2) && files.every(readable)) {
@@ -224,7 +226,7 @@ export function useItemActions(context: ListContext) {
 const TOP = ["open", "quickLook", "sideBySide", "rename", "share", "star", "move", "restore"];
 const GROUPS: { id: string; label: string; icon: ReactNode; ids: string[] }[] = [
   { id: "organise", label: "Organise", icon: <FolderCog size={14} aria-hidden />, ids: ["newFolderWith", "names", "tags", "pin", "icon", "folderColour", "template", "archive", "unarchive"] },
-  { id: "jobs", label: "Work on it", icon: <Sparkles size={14} aria-hidden />, ids: ["check", "extract", "compare", "fill", "translate", "slides", "study"] },
+  { id: "jobs", label: "Work on it", icon: <Sparkles size={14} aria-hidden />, ids: ["check", "extract", "compare", "fill", "translate", "slides", "study", "meeting", "renewals"] },
   { id: "convert", label: "Convert and combine", icon: <ArrowRightLeft size={14} aria-hidden />, ids: ["convert", "scan", "pdfTools", "mergePdfs", "notebook", "zip"] },
   { id: "more", label: "More", icon: <MoreHorizontal size={14} aria-hidden />, ids: ["openTab", "reveal", "live", "duplicate", "download", "lock"] },
 ];

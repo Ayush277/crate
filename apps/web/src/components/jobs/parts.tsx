@@ -24,7 +24,7 @@ export function useStartFiles(): FileRecord[] {
 }
 
 /** Choosing the files a job works on: drop them, or pick them. */
-export function DropFiles({ title, note, accept, many = false, icon, action = "Choose files", onFiles }: { title: string; note: string; accept: (f: FileRecord) => boolean; many?: boolean; icon?: ReactNode; action?: string; onFiles: (files: FileRecord[]) => void }) {
+export function DropFiles({ title, note, accept, many = false, icon, action = "Choose files", compact = false, onFiles }: { title: string; note: string; accept: (f: FileRecord) => boolean; many?: boolean; icon?: ReactNode; action?: string; /** One low line, where it isn't the main thing on the page. */ compact?: boolean; onFiles: (files: FileRecord[]) => void }) {
   const { importFiles } = useLibrary();
   const [picking, setPicking] = useState(false);
   const [over, setOver] = useState(false);
@@ -53,14 +53,14 @@ export function DropFiles({ title, note, accept, many = false, icon, action = "C
             if (got.length) onFiles(many ? got : got.slice(0, 1));
           });
         }}
-        className={cx("flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-12 text-center transition-colors", over ? "border-accent bg-accent/8" : "border-line-strong bg-surface")}
+        className={cx("flex items-center gap-3 rounded-xl border border-dashed transition-colors", compact ? "flex-wrap px-4 py-3" : "flex-col px-6 py-12 text-center", over ? "border-accent bg-accent/8" : "border-line-strong bg-surface")}
       >
-        <span className="grid size-12 place-items-center rounded-xl bg-accent/10 text-accent">{icon ?? <FilePlus2 size={22} aria-hidden />}</span>
-        <div>
-          <p className="text-md font-semibold tracking-[-0.01em] text-ink">{title}</p>
-          <p className="mx-auto mt-1 max-w-[52ch] text-sm text-ink-2">{note}</p>
+        <span className={cx("grid shrink-0 place-items-center bg-accent/10 text-accent", compact ? "size-9 rounded-lg" : "size-12 rounded-xl")}>{icon ?? <FilePlus2 size={22} aria-hidden />}</span>
+        <div className={compact ? "min-w-[180px] flex-1" : undefined}>
+          <p className={cx("tracking-[-0.01em] text-ink", compact ? "text-sm font-medium" : "text-md font-semibold")}>{title}</p>
+          <p className={cx("text-ink-2", compact ? "text-xs" : "mx-auto mt-1 max-w-[52ch] text-sm")}>{note}</p>
         </div>
-        <Button variant="primary" disabled={state === "adding"} icon={state === "adding" ? <Loader2 size={14} aria-hidden className="animate-spin motion-reduce:animate-none" /> : <Plus size={14} aria-hidden />} onClick={() => setPicking(true)}>
+        <Button variant={compact ? "secondary" : "primary"} size={compact ? "sm" : "md"} disabled={state === "adding"} icon={state === "adding" ? <Loader2 size={14} aria-hidden className="animate-spin motion-reduce:animate-none" /> : <Plus size={14} aria-hidden />} onClick={() => setPicking(true)}>
           {state === "adding" ? "Adding…" : action}
         </Button>
         {state === "wrong" ? (

@@ -2,7 +2,7 @@
 import { newRoom, toB64 } from "@/lib/live/keys";
 import { guestId, ID, joined, makeKeys, PUB, Seal, type Bytes, type Keys, type SendLink, type SendMode } from "./code";
 import { Line, type LineState, type RoomKeys } from "./line";
-import { Peer, type Arriving, type Way } from "./peer";
+import { Peer, type Arriving, type Way, type Ask } from "./peer";
 
 const QUIET = 30_000;
 const FORGET = 5 * 60_000;
@@ -48,6 +48,8 @@ export class Host {
     readonly info: RoomInfo,
     private readonly on: {
       title: () => string;
+      /** A list of what to send, for links that have one. */
+      asks?: () => Ask[] | undefined;
       may: (name: string, size: number) => string | null;
       file: (f: File, from: string) => Promise<void>;
     },
@@ -120,7 +122,7 @@ export class Host {
           said: (m) => {
             if (m.t === "hello") {
               guest.name = String(m.name).replace(/\s+/g, " ").trim().slice(0, 40);
-              void guest.peer.say({ t: "welcome", title: this.on.title(), from: "" });
+              void this.greet(guest);
               guest.peer.pause(false);
             } else if (m.t === "bye") this.guests.delete(id);
             this.changed();
@@ -136,6 +138,15 @@ export class Host {
     this.guests.set(id, guest);
     guest.peer.take(b.slice(1 + PUB));
     this.changed();
+  }
+
+  private greet(g: Guest) {
+    const asks = this.on.asks?.();
+    return g.peer.say({ t: "welcome", title: this.on.title(), from: "", ...(asks?.length ? { asks } : {}) });
+  }
+  /** Says again what's asked for, after it has changed. */
+  tell(): void {
+    for (const g of this.guests.values()) if (this.here(g)) void this.greet(g);
   }
 
   /** `forGood` makes the link stop working everywhere. */

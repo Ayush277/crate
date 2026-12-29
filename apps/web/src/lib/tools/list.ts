@@ -1,5 +1,9 @@
 export const TOOLS = [
   { id: "bills", label: "Bills to Excel", note: "Many bills, receipts or statements become one sheet. Each row opens the bill it came from.", words: ["invoice", "receipts", "extract", "spreadsheet", "gst", "accountant", "statement", "data entry", "ai", "purchase register"] },
+  { id: "match", label: "Match bills with the bank", note: "Your bank statement beside your bills: what's paid, what isn't, and payments with no bill.", words: ["reconcile", "reconciliation", "statement", "paid", "unpaid", "gst", "accounts"] },
+  { id: "clients", label: "Client papers", note: "A checklist for each client. They send papers by link, and each is checked and ticked off.", words: ["documents", "checklist", "kyc", "ca", "accountant", "collect", "gst", "loan"] },
+  { id: "meeting", label: "Meeting to tasks", note: "Notes become tasks, each with a person, a date and the line it came from.", words: ["minutes", "action items", "notes", "to do", "follow up"] },
+  { id: "renewals", label: "Dates that cost money", note: "Rent, insurance and contracts: when each renews, how much it costs and when to give notice.", words: ["renewal", "contract", "insurance", "lease", "rent", "notice", "subscription", "policy"] },
   { id: "check", label: "Check before you send", note: "Finds wrong totals, blanks left empty, dates that don't exist and names that don't match.", words: ["mistakes", "proofread", "errors", "review", "spelling", "verify", "ai", "hidden", "comments"] },
   { id: "compare", label: "What changed?", note: "Two versions of a file side by side: every changed amount, date and sentence.", words: ["compare", "difference", "diff", "versions", "contract", "agreement", "track changes"] },
   { id: "fill", label: "Fill my form", note: "Fills a PDF form from your own papers. You check each answer, then sign.", words: ["pdf form", "application", "autofill", "fill in", "ai", "admission", "kyc"] },
@@ -29,7 +33,7 @@ export type ToolId = (typeof TOOLS)[number]["id"];
 
 /** The Tools page, by what you came to do. Each tool is in exactly one group. */
 export const TOOL_GROUPS: readonly { label: string; tools: readonly ToolId[] }[] = [
-  { label: "Office work", tools: ["bills", "check", "compare", "fill", "translate", "slides"] },
+  { label: "Office work", tools: ["bills", "match", "check", "compare", "fill", "translate", "slides", "clients", "meeting", "renewals"] },
   { label: "Scan and photos", tools: ["scan", "photo", "passport", "qr"] },
   { label: "Study", tools: ["study", "exam", "cards", "focus", "voice", "links"] },
   { label: "Money", tools: ["invoice", "money"] },

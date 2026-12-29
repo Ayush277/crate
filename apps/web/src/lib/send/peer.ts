@@ -38,6 +38,13 @@ export interface Arriving {
   got: number;
 }
 
+/** One thing a collecting link asks for. */
+export interface Ask {
+  text: string;
+  note: string;
+  got: boolean;
+}
+
 type Msg =
   | { t: "sdp"; kind: "offer" | "answer"; sdp: string }
   | { t: "file"; id: number; name: string; size: number; type: string; piece: number }
@@ -48,7 +55,7 @@ type Msg =
   | { t: "pong" }
   | { t: "bye" }
   | { t: "hello"; name: string }
-  | { t: "welcome"; title: string; from: string };
+  | { t: "welcome"; title: string; from: string; asks?: Ask[] };
 export type Said = Extract<Msg, { t: "hello" | "welcome" | "bye" }>;
 
 interface In extends Arriving {

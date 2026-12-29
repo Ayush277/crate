@@ -28,6 +28,8 @@ export interface Task {
   /** Repeating tasks: the dates (YYYY-MM-DD) they were done on. */
   doneOn: string[];
   createdAt: number;
+  /** Who does it, when it isn't you. */
+  who?: string;
 }
 
 export interface PlannerTemplate {

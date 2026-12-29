@@ -4,7 +4,7 @@ import { useAccount } from "@/components/account/account-context";
 import SignUpWall from "@/components/account/sign-up-wall";
 import type { FileRecord } from "@crate/file-core";
 import { Button, cx, Dialog, Segmented, TextField, useToast } from "@crate/ui";
-import { Circle, Loader2, Pause, Play, Sparkles, Square } from "lucide-react";
+import { Circle, Loader2, Pause, Play, Sparkles, Square, ListTodo } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { useShell } from "@/components/shell/shell-context";
@@ -12,6 +12,7 @@ import { dictateInto, MicButton } from "@/components/voice/mic-button";
 import { chooseAi } from "@/components/ai/use-ai";
 import { aiReady, chat, providerLabel } from "@/lib/ai/ai";
 import { fileActive, folderMap, folderPath } from "@/lib/library/ops";
+import { toolHref } from "@/lib/tools/list";
 import { isMeetingFile, MEETING_FOLDER_KEY, meetingFileName, meetingMarkdown, PLATFORMS, stamp, STRUCTURE_SYSTEM, structurePrompt, type Meeting, type Platform, type TranscriptLine } from "@/lib/meetings";
 import { fileHref } from "@/lib/places";
 import { applyVoiceCommands, ERRORS, recognitionCtor, voiceLang, type Recognition } from "@/lib/voice";
@@ -204,6 +205,11 @@ function MeetingNotes({ onClose }: { onClose: () => void }) {
           <Button variant="ghost" onClick={() => (capture !== "off" && stop(), onClose())}>
             Close
           </Button>
+          {saved ? (
+            <Button icon={<ListTodo size={13} aria-hidden />} onClick={() => (capture !== "off" && stop(), onClose(), navigate(`${toolHref("meeting")}&f=${saved.id}`))}>
+              Find the tasks
+            </Button>
+          ) : null}
           <Button variant="primary" disabled={!hasContent} onClick={() => void save()}>
             {saved ? "Save again" : "Save notes"}
           </Button>

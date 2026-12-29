@@ -6,23 +6,21 @@ import { ExternalLink, FileSpreadsheet, Loader2, Plus, ReceiptText, RotateCcw, S
 import { useEffect, useRef, useState } from "react";
 import { useAccount } from "@/components/account/account-context";
 import { useAi } from "@/components/ai/use-ai";
-import { useReadings } from "@/components/ai/use-chat";
 import { readableByAi } from "@/lib/ai/readable";
 import { useLibrary } from "@/components/library/library-context";
 import { PickFiles } from "@/components/library/pick-files";
 import { entryOf, useMoney } from "@/components/money/use-money";
 import { useShell } from "@/components/shell/shell-context";
-import { AiError, aiReady, seesPictures } from "@/lib/ai/ai";
-import { billByCrate, billsBook, BILL_COLUMNS, dateOf, markTwice, moneyOf, ownColumns, PRESETS, rowsByAi, toCheck, type BillCell, type BillRow, type Column } from "@/lib/ai/bills";
+import { AiError, aiReady } from "@/lib/ai/ai";
+import { billsBook, BILL_COLUMNS, dateOf, markTwice, moneyOf, ownColumns, PRESETS, toCheck, type BillCell, type BillRow, type Column } from "@/lib/ai/bills";
 import type { Proof } from "@/lib/canvas/model";
 import { sortInto } from "@/lib/money/groups";
-import { statementLines } from "@/lib/money/read-file";
-import { readStatement, type Paid } from "@/lib/money/statement";
 import { fileHref } from "@/lib/places";
 import { dayKey } from "@/lib/planner/model";
 import { SITE_URL } from "@/lib/seo";
 import { makeStore } from "@/lib/store";
 import { AiNote, DropFiles, Progress, useProof, useStartFiles } from "./parts";
+import { useReadBill, type StatementRow } from "./use-read-bill";
 
 interface Paper {
   id: string;
@@ -36,7 +34,7 @@ interface Work {
   columns: readonly Column[];
   papers: Paper[];
   rows: BillRow[];
-  statement: (Paid & { file: string; fileId: string })[];
+  statement: StatementRow[];
   busy: boolean;
   /** The free messages ran out, or the key stopped working. */
   problem: string | null;
@@ -56,12 +54,12 @@ const END = "sticky right-0 z-[1] bg-raised shadow-[-1px_0_0_var(--border-subtle
 
 export default function BillsJob() {
   const w = work.use();
-  const { createFile, getBytes, snapshot } = useLibrary();
+  const { createFile, snapshot } = useLibrary();
   const { navigate } = useShell();
   const { requireAccount } = useAccount();
   const toast = useToast();
   const ai = useAi();
-  const read = useReadings();
+  const readBill = useReadBill();
   const money = useMoney();
   const { proof, show, close, pane } = useProof();
   const [adding, setAdding] = useState(false);
@@ -94,22 +92,12 @@ export default function BillsJob() {
           const file = files.current.find((f) => f.id === next.id);
           if (!file) throw new Error("This file isn't in Crate any more.");
           // A bank statement is read by Crate itself, line by line, and gets a page of its own.
-          if (preset === "bills" && ["pdf", "csv", "xlsx", "xls"].includes(file.formatId)) {
-            const blob = await getBytes(file);
-            const s = blob ? await statementLines(file.name, blob).then((l) => readStatement(l, today), () => null) : null;
-            const isOne = s && s.list.length >= 3 && (file.formatId !== "pdf" || /statement|passbook|account/i.test(`${file.name} ${(await read(file.id)).lines.slice(0, 30).map((l) => l.text).join(" ")}`));
-            if (isOne) {
-              work.set((x) => ({ ...x, statement: [...x.statement.filter((p) => p.fileId !== file.id), ...s.list.map((p) => ({ ...p, file: file.name, fileId: file.id }))] }));
-              put(next.id, { state: "done", note: `A statement: ${s.list.length} payments, on a sheet of their own.` });
-              continue;
-            }
+          const got = await readBill(file, settings, today, mine.signal, { columns, statements: preset === "bills" });
+          if ("statement" in got) {
+            work.set((x) => ({ ...x, statement: [...x.statement.filter((p) => p.fileId !== file.id), ...got.statement] }));
+            put(next.id, { state: "done", note: `A statement: ${got.statement.length} payments, on a sheet of their own.` });
+            continue;
           }
-          const r = await read(file.id);
-          mine.signal.throwIfAborted();
-          const seen = seesPictures(settings) ? r : { ...r, picture: undefined };
-          const reading = r.kind === "sheet" ? { ...seen, lines: r.book!.sheets.flatMap((s) => s.rows.map((row, i) => ({ n: i + 1, text: row.flatMap((c) => (c && c.v !== null ? [String(c.v)] : [])).join("  ") }))).filter((l) => l.text), kind: "lines" as const } : seen;
-          if (!reading.lines.length && !(withAi && reading.picture)) throw new Error("No words found in it. If it's a scan, turn on OCR in Settings, AI.");
-          const got = withAi ? await rowsByAi(settings, reading, columns, today, mine.signal) : { rows: billByCrate(reading, today) };
           work.set((x) => ({ ...x, rows: markTwice([...x.rows.filter((b) => b.file.id !== file.id), ...got.rows]) }));
           put(next.id, got.rows.length ? { state: "done" } : { state: "error", note: "Nothing for this table was found in it." });
         } catch (e) {

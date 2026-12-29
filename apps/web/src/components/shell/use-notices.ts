@@ -6,6 +6,8 @@ import { useBackup, useBackupNeed } from "@/components/backup/backup-context";
 import { useFileDates } from "@/components/dates/use-file-dates";
 import { useLibrary } from "@/components/library/library-context";
 import { useMoney } from "@/components/money/use-money";
+import { useClients } from "@/components/work/use-clients";
+import { useRenewals } from "@/components/work/use-renewals";
 import { useSync, type DriveSyncState } from "@/components/sync/sync-context";
 import { onDesktop } from "@/lib/desktop/native";
 import { translate, type T } from "@/lib/i18n";
@@ -17,6 +19,8 @@ import { onPlannerChange, plannerStore } from "@/lib/planner/store";
 import { toolHref } from "@/lib/tools/list";
 import { useOnline } from "@/lib/use-online";
 import { WHATS_NEW } from "@/lib/whats-new";
+import { gotOf, isLate } from "@/lib/work/papers";
+import { decideBy, stateOf } from "@/lib/work/renewals";
 import { useShell } from "./shell-context";
 
 /** Dates in your files are said this many days ahead, and at most this many of them. */
@@ -88,6 +92,8 @@ export function useNotices(version: boolean): { list: Notice[]; fresh: ReadonlyS
   const changed = need?.files ?? 0;
   const { auto } = useBackup().automatic;
   const { entries, settings, show } = useMoney();
+  const { clients } = useClients();
+  const { list: renewals } = useRenewals();
 
   const now = useMemo(() => {
     const t: T = (text, vars) => translate(lang, text, vars);
@@ -158,7 +164,32 @@ export function useNotices(version: boolean): { list: Notice[]; fresh: ReadonlyS
       }
     }
 
-    const near = dates?.filter((d) => !d.hidden && d.left <= AHEAD) ?? [];
+    if (planner) {
+      const { today } = planner;
+      for (const r of renewals ?? []) {
+        const s = stateOf(r, today);
+        if (s !== "now" && s !== "late") continue;
+        const by = decideBy(r)!;
+        const [title, note] =
+          s === "late"
+            ? [t("Too late to give notice: {name}", { name: r.name }), r.auto ? t("It renews on {day}. Ask them today.", { day: shortDay(r.end!) }) : t("It runs until {day}.", { day: shortDay(r.end!) })]
+            : r.notice === null
+              ? [t("{name} ends on {day}", { name: r.name, day: shortDay(r.end!) }), r.auto ? t("It renews by itself.") : t("Decide what comes next.")]
+              : [t("Say no to {name} by {day}", { name: r.name, day: shortDay(by) }), r.auto ? t("Or it renews by itself.") : t("If you don't want to go on.")];
+        out.push({ id: `renewal:${r.id}:${r.end}`, tone: s === "late" || by <= today ? "bad" : "soon", about: "work", title, note, href: toolHref("renewals"), since: s === "late" ? 1 : 0 });
+      }
+      for (const c of clients ?? []) {
+        const href = `${toolHref("clients")}&c=${c.id}`;
+        const left = t("{got} of {all} so far", { got: gotOf(c), all: c.needs.length });
+        if (isLate(c, today)) out.push({ id: `client:late:${c.id}:${c.due}`, tone: "bad", about: "work", title: t("Papers from {name} are late", { name: c.name }), note: left, href });
+        // Each file was said as it came in, so this only stands in the list.
+        if (c.fresh) out.push({ id: `client:new:${c.id}`, tone: "soon", about: "work", title: c.fresh === 1 ? t("A new paper from {name}", { name: c.name }) : t("{n} new papers from {name}", { n: c.fresh, name: c.name }), note: left, href, since: c.came ?? 0, quiet: true });
+      }
+    }
+
+    // A paper that's on “Dates that cost money” is told from there.
+    const kept = new Set((renewals ?? []).map((r) => r.fileId));
+    const near = dates?.filter((d) => !d.hidden && d.left <= AHEAD && !(kept.has(d.file.id) && ["Ends", "Renewal", "Expires"].includes(d.what))) ?? [];
     for (const d of near.slice(0, DATES)) {
       const what = d.left === 0 ? t("Today: {name}", { name: d.what }) : d.left === 1 ? t("Tomorrow: {name}", { name: d.what }) : t("In {n} days: {name}", { n: d.left, name: d.what });
       // News again the day before, and on the day.
@@ -170,7 +201,7 @@ export function useNotices(version: boolean): { list: Notice[]; fresh: ReadonlyS
     const release = WHATS_NEW[0]!;
     if (planner && planner.today < addDays(release.id.slice(0, 10), RELEASE_DAYS)) out.push({ id: `news:${release.id}`, tone: "good", about: "crate", title: release.title, note: t("See what's new in Crate.") });
     return out;
-  }, [lang, planner, dates, sync, online, needs, changed, auto.every, auto.problem, version, entries, settings, show]);
+  }, [lang, planner, dates, sync, online, needs, changed, auto.every, auto.problem, version, entries, settings, show, clients, renewals]);
 
   const ready = planner !== null && dates !== null;
   const list = useMemo(() => [...now, ...kept.list].sort(byTone), [now, kept.list]);

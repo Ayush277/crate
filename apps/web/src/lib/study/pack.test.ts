@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import type { Reading } from "../ai/reading.ts";
 import { checkPart, joinParts, packMarkdown, standing, weakSpots, type Pack } from "./pack.ts";
 

@@ -28,6 +28,8 @@ const schema = z.object({
   since: z.number(),
   count: z.number(),
   last: z.number().nullable(),
+  /** What is being asked for, shown to the one sending. */
+  asks: z.array(z.object({ text: z.string(), note: z.string(), got: z.boolean() })).optional(),
 });
 export type Collecting = z.infer<typeof schema>;
 
@@ -120,7 +122,7 @@ export function stopPhone(): void {
 
 // ---- Collecting links --------------------------------------------------------------------------
 
-export async function startLink(title: string, relay: string): Promise<void> {
+export async function startLink(title: string, relay: string, more: Partial<Pick<Collecting, "folderId" | "asks">> = {}): Promise<Collecting> {
   const info = await makeRoom("collect", relay);
   const link: Collecting = {
     id: crypto.randomUUID(),
@@ -136,8 +138,17 @@ export async function startLink(title: string, relay: string): Promise<void> {
     since: Date.now(),
     count: 0,
     last: null,
+    ...more,
   };
   saveLinks([...read(), link]);
+  return link;
+}
+/** Changes what a link asks for, also on a page that's open at the other end. */
+export function setAsks(id: string, asks: NonNullable<Collecting["asks"]>): void {
+  const link = read().find((l) => l.id === id);
+  if (!link || JSON.stringify(link.asks) === JSON.stringify(asks)) return;
+  saveLinks(read().map((l) => (l.id === id ? { ...l, asks } : l)));
+  now().live.get(id)?.tell();
 }
 
 export function endLink(id: string): void {
@@ -163,6 +174,7 @@ async function open(link: Collecting): Promise<Host> {
   const current = () => now().links.find((l) => l.id === link.id);
   return new Host(info, {
     title: () => current()?.title ?? link.title,
+    asks: () => current()?.asks,
     may: () => {
       const l = current();
       return !l ? "This link has been stopped." : l.count >= LINK_FILES ? "This link has all the files it can take. Ask for a new one." : null;

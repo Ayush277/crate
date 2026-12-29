@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@crate/ui";
-import { ArrowLeft, Bookmark, Brain, ClipboardCheck, FileSpreadsheet, GitCompareArrows, Languages, PenLine, Presentation, CalendarCheck, CalendarClock, CalendarRange, Crop, Files, FolderInput, GraduationCap, ImageDown, Inbox, Loader2, Mic, QrCode, ReceiptText, ScanLine, Smartphone, Timer, WalletCards, WandSparkles } from "lucide-react";
+import { ArrowLeft, BellRing, Bookmark, Landmark, ListTodo, Users, Brain, ClipboardCheck, FileSpreadsheet, GitCompareArrows, Languages, PenLine, Presentation, CalendarCheck, CalendarClock, CalendarRange, Crop, Files, FolderInput, GraduationCap, ImageDown, Inbox, Loader2, Mic, QrCode, ReceiptText, ScanLine, Smartphone, Timer, WalletCards, WandSparkles } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, type ComponentType } from "react";
@@ -20,6 +20,10 @@ const views: Partial<Record<ToolId, ComponentType>> = {
   translate: dynamic(() => import("@/components/jobs/translate-job"), { ssr: false, loading }),
   slides: dynamic(() => import("@/components/jobs/slides-job"), { ssr: false, loading }),
   study: dynamic(() => import("@/components/study/study-job"), { ssr: false, loading }),
+  match: dynamic(() => import("@/components/jobs/match-job"), { ssr: false, loading }),
+  clients: dynamic(() => import("@/components/jobs/clients-job"), { ssr: false, loading }),
+  meeting: dynamic(() => import("@/components/jobs/meeting-job"), { ssr: false, loading }),
+  renewals: dynamic(() => import("@/components/jobs/renewals-job"), { ssr: false, loading }),
   phone: dynamic(() => import("./phone-tool"), { ssr: false, loading }),
   collect: dynamic(() => import("./collect-tool"), { ssr: false, loading }),
   focus: dynamic(() => import("./focus-tool"), { ssr: false, loading }),
@@ -37,7 +41,7 @@ const views: Partial<Record<ToolId, ComponentType>> = {
   dates: dynamic(() => import("./dates-tool"), { ssr: false, loading }),
   duplicates: dynamic(() => import("./duplicates-tool"), { ssr: false, loading }),
 };
-export const toolIcons: Record<ToolId, typeof ScanLine> = { bills: FileSpreadsheet, check: ClipboardCheck, compare: GitCompareArrows, fill: PenLine, translate: Languages, slides: Presentation, study: Brain, phone: Smartphone, collect: Inbox, focus: Timer, exam: CalendarCheck, week: CalendarRange, scan: ScanLine, photo: ImageDown, passport: Crop, qr: QrCode, voice: Mic, links: Bookmark, invoice: ReceiptText, money: WalletCards, cards: GraduationCap, duplicates: Files, names: WandSparkles, sort: FolderInput, dates: CalendarClock };
+export const toolIcons: Record<ToolId, typeof ScanLine> = { bills: FileSpreadsheet, match: Landmark, clients: Users, meeting: ListTodo, renewals: BellRing, check: ClipboardCheck, compare: GitCompareArrows, fill: PenLine, translate: Languages, slides: Presentation, study: Brain, phone: Smartphone, collect: Inbox, focus: Timer, exam: CalendarCheck, week: CalendarRange, scan: ScanLine, photo: ImageDown, passport: Crop, qr: QrCode, voice: Mic, links: Bookmark, invoice: ReceiptText, money: WalletCards, cards: GraduationCap, duplicates: Files, names: WandSparkles, sort: FolderInput, dates: CalendarClock };
 
 /** One tool as a card. */
 function Card({ id }: { id: ToolId }) {

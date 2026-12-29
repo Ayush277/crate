@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { readwiseSource, withApp, zoteroSources } from "./outside.ts";
 
 test("a Readwise book keeps its live highlights and pages", () => {

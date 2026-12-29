@@ -6,7 +6,7 @@ import type { FileRecord } from "@crate/file-core";
  * (late tasks, a sync that stopped). `about` says what each one is about.
  */
 export type Tone = "bad" | "soon" | "good";
-export type About = "files" | "sync" | "backup" | "reminder" | "date" | "tasks" | "money" | "update" | "crate";
+export type About = "files" | "sync" | "backup" | "reminder" | "date" | "tasks" | "money" | "work" | "update" | "crate";
 
 export interface Notice {
   /** The same thing said again takes the place of the last time. */
