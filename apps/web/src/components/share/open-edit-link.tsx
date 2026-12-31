@@ -32,14 +32,14 @@ export function OpenEditLink({ fragment, actions }: { fragment: string; actions?
     const known = liveByRoom(link.id);
     const mine = known && lib.snapshot.files.find((f) => f.id === known.fileId && f.trashedAt === null);
     if (mine) return mine.id;
-    const { invite, meta } = await openEditLink(link, given);
+    const { invite, meta, ends } = await openEditLink(link, given);
     const p = acquire(invite, { user: { name: displayName(prefs.liveName || profile?.display_name || ""), color: prefs.liveColor, picture: profile?.avatar_url ?? null } });
     try {
       await arrived(p);
       const { name, blob } = await fileFrom(p.doc, meta);
       const file = await letGuest(() => lib.createFile(name, null, blob));
       const origin = /^https?:/.test(window.location.origin) ? window.location.origin : SITE_URL;
-      saveLive({ fileId: file.id, relay: "", room: invite.room, key: invite.key, sign: invite.sign, role: "editor", name: file.name, kind: meta.kind, since: Date.now(), via: "link", link: `${origin}/app/shared/#${fragment}` });
+      saveLive({ fileId: file.id, relay: "", room: invite.room, key: invite.key, sign: invite.sign, role: "editor", name: file.name, kind: meta.kind, since: Date.now(), via: "link", link: `${origin}/app/shared/#${fragment}`, expires: ends });
       saveLeft(file.id, { edit: true });
       return file.id;
     } finally {

@@ -8,7 +8,7 @@ import { useSyncExternalStore } from "react";
 import { z } from "zod";
 import * as Y from "yjs";
 import { inviteLink, LIVE_KINDS, sha256, verifyKey, type Invite, type Meta, type Role } from "./keys";
-import { forgetLocalCopy, LiveProvider, type CreateRoom } from "./provider";
+import { forgetLocalCopy, LiveProvider, localCopy, type CreateRoom } from "./provider";
 
 const KEY = "crate.live";
 
@@ -70,6 +70,8 @@ export const liveByRoom = (room: string): LiveFile | undefined => read().find((r
 export function saveLive(rec: LiveFile): void {
   write([...read().filter((r) => r.fileId !== rec.fileId && r.room !== rec.room), rec]);
 }
+/** Whether a file's Edit link has ended. The file and the changes that reached it are still here. */
+export const linkEnded = (r: LiveFile, now: number): boolean => r.via === "link" && typeof r.expires === "number" && r.expires <= now;
 /** Unlinks a file from its room. The file stays in the library, as it is. */
 export async function forgetLive(fileId: string): Promise<void> {
   const rec = liveFor(fileId);
@@ -127,6 +129,12 @@ export function acquire(inv: Invite, opts: { create?: CreateRoom; keep?: CreateR
   active.set(inv.room, { p, refs: 1, timer: null });
   void p.start();
   return p;
+}
+
+/** A room's file with everyone's changes that have reached this browser: from the open connection, or what was kept. */
+export async function roomState(room: string): Promise<Uint8Array | undefined> {
+  const open = active.get(room)?.p;
+  return open ? Y.encodeStateAsUpdate(open.doc) : localCopy(room);
 }
 
 /** Lets go of a connection; it closes a little later unless something picks it up again. */

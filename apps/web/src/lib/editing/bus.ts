@@ -13,6 +13,8 @@ function join<T>(map: Map<string, Set<T>>, id: string, f: T): () => void {
 }
 /** An editor offers to save what hasn't been saved yet. */
 export const onFlush = (fileId: string, f: () => Promise<unknown>): (() => void) => join(flushers, fileId, f);
+/** Whether an editor has this file open in this window, and so saves it itself. */
+export const isOpen = (fileId: string): boolean => Boolean(flushers.get(fileId)?.size);
 /** Saves whatever is still being typed in this file, wherever it's open in this window. */
 export async function flushFile(fileId: string): Promise<void> {
   await Promise.all([...(flushers.get(fileId) ?? [])].map((f) => f()));

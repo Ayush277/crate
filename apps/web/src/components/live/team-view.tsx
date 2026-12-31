@@ -81,6 +81,7 @@ export function LiveFiles() {
                       )}
                       <div className="text-xs text-ink-3">
                         {roleLabel[r.role]} · {r.via ? "Edit link" : `relay ${host}`} · since {new Date(r.since).toLocaleDateString()}
+                        {r.expires ? ` · until ${new Date(r.expires).toLocaleDateString()}` : ""}
                       </div>
                     </div>
                     {file ? (

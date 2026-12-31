@@ -1,9 +1,10 @@
-import type { FileRecord } from "@crate/file-core";
-import type { Doc as YDoc } from "yjs";
+import type { Annotation, FileRecord } from "@crate/file-core";
+import { encodeStateVector, type Doc as YDoc } from "yjs";
+import { flushFile, isOpen } from "@/lib/editing/bus";
 import type { Meta } from "./keys";
 import { EDIT_LINK_ENDED } from "./edit-socket";
 import type { LiveProvider } from "./provider";
-import { FIELD } from "./rooms";
+import { acquire, FIELD, inviteOf, release, type LiveFile } from "./rooms";
 
 /** A file on its way into a shared document, and back out of one. For live editing and Edit links alike. */
 
@@ -41,8 +42,8 @@ export async function seedFrom(file: FileRecord, kind: Meta["kind"], blob: Blob,
 
 const EXT = { doc: ".cratedoc", word: ".docx", md: ".md", txt: ".txt", sheet: ".xlsx", pdf: ".pdf" } as const;
 
-/** This person's own copy of a shared document, as a file. */
-export async function fileFrom(doc: YDoc, meta: Meta): Promise<{ name: string; blob: Blob }> {
+/** This person's own copy of a shared document, as a file. Given the file they had, a Word or Excel file keeps what the shared copy doesn't carry. */
+export async function fileFrom(doc: YDoc, meta: Meta, had?: Blob): Promise<{ name: string; blob: Blob }> {
   let blob: Blob;
   let ext: string = EXT[meta.kind];
   // Nobody in between chooses anything here: the name comes from the encrypted details, kept to a safe file name.
@@ -50,13 +51,14 @@ export async function fileFrom(doc: YDoc, meta: Meta): Promise<{ name: string; b
   if (meta.kind === "doc" || meta.kind === "word") {
     const [{ yXmlFragmentToProsemirrorJSON }, { serializeDoc }] = await Promise.all([import("@tiptap/y-tiptap"), import("@/lib/docs/schema")]);
     const content = yXmlFragmentToProsemirrorJSON(doc.getXmlFragment(FIELD.doc));
-    blob = meta.kind === "word" ? (await (await import("@/lib/docs/word")).exportDocx(content, base.replace(/\.docx$/i, ""))).blob : serializeDoc(content);
+    const into = meta.kind === "word" && had ? await import("@/lib/docs/word-keep").then(async (m) => m.saveDocxKeeping((await m.openDocxForEditing(new Uint8Array(await had.arrayBuffer()))).base, content)).catch(() => null) : null;
+    blob = into ?? (meta.kind === "word" ? (await (await import("@/lib/docs/word")).exportDocx(content, base.replace(/\.docx$/i, ""))).blob : serializeDoc(content));
   } else if (meta.kind === "sheet") {
-    const [{ bookFromDoc }, { writeBook, mimeFor }] = await Promise.all([import("./content"), import("@/lib/sheets/book")]);
+    const [{ bookFromDoc }, { writeBook, readBook, mimeFor }] = await Promise.all([import("./content"), import("@/lib/sheets/book")]);
     const book = bookFromDoc(doc);
     if (!book) throw new Error("The spreadsheet hasn't arrived yet. Wait a moment and try again.");
     ext = book.source === "csv" ? ".csv" : book.source === "tsv" ? ".tsv" : ".xlsx";
-    blob = new Blob([writeBook(book, null)], { type: mimeFor[book.source] });
+    blob = new Blob([writeBook(book, had ? readBook(new Uint8Array(await had.arrayBuffer()), book.source).base : null)], { type: mimeFor[book.source] });
   } else if (meta.kind === "pdf") {
     const bytes = (await import("./content")).pdfFromDoc(doc);
     if (!bytes) throw new Error("The PDF is still arriving. Wait a moment and try again.");
@@ -87,4 +89,39 @@ export function arrived(p: LiveProvider, ms = 30_000): Promise<void> {
     const off = p.subscribe(look);
     look();
   });
+}
+
+/** What of the library is needed to write into a file. */
+interface Keeps {
+  getBytes: (file: FileRecord) => Promise<Blob | null>;
+  saveContent: (file: FileRecord, data: Blob, baseModifiedAt: number) => Promise<unknown>;
+  annotations: { put: (set: { fileId: string; sha256: string | null; annotations: Annotation[]; updatedAt: number }) => Promise<unknown> };
+}
+
+/**
+ * Puts everyone's changes into this person's own file, before the link to it is let go of. While it's
+ * open its editor does that; otherwise the changes may have come in without the file being opened since.
+ * Returns the file's new contents when it wrote them.
+ */
+export async function bringIn(rec: LiveFile, file: FileRecord, lib: Keeps): Promise<Blob | null> {
+  if (isOpen(file.id)) return flushFile(file.id).then(() => null);
+  const p = acquire(inviteOf(rec));
+  try {
+    // Offline or ended, what had come in before is still there.
+    await arrived(p, 10_000).catch(() => undefined);
+    if (encodeStateVector(p.doc).length <= 1) return null;
+    if (rec.kind === "pdf") {
+      const { marksFromDoc } = await import("./content");
+      await lib.annotations.put({ fileId: file.id, sha256: file.sha256 ?? null, annotations: marksFromDoc<Annotation>(p.doc), updatedAt: Date.now() });
+      return null;
+    }
+    const had = await lib.getBytes(file);
+    if (!had) return null;
+    const { blob } = await fileFrom(p.doc, { name: file.name, kind: rec.kind }, had);
+    if (blob.size === had.size && (await blob.text()) === (await had.text())) return null;
+    await lib.saveContent(file, blob, file.modifiedAt);
+    return blob;
+  } finally {
+    release(rec.room);
+  }
 }

@@ -65,6 +65,7 @@ beforeAll(async () => {
   await db.exec(readFileSync(new URL("./migrations/20261229000000_privacy_and_limits.sql", import.meta.url), "utf8"));
   // Twice: running it again by mistake changes nothing.
   for (let i = 0; i < 2; i++) await db.exec(readFileSync(new URL("./migrations/20270101000000_edit_links.sql", import.meta.url), "utf8"));
+  for (let i = 0; i < 2; i++) await db.exec(readFileSync(new URL("./migrations/20270101120000_edit_links_seven_days.sql", import.meta.url), "utf8"));
   // Three Google sign-ups: Asha with a Google picture, Ben without, and an admin.
   await db.query("insert into auth.users (id, raw_user_meta_data) values ($1, $2), ($3, $4), ($5, $6)", [
     ASHA, { full_name: "Asha Rao", picture: GOOGLE_PIC },
@@ -206,8 +207,8 @@ describe("accounts schema", () => {
     it("are made only by signed-in people, and read by anyone who has one", async () => {
       await fails("anon", start, [LINK, HASH, null, "AA"]);
       await as(ASHA, start, [LINK, HASH, null, "AA"]);
-      expect(await read(0)).toEqual({ meta: "name", n: 1, changes: [[1, "AA"]] });
-      expect(await read(-1)).toEqual({ meta: "name", n: 1, changes: [] });
+      expect(await read(0)).toEqual({ meta: "name", ends: expect.any(String), n: 1, changes: [[1, "AA"]] });
+      expect(await read(-1)).toEqual({ meta: "name", ends: expect.any(String), n: 1, changes: [] });
       expect(await read(0, "ZZZZZZZZZZZZZZZZ")).toBeNull();
       await fails("anon", "select * from public.edit_links");
       await fails("anon", "select * from public.edit_changes");
@@ -234,8 +235,8 @@ describe("accounts schema", () => {
       const tidy = async (upto: number, data: string) => (await as<{ v: boolean }>("anon", "select public.tidy_edits($1, $2, $3, $4) as v", [LINK, CODE, upto, data]))[0]!.v;
       expect(await tidy(3, "SNAP")).toBe(true);
       expect(await tidy(2, "LATE")).toBe(false);
-      expect(await read(1)).toEqual({ meta: null, n: 4, changes: [[3, "SNAP"], [4, "DD"]] });
-      expect(await read(3)).toEqual({ meta: null, n: 4, changes: [[4, "DD"]] });
+      expect(await read(1)).toEqual({ meta: null, ends: null, n: 4, changes: [[3, "SNAP"], [4, "DD"]] });
+      expect(await read(3)).toEqual({ meta: null, ends: null, n: 4, changes: [[4, "DD"]] });
       expect(await as("postgres", "select n, bytes from public.edit_links where id = $1", [LINK])).toEqual([{ n: 4, bytes: 6 }]);
     });
 
@@ -246,6 +247,30 @@ describe("accounts schema", () => {
       await expect(as(BEN, start, ["big-000000000000", HASH, null, "A".repeat(6 * 1024 * 1024 + 1)])).rejects.toThrow("too big");
       for (let i = 0; i < 50; i++) await as(BEN, start, [`k${i}`.padEnd(16, "-"), HASH, null, "AA"]);
       await expect(as(BEN, start, ["one-too-many----", HASH, null, "AA"])).rejects.toThrow("too many");
+    });
+
+    it("last 7 days at most, whatever was asked for", async () => {
+      const days = async (asked: string | null) => {
+        await as(ASHA, start, ["how-long--------", HASH, asked, "AA"]);
+        const [row] = await as<{ days: number }>("postgres", "delete from public.edit_links where id = 'how-long--------' returning (extract(epoch from expires_at - created_at) / 86400)::float as days");
+        return Math.round(row!.days);
+      };
+      expect(await days(null)).toBe(7);
+      expect(await days(new Date(Date.now() + 90 * 86_400_000).toISOString())).toBe(7);
+      expect(await days(new Date(Date.now() + 86_400_000).toISOString())).toBe(1);
+    });
+
+    it("count what they grow by for the person who made them, and for everyone", async () => {
+      const mb = "A".repeat(1024 * 1024);
+      const tidy = (data: string) => as<{ v: boolean }>("anon", "select public.tidy_edits($1, $2, 4, $3) as v", [LINK, CODE, data]);
+      await fails("anon", "select public.edit_room(null, 1)");
+      for (const [owner, others] of [[ASHA, 39], [BEN, 299]] as const) {
+        await as("postgres", "insert into public.edit_links (id, owner, edit_hash, meta, bytes) values ('grown-----------', $1, $2, 'm', $3)", [owner, HASH, others * 1024 * 1024]);
+        await expect(add(4, [mb, mb])).rejects.toThrow("full");
+        expect((await tidy(mb + mb))[0]!.v).toBe(false);
+        await as("postgres", "delete from public.edit_links where id = 'grown-----------'");
+      }
+      expect((await read(-1))?.n).toBe(4);
     });
 
     it("are stopped only by the person who made them", async () => {

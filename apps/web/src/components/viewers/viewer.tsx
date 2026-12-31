@@ -96,10 +96,10 @@ export function canAnnotate(file: FileRecord): boolean {
 
 export function FileViewer({ file, editing, live, room = null }: { file: FileRecord; editing: boolean; live: boolean; room?: LiveProvider | null }) {
   const { getBytes } = useLibrary();
-  const [blob, setBlob] = useState<Blob | null | "missing">(null);
+  const [read, setRead] = useState<{ blob: Blob | "missing"; live: boolean } | null>(null);
   const [generation, setGeneration] = useState(0);
   const reload = () => {
-    setBlob(null);
+    setRead(null);
     setGeneration((g) => g + 1);
   };
   useReload(file.id, reload);
@@ -108,12 +108,14 @@ export function FileViewer({ file, editing, live, room = null }: { file: FileRec
   // Annotating a PDF doesn't touch its bytes, so it doesn't count: re-reading would reload the PDF.
   // Going live or back re-reads the bytes: the copy read earlier is stale once the file has been saved since.
   const isLive = room !== null;
+  // Until then nothing is shown: an editor opened on the old bytes would save them over the new ones.
+  const blob = read?.live === isLive ? read.blob : null;
   const inEditor = isLive || file.formatId === "cratedoc" || file.formatId === "cratelock" || WORKBOOKS.has(file.formatId) || (editing && live && !canAnnotate(file));
   const version = inEditor ? -1 : file.modifiedAt;
 
   useEffect(() => {
     let cancelled = false;
-    getBytes(file).then((b) => !cancelled && setBlob(b ?? "missing"));
+    getBytes(file).then((b) => !cancelled && setRead({ blob: b ?? "missing", live: isLive }));
     return () => {
       cancelled = true;
     };

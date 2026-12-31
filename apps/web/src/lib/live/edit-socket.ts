@@ -25,6 +25,8 @@ export class EditLinkError extends Error {
 type Change = [n: number, data: string];
 export interface EditLinkState {
   meta: string | null;
+  /** When the link ends, sent along with the name. */
+  ends?: string | null;
   n: number;
   changes: Change[];
 }
@@ -59,10 +61,28 @@ export function sawEdits(id: string, n: number | null): void {
   }
 }
 
+const cameInKey = (id: string) => `crate.came-in.${id}`;
+/** Whether changes came in while the file was closed, and aren't in the file itself yet. */
+export function cameIn(id: string): boolean {
+  try {
+    return localStorage.getItem(cameInKey(id)) !== null;
+  } catch {
+    return false;
+  }
+}
+export function setCameIn(id: string, on: boolean): void {
+  try {
+    if (on) localStorage.setItem(cameInKey(id), "1");
+    else localStorage.removeItem(cameInKey(id));
+  } catch {
+    /* not remembered */
+  }
+}
+
 export const readEditLink = (id: string, after = 0) => ask<EditLinkState | null>("read_edit_link", { p_id: id, p_after: after });
 
 export const EDIT_LINK_ENDED = "This link has ended, or the person who made it has stopped sharing.";
-const FULL = "This shared file has no room for more changes. Ask its owner to make a new link; your copy is safe.";
+const FULL = "There's no room for more changes to this shared file. Your copy here is safe. Its owner can stop sharing older files, or send a new link.";
 
 export class EditSocket {
   readyState = 0;

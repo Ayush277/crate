@@ -59,7 +59,7 @@ const file = (text: string) => {
   doc.getText("text").insert(0, text);
   return doc;
 };
-const make = (password = "") => createEditLink(kept.client, { name: "Plan.txt", kind: "txt" }, file("hello"), { expires: null, password });
+const make = (password = "") => createEditLink(kept.client, { name: "Plan.txt", kind: "txt" }, file("hello"), { expires: Date.now() + 86_400_000, password });
 const why = (p: Promise<unknown>) => p.then(() => null, (e: unknown) => e);
 
 describe("Edit links", () => {

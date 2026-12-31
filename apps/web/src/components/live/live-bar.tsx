@@ -1,13 +1,14 @@
 "use client";
 
-import { Button, cx } from "@crate/ui";
+import { Button, cx, useToast } from "@crate/ui";
 import { Link2, Pencil, Radio } from "lucide-react";
+import { flushFile } from "@/lib/editing/bus";
 import type { LiveProvider } from "@/lib/live/provider";
-import { forgetLive, roleLabel, type LiveFile } from "@/lib/live/rooms";
+import { forgetLive, roleLabel, saveLive, type LiveFile } from "@/lib/live/rooms";
 import { Avatar } from "@/components/account/avatar";
 
 /** Above a file shared with an Edit link: that it's shared, whether everyone has what's here, and the link. */
-function LinkBar({ rec, room, onShare }: { rec: LiveFile; room: LiveProvider; onShare: () => void }) {
+function LinkBar({ rec, room, onShare, onLeave }: { rec: LiveFile; room: LiveProvider; onShare: () => void; onLeave: () => void }) {
   const ended = room.status === "gone" || room.status === "closed";
   const offline = room.status === "offline";
   return (
@@ -15,7 +16,7 @@ function LinkBar({ rec, room, onShare }: { rec: LiveFile; room: LiveProvider; on
       <Pencil size={13} aria-hidden className="shrink-0 text-ink-3" />
       <span className="min-w-0 flex-1">
         {ended ? (
-          "Sharing has ended. This copy is yours to keep."
+          rec.role === "owner" ? "The Edit link has ended. Your file stays as it is." : "Sharing has ended. This copy is yours to keep."
         ) : offline ? (
           "You're offline. Your changes are kept, and join everyone's when you're back."
         ) : (
@@ -33,9 +34,25 @@ function LinkBar({ rec, room, onShare }: { rec: LiveFile; room: LiveProvider; on
         </span>
       )}
       {ended ? (
-        <Button size="sm" variant="ghost" onClick={() => void forgetLive(rec.fileId)}>
-          Got it
-        </Button>
+        <>
+          {rec.role === "owner" ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={<Link2 size={14} aria-hidden />}
+              onClick={() => {
+                // Stopped from another device, it ended sooner than this one knew.
+                saveLive({ ...rec, expires: Math.min(rec.expires ?? Infinity, Date.now()) });
+                onShare();
+              }}
+            >
+              Share again
+            </Button>
+          ) : null}
+          <Button size="sm" variant="ghost" onClick={onLeave}>
+            Got it
+          </Button>
+        </>
       ) : (
         <Button size="sm" variant="ghost" icon={<Link2 size={14} aria-hidden />} onClick={onShare}>
           Link
@@ -47,7 +64,13 @@ function LinkBar({ rec, room, onShare }: { rec: LiveFile; room: LiveProvider; on
 
 /** Above a live file: whether it's connected, who's here, and a way to invite more people. */
 export function LiveBar({ rec, room, onInvite }: { rec: LiveFile; room: LiveProvider; onInvite: () => void }) {
-  if (rec.via === "link") return <LinkBar rec={rec} room={room} onShare={onInvite} />;
+  const toast = useToast();
+  // Saved first: without its link, the file is only what has been saved into it.
+  const leave = () =>
+    void flushFile(rec.fileId)
+      .then(() => forgetLive(rec.fileId))
+      .catch((e: unknown) => toast.show({ message: e instanceof Error ? e.message : "This file couldn't be saved.", tone: "danger" }));
+  if (rec.via === "link") return <LinkBar rec={rec} room={room} onShare={onInvite} onLeave={leave} />;
   const people = room.people();
   const ended = room.status === "closed" || (room.status === "gone" && rec.role === "owner");
   const tone = room.status === "live" ? "bg-ok" : ended || room.status === "denied" ? "bg-danger" : "bg-warn";
@@ -81,7 +104,7 @@ export function LiveBar({ rec, room, onInvite }: { rec: LiveFile; room: LiveProv
       </ul>
       <span className="flex-1" />
       {ended || room.status === "gone" ? (
-        <Button size="sm" variant="ghost" onClick={() => void forgetLive(rec.fileId)}>
+        <Button size="sm" variant="ghost" onClick={leave}>
           Stop showing as live
         </Button>
       ) : (

@@ -28,6 +28,7 @@ export default function MarkdownEditor({ file, blob, onReload, room = null }: Vi
   const { prefs } = useShell();
   const d = useDecoded(blob);
   const session = useEditorSession<string>({ file, kind: "text", serialize: (t) => new Blob([t], { type: "text/markdown;charset=utf-8" }) });
+  const { change } = session;
   const [initial, setInitial] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [layout, setLayout] = useState<Layout>("split");
@@ -40,10 +41,14 @@ export default function MarkdownEditor({ file, blob, onReload, room = null }: Vi
   const decoded = d && !("error" in d) ? d : null;
   useEffect(() => {
     if (decoded && (room || session.recovery === null) && initial === null) {
-      setInitial(room ? room.doc.getText(FIELD.text).toString() : decoded.text); // eslint-disable-line react-hooks/set-state-in-effect
-      setText(decoded.text);
+      const shared = room ? room.doc.getText(FIELD.text).toString() : null;
+      const now = shared || (room?.synced ? "" : decoded.text);
+      setInitial(shared ?? now); // eslint-disable-line react-hooks/set-state-in-effect
+      setText(now);
+      // What others changed while it was closed goes into this person's own file too.
+      if (room && now !== decoded.text) change(now);
     }
-  }, [decoded, session.recovery, initial, room]);
+  }, [decoded, session.recovery, initial, room, change]);
 
   const heads = useMemo(() => outline(shown), [shown]);
   const count = useMemo(() => stats(shown), [shown]);

@@ -13,7 +13,7 @@ import { flushFile } from "@/lib/editing/bus";
 import { newRoom, normaliseRelay } from "@/lib/live/keys";
 import { defaultRelay, reachRelay, relayOrDefault, wakeRelay } from "@/lib/live/default-relay";
 import { LIVE_PDF_MAX } from "@/lib/live/content";
-import { arrived, seedFrom } from "@/lib/live/files";
+import { arrived, bringIn, seedFrom } from "@/lib/live/files";
 import { acquire, forgetLive, linksFor, liveFor, release, roleLabel, saveLive, useLiveFiles, type LiveFile } from "@/lib/live/rooms";
 import { liveKind } from "./live-kind";
 import { displayName, useRoom } from "./use-room";
@@ -221,7 +221,9 @@ export function CopyLink({ label, link, hint }: { label: string; link: string; h
   );
 }
 
-function LiveNow({ rec, onClose, foot }: PartProps & { rec: LiveFile }) {
+function LiveNow({ file, rec, onClose, foot }: PartProps & { rec: LiveFile }) {
+  const lib = useLibrary();
+  const [leaving, setLeaving] = useState(false);
   const p = useRoom(rec);
   const links = linksFor(rec, location.origin);
   const [confirm, setConfirm] = useState(false);
@@ -233,6 +235,20 @@ function LiveNow({ rec, onClose, foot }: PartProps & { rec: LiveFile }) {
       return rec.relay;
     }
   })();
+  const toast = useToast();
+  // Everyone's changes go into this person's own file first: without the room, that's all there is.
+  const leave = async (close: boolean) => {
+    setLeaving(true);
+    try {
+      await bringIn(rec, file, lib);
+      if (close && p && rec.ownerToken) p.closeRoom(rec.ownerToken);
+      await forgetLive(rec.fileId);
+      onClose();
+    } catch (e) {
+      toast.show({ message: e instanceof Error ? e.message : "This file couldn't be saved, so it's still shared.", tone: "danger" });
+      setLeaving(false);
+    }
+  };
   return (
     <>
       <div className="space-y-4">
@@ -264,11 +280,8 @@ function LiveNow({ rec, onClose, foot }: PartProps & { rec: LiveFile }) {
               </Button>
               <Button
                 variant="danger"
-                onClick={() => {
-                  if (p && rec.ownerToken) p.closeRoom(rec.ownerToken);
-                  void forgetLive(rec.fileId);
-                  onClose();
-                }}
+                disabled={leaving}
+                onClick={() => void leave(true)}
               >
                 Stop for everyone
               </Button>
@@ -281,10 +294,8 @@ function LiveNow({ rec, onClose, foot }: PartProps & { rec: LiveFile }) {
         ) : (
           <Button
             variant="ghost"
-            onClick={() => {
-              void forgetLive(rec.fileId);
-              onClose();
-            }}
+            disabled={leaving}
+            onClick={() => void leave(false)}
           >
             Leave (keep my copy)
           </Button>

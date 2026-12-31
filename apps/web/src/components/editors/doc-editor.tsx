@@ -117,6 +117,8 @@ import { Meta, Sep, ViewerError, ViewerFrame, type ViewerProps } from "@/compone
 import { docText, docExtensions, isSafeHref, LINE_SPACINGS, parseDoc, serializeDoc } from "@/lib/docs/schema";
 import { downloadBlob } from "@/lib/download";
 import { printHtml } from "@/lib/print";
+import { flushFile } from "@/lib/editing/bus";
+import { cameIn, setCameIn } from "@/lib/live/edit-socket";
 import { useAccount } from "@/components/account/account-context";
 import { useShell } from "@/components/shell/shell-context";
 import Collaboration from "@tiptap/extension-collaboration";
@@ -188,6 +190,20 @@ export default function DocEditor({ file, blob: latest, onReload, readOnly = fal
   useEffect(() => {
     if (parsed?.ok && (readOnly || session.recovery === null) && initial === null) setInitial(parsed.doc.content); // eslint-disable-line react-hooks/set-state-in-effect
   }, [parsed, session.recovery, initial, readOnly]);
+
+  // What others changed while it was closed goes into this person's own file too. Not before the file
+  // is read: a Word file is saved into the original.
+  const { change } = session;
+  useEffect(() => {
+    if (!room || !parsed || !cameIn(room.room)) return;
+    const shared = room.doc.getXmlFragment(FIELD.doc);
+    if (shared.length === 0) return;
+    void import("@tiptap/y-tiptap").then(async ({ yXmlFragmentToProsemirrorJSON }) => {
+      change(yXmlFragmentToProsemirrorJSON(shared) as JSONContent);
+      await flushFile(file.id);
+      setCameIn(room.room, false);
+    }).catch(() => undefined); // still marked, so it's tried again
+  }, [room, parsed, change, file.id]);
 
   // Live: the shared document is the source; the file here is this person's copy of it, kept up to date.
   if (room) return <DocWorkspace file={file} initial={EMPTY_DOC} session={session} onReload={onReload} readOnly={readOnly || !room.canEdit} room={room} toFile={serialize} />;

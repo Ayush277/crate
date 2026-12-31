@@ -27,6 +27,7 @@ export default function TextEditor({ file, blob, onReload, room = null }: Viewer
   const { prefs } = useShell();
   const d = useDecoded(blob);
   const session = useEditorSession<string>({ file, kind: "text", serialize: (t) => new Blob([t], { type: "text/plain;charset=utf-8" }) });
+  const { change } = session;
   const [initial, setInitial] = useState<string | null>(null);
   const [lines, setLines] = useState(0);
   const look = useTextStyle();
@@ -84,11 +85,15 @@ export default function TextEditor({ file, blob, onReload, room = null }: Viewer
   const decoded = d && !("error" in d) ? d : null;
   useEffect(() => {
     if (decoded && (room || session.recovery === null) && initial === null) {
-      setInitial(room ? room.doc.getText(FIELD.text).toString() : decoded.text); // eslint-disable-line react-hooks/set-state-in-effect
-      setLines(countLines(decoded.text));
-      setCurrent(decoded.text);
+      const shared = room ? room.doc.getText(FIELD.text).toString() : null;
+      const text = shared || (room?.synced ? "" : decoded.text);
+      setInitial(shared ?? text); // eslint-disable-line react-hooks/set-state-in-effect
+      setLines(countLines(text));
+      setCurrent(text);
+      // What others changed while it was closed goes into this person's own file too.
+      if (room && text !== decoded.text) change(text);
     }
-  }, [decoded, session.recovery, initial, room]);
+  }, [decoded, session.recovery, initial, room, change]);
 
   if (d === null || session.recovery === undefined) return <p className="p-6 text-sm text-ink-3" role="status">Reading…</p>;
   if ("error" in d) return <ViewerError file={file} title="Couldn't read this file">{d.error}</ViewerError>;

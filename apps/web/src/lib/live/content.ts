@@ -64,6 +64,19 @@ export function bookFromDoc(doc: Y.Doc): BookModel | null {
   return { source: shape.source, ...(shape.delimiter !== undefined ? { delimiter: shape.delimiter } : {}), sheets };
 }
 
+/** Whether two workbooks hold the same, however they were read. */
+export function sameBook(a: BookModel, b: BookModel): boolean {
+  if (a === b) return true;
+  if (JSON.stringify(shapeOf(a)) !== JSON.stringify(shapeOf(b))) return false;
+  return a.sheets.every((sheet, s) =>
+    sheet.rows.every((row, r) => {
+      const other = b.sheets[s]!.rows[r] ?? [];
+      for (let c = 0; c < Math.max(row.length, other.length); c++) if (JSON.stringify(row[c] ?? null) !== JSON.stringify(other[c] ?? null)) return false;
+      return true;
+    }),
+  );
+}
+
 /** Sends what changed between two versions of the workbook: the shape, and each changed cell. */
 export function pushBook(doc: Y.Doc, prev: BookModel | null, next: BookModel): void {
   const shape = JSON.stringify(shapeOf(next));

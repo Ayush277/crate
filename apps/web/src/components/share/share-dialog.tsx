@@ -11,9 +11,9 @@ import { liveKind } from "@/components/live/live-kind";
 import { supabase } from "@/lib/account/client";
 import { createShortLink, deleteShortLink, forgetShortLink, myShortLinks, rememberShortLink, type MyShortLink } from "@/lib/account/short-links";
 import { flushFile } from "@/lib/editing/bus";
-import { createEditLink, stopEditLink } from "@/lib/live/edit-links";
-import { seedFrom } from "@/lib/live/files";
-import { forgetLive, saveLive, useLiveFiles, type LiveFile } from "@/lib/live/rooms";
+import { createEditLink, EDIT_LINK_DAYS, stopEditLink } from "@/lib/live/edit-links";
+import { bringIn, seedFrom } from "@/lib/live/files";
+import { forgetLive, linkEnded, roomState, saveLive, useLiveFiles, type LiveFile } from "@/lib/live/rooms";
 import { formatBytes } from "@/lib/pdf/forms";
 import { encodeShare, LONG_LINK_CHARS, MAX_LINK_CHARS, shareLink } from "@/lib/share";
 import { sealIntoLink } from "@/lib/share-seal";
@@ -23,12 +23,20 @@ const MAX_FILE_BYTES = 25 * 1024 * 1024;
 /** Edit links keep the whole file in Crate's own storage, so they carry smaller ones. */
 const MAX_EDIT_PDF = 4 * 1024 * 1024;
 const DAY = 24 * 60 * 60 * 1000;
-const ENDS = [
-  { days: 1, label: "1 day" },
-  { days: 7, label: "7 days" },
-  { days: 30, label: "30 days" },
-  { days: 0, label: "Never" },
-] as const;
+const ENDS = {
+  view: [
+    { days: 1, label: "1 day" },
+    { days: 7, label: "7 days" },
+    { days: 30, label: "30 days" },
+    { days: 0, label: "Never" },
+  ],
+  // What's kept for these takes room everyone shares, so it goes after a week at most.
+  edit: [
+    { days: 1, label: "1 day" },
+    { days: 3, label: "3 days" },
+    { days: EDIT_LINK_DAYS, label: `${EDIT_LINK_DAYS} days` },
+  ],
+};
 
 const timeNow = () => Date.now();
 const endsAt = (days: number) => (days ? timeNow() + days * DAY : null);
@@ -36,43 +44,49 @@ const day = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
 /** One way to share: choose what people can do, when the link ends and whether it has a password. */
 export default function ShareDialog({ file, onClose }: { file: FileRecord; onClose: () => void }) {
-  const { getBytes, annotations, checkpoint } = useLibrary();
+  const { getBytes, saveContent, annotations, checkpoint } = useLibrary();
   const { status } = useAccount();
   const ui = useLibraryUI();
   const toast = useToast();
   // A file already shared for changes, with an Edit link or live.
   const rec = useLiveFiles().find((l) => l.fileId === file.id);
   const [can, setCan] = useState<"view" | "edit">(rec?.via ? "edit" : "view");
-  const [ends, setEnds] = useState<number>(7);
+  const [chosen, setEnds] = useState<number>(7);
+  const ends = ENDS[can].some((x) => x.days === chosen) ? chosen : 7;
   const [locked, setLocked] = useState(false);
   const [password, setPassword] = useState("");
   const [inside, setInside] = useState(false);
   const [openedAt] = useState(timeNow);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [made, setMade] = useState<{ link: string; stored: boolean; password: boolean; edit?: boolean } | null>(null);
+  const [made, setMade] = useState<{ link: string; stored: boolean; password: boolean; edit?: boolean; ends?: number } | null>(null);
   const [mine, setMine] = useState<MyShortLink[]>(() => myShortLinks().filter((l) => l.fileId === file.id));
 
   const canStore = status === "signed-in";
   const stored = canStore && !inside;
   const kind = liveKind(file);
   const canEdit = kind !== null && canStore;
-  const shared = can === "edit" && rec && !made ? rec : null;
+  const ended = rec && linkEnded(rec, openedAt) ? rec : null;
+  const shared = can === "edit" && rec && !ended && !made ? rec : null;
 
   /** Makes the link people change the file with. From then on, everyone's copy follows the same shared one, this one too. */
-  const makeEdit = async (options: { expires: number | null; password: string }) => {
+  const makeEdit = async (options: { expires: number; password: string }) => {
     const sb = supabase();
     if (!sb || !kind) throw new Error("Sign in again to make an Edit link.");
     await flushFile(file.id); // what was typed a moment ago goes along
-    const blob = await getBytes(file);
+    const blob = (ended && (await bringIn(ended, file, { getBytes, saveContent, annotations }))) || (await getBytes(file));
     if (!blob) throw new Error("This file's contents are missing from the library.");
-    const [seed, { Doc }] = await Promise.all([seedFrom(file, kind, blob, () => annotations.get(file.id), MAX_EDIT_PDF), import("yjs")]);
+    const { Doc, applyUpdate } = await import("yjs");
     const doc = new Doc();
-    seed(doc);
+    // After a link has ended, the new one goes on from everything that came in through it.
+    const before = ended && ended.kind === kind ? await roomState(ended.room) : undefined;
+    if (before) applyUpdate(doc, before);
+    else (await seedFrom(file, kind, blob, () => annotations.get(file.id), MAX_EDIT_PDF))(doc);
     // Whatever others do to it, the file as it is now can be put back.
     await checkpoint(file, blob, "Before it was shared for changes", "person").catch(() => false);
     const { invite, fragment } = await createEditLink(sb, { name: file.name, kind }, doc, options);
     const link = shareLink(fragment, window.location.origin);
+    if (ended) await forgetLive(file.id);
     saveLive({ fileId: file.id, relay: "", room: invite.room, key: invite.key, sign: invite.sign, role: "owner", name: file.name, kind, since: timeNow(), via: "link", link, expires: options.expires });
     return link;
   };
@@ -84,8 +98,9 @@ export default function ShareDialog({ file, onClose }: { file: FileRecord; onClo
     setError(null);
     try {
       if (can === "edit") {
-        const link = await makeEdit({ expires: endsAt(ends), password: locked ? password : "" });
-        setMade({ link, stored: true, password: locked, edit: true });
+        const until = timeNow() + ends * DAY;
+        const link = await makeEdit({ expires: until, password: locked ? password : "" });
+        setMade({ link, stored: true, password: locked, edit: true, ends: until });
         await copy(link, true);
         return;
       }
@@ -190,6 +205,7 @@ export default function ShareDialog({ file, onClose }: { file: FileRecord; onClo
               <>
                 <li>Whoever opens it can change the file straight away, without an account and without you there.</li>
                 <li>Their changes come into your file, and yours into theirs. Nobody overwrites anybody.</li>
+                {made.ends ? <li>It ends {day.format(made.ends)}. Open the file before then to get everyone&apos;s last changes.</li> : null}
                 <li>You can stop sharing here any time, and go back to the file as it is now from its versions.</li>
               </>
             ) : (
@@ -224,23 +240,28 @@ export default function ShareDialog({ file, onClose }: { file: FileRecord; onClo
             )}
           </fieldset>
           {shared ? (
-            <SharedNow rec={shared} onLive={() => ui.openLive(file)} onCopy={(link) => void copy(link)} />
+            <SharedNow rec={shared} file={file} onLive={() => ui.openLive(file)} onCopy={(link) => void copy(link)} />
           ) : (
             <>
+          {can === "edit" && ended?.expires ? <p className="text-sm text-ink-2">The last Edit link to this file ended {day.format(ended.expires)}. Make a new one to go on together.</p> : null}
 
           <fieldset>
             <legend className="mb-2 flex items-center gap-1.5 text-xs font-medium text-ink-2">
               <CalendarClock size={13} aria-hidden /> Link ends after
             </legend>
             <div className="flex flex-wrap gap-1.5">
-              {ENDS.map((x) => (
+              {ENDS[can].map((x) => (
                 <label key={x.days} className={cx("cursor-pointer rounded-full border px-3 py-1 text-sm has-[:focus-visible]:shadow-focus", ends === x.days ? "border-accent bg-selected font-medium text-ink" : "border-line text-ink-2 hover:bg-hover")}>
                   <input type="radio" name="ends" className="sr-only" checked={ends === x.days} onChange={() => setEnds(x.days)} />
                   {x.label}
                 </label>
               ))}
             </div>
-            {ends ? <p className="mt-2 text-xs text-ink-3">Crate stops opening the link then. Someone who already saved a copy keeps it.</p> : null}
+            {can === "edit" ? (
+              <p className="mt-2 text-xs text-ink-3">Then the link stops, and what Crate stored for it is deleted. Your file stays, and so does everyone&apos;s copy.</p>
+            ) : ends ? (
+              <p className="mt-2 text-xs text-ink-3">Crate stops opening the link then. Someone who already saved a copy keeps it.</p>
+            ) : null}
           </fieldset>
 
           <div>
@@ -299,8 +320,9 @@ export default function ShareDialog({ file, onClose }: { file: FileRecord; onClo
 }
 
 /** The link a file is already shared for changes with, and the way to stop. */
-function SharedNow({ rec, onLive, onCopy }: { rec: LiveFile; onLive: () => void; onCopy: (link: string) => void }) {
+function SharedNow({ rec, file, onLive, onCopy }: { rec: LiveFile; file: FileRecord; onLive: () => void; onCopy: (link: string) => void }) {
   const toast = useToast();
+  const lib = useLibrary();
   const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
   if (!rec.via)
@@ -317,6 +339,7 @@ function SharedNow({ rec, onLive, onCopy }: { rec: LiveFile; onLive: () => void;
     setBusy(true);
     try {
       const sb = supabase();
+      await bringIn(rec, file, lib);
       if (owner && sb) await stopEditLink(sb, rec.room);
       await forgetLive(rec.fileId);
       toast.show({ message: owner ? "Stopped sharing. The link no longer opens; everyone keeps their own copy." : "You've left. This copy is yours to keep." });
@@ -335,7 +358,7 @@ function SharedNow({ rec, onLive, onCopy }: { rec: LiveFile; onLive: () => void;
       </div>
       <p className="text-xs text-ink-2">
         {owner ? "Anyone with this link can change the file, any time." : "You're changing this file together with everyone who has the link."}
-        {rec.expires ? ` It ends ${day.format(rec.expires)}.` : ""}
+        {rec.expires ? ` It ends ${day.format(rec.expires)}. Files stay with everyone.` : ""}
       </p>
       <div className="flex min-h-8 items-center gap-2 text-xs text-ink-2">
         {sure ? (

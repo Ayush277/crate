@@ -63,7 +63,7 @@ import type { NewChart } from "@/lib/sheets/keep-drawings";
 import { SheetDashboard } from "./sheet-dashboard";
 import { useShell } from "@/components/shell/shell-context";
 import type { LiveProvider } from "@/lib/live/provider";
-import { bookFromDoc, LOCAL, pushBook } from "@/lib/live/content";
+import { bookFromDoc, sameBook, LOCAL, pushBook } from "@/lib/live/content";
 
 /** Functions offered in the Functions menu, grouped as in Sheets' function list. */
 const FUNCTION_GROUPS: { label: string; fns: string[] }[] = [
@@ -151,6 +151,7 @@ export default function SheetEditor({ file, blob: latest, editable: asked, live 
   const [loaded, setLoaded] = useState<LoadedBook | { error: string } | null>(null);
   const baseRef = useRef<LoadedBook["base"]>(null);
   const session = useEditorSession<BookModel>({ file, kind: "sheet", serialize: (m) => new Blob([writeBook(m, baseRef.current)], { type: mimeFor[m.source] }) });
+  const { change } = session;
   const [initial, setInitial] = useState<BookModel | null>(null);
 
   useEffect(() => {
@@ -175,8 +176,12 @@ export default function SheetEditor({ file, blob: latest, editable: asked, live 
   const editable = room ? asked : asked || (live && source === "xlsx" && !!ready && ready.fidelity.lost.length === 0);
   useEffect(() => {
     // Live: the shared workbook is the source; this file is this person's copy of it.
-    if (ready && initial === null && (room || !editable || session.recovery === null)) setInitial((room && bookFromDoc(room.doc)) || ready.model); // eslint-disable-line react-hooks/set-state-in-effect
-  }, [ready, initial, editable, session.recovery, room]);
+    if (!ready || initial !== null || !(room || !editable || session.recovery === null)) return;
+    const shared = room && bookFromDoc(room.doc);
+    setInitial(shared || ready.model); // eslint-disable-line react-hooks/set-state-in-effect
+    // What others changed while it was closed goes into this person's own file too.
+    if (shared && !sameBook(shared, ready.model)) change(shared);
+  }, [ready, initial, editable, session.recovery, room, change]);
 
   if (loaded === null || (editable && !room && session.recovery === undefined)) return <p className="p-6 text-sm text-ink-3" role="status">Reading…</p>;
   if ("error" in loaded) {

@@ -16,7 +16,7 @@ export const WHATS_NEW: readonly Release[] = [
     on: "2027-01-01",
     title: "Send a link people can edit",
     items: [
-      { title: "View or Edit", note: "Share now asks what people may do. With Edit they change the file itself, any time, without an account and without you there. Everyone's changes come together." },
+      { title: "View or Edit", note: "Share now asks what people may do. With Edit they change the file itself, any time, without an account and without you there. Everyone's changes come together. The link lasts up to 7 days; your file stays." },
       { title: "Live editing starts again", note: "The live server falls asleep when nobody needs it. Crate now wakes it, tells you while it waits, and brings a live file back by itself." },
     ],
   },

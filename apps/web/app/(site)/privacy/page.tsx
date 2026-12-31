@@ -49,8 +49,8 @@ export default function PrivacyPage() {
             <li>
               <b>Edit links.</b> When you let people change a file with a link, the file, its name and every change are encrypted in the browser they&apos;re made in, and only the
               encrypted copies are stored, so the link always opens the latest. The key is only in the link, so Crate can&apos;t read them; it can see when a link was changed and how
-              big it is, not by whom. Anyone with the link can change the file until its end date or until you stop sharing, which deletes the stored copy straight away. The copy of a
-              link that has ended can&apos;t be opened any more and is deleted the next time anyone makes an Edit link. Everyone who opened it keeps their own copy.
+              big it is, not by whom. Anyone with the link can change the file until it ends, after 7 days at most, or until you stop sharing, which deletes the stored copy straight
+              away. An ended link can&apos;t be opened any more, and what was stored for it is deleted, usually within an hour. Everyone who opened it keeps their own copy.
             </li>
             <li>
               <b>Live editing.</b> Changes are encrypted in your browser before they go to the relay server named in the invite, and the relay can&apos;t read them. People in the

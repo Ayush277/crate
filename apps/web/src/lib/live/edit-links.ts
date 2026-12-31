@@ -10,10 +10,13 @@ import { keepLocalCopy } from "./provider";
  * Edit links: send one, and whoever opens it can change the file, now or next week, with nobody else
  * there and no account. Everyone's changes are merged, the same way as in live editing, but instead of
  * passing through a relay they're kept by the account service, encrypted with a key that's only in the link.
+ * A link lasts 7 days at most, and what was kept for it is then deleted. Everyone's own copy stays.
  *
  * Link: <site>/app/shared/#e1.<16-char id>.<22-char key>.<22-char edit code>, and ".p" when it has a password
  */
 const ID = /^[A-Za-z0-9_-]{16}$/;
+/** The longest a link lasts. The database holds it to this too, and then deletes what was kept for it. */
+export const EDIT_LINK_DAYS = 7;
 const SECRET = /^[A-Za-z0-9_-]{22}$/;
 
 export interface EditLink {
@@ -49,7 +52,7 @@ function said(why: string): string {
 }
 
 /** Makes one from what's in the shared document, and keeps a copy here so the file opens at once. */
-export async function createEditLink(sb: SupabaseClient, meta: Meta, doc: Y.Doc, options: { expires: number | null; password: string }): Promise<{ invite: Invite; fragment: string }> {
+export async function createEditLink(sb: SupabaseClient, meta: Meta, doc: Y.Doc, options: { expires: number; password: string }): Promise<{ invite: Invite; fragment: string }> {
   const link: EditLink = { id: toB64(random(12)), key: toB64(random(16)), code: toB64(random(16)), locked: Boolean(options.password) };
   const invite = await inviteFor(link, options.password);
   const crypt = await RoomCrypto.from(invite);
@@ -58,7 +61,7 @@ export async function createEditLink(sb: SupabaseClient, meta: Meta, doc: Y.Doc,
     p_id: link.id,
     p_hash: await sha256(link.code),
     p_meta: await crypt.sealMeta(meta),
-    p_expires: options.expires ? new Date(options.expires).toISOString() : null,
+    p_expires: new Date(options.expires).toISOString(),
     p_data: toB64(await crypt.encrypt(state)),
   });
   if (error) throw new ShareError(said(error.message));
@@ -67,7 +70,7 @@ export async function createEditLink(sb: SupabaseClient, meta: Meta, doc: Y.Doc,
 }
 
 /** The way in to a link's file, once it's known to be there and the password, if it has one, is right. */
-export async function openEditLink(link: EditLink, password = ""): Promise<{ invite: Invite; meta: Meta }> {
+export async function openEditLink(link: EditLink, password = ""): Promise<{ invite: Invite; meta: Meta; ends: number | null }> {
   // Only what it's called: the changes come with the connection.
   const got = await readEditLink(link.id, -1).catch((e) => {
     throw new ShareError(e instanceof EditLinkError ? (e.why === "no accounts" ? "Edit links open on Crate's website. Open this link in a browser." : "This link couldn't be opened right now. Try again in a moment.") : "Couldn't reach Crate's storage. Check the connection and try again.");
@@ -80,7 +83,7 @@ export async function openEditLink(link: EditLink, password = ""): Promise<{ inv
     if (link.locked) throw new PasswordNeeded(true);
     throw new ShareError("This link's key doesn't match its file. Ask for the link again.");
   }
-  return { invite, meta };
+  return { invite, meta, ends: got.ends ? Date.parse(got.ends) || null : null };
 }
 
 /** Stops sharing: the kept changes go, and the link no longer opens. */

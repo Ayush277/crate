@@ -3,13 +3,17 @@
 import { useEffect, useRef } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { useT } from "@/lib/i18n";
-import { readEditLink, seenEdits } from "@/lib/live/edit-socket";
-import { useLiveFiles } from "@/lib/live/rooms";
+import { readEditLink, seenEdits, setCameIn } from "@/lib/live/edit-socket";
+import { arrived } from "@/lib/live/files";
+import { acquire, inviteOf, linkEnded, release, useLiveFiles } from "@/lib/live/rooms";
 import { say } from "@/lib/notices";
 import { fileHref, hrefParam } from "@/lib/places";
 
 const LOOK_MS = 5 * 60_000;
-/** Tells the bell when somebody has changed a file shared with an Edit link, while it wasn't open here. Loaded only when there is one. */
+/**
+ * Tells the bell when somebody has changed a file shared with an Edit link, while it wasn't open here,
+ * and brings the changes in: what's kept for a link is deleted once it ends. Loaded only when there is one.
+ */
 export default function EditNews() {
   const { snapshot, status } = useLibrary();
   const t = useT();
@@ -29,9 +33,13 @@ export default function EditNews() {
         const { snapshot, t } = now.current;
         const file = snapshot.files.find((f) => f.id === l.fileId && f.trashedAt === null);
         // The one on screen follows the changes by itself.
-        if (!file || hrefParam(window.location.pathname + window.location.search, "id") === file.id) continue;
+        if (!file || linkEnded(l, Date.now()) || hrefParam(window.location.pathname + window.location.search, "id") === file.id) continue;
         const got = await readEditLink(l.room, -1).catch(() => null);
-        if (got && got.n > seenEdits(l.room)) say({ id: `edit:${l.room}`, tone: "good", about: "files", title: t("“{name}” was changed", { name: file.name }), note: t("Someone with its link changed it. Open it to see."), href: fileHref(file.id) }, [file.id]);
+        if (!got || got.n <= seenEdits(l.room)) continue;
+        say({ id: `edit:${l.room}`, tone: "good", about: "files", title: t("“{name}” was changed", { name: file.name }), note: t("Someone with its link changed it. Open it to see."), href: fileHref(file.id) }, [file.id]);
+        const p = acquire(inviteOf(l));
+        await arrived(p).then(() => setCameIn(l.room, true), () => undefined);
+        release(l.room);
       }
     };
     void look();

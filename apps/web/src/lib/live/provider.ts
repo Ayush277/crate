@@ -5,7 +5,7 @@
  */
 import { applyAwarenessUpdate, Awareness, encodeAwarenessUpdate, removeAwarenessStates } from "y-protocols/awareness";
 import * as Y from "yjs";
-import { EditSocket, sawEdits } from "./edit-socket";
+import { EditSocket, sawEdits, setCameIn } from "./edit-socket";
 import { fromB64, RoomCrypto, signedBytes, toB64, type Invite, type Meta } from "./keys";
 
 export type LiveStatus = "connecting" | "live" | "offline" | "closed" | "gone" | "denied";
@@ -57,6 +57,10 @@ async function store() {
 export async function keepLocalCopy(room: string, state: Uint8Array): Promise<void> {
   await store().then((db) => db.put("docs", state, room)).catch(() => {});
 }
+/** What this browser has of a room: the file with everyone's changes that have reached it. */
+export async function localCopy(room: string): Promise<Uint8Array | undefined> {
+  return (await (await store()).get("docs", room).catch(() => undefined)) as Uint8Array | undefined;
+}
 export async function forgetLocalCopy(room: string): Promise<void> {
   try {
     localStorage.removeItem(unsentKey(room));
@@ -64,6 +68,7 @@ export async function forgetLocalCopy(room: string): Promise<void> {
     /* storage blocked */
   }
   sawEdits(room, null);
+  setCameIn(room, false);
   await (await store()).delete("docs", room).catch(() => {});
 }
 
@@ -122,6 +127,9 @@ export class LiveProvider {
     if (this.link && typeof document !== "undefined") document.addEventListener("visibilitychange", this.onHide);
   }
 
+  get room(): string {
+    return this.invite.room;
+  }
   get canEdit(): boolean {
     return Boolean(this.invite.sign);
   }
@@ -152,7 +160,7 @@ export class LiveProvider {
     this.crypto = await RoomCrypto.from(this.invite);
     this.keep = typeof this.opts.keep === "function" ? await this.opts.keep().catch(() => null) : (this.opts.keep ?? null);
     if (this.opts.persist) {
-      const saved = (await (await store()).get("docs", this.invite.room).catch(() => undefined)) as Uint8Array | undefined;
+      const saved = await localCopy(this.invite.room);
       if (saved) Y.applyUpdate(this.doc, saved, this);
     }
     this.connect();
