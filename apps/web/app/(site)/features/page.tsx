@@ -169,7 +169,7 @@ const GROUPS: { id: string; tag: string; title: string; dim: string; side: strin
       { icon: ScanText, title: "Reads scanned pages", body: "Text in scanned PDFs and photos is read on your device (OCR), so search finds it too." },
       { icon: Sparkles, title: "Ask your files", body: "Ask a question and get an answer from your own files, with the page it came from. Choose a free AI, your own key, or a model on your own computer." },
       { icon: Repeat2, title: "Convert on your device", body: "Between formats, PDF to Word included, without sending the file anywhere." },
-      { icon: Share2, title: "One share link", body: "Choose view or edit together, an end date and a password. Files are encrypted on your device first, so only people with the link can read them." },
+      { icon: Share2, title: "One share link", body: "Choose whether people can view or edit, an end date and a password. Files are encrypted on your device first, so only people with the link can read them." },
       { icon: Link2, title: "Edit together, live", body: "Documents, Word, sheets, PDFs and code. Changes and cursors appear as people type, encrypted on each device first." },
     ],
   },

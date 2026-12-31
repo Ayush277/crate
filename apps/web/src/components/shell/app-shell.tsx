@@ -31,7 +31,7 @@ import { AccountProvider } from "@/components/account/account-context";
 import { BackupProvider } from "@/components/backup/backup-context";
 import { SampleProvider } from "@/components/onboarding/sample";
 import { SyncProvider } from "@/components/sync/sync-context";
-import { FileNotices } from "./file-notices";
+import { EditNewsGate, FileNotices } from "./file-notices";
 import { lassoArea } from "@/components/library/use-lasso";
 import { Sidebar } from "./sidebar";
 import { SuggestionsHost } from "@/components/suggest/suggestions";
@@ -181,6 +181,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
       <ExtrasSetup />
       <DateNotices />
       <FileNotices />
+      <EditNewsGate />
       <WebClips />
       <SendHosts />
       <ClientWatch />

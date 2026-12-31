@@ -330,8 +330,8 @@ export function FileView() {
                     {chatButton}
                     <span className="md:hidden">{readButton}</span>
                     {liveRec ? (
-                      <Button size="sm" variant="ghost" aria-pressed className="!bg-accent/10 !text-accent" icon={<Radio size={14} aria-hidden />} onClick={() => ui.openLive(file)}>
-                        Live
+                      <Button size="sm" variant="ghost" aria-pressed className="!bg-accent/10 !text-accent" icon={liveRec.via ? <Link2 size={14} aria-hidden /> : <Radio size={14} aria-hidden />} onClick={() => (liveRec.via ? ui.openShare(file) : ui.openLive(file))}>
+                        {liveRec.via ? "Shared" : "Live"}
                       </Button>
                     ) : null}
                     {beside.length ? (
@@ -343,7 +343,7 @@ export function FileView() {
                       </>
                     ) : null}
                     <OriginalButton key={file.id} file={file} />
-                    <Tooltip content="Make a link to this file: view or edit together, with an end date and a password if you like">
+                    <Tooltip content="Make a link to this file: to view it or to edit it, with an end date and a password if you like">
                       <Button size="sm" variant="ghost" icon={<Link2 size={14} aria-hidden />} onClick={() => ui.openShare(file)}>
                         <span className="max-md:sr-only @max-[820px]/bar:sr-only">Share</span>
                       </Button>
@@ -385,7 +385,7 @@ export function FileView() {
                           ) : null}
                           {liveKind(file) ? (
                             <MenuItem icon={<Radio size={14} aria-hidden />} onSelect={() => ui.openLive(file)}>
-                              {liveRec ? "Live session…" : "Edit together live…"}
+                              {liveRec && !liveRec.via ? "Live session…" : "Edit together live…"}
                             </MenuItem>
                           ) : null}
                           <MenuItem icon={<Waypoints size={14} aria-hidden />} onSelect={() => navigate(`/app/graph/?file=${encodeURIComponent(file.id)}`)}>
@@ -440,7 +440,7 @@ export function FileView() {
         {viewable ? (
           <div className={cx("crate-solid flex min-h-0 flex-1", beside.length > 0 && !bare && "gap-px bg-line-subtle", header && viewable && "border-t border-line-subtle", layout === "rows" || beside.length === 0 || bare ? "flex-col" : "max-md:flex-col")}>
             <section aria-label="Preview" data-quiet={bare && handheld ? "" : undefined} className={cx("crate-viewer relative flex min-w-0 flex-1 flex-col overflow-hidden bg-surface", bare ? "min-h-0" : "min-h-[420px]")}>
-              {liveRec && room && !bare ? <LiveBar rec={liveRec} room={room} onInvite={() => ui.openLive(file)} /> : null}
+              {liveRec && room && !bare ? <LiveBar rec={liveRec} room={room} onInvite={() => (liveRec.via ? ui.openShare(file) : ui.openLive(file))} /> : null}
               <SpotLight file={file} />
               <SaveSlot.Provider value={wide ? saveSlot : null}>
                 <Reader file={file} kind={readerKind(file)} neighbours={neighbours} onEdit={live && canToggleEdit(file) ? () => (setMode("edit"), setReading(false)) : undefined} onAsk={live && viewable ? () => requireAccount("ask") && (setPrefs({ assistant: true, inspector: false }), setReading(false)) : undefined}>

@@ -4,7 +4,7 @@
  * both public halves, so nobody can put other keys under someone's name.
  */
 import { z } from "zod";
-import { fromB64, normaliseRelay, ROOM_ID, toB64, type Invite } from "@/lib/live/keys";
+import { fromB64, normaliseRelay, ROOM_ID, toB64 } from "@/lib/live/keys";
 
 const subtle = () => globalThis.crypto.subtle;
 const enc = new TextEncoder();
@@ -88,11 +88,4 @@ export function readTeamLink(text: string): { room: TeamRoom; owner: string } | 
   } catch {
     return null;
   }
-}
-
-/** The public half of a room's edit key, so anyone in the team can put the room back on a relay that restarted. */
-export async function verifyKey(inv: Pick<Invite, "sign">): Promise<JsonWebKey> {
-  const k = await subtle().importKey("pkcs8", fromB64(inv.sign!), DSA, true, ["sign"]);
-  const j = await subtle().exportKey("jwk", k);
-  return { kty: "EC", crv: "P-256", x: j.x!, y: j.y! };
 }

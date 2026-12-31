@@ -322,6 +322,8 @@ export const fr: Record<string, string> = {
   "{n} tasks are late": "{n} tâches en retard",
   "{n} tasks for today": "{n} tâches pour aujourd'hui",
   "“{name}” was added": "« {name} » a été ajouté",
+  "“{name}” was changed": "« {name} » a été modifié",
+  "Someone with its link changed it. Open it to see.": "Quelqu’un qui a le lien l’a modifié. Ouvrez-le pour voir.",
   "“{name}” was updated": "« {name} » a été mis à jour",
   Select: "Sélectionner",
   "Select all": "Tout sélectionner",

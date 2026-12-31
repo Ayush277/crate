@@ -69,7 +69,7 @@ export const ALL_FEATURES: readonly { group: string; items: readonly string[] }[
   },
   {
     group: "Share and work together",
-    items: ["A link to any file", "An end date on a link", "A password on a link", "Edit together, live", "Everyone's cursor and name", "Links that only let people look", "Collect files from other people", "Phone to computer", "Computer to phone", "A space for your team", "Shared folders", "Team tasks", "Approvals that are signed", "A weekly team report"],
+    items: ["A link to any file", "An end date on a link", "A password on a link", "Edit together, live", "Everyone's cursor and name", "Links to view, or to edit", "Collect files from other people", "Phone to computer", "Computer to phone", "A space for your team", "Shared folders", "Team tasks", "Approvals that are signed", "A weekly team report"],
   },
   {
     group: "Safe, and yours",

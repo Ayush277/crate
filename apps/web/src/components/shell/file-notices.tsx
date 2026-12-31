@@ -1,7 +1,8 @@
 "use client";
 
 import type { FileRecord } from "@crate/file-core";
-import { useEffect, useRef } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { sampleFileIds } from "@/lib/account/guest";
 import { useT } from "@/lib/i18n";
@@ -13,6 +14,23 @@ import { SAMPLE_FOLDER } from "@/lib/sample";
 const WAIT_MS = 2500;
 /** More than this at once is one line, not one for each. */
 const EACH = 3;
+
+const EditNews = dynamic(() => import("./edit-news"), { ssr: false });
+/** Most people share nothing for changes, and then none of that code is loaded. */
+export function EditNewsGate() {
+  const [any, setAny] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      try {
+        setAny((localStorage.getItem("crate.live") ?? "").includes('"via":"link"'));
+      } catch {
+        /* storage blocked */
+      }
+    }, 3000); // after the page itself has settled
+    return () => window.clearTimeout(t);
+  }, []);
+  return any ? <EditNews /> : null;
+}
 
 /** Tells the bell when files come in or change, from anywhere: added, saved, sent, or synced. */
 export function FileNotices() {

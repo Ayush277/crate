@@ -5,6 +5,7 @@
  */
 import { applyAwarenessUpdate, Awareness, encodeAwarenessUpdate, removeAwarenessStates } from "y-protocols/awareness";
 import * as Y from "yjs";
+import { EditSocket, sawEdits } from "./edit-socket";
 import { fromB64, RoomCrypto, signedBytes, toB64, type Invite, type Meta } from "./keys";
 
 export type LiveStatus = "connecting" | "live" | "offline" | "closed" | "gone" | "denied";
@@ -27,8 +28,11 @@ export interface CreateRoom {
 interface Options {
   /** Set when starting a room: the relay creates it on first contact. */
   create?: CreateRoom;
-  /** For rooms that belong to everyone in them: put back, with all that's in them, on a relay that has forgotten them. */
-  keep?: CreateRoom;
+  /**
+   * For whoever may put the room back, with all that's in it, on a relay that has forgotten it: everyone
+   * in a team's room, and a live file's owner. As a function, it's worked out when connecting.
+   */
+  keep?: CreateRoom | (() => Promise<CreateRoom>);
   /** Keep a copy in this browser (IndexedDB). Off in tests. */
   persist?: boolean;
   /** For tests in Node. */
@@ -38,12 +42,28 @@ interface Options {
 /** Tidy the relay's history once this many separate changes have piled up. */
 const COMPACT_AFTER = 200;
 const DB = "crate-live";
+/** How long changes are gathered before they're sent: hardly at all to a relay, a moment to an Edit link. */
+const GATHER_MS = { relay: 40, link: 500 };
+/** A live file its relay doesn't know comes back when its owner opens it, so it's asked for again, for a while. */
+const ASK_AGAIN_MS = 15_000;
+const ASK_AGAIN = 60;
+const unsentKey = (room: string) => `crate.unsent.${room}`;
 
 async function store() {
   const { openDB } = await import("idb");
   return openDB(DB, 1, { upgrade: (db) => db.createObjectStore("docs") });
 }
+/** Puts a room's contents in this browser before it's first opened, so it opens at once. */
+export async function keepLocalCopy(room: string, state: Uint8Array): Promise<void> {
+  await store().then((db) => db.put("docs", state, room)).catch(() => {});
+}
 export async function forgetLocalCopy(room: string): Promise<void> {
+  try {
+    localStorage.removeItem(unsentKey(room));
+  } catch {
+    /* storage blocked */
+  }
+  sawEdits(room, null);
   await (await store()).delete("docs", room).catch(() => {});
 }
 
@@ -58,7 +78,15 @@ export class LiveProvider {
   meta: Meta | null = null;
   error: string | null = null;
 
-  private ws: WebSocket | null = null;
+  private ws: WebSocket | EditSocket | null = null;
+  private keep: CreateRoom | null = null;
+  /** Messages are taken one after another, since opening each one takes a moment. */
+  private line: Promise<unknown> = Promise.resolve();
+  /** Changes made here that the others' copy doesn't have yet. Remembered, so closing the tab loses none. */
+  private dirty = false;
+  /** Changes sent that haven't been confirmed. */
+  private out = 0;
+  private asked = 0;
   private crypto: RoomCrypto | null = null;
   private seen = 0;
   private epoch = 0;
@@ -83,16 +111,46 @@ export class LiveProvider {
     this.awareness.on("update", this.onAwareness);
     this.awareness.on("change", this.emit);
     // A new room's first content (the file being shared) still has to reach the relay.
-    if (opts.create || opts.keep) this.unsent = true;
+    if (opts.create || typeof opts.keep === "object") this.unsent = true;
+    if (opts.persist && this.canEdit) {
+      try {
+        this.dirty = localStorage.getItem(unsentKey(invite.room)) !== null;
+      } catch {
+        /* storage blocked */
+      }
+    }
+    if (this.link && typeof document !== "undefined") document.addEventListener("visibilitychange", this.onHide);
   }
 
   get canEdit(): boolean {
     return Boolean(this.invite.sign);
   }
+  /** Whether this is an Edit link's file, kept by the account service, rather than a live one. */
+  get link(): boolean {
+    return this.invite.via === "link";
+  }
+  /** Whether something typed here is still on its way to the others' copy. */
+  get saving(): boolean {
+    return this.dirty;
+  }
+  private mark(dirty: boolean) {
+    if (this.dirty === dirty) return;
+    this.dirty = dirty;
+    if (this.opts.persist) {
+      try {
+        if (dirty) localStorage.setItem(unsentKey(this.invite.room), "1");
+        else localStorage.removeItem(unsentKey(this.invite.room));
+      } catch {
+        /* storage blocked: remembered while it's open */
+      }
+    }
+    if (!this.destroyed) this.emit();
+  }
 
   /** Loads this browser's copy, then connects. */
   async start(): Promise<void> {
     this.crypto = await RoomCrypto.from(this.invite);
+    this.keep = typeof this.opts.keep === "function" ? await this.opts.keep().catch(() => null) : (this.opts.keep ?? null);
     if (this.opts.persist) {
       const saved = (await (await store()).get("docs", this.invite.room).catch(() => undefined)) as Uint8Array | undefined;
       if (saved) Y.applyUpdate(this.doc, saved, this);
@@ -140,27 +198,34 @@ export class LiveProvider {
 
   private connect() {
     if (this.destroyed) return;
-    this.set("connecting");
+    if (this.status !== "gone") this.set("connecting");
     const WS = this.opts.WebSocket ?? globalThis.WebSocket;
-    let ws: WebSocket;
+    let ws: WebSocket | EditSocket;
     try {
-      ws = new WS(this.invite.relay);
+      ws = this.link ? new EditSocket(this.invite.room, this.invite.sign ?? null) : new WS(this.invite.relay);
     } catch {
       return this.set("offline", "The relay address isn't valid.");
     }
     this.ws = ws;
     ws.onopen = async () => {
       this.retry = 0;
-      const c = this.opts.create ?? this.opts.keep;
+      const c = this.opts.create ?? this.keep;
       if (c && this.crypto) ws.send(JSON.stringify({ t: "create", room: this.invite.room, verify: c.verify, ownerHash: c.ownerHash, meta: await this.crypto.sealMeta(c.meta) }));
       else ws.send(JSON.stringify({ t: "join", room: this.invite.room }));
     };
-    ws.onmessage = (e) => void this.onMessage(typeof e.data === "string" ? e.data : "");
+    ws.onmessage = (e: { data: unknown }) => {
+      const text = typeof e.data === "string" ? e.data : "";
+      this.line = this.line.then(() => this.onMessage(text)).catch(() => undefined);
+    };
     ws.onclose = () => {
       if (this.ws !== ws) return;
       this.ws = null;
-      if (this.destroyed || this.status === "closed" || this.status === "gone" || this.status === "denied") return;
-      this.set("offline", this.synced ? null : "Can't reach the relay. Crate will keep trying.");
+      if (this.destroyed || this.status === "closed" || this.status === "denied") return;
+      if (this.status === "gone") {
+        if (!this.link && this.asked < ASK_AGAIN) this.timer = setTimeout(() => this.connect(), ASK_AGAIN_MS);
+        return;
+      }
+      this.set("offline", this.synced ? null : this.link ? "Can't reach Crate's storage. Crate will keep trying." : "Can't reach the relay. Crate will keep trying.");
       // Back off up to 30 seconds between tries.
       this.timer = setTimeout(() => this.connect(), Math.min(30_000, 1000 * 2 ** this.retry++));
     };
@@ -194,19 +259,22 @@ export class LiveProvider {
         }
         const theirs = updates.length ? Y.mergeUpdates(updates) : null;
         if (theirs) Y.applyUpdate(this.doc, theirs, this);
-        // The relay started again, or never had something this copy has.
-        if (this.opts.keep && !this.unsent) {
-          const has = theirs ? Y.decodeStateVector(Y.encodeStateVectorFromUpdate(theirs)) : new Map<number, number>();
-          this.unsent = [...Y.decodeStateVector(Y.encodeStateVector(this.doc))].some(([id, n]) => n > (has.get(id) ?? 0));
+        const theirState = theirs ? Y.encodeStateVectorFromUpdate(theirs) : undefined;
+        this.out = 0;
+        // The relay started again, or never had something this copy has: typed offline, or as the tab closed.
+        if (this.canEdit && !this.unsent) {
+          const has = theirState ? Y.decodeStateVector(theirState) : new Map<number, number>();
+          this.unsent = this.dirty || [...Y.decodeStateVector(Y.encodeStateVector(this.doc))].some(([id, n]) => n > (has.get(id) ?? 0));
         }
         this.seen = Number(msg.n) || 0;
         this.epoch = Number(msg.epoch) || 0;
         this.opts.create = undefined;
         this.synced = true;
+        this.asked = 0;
         this.set("live");
         if (this.canEdit && this.unsent) {
           this.unsent = false;
-          await this.sendUpdate(Y.encodeStateAsUpdate(this.doc));
+          await this.sendUpdate(Y.encodeStateAsUpdate(this.doc, theirState));
         }
         this.sendAwareness([this.doc.clientID]);
         if (this.canEdit && this.seen > COMPACT_AFTER) await this.compact();
@@ -223,6 +291,8 @@ export class LiveProvider {
       }
       case "ack":
         this.seen = Number(msg.n) || this.seen;
+        this.out = Math.max(0, this.out - 1);
+        if (!this.out && !this.pending.length && !this.unsent) this.mark(false);
         if (this.canEdit && this.seen > COMPACT_AFTER && this.seen % 50 === 0) await this.compact();
         return;
       case "compacted": {
@@ -253,9 +323,10 @@ export class LiveProvider {
         if (code === "gone") {
           this.forgetOthers();
           this.set("gone", String(msg.message));
+          if (!this.link && ++this.asked < ASK_AGAIN) this.timer = setTimeout(() => this.send({ t: "join", room: this.invite.room }), ASK_AGAIN_MS);
         }
         else if (code === "denied" && !this.canEdit) this.set(this.status, "This is a view-only link.");
-        else if (code === "slow") setTimeout(() => this.resync(), 1500); // some changes were dropped: send the whole state once things calm down
+        else if (code === "slow") setTimeout(() => ((this.out = 0), this.resync()), 1500); // some changes were dropped: send the whole state once things calm down
         else if (code !== "stale") this.set(this.status, String(msg.message));
         return;
       }
@@ -270,17 +341,24 @@ export class LiveProvider {
   private onDocUpdate = (update: Uint8Array, origin: unknown) => {
     this.scheduleSave();
     if (origin === this || !this.canEdit) return;
+    this.mark(true);
     if (!(this.ws?.readyState === 1 && this.synced)) {
       this.unsent = true; // sent as one full update on reconnecting
       return;
     }
     // Changes made within a moment of each other travel as one message.
     this.pending.push(update);
-    this.flushTimer ??= setTimeout(() => {
-      this.flushTimer = null;
-      const batch = this.pending.splice(0);
-      if (batch.length) void this.sendUpdate(batch.length === 1 ? batch[0]! : Y.mergeUpdates(batch));
-    }, 40);
+    this.flushTimer ??= setTimeout(this.flush, this.link ? GATHER_MS.link : GATHER_MS.relay);
+  };
+  private flush = () => {
+    if (this.flushTimer) clearTimeout(this.flushTimer);
+    this.flushTimer = null;
+    const batch = this.pending.splice(0);
+    if (batch.length) void this.sendUpdate(batch.length === 1 ? batch[0]! : Y.mergeUpdates(batch));
+  };
+  /** The tab is being left or closed: what was typed goes now. */
+  private onHide = () => {
+    if (document.visibilityState === "hidden") this.flush();
   };
 
   /** Sends everything this copy has; harmless to repeat, since merging is idempotent. */
@@ -290,6 +368,7 @@ export class LiveProvider {
 
   private async sendUpdate(update: Uint8Array) {
     if (!this.crypto) return;
+    this.out++;
     const data = await this.crypto.encrypt(new Uint8Array(update));
     this.send({ t: "update", data: toB64(data), sig: await this.crypto.sign(signedBytes("update", data)) });
   }
@@ -308,7 +387,7 @@ export class LiveProvider {
   };
 
   private async sendAwareness(ids: number[]) {
-    if (!this.crypto || !ids.length || this.ws?.readyState !== 1) return;
+    if (!this.crypto || !ids.length || this.link || this.ws?.readyState !== 1) return;
     const data = await this.crypto.encrypt(new Uint8Array(encodeAwarenessUpdate(this.awareness, ids)));
     this.send({ t: "aware", data: toB64(data) });
   }
@@ -334,12 +413,8 @@ export class LiveProvider {
       this.saveTimer = null;
       if (this.opts.persist) void store().then((db) => db.put("docs", Y.encodeStateAsUpdate(this.doc), this.invite.room)).catch(() => {});
     }
-    if (this.flushTimer) {
-      clearTimeout(this.flushTimer);
-      this.flushTimer = null;
-      const batch = this.pending.splice(0);
-      if (batch.length) void this.sendUpdate(Y.mergeUpdates(batch));
-    }
+    if (this.flushTimer) this.flush();
+    if (this.link && typeof document !== "undefined") document.removeEventListener("visibilitychange", this.onHide);
     // Tell the others you've left, then close once that has gone out.
     const ws = this.ws;
     removeAwarenessStates(this.awareness, [this.doc.clientID], "destroy");

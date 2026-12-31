@@ -245,7 +245,7 @@ export function useChat(chatId: string | null) {
       const id = w.reading.file.id;
       put({ state: "saving", problem: undefined });
       try {
-        if (!w.offer.copy && liveFor(id)) throw new Error("This file is being edited together right now. Stop the live session first.");
+        if (!w.offer.copy && liveFor(id)) throw new Error("This file is shared for editing right now. Stop sharing it first, or ask for a copy.");
         await flushFile(id);
         const file = files.current.find((f) => f.id === id);
         const blob = file && (await getBytes(file));

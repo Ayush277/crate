@@ -29,7 +29,7 @@ const STUDIOS: { id: string; name: string; tips: ReactNode[] }[] = [
   { id: "money", name: "Money", tips: ["Say or type “lunch 180” and it goes under Food and drink, today.", "Add a photo of a bill or a bank statement and check what Crate read before it's saved.", "Set a limit for the month, or for one kind of spending, and Crate tells you before you pass it."] },
   { id: "saved", name: "Saved", tips: ["Paste a YouTube, podcast or web link in the box on Home.", "Write a note while a video plays and it keeps the moment. Press it to go back there.", "Make lists of your own, and link PDFs and notes to a video."] },
   { id: "team", name: "Team", tips: ["Start a team and send the invite link. Share a folder with everyone, or keep one between a few people.", "Ask for a yes on a file. It's signed, and marked if the file changes afterwards.", "Files go through a relay that can't read them. Two people have to be online, or have been, for changes to arrive."] },
-  { id: "share", name: "Share and edit together", tips: ["Share makes a link to view the file. Add an end date or a password if you like.", "Choose Live on a file and send an edit or view-only link.", "Everyone sees changes and cursors as they type, encrypted on each device."] },
+  { id: "share", name: "Share and edit together", tips: ["Share makes a link. Choose View to let people read the file, or Edit to let them change it any time.", "Add an end date or a password if you like, and stop sharing whenever you want.", "To work at the same moment, choose Edit together live and see everyone's cursor."] },
 ];
 
 export default function GuidePage() {

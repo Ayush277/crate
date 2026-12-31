@@ -322,6 +322,8 @@ export const hi: Record<string, string> = {
   "{n} tasks are late": "{n} काम देर से चल रहे हैं",
   "{n} tasks for today": "आज के लिए {n} काम",
   "“{name}” was added": "“{name}” जोड़ी गई",
+  "“{name}” was changed": "“{name}” बदली गई",
+  "Someone with its link changed it. Open it to see.": "इसके लिंक वाले किसी व्यक्ति ने इसे बदला है। देखने के लिए खोलें।",
   "“{name}” was updated": "“{name}” अपडेट हुई",
   Select: "चुनें",
   "Select all": "सभी चुनें",

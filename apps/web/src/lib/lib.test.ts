@@ -6,7 +6,7 @@ import { licences } from "./licences";
 import { fileHref, folderHref, hrefParam, normalizeHref, normalizePath, placeForPath, titleForPath } from "./places";
 import { defaultPrefs, parsePrefs, resolveTheme } from "./prefs";
 import { chordKeys, createMatcher, shortcutKeys, shortcuts, type KeyLike } from "./shortcuts";
-import { activeTab, HOME, initialTabs, parseTabs, tabsReducer, type TabsState } from "./tabs";
+import { activeTab, hasRoom, HOME, initialTabs, parseTabs, tabsReducer, type TabsState } from "./tabs";
 
 const key = (code: string, mods: Partial<KeyLike> = {}): KeyLike => ({
   code,
@@ -149,6 +149,17 @@ describe("tabs", () => {
     expect(activeTab(s).href).toBe("/app/starred/");
     expect(s.closed).toHaveLength(0);
     expect(tabsReducer(s, { type: "reopen" })).toBe(s);
+  });
+
+  it("gives a file opened from a link the link's own tab, also when no more would fit", () => {
+    const door = tabsReducer(open(initialTabs(), "/app/recent/"), { type: "navigate", href: "/app/shared/" });
+    expect(hasRoom(door, "/app/file/?id=a", 2)).toBe(true);
+    const s = tabsReducer(door, { type: "navigate", href: "/app/file/?id=a" }, 2);
+    expect(s.tabs.map((t) => t.href)).toEqual([HOME, "/app/file/?id=a"]);
+    expect(activeTab(s).href).toBe("/app/file/?id=a");
+    // Open already: that tab is used, and the link's goes.
+    const again = tabsReducer(tabsReducer(tabsReducer(s, { type: "activate", id: s.tabs[0]!.id }), { type: "navigate", href: "/app/live/" }), { type: "navigate", href: "/app/file/?id=a" });
+    expect(again.tabs.map((t) => t.href)).toEqual(["/app/file/?id=a"]);
   });
 
   it("cycles in both directions with wrap-around", () => {

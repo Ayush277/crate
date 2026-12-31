@@ -3,10 +3,10 @@
  * for each of its folders they hold a key to. Everything here is sealed before it leaves the device.
  */
 import * as Y from "yjs";
-import { newRoom, sha256, toB64 } from "@/lib/live/keys";
+import { newRoom, sha256, toB64, verifyKey } from "@/lib/live/keys";
 import type { CreateRoom, LiveProvider } from "@/lib/live/provider";
 import { acquire, release } from "@/lib/live/rooms";
-import { idOf, lockFor, openFrom, roomSchema, signedBy, verifyKey, type Identity, type Pub, type TeamRoom } from "./keys";
+import { idOf, lockFor, openFrom, roomSchema, signedBy, type Identity, type Pub, type TeamRoom } from "./keys";
 import { answerWords, here, personSchema, readTeam, type Person, type TeamData, type TeamFolder } from "./model";
 import { rowSchema, type Row } from "./sync-plan";
 

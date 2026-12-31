@@ -10,11 +10,10 @@ import { useLibraryUI } from "@/components/library/library-ui";
 import { useShell } from "@/components/shell/shell-context";
 import { useT } from "@/lib/i18n";
 import { normaliseRelay } from "@/lib/live/keys";
-import { defaultRelay, relayOrDefault } from "@/lib/live/default-relay";
+import { defaultRelay, reachRelay, relayOrDefault } from "@/lib/live/default-relay";
 import { roleLabel, useLiveFiles } from "@/lib/live/rooms";
 import { fileHref } from "@/lib/places";
 import { COLOURS } from "@/lib/live/colours";
-import { testRelay } from "./live-dialog";
 
 
 /** Single files edited together, and how you appear to others. People join with links. */
@@ -33,7 +32,7 @@ export function LiveFiles() {
     const url = normaliseRelay(relay);
     if (!url) return setCheck("invalid");
     setCheck("checking");
-    const ok = await testRelay(url);
+    const ok = await reachRelay(url);
     setCheck(ok ? "ok" : "bad");
     if (ok) {
       setRelay(url);
@@ -81,11 +80,11 @@ export function LiveFiles() {
                         <span className="text-sm font-medium text-ink-2">{r.name} (no longer in your library)</span>
                       )}
                       <div className="text-xs text-ink-3">
-                        {roleLabel[r.role]} · relay {host} · since {new Date(r.since).toLocaleDateString()}
+                        {roleLabel[r.role]} · {r.via ? "Edit link" : `relay ${host}`} · since {new Date(r.since).toLocaleDateString()}
                       </div>
                     </div>
                     {file ? (
-                      <Button size="sm" variant="ghost" onClick={() => ui.openLive(file)}>
+                      <Button size="sm" variant="ghost" onClick={() => (r.via ? ui.openShare(file) : ui.openLive(file))}>
                         {r.role === "owner" ? "Links and sharing" : "Links"}
                       </Button>
                     ) : null}
@@ -97,10 +96,11 @@ export function LiveFiles() {
           <div className="mt-6 space-y-2 text-xs text-ink-2">
             <p className="font-medium text-ink">How it works</p>
             <ul className="list-disc space-y-1 pl-5">
+              <li>A live file can be joined while its owner has it open. For changes at any time, send an Edit link from Share instead.</li>
               <li>Starting live editing gives you an edit link and a view link. The relay refuses changes from a view link: they aren&apos;t signed with the file&apos;s edit key.</li>
-              <li>The keys sit after the # in the link, which browsers never send to a server, so the relay stores and passes on only encrypted data.</li>
+              <li>The keys sit after the # in the link, which browsers never send to a server, so the relay passes on only encrypted data.</li>
               <li>Everyone keeps their own copy in their library. Offline edits are kept and merge when you reconnect, without conflicts.</li>
-              <li>Live editing covers Crate documents, Markdown and plain text. Spreadsheets aren&apos;t live yet.</li>
+              <li>Live editing covers Crate and Word documents, spreadsheets, PDFs (the marks on them), Markdown, text and code.</li>
               <li>Anyone holding a link can join, and links can&apos;t be narrowed to one person. Stopping sharing ends every link; copies people already have stay with them.</li>
             </ul>
           </div>

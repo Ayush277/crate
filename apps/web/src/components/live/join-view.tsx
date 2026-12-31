@@ -11,15 +11,15 @@ import { useShell } from "@/components/shell/shell-context";
 import { useAccount } from "@/components/account/account-context";
 import { parseInvite, type Invite } from "@/lib/live/keys";
 import type { LiveProvider } from "@/lib/live/provider";
-import { acquire, FIELD, liveByRoom, release, saveLive } from "@/lib/live/rooms";
+import { wakeRelay } from "@/lib/live/default-relay";
+import { fileFrom } from "@/lib/live/files";
+import { acquire, liveByRoom, release, saveLive } from "@/lib/live/rooms";
 import { fileHref } from "@/lib/places";
 import { displayName } from "./use-room";
 
 // The shell's tab routing drops the #fragment after load, so read it as early as possible.
 const atLoad = typeof window === "undefined" ? "" : window.location.hash;
 let lastInvite: Invite | null = null;
-
-const EXT = { doc: ".cratedoc", word: ".docx", md: ".md", txt: ".txt", sheet: ".xlsx", pdf: ".pdf" } as const;
 
 /** Opened from an invite link: shows what you're joining, then adds your own copy to the library. */
 export function JoinView() {
@@ -49,6 +49,7 @@ export function JoinView() {
 
   useEffect(() => {
     if (!invite || have) return;
+    void wakeRelay(invite.relay);
     const provider = acquire(invite, { user: { name: displayName(prefs.liveName || profile?.display_name || ""), color: prefs.liveColor, picture: profile?.avatar_url ?? null } });
     setP(provider); // eslint-disable-line react-hooks/set-state-in-effect
     return () => release(invite.room);
@@ -56,6 +57,15 @@ export function JoinView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [invite?.room, have]);
   useSyncExternalStore(p ? p.subscribe : () => () => {}, p ? p.snapshot : () => 0, () => 0);
+
+  // The relay sleeps when nobody needs it, so a wait is explained instead of looking stuck.
+  const waiting = !!invite && !have && (!p || p.status === "connecting" || (p.status === "offline" && !p.synced));
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setTimeout(() => setSlow(true), 3000);
+    return () => clearTimeout(t);
+  }, [waiting]);
 
   if (invite === undefined) return <p className="p-8 text-sm text-ink-3" role="status">Opening…</p>;
   if (!invite) {
@@ -77,34 +87,9 @@ export function JoinView() {
     setBusy(true);
     setError(null);
     try {
-      const meta = p.meta;
-      let blob: Blob;
-      let ext: string = EXT[meta.kind];
-      // The relay chooses nothing here: the name comes from the encrypted details, kept to a safe file name.
-      const base = [...meta.name].filter((ch) => ch >= " " && !'\\/:*?"<>|'.includes(ch)).join("").trim() || "Live file";
-      if (meta.kind === "doc" || meta.kind === "word") {
-        const [{ yXmlFragmentToProsemirrorJSON }, { serializeDoc }] = await Promise.all([import("@tiptap/y-tiptap"), import("@/lib/docs/schema")]);
-        const content = yXmlFragmentToProsemirrorJSON(p.doc.getXmlFragment(FIELD.doc));
-        blob = meta.kind === "word" ? (await (await import("@/lib/docs/word")).exportDocx(content, base.replace(/\.docx$/i, ""))).blob : serializeDoc(content);
-      } else if (meta.kind === "sheet") {
-        const [{ bookFromDoc }, { writeBook, mimeFor }] = await Promise.all([import("@/lib/live/content"), import("@/lib/sheets/book")]);
-        const book = bookFromDoc(p.doc);
-        if (!book) throw new Error("The spreadsheet hasn't arrived yet. Wait a moment and try again.");
-        ext = book.source === "csv" ? ".csv" : book.source === "tsv" ? ".tsv" : ".xlsx";
-        blob = new Blob([writeBook(book, null)], { type: mimeFor[book.source] });
-      } else if (meta.kind === "pdf") {
-        const { pdfFromDoc } = await import("@/lib/live/content");
-        const bytes = pdfFromDoc(p.doc);
-        if (!bytes) throw new Error("The PDF is still arriving. Wait a moment and try again.");
-        blob = new Blob([bytes], { type: "application/pdf" });
-      } else {
-        blob = new Blob([p.doc.getText(FIELD.text).toString()], { type: meta.kind === "md" ? "text/markdown" : "text/plain" });
-        // Text and code keep their own extension (.json, .sql, .yaml…).
-        if (meta.kind === "txt" && /\.[a-z0-9]{1,8}$/i.test(base)) ext = "";
-      }
-      const fileName = !ext || base.toLowerCase().endsWith(ext) ? base : `${base}${ext}`;
+      const { name: fileName, blob } = await fileFrom(p.doc, p.meta);
       const file = await letGuest(() => lib.createFile(fileName, null, blob));
-      saveLive({ fileId: file.id, relay: invite.relay, room: invite.room, key: invite.key, sign: invite.sign, role: invite.sign ? "editor" : "viewer", name: file.name, kind: meta.kind, since: Date.now() });
+      saveLive({ fileId: file.id, relay: invite.relay, room: invite.room, key: invite.key, sign: invite.sign, role: invite.sign ? "editor" : "viewer", name: file.name, kind: p.meta.kind, since: Date.now() });
       if (typed !== null) setPrefs({ liveName: typed.trim() });
       navigate(fileHref(file.id));
     } catch (e) {
@@ -113,13 +98,16 @@ export function JoinView() {
     }
   };
 
-  const waiting = !p || p.status === "connecting" || (p.status === "offline" && !p.synced);
   return (
     <AppPage title="Join a live file" description="Someone shared a file to edit together. Its contents are encrypted; the relay passing them on can't read them.">
       <div className="max-w-[520px] space-y-5 rounded-lg border border-line-subtle bg-surface p-5">
-        {p?.status === "gone" || p?.status === "closed" ? (
+        {p?.status === "closed" ? (
           <p role="alert" className="text-sm text-ink-2">
-            This live file has ended: its owner stopped sharing, or it was never on this relay ({host}).
+            The person who shared this file has stopped sharing it.
+          </p>
+        ) : p?.status === "gone" ? (
+          <p role="status" className="text-sm text-ink-2">
+            This file isn&apos;t live right now. Ask the person who shared it to open it in Crate; keep this page open and it appears here by itself.
           </p>
         ) : p?.status === "denied" ? (
           <p role="alert" className="text-sm text-danger">
@@ -128,7 +116,7 @@ export function JoinView() {
         ) : waiting || !p?.meta ? (
           <p role="status" className="flex items-center gap-2 text-sm text-ink-2">
             <Loader2 size={14} aria-hidden className="animate-spin motion-reduce:animate-none" />
-            {p?.error ?? `Connecting to ${host}…`}
+            {slow ? "Waking up the live server. After a quiet spell this can take up to a minute…" : "Connecting…"}
           </p>
         ) : (
           <form

@@ -17,6 +17,10 @@ export const LONG_LINK_CHARS = 8_000;
 
 export class ShareError extends Error {}
 
+/** Links that let people change the file (lib/live/edit-links.ts). */
+export const EDIT_PREFIX = "e1.";
+export const isEditLink = (fragment: string) => fragment.startsWith(EDIT_PREFIX);
+
 function toBase64Url(bytes: Uint8Array): string {
   let bin = "";
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));

@@ -12,6 +12,15 @@ export interface Release {
 
 export const WHATS_NEW: readonly Release[] = [
   {
+    id: "2027-01-02",
+    on: "2027-01-01",
+    title: "Send a link people can edit",
+    items: [
+      { title: "View or Edit", note: "Share now asks what people may do. With Edit they change the file itself, any time, without an account and without you there. Everyone's changes come together." },
+      { title: "Live editing starts again", note: "The live server falls asleep when nobody needs it. Crate now wakes it, tells you while it waits, and brings a live file back by itself." },
+    ],
+  },
+  {
     id: "2027-01-01",
     on: "2026-12-29",
     title: "Find it, and see it marked",

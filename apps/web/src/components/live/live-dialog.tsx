@@ -2,56 +2,81 @@
 
 import type { FileRecord } from "@crate/file-core";
 import { Button, Dialog, TextField, useToast } from "@crate/ui";
-import { Check, Copy, Radio } from "lucide-react";
-import { useState } from "react";
-import type { Doc as YDoc } from "yjs";
+import { Check, Copy, Link2, Loader2, Radio } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useLibrary } from "@/components/library/library-context";
+import { useLibraryUI } from "@/components/library/library-ui";
 import { useShell } from "@/components/shell/shell-context";
 import { useAccount } from "@/components/account/account-context";
+import { flushFile } from "@/lib/editing/bus";
 import { newRoom, normaliseRelay } from "@/lib/live/keys";
-import { defaultRelay, relayOrDefault, wakeRelay } from "@/lib/live/default-relay";
-import { acquire, FIELD, forgetLive, linksFor, liveFor, release, roleLabel, saveLive, useLiveFiles, type LiveFile } from "@/lib/live/rooms";
+import { defaultRelay, reachRelay, relayOrDefault, wakeRelay } from "@/lib/live/default-relay";
+import { LIVE_PDF_MAX } from "@/lib/live/content";
+import { arrived, seedFrom } from "@/lib/live/files";
+import { acquire, forgetLive, linksFor, liveFor, release, roleLabel, saveLive, useLiveFiles, type LiveFile } from "@/lib/live/rooms";
 import { liveKind } from "./live-kind";
 import { displayName, useRoom } from "./use-room";
 
-/** Checks that a relay answers: opens a connection and closes it. */
-/** Wakes a sleeping relay (free hosts), then checks it accepts a WebSocket. */
-export async function testRelay(url: string, ms = 8000): Promise<boolean> {
-  await wakeRelay(url);
-  return new Promise((resolve) => {
-    let ws: WebSocket;
-    try {
-      ws = new WebSocket(url);
-    } catch {
-      return resolve(false);
-    }
-    const t = setTimeout(() => {
-      ws.close();
-      resolve(false);
-    }, ms);
-    ws.onopen = () => {
-      clearTimeout(t);
-      ws.close();
-      resolve(true);
-    };
-    ws.onerror = () => {
-      clearTimeout(t);
-      resolve(false);
-    };
-  });
-}
-
+/** One box from start to finish: only what's in it changes, so it doesn't close and open again when the file goes live. */
 export default function LiveDialog({ file, onClose }: { file: FileRecord; onClose: () => void }) {
   useLiveFiles(); // re-render when this file becomes live or stops
   const rec = liveFor(file.id);
+  const [foot, setFoot] = useState<HTMLElement | null>(null);
+  const state = rec?.via === "link" ? "link" : rec ? "live" : liveKind(file) ? "start" : "no";
+  const props = { file, onClose, foot };
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title={rec ? `${file.name} is live` : "Edit together, live"} description={rec ? undefined : "Everyone with a link sees changes as they're typed. Edits are encrypted on each device before they reach the relay, which can't read them."}>
-      {rec ? <LiveNow rec={rec} onClose={onClose} /> : <Start file={file} onClose={onClose} />}
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      width={480}
+      title={state === "live" ? `${file.name} is live` : state === "link" ? "This file has an Edit link" : "Edit together, live"}
+      description={state === "start" ? "Work in the same file at the same time, and see everyone's cursor as they type." : undefined}
+      footer={<span ref={setFoot} className="contents" />}
+    >
+      {state === "live" ? <LiveNow {...props} rec={rec!} /> : state === "link" ? <HasEditLink {...props} /> : state === "start" ? <Start {...props} /> : <NotThisKind {...props} />}
     </Dialog>
   );
 }
 
-function Start({ file, onClose }: { file: FileRecord; onClose: () => void }) {
+interface PartProps {
+  file: FileRecord;
+  onClose: () => void;
+  /** Where the box keeps its buttons. */
+  foot: HTMLElement | null;
+}
+const Foot = ({ at, children }: { at: HTMLElement | null; children: ReactNode }) => (at ? createPortal(children, at) : null);
+
+function NotThisKind({ onClose, foot }: PartProps) {
+  return (
+    <>
+      <p className="text-ink-2">Live editing works with documents (Crate and Word), spreadsheets (Excel, CSV, TSV), PDFs (everyone&apos;s marks, live), Markdown, text and code files. Slides, images and media can be shared with a link instead.</p>
+      <Foot at={foot}>
+        <Button onClick={onClose}>Close</Button>
+      </Foot>
+    </>
+  );
+}
+
+/** One file is shared one way at a time, so two copies of it never drift apart. */
+function HasEditLink({ file, onClose, foot }: PartProps) {
+  const ui = useLibraryUI();
+  return (
+    <>
+      <p className="text-ink-2">People can already change it any time with that link. To work in it live instead, with everyone&apos;s cursors, stop the Edit link first.</p>
+      <Foot at={foot}>
+        <Button variant="ghost" onClick={onClose}>
+          Close
+        </Button>
+        <Button variant="primary" icon={<Link2 size={14} aria-hidden />} onClick={() => ui.openShare(file)}>
+          Open sharing
+        </Button>
+      </Foot>
+    </>
+  );
+}
+
+function Start({ file, onClose, foot }: PartProps) {
   const { prefs, setPrefs } = useShell();
   const { profile } = useAccount();
   const { getBytes, annotations } = useLibrary();
@@ -61,126 +86,111 @@ function Start({ file, onClose }: { file: FileRecord; onClose: () => void }) {
   const [typedName, setName] = useState<string | null>(null);
   const relay = typedRelay ?? relayOrDefault(prefs.relayUrl);
   const name = typedName ?? prefs.liveName;
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [slow, setSlow] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const kind = liveKind(file);
+  const kind = liveKind(file)!;
+  // Leaving stops whatever is still under way.
+  const leaving = useRef<AbortController | null>(null);
+  useEffect(() => () => leaving.current?.abort(), []);
 
-  if (!kind) {
-    return (
-      <div className="space-y-4 text-sm text-ink-2">
-        <p>Live editing works with documents (Crate and Word), spreadsheets (Excel, CSV, TSV), PDFs (everyone&apos;s marks, live), Markdown, text and code files. Slides, images and media can be shared with a link instead.</p>
-        <div className="flex justify-end">
-          <Button onClick={onClose}>Close</Button>
-        </div>
-      </div>
-    );
-  }
+  // The shared relay sleeps when nobody needs it. It's woken as this opens, so it's often up by the time Start is pressed.
+  const saved = relayOrDefault(prefs.relayUrl);
+  useEffect(() => {
+    void wakeRelay(saved);
+  }, [saved]);
+  useEffect(() => {
+    if (!busy) return;
+    const t = setTimeout(() => setSlow(true), 3000);
+    return () => clearTimeout(t);
+  }, [busy]);
 
   const start = async () => {
     setError(null);
     const url = normaliseRelay(relay);
     if (!url) return setError("Enter the relay's address, like wss://relay.example.com. Plain ws:// works only for a relay on this computer.");
-    setBusy(url === defaultRelay ? "Connecting… The first time in a while can take up to a minute." : "Checking the relay…");
-    if (!(await testRelay(url))) {
-      setBusy(null);
-      return setError("The relay didn't answer. Check the address, or that it's running.");
-    }
-    setBusy("Starting…");
+    if (!navigator.onLine) return setError("You're not connected to the internet. Connect, then try again.");
+    const ctl = new AbortController();
+    leaving.current = ctl;
+    setSlow(false);
+    setBusy(true);
     try {
+      if (!(await reachRelay(url, ctl.signal))) {
+        throw new Error(url === defaultRelay ? "The live server didn't wake up. Try once more in a minute, or send an Edit link from Share: that works without it." : "The relay didn't answer. Check the address, or that it's running.");
+      }
+      if (ctl.signal.aborted) return;
+      await flushFile(file.id);
       const blob = await getBytes(file);
       if (!blob) throw new Error("The file's contents are missing.");
       const r = await newRoom(url);
-      let seed: (doc: YDoc) => void;
-      if (kind === "doc" || kind === "word") {
-        const [{ parseDoc, docExtensions }, { getSchema, generateJSON }, { prosemirrorJSONToYXmlFragment }] = await Promise.all([import("@/lib/docs/schema"), import("@tiptap/core"), import("@tiptap/y-tiptap")]);
-        let content;
-        if (kind === "word") {
-          const { importDocx } = await import("@/lib/docs/word");
-          content = generateJSON((await importDocx(new Uint8Array(await blob.arrayBuffer()))).html, docExtensions());
-        } else {
-          const parsed = parseDoc(await blob.text());
-          if (!parsed.ok) throw new Error(parsed.message);
-          content = parsed.doc.content;
-        }
-        const schema = getSchema(docExtensions());
-        seed = (doc) => void prosemirrorJSONToYXmlFragment(schema, content, doc.getXmlFragment(FIELD.doc));
-      } else if (kind === "sheet") {
-        const [{ readBook, SHEET_FORMATS }, { seedBook }] = await Promise.all([import("@/lib/sheets/book"), import("@/lib/live/content")]);
-        const loaded = await readBook(new Uint8Array(await blob.arrayBuffer()), SHEET_FORMATS[file.formatId] ?? "csv");
-        seed = (doc) => seedBook(doc, loaded.model);
-      } else if (kind === "pdf") {
-        const [{ seedPdf, LIVE_PDF_MAX }, { parseAnnotationSet }] = await Promise.all([import("@/lib/live/content"), import("@crate/file-core")]);
-        if (blob.size > LIVE_PDF_MAX) throw new Error("Live PDFs can be up to 20 MB. Make it smaller first (PDF tools → Make smaller).");
-        const bytes = new Uint8Array(await blob.arrayBuffer());
-        const marks = parseAnnotationSet(await annotations.get(file.id)).set?.annotations ?? [];
-        seed = (doc) => seedPdf(doc, bytes, marks);
-      } else {
-        const seedText = await blob.text();
-        seed = (doc) => doc.getText(FIELD.text).insert(0, seedText);
-      }
-      const p = acquire(r.invite, { create: { verify: r.verify, ownerHash: r.ownerHash, meta: { name: file.name, kind } }, seed, user: { name: displayName(name || profile?.display_name || ""), color: prefs.liveColor, picture: profile?.avatar_url ?? null } });
+      const seed = await seedFrom(file, kind, blob, () => annotations.get(file.id), LIVE_PDF_MAX);
+      if (ctl.signal.aborted) return;
+      const p = acquire(r.invite, { create: { verify: r.verify, ownerHash: r.ownerHash, meta: { name: file.name, kind } }, keep: async () => ({ verify: r.verify, ownerHash: r.ownerHash, meta: { name: file.name, kind } }), seed, user: { name: displayName(name || profile?.display_name || ""), color: prefs.liveColor, picture: profile?.avatar_url ?? null } });
       // Wait until the relay has the room, so the links work the moment they're shared.
-      const ok = await new Promise<boolean>((resolve) => {
-        const t = setTimeout(() => resolve(false), 8000);
-        const off = p.subscribe(() => {
-          if (p.status === "live" || p.status === "gone" || p.status === "denied") {
-            clearTimeout(t);
-            off();
-            resolve(p.status === "live");
-          }
-        });
-      });
-      if (!ok) {
+      try {
+        await arrived(p);
+      } catch (e) {
         release(r.invite.room);
-        throw new Error(p.error ?? "The relay didn't accept the file.");
+        throw e;
       }
-      setPrefs({ relayUrl: url, liveName: name.trim() });
+      if (ctl.signal.aborted) {
+        p.closeRoom(r.ownerToken);
+        return release(r.invite.room);
+      }
+      setPrefs({ relayUrl: url === defaultRelay ? "" : url, liveName: name.trim() });
       saveLive({ fileId: file.id, relay: url, room: r.invite.room, key: r.invite.key, sign: r.invite.sign, role: "owner", ownerToken: r.ownerToken, name: file.name, kind, since: Date.now() });
       release(r.invite.room); // the file view picks the same connection up
       toast.show({ message: `${file.name} is live. Copy a link to invite people.` });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't start live editing.");
+      if (!ctl.signal.aborted) setError(e instanceof Error ? e.message : "Couldn't start live editing.");
     } finally {
-      setBusy(null);
+      if (!ctl.signal.aborted) setBusy(false);
     }
   };
 
   return (
-    <form
-      className="space-y-4"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void start();
-      }}
-    >
-      <TextField label="Your name" hint="Shown to others beside your cursor." value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={profile?.display_name.trim() || "Add your name"} />
-      <TextField
-        label="Relay address"
-        hint={defaultRelay && relay === defaultRelay ? "Crate's shared relay passes the encrypted edits between people and can't read them. You can use your own instead." : "A Crate relay passes the encrypted edits between people. Run your own with npm run relay, or use one your team runs."}
-        value={relay}
-        spellCheck={false}
-        onChange={(e) => setRelay(e.target.value)}
-        placeholder="wss://relay.example.com"
-      />
-      <ul className="list-disc space-y-1 pl-5 text-xs text-ink-2">
-        <li>You get two links: one lets people edit, the other only view. Anyone holding a link can join; there are no accounts.</li>
-        <li>Everyone keeps their own copy in their library, updated while they&apos;re connected. Editing offline merges when you reconnect.</li>
-        <li>You can stop sharing for everyone at any time. Copies people already have stay with them.</li>
-      </ul>
-      {error ? (
-        <p role="alert" className="text-sm text-danger">
-          {error}
+    <>
+      <form
+        id="live-form"
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!busy) void start();
+        }}
+      >
+        <TextField label="Your name" hint="Shown to others beside your cursor." value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={profile?.display_name.trim() || "Add your name"} />
+        <ul className="list-disc space-y-1 pl-5 text-xs text-ink-2">
+          <li>You get two links: one lets people edit, the other only look. Anyone who has one can join.</li>
+          <li>Changes are encrypted on each device. The server passing them on can&apos;t read them.</li>
+          <li>People can join while you have the file open. For changes at any time, send an Edit link from Share instead.</li>
+        </ul>
+        <details className="text-xs text-ink-2">
+          <summary className="w-fit cursor-pointer rounded-xs outline-none hover:text-ink focus-visible:shadow-focus">Use your own relay</summary>
+          <div className="mt-3">
+            <TextField
+              label="Relay address"
+              hint={defaultRelay && relay === defaultRelay ? "This is Crate's shared relay, the server that passes the encrypted changes on." : "Run your own with npm run relay, or use one your team runs."}
+              value={relay}
+              spellCheck={false}
+              onChange={(e) => setRelay(e.target.value)}
+              placeholder="wss://relay.example.com"
+            />
+          </div>
+        </details>
+        {/* Always there, so nothing moves when it has something to say. */}
+        <p role={error ? "alert" : "status"} className={error ? "min-h-10 text-sm text-danger" : "min-h-10 text-sm text-ink-2"}>
+          {error ?? (busy ? (slow ? "Waking up the live server. After a quiet spell this can take up to a minute; you can keep waiting or cancel." : "Connecting…") : null)}
         </p>
-      ) : null}
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onClose}>
+      </form>
+      <Foot at={foot}>
+        <Button variant="ghost" onClick={onClose}>
           Cancel
         </Button>
-        <Button type="submit" variant="primary" icon={<Radio size={14} aria-hidden />} disabled={busy !== null}>
-          {busy ?? "Start live editing"}
+        <Button type="submit" form="live-form" variant="primary" icon={busy ? <Loader2 size={14} aria-hidden className="animate-spin motion-reduce:animate-none" /> : <Radio size={14} aria-hidden />} disabled={busy}>
+          {busy ? "Starting…" : "Start live editing"}
         </Button>
-      </div>
-    </form>
+      </Foot>
+    </>
   );
 }
 
@@ -211,7 +221,7 @@ export function CopyLink({ label, link, hint }: { label: string; link: string; h
   );
 }
 
-function LiveNow({ rec, onClose }: { rec: LiveFile; onClose: () => void }) {
+function LiveNow({ rec, onClose, foot }: PartProps & { rec: LiveFile }) {
   const p = useRoom(rec);
   const links = linksFor(rec, location.origin);
   const [confirm, setConfirm] = useState(false);
@@ -224,29 +234,31 @@ function LiveNow({ rec, onClose }: { rec: LiveFile; onClose: () => void }) {
     }
   })();
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-ink-2">
-        {roleLabel[rec.role]} · relay {host} · {p?.status === "live" ? `${p.peers} connected` : p?.status === "offline" || p?.status === "connecting" ? "connecting…" : (p?.error ?? "not connected")}
-      </p>
-      {people.length ? (
-        <ul aria-label="People here" className="flex flex-wrap gap-2">
-          {people.map((u) => (
-            <li key={u.id} className="flex items-center gap-1.5 rounded-full border border-line-subtle px-2 py-0.5 text-xs text-ink-2">
-              <span aria-hidden className="size-2 rounded-full" style={{ background: u.color }} />
-              {u.name}
-              {u.me ? " (you)" : ""}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {links.edit ? <CopyLink label="Edit link" link={links.edit} hint="People can change the file" /> : null}
-      <CopyLink label="View link" link={links.view} hint="People can only read it" />
-      <p className="text-xs text-ink-3">Send links privately: anyone who has one can join. Links can&apos;t be narrowed later, but stopping sharing ends them all.</p>
-      <div className="flex flex-wrap justify-end gap-2">
+    <>
+      <div className="space-y-4">
+        <p className="text-sm text-ink-2">
+          {roleLabel[rec.role]} · relay {host} · {p?.status === "live" ? `${p.peers} connected` : p?.status === "offline" || p?.status === "connecting" ? "connecting…" : (p?.error ?? "not connected")}
+        </p>
+        {people.length ? (
+          <ul aria-label="People here" className="flex flex-wrap gap-2">
+            {people.map((u) => (
+              <li key={u.id} className="flex items-center gap-1.5 rounded-full border border-line-subtle px-2 py-0.5 text-xs text-ink-2">
+                <span aria-hidden className="size-2 rounded-full" style={{ background: u.color }} />
+                {u.name}
+                {u.me ? " (you)" : ""}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {links.edit ? <CopyLink label="Edit link" link={links.edit} hint="People can change the file" /> : null}
+        <CopyLink label="View link" link={links.view} hint="People can only read it" />
+        <p className="text-xs text-ink-3">Send links privately: anyone who has one can join. Links can&apos;t be narrowed later, but stopping sharing ends them all.</p>
+      </div>
+      <Foot at={foot}>
         {rec.role === "owner" ? (
           confirm ? (
             <>
-              <span className="mr-auto self-center text-xs text-ink-2">Everyone is disconnected and the relay deletes its copy.</span>
+              <span className="mr-auto self-center text-xs text-ink-2">Everyone is disconnected.</span>
               <Button variant="ghost" onClick={() => setConfirm(false)}>
                 Keep sharing
               </Button>
@@ -278,7 +290,7 @@ function LiveNow({ rec, onClose }: { rec: LiveFile; onClose: () => void }) {
           </Button>
         )}
         {confirm ? null : <Button onClick={onClose}>Done</Button>}
-      </div>
-    </div>
+      </Foot>
+    </>
   );
 }

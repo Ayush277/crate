@@ -61,6 +61,8 @@ export function initialTabs(href: string = HOME): TabsState {
 }
 
 export const isFileHref = (href: string) => href.startsWith("/app/file/?");
+/** Pages that only lead to a file: a link somebody sent. Once it's open there's nothing left to go back to. */
+const isDoor = (href: string) => href === "/app/shared/" || href === "/app/live/";
 
 /**
  * Keeps the invariants after any change: pinned tabs first and never grouped, each group's tabs
@@ -97,7 +99,8 @@ export function activeTab(s: TabsState): Tab {
 }
 
 /** Whether a page is open already, or could have a tab of its own. */
-export const hasRoom = (s: TabsState, href: string, max = MAX_TABS) => s.tabs.length < max || s.tabs.some((t) => t.href === normalizeHref(href));
+export const hasRoom = (s: TabsState, href: string, max = MAX_TABS) =>
+  s.tabs.length < max || s.tabs.some((t) => t.href === normalizeHref(href)) || (isFileHref(normalizeHref(href)) && isDoor(activeTab(s).href));
 
 /** `max` is how many tabs may be open: fewer for someone without an account (lib/account/guest.ts). */
 export function tabsReducer(s: TabsState, a: TabsAction, max = MAX_TABS): TabsState {
@@ -124,7 +127,10 @@ export function tabsReducer(s: TabsState, a: TabsAction, max = MAX_TABS): TabsSt
       const href = normalizeHref(a.href);
       // One tab per file or page: opening one that is already open switches to it.
       const existing = s.tabs.find((t) => t.href === href);
-      if (existing) return tidy({ ...s, activeId: existing.id });
+      // A file opened from a link takes the link's own tab.
+      const door = isFileHref(href) && isDoor(activeTab(s).href);
+      if (existing) return tidy({ ...s, tabs: door ? s.tabs.filter((t) => t.id !== s.activeId) : s.tabs, activeId: existing.id });
+      if (door) return { ...s, tabs: s.tabs.map((t) => (t.id === s.activeId ? { ...t, href } : t)) };
       if (s.tabs.length >= max) return s;
       const seq = s.seq + 1;
       // A new tab opened from a grouped tab joins its group; from a pinned tab, it goes after the pins.

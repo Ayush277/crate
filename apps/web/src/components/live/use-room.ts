@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useShell } from "@/components/shell/shell-context";
 import { useAccount } from "@/components/account/account-context";
-import { acquire, inviteOf, release, type LiveFile } from "@/lib/live/rooms";
+import { acquire, inviteOf, keepFor, release, type LiveFile } from "@/lib/live/rooms";
 import type { LiveProvider } from "@/lib/live/provider";
 
 const noop = () => () => {};
@@ -17,7 +17,7 @@ export function useRoom(rec: LiveFile | undefined): LiveProvider | null {
   const room = rec?.room;
   useEffect(() => {
     if (!rec) return;
-    const provider = acquire(inviteOf(rec));
+    const provider = acquire(inviteOf(rec), { keep: keepFor(rec) });
     setP(provider); // eslint-disable-line react-hooks/set-state-in-effect
     return () => {
       setP(null);

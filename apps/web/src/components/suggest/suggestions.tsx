@@ -112,7 +112,7 @@ function One({ w, file, onClose }: { w: Waiting; file: FileRecord; onClose: () =
     const set = (c: Partial<Changes>) => setState((x) => x && { ...x, changes: { ...x.changes, ...c } });
     set({ state: "saving", problem: undefined });
     try {
-      if (liveFor(file.id)) throw new Error("This file is being edited together right now. Stop the live session first.");
+      if (liveFor(file.id)) throw new Error("This file is shared for editing right now. Stop sharing it first.");
       await flushFile(file.id);
       const now = snapshot.files.find((f) => f.id === file.id) ?? file;
       const blob = await getBytes(now);

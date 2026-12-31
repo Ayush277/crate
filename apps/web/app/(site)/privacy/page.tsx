@@ -47,6 +47,12 @@ export default function PrivacyPage() {
               the stored copy of an ended link the next time you open Crate on the device that made it, and you can delete one yourself at any time.
             </li>
             <li>
+              <b>Edit links.</b> When you let people change a file with a link, the file, its name and every change are encrypted in the browser they&apos;re made in, and only the
+              encrypted copies are stored, so the link always opens the latest. The key is only in the link, so Crate can&apos;t read them; it can see when a link was changed and how
+              big it is, not by whom. Anyone with the link can change the file until its end date or until you stop sharing, which deletes the stored copy straight away. The copy of a
+              link that has ended can&apos;t be opened any more and is deleted the next time anyone makes an Edit link. Everyone who opened it keeps their own copy.
+            </li>
+            <li>
               <b>Live editing.</b> Changes are encrypted in your browser before they go to the relay server named in the invite, and the relay can&apos;t read them. People in the
               same live file see your name and picture.
             </li>
@@ -94,7 +100,7 @@ export default function PrivacyPage() {
               When you edit a file live with someone, your name and picture go to the people in that file, encrypted on the way.
             </li>
             <li>Your feedback, if you give any: stars, the features you like and an optional comment. It&apos;s shown publicly on the website unless it&apos;s hidden by moderation.</li>
-            <li>The encrypted bytes of share links you make.</li>
+            <li>The encrypted bytes of share links you make, and of the changes made through your Edit links.</li>
           </ul>
           <p>
             Crate asks Google only for your basic profile and email address. It doesn&apos;t read your Gmail, Drive, contacts or anything else in your Google account, and it

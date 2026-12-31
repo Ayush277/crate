@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { PGlite } from "@electric-sql/pglite";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -62,6 +63,8 @@ beforeAll(async () => {
   await db.exec(readFileSync(new URL("./migrations/20261212000000_accounts.sql", import.meta.url), "utf8"));
   await db.exec(readFileSync(new URL("./migrations/20261213000000_short_links.sql", import.meta.url), "utf8"));
   await db.exec(readFileSync(new URL("./migrations/20261229000000_privacy_and_limits.sql", import.meta.url), "utf8"));
+  // Twice: running it again by mistake changes nothing.
+  for (let i = 0; i < 2; i++) await db.exec(readFileSync(new URL("./migrations/20270101000000_edit_links.sql", import.meta.url), "utf8"));
   // Three Google sign-ups: Asha with a Google picture, Ben without, and an admin.
   await db.query("insert into auth.users (id, raw_user_meta_data) values ($1, $2), ($3, $4), ($5, $6)", [
     ASHA, { full_name: "Asha Rao", picture: GOOGLE_PIC },
@@ -192,11 +195,75 @@ describe("accounts schema", () => {
     await as("postgres", "delete from storage.objects");
   });
 
-  it("deletes an account with its profile and feedback, and only your own", async () => {
+  describe("Edit links", () => {
+    const LINK = "abcdEFGH1234-_xy";
+    const CODE = "cccccccccccccccccccccc";
+    const HASH = createHash("sha256").update(CODE).digest("base64url");
+    const start = "select public.start_edit_link($1, $2, 'name', $3, $4)";
+    const read = async (after: number, id = LINK) => (await as<{ v: { meta: string | null; n: number; changes: [number, string][] } | null }>("anon", "select public.read_edit_link($1, $2) as v", [id, after]))[0]!.v;
+    const add = async (after: number, data: string[], code: string | null = CODE) => (await as<{ v: { n: number; changes: [number, string][] } | null }>("anon", "select public.add_edits($1, $2, $3, $4) as v", [LINK, code, after, data]))[0]!.v;
+
+    it("are made only by signed-in people, and read by anyone who has one", async () => {
+      await fails("anon", start, [LINK, HASH, null, "AA"]);
+      await as(ASHA, start, [LINK, HASH, null, "AA"]);
+      expect(await read(0)).toEqual({ meta: "name", n: 1, changes: [[1, "AA"]] });
+      expect(await read(-1)).toEqual({ meta: "name", n: 1, changes: [] });
+      expect(await read(0, "ZZZZZZZZZZZZZZZZ")).toBeNull();
+      await fails("anon", "select * from public.edit_links");
+      await fails("anon", "select * from public.edit_changes");
+      await fails(BEN, "select * from public.edit_changes");
+      expect(await as(BEN, "select id from public.edit_links")).toEqual([]);
+      await fails(ASHA, "select edit_hash from public.edit_links");
+    });
+
+    it("take changes only with the edit code", async () => {
+      await expect(add(1, ["XX"], "wrong")).rejects.toThrow("denied");
+      await expect(add(1, ["XX"], null)).rejects.toThrow("denied");
+      await fails("anon", "select public.tidy_edits($1, null, 1, 'XX')", [LINK]);
+      await fails("anon", "select public.edit_link_for($1, $2)", [LINK, CODE]);
+      await fails(ASHA, "select public.edit_link_for($1, $2)", [LINK, CODE]);
+      expect((await read(-1))?.n).toBe(1);
+      expect(await add(1, ["BB", "CC"])).toEqual({ n: 3, changes: [] });
+      // Somebody who hadn't seen those gets them as theirs go in.
+      expect(await add(1, ["DD"])).toEqual({ n: 4, changes: [[2, "BB"], [3, "CC"]] });
+      await fails("anon", "select public.add_edits($1, $2, 4, array['<b>'])", [LINK, CODE]);
+      await fails("anon", "select public.add_edits($1, $2, 4, array[]::text[])", [LINK, CODE]);
+    });
+
+    it("are tidied without anyone missing a change", async () => {
+      const tidy = async (upto: number, data: string) => (await as<{ v: boolean }>("anon", "select public.tidy_edits($1, $2, $3, $4) as v", [LINK, CODE, upto, data]))[0]!.v;
+      expect(await tidy(3, "SNAP")).toBe(true);
+      expect(await tidy(2, "LATE")).toBe(false);
+      expect(await read(1)).toEqual({ meta: null, n: 4, changes: [[3, "SNAP"], [4, "DD"]] });
+      expect(await read(3)).toEqual({ meta: null, n: 4, changes: [[4, "DD"]] });
+      expect(await as("postgres", "select n, bytes from public.edit_links where id = $1", [LINK])).toEqual([{ n: 4, bytes: 6 }]);
+    });
+
+    it("have limits, and end when they should", async () => {
+      await expect(add(4, Array.from({ length: 12 }, () => "A".repeat(1024 * 1024)))).rejects.toThrow("full");
+      await as(BEN, start, ["ended-0000000000", HASH, "2020-01-01T00:00:00Z", "AA"]);
+      expect(await read(0, "ended-0000000000")).toBeNull();
+      await expect(as(BEN, start, ["big-000000000000", HASH, null, "A".repeat(6 * 1024 * 1024 + 1)])).rejects.toThrow("too big");
+      for (let i = 0; i < 50; i++) await as(BEN, start, [`k${i}`.padEnd(16, "-"), HASH, null, "AA"]);
+      await expect(as(BEN, start, ["one-too-many----", HASH, null, "AA"])).rejects.toThrow("too many");
+    });
+
+    it("are stopped only by the person who made them", async () => {
+      expect(await as(BEN, "delete from public.edit_links where id = $1 returning id", [LINK])).toEqual([]);
+      expect(await as(ASHA, "delete from public.edit_links where id = $1 returning id", [LINK])).toEqual([{ id: LINK }]);
+      expect(await read(-1)).toBeNull();
+      expect(await as("postgres", "select n from public.edit_changes where link = $1", [LINK])).toEqual([]);
+      await as(ASHA, start, [LINK, HASH, null, "AA"]);
+    });
+  });
+
+  it("deletes an account with its profile, feedback and Edit links, and only your own", async () => {
     await fails("anon", "select public.delete_my_account()");
     await as(ASHA, "select public.delete_my_account()");
     expect(await as(ADMIN, "select id from public.profiles where id = $1", [ASHA])).toEqual([]);
     expect(await as("anon", "select id from public.feedback where user_id = $1", [ASHA])).toEqual([]);
     expect(await as(ADMIN, "select id from public.profiles where id = $1", [BEN])).toHaveLength(1);
+    expect(await as("postgres", "select id from public.edit_links where owner = $1", [ASHA])).toEqual([]);
+    expect(await as("postgres", "select id from public.edit_links where owner = $1", [BEN])).toHaveLength(50);
   });
 });

@@ -7,7 +7,7 @@
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
 import * as Y from "yjs";
-import { inviteLink, LIVE_KINDS, type Invite, type Meta, type Role } from "./keys";
+import { inviteLink, LIVE_KINDS, sha256, verifyKey, type Invite, type Meta, type Role } from "./keys";
 import { forgetLocalCopy, LiveProvider, type CreateRoom } from "./provider";
 
 const KEY = "crate.live";
@@ -23,6 +23,11 @@ const recordSchema = z.object({
   name: z.string(),
   kind: z.enum(LIVE_KINDS),
   since: z.number(),
+  /** Shared with an Edit link (edit-links.ts) instead of live: then `relay` is empty and `sign` is the edit code. */
+  via: z.literal("link").optional(),
+  /** The Edit link itself. With a password, the key above can't be turned back into it. */
+  link: z.string().optional(),
+  expires: z.number().nullable().optional(),
 });
 export type LiveFile = z.infer<typeof recordSchema>;
 
@@ -87,7 +92,12 @@ export function useLiveFiles(): LiveFile[] {
   );
 }
 
-export const inviteOf = (r: Pick<LiveFile, "relay" | "room" | "key" | "sign">): Invite => (r.sign ? { relay: r.relay, room: r.room, key: r.key, sign: r.sign } : { relay: r.relay, room: r.room, key: r.key });
+export const inviteOf = (r: Pick<LiveFile, "relay" | "room" | "key" | "sign" | "via">): Invite => ({ relay: r.relay, room: r.room, key: r.key, ...(r.sign ? { sign: r.sign } : {}), ...(r.via ? { via: r.via } : {}) });
+/** What a live file's owner needs to put it back on a relay that restarted. Nobody else can: they'd undo "Stop for everyone". */
+export function keepFor(r: LiveFile): (() => Promise<CreateRoom>) | undefined {
+  if (r.role !== "owner" || r.via || !r.ownerToken || !r.sign) return undefined;
+  return async () => ({ verify: await verifyKey(r), ownerHash: await sha256(r.ownerToken!), meta: { name: r.name, kind: r.kind } });
+}
 export const roleLabel: Record<Role, string> = { owner: "Owner", editor: "Can edit", viewer: "Can view" };
 export function linksFor(r: LiveFile, origin: string): { edit: string | null; view: string } {
   const inv = inviteOf(r);
@@ -102,7 +112,7 @@ const active = new Map<string, { p: LiveProvider; refs: number; timer: ReturnTyp
  * The connection for a room, started if needed. `create` and `seed` matter only when starting a
  * room: seed fills the shared document with the file's current contents before it is sent.
  */
-export function acquire(inv: Invite, opts: { create?: CreateRoom; keep?: CreateRoom; seed?: (doc: Y.Doc) => void; user?: { name: string; color: string; picture?: string | null } } = {}): LiveProvider {
+export function acquire(inv: Invite, opts: { create?: CreateRoom; keep?: CreateRoom | (() => Promise<CreateRoom>); seed?: (doc: Y.Doc) => void; user?: { name: string; color: string; picture?: string | null } } = {}): LiveProvider {
   const have = active.get(inv.room);
   if (have) {
     have.refs++;

@@ -7,6 +7,8 @@
  * Both sit in the link's #fragment, which browsers never send to any server.
  */
 
+import { deflateSync, inflateSync } from "fflate";
+
 export type Role = "owner" | "editor" | "viewer";
 
 export interface Invite {
@@ -17,6 +19,11 @@ export interface Invite {
   key: string;
   /** ECDSA P-256 private key (PKCS #8), base64url. Only in edit links. */
   sign?: string;
+  /**
+   * An Edit link (lib/live/edit-links.ts): changes are kept by the account service instead of passed
+   * on by a relay. Then `relay` is empty, and `sign` is the link's edit code instead of a key.
+   */
+  via?: "link";
 }
 
 export const LIVE_KINDS = ["doc", "md", "txt", "word", "sheet", "pdf"] as const;
@@ -44,7 +51,7 @@ export function fromB64(s: string): Uint8Array<ArrayBuffer> {
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
 }
-const random = (n: number) => globalThis.crypto.getRandomValues(new Uint8Array(n));
+export const random = (n: number) => globalThis.crypto.getRandomValues(new Uint8Array(n));
 const enc = new TextEncoder();
 
 function concat(a: Uint8Array, b: Uint8Array): Uint8Array<ArrayBuffer> {
@@ -98,6 +105,13 @@ export function parseInvite(hash: string): Invite | null {
   }
 }
 
+/** The public half of a room's edit key, for putting the room back on a relay that restarted. */
+export async function verifyKey(inv: Pick<Invite, "sign">): Promise<JsonWebKey> {
+  const k = await subtle().importKey("pkcs8", fromB64(inv.sign!), { name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]);
+  const j = await subtle().exportKey("jwk", k);
+  return { kty: "EC", crv: "P-256", x: j.x!, y: j.y! };
+}
+
 export async function sha256(text: string): Promise<string> {
   return toB64(new Uint8Array(await subtle().digest("SHA-256", enc.encode(text))));
 }
@@ -116,34 +130,43 @@ export async function newRoom(relay: string) {
   };
 }
 
+/** A first byte that says whether the rest is compressed, then the rest. */
+function squeeze(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
+  const packed = bytes.length > 300 ? deflateSync(bytes) : null;
+  return packed && packed.length < bytes.length ? concat(Uint8Array.of(1), packed) : concat(Uint8Array.of(0), bytes);
+}
+const unsqueeze = (b: Uint8Array): Uint8Array<ArrayBuffer> => new Uint8Array(b[0] === 1 ? inflateSync(b.subarray(1)) : b.subarray(1));
+
 /** Encrypts, decrypts and signs for one room. */
 export class RoomCrypto {
   private constructor(
     private readonly aes: CryptoKey,
     private readonly signer: CryptoKey | null,
+    /** Edit links keep what's sent, so it's made smaller first. */
+    private readonly small: boolean,
   ) {}
 
   static async from(inv: Invite): Promise<RoomCrypto> {
     const aes = await subtle().importKey("raw", fromB64(inv.key), "AES-GCM", false, ["encrypt", "decrypt"]);
-    const signer = inv.sign ? await subtle().importKey("pkcs8", fromB64(inv.sign), { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]) : null;
-    return new RoomCrypto(aes, signer);
-  }
-
-  get canEdit(): boolean {
-    return this.signer !== null;
+    const link = inv.via === "link";
+    const signer = inv.sign && !link ? await subtle().importKey("pkcs8", fromB64(inv.sign), { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]) : null;
+    return new RoomCrypto(aes, signer, link);
   }
 
   /** IV (12 bytes) followed by the ciphertext. */
-  async encrypt(plain: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
+  async encrypt(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
+    const plain = this.small ? squeeze(bytes) : bytes;
     const iv = random(12);
     return concat(iv, new Uint8Array(await subtle().encrypt({ name: "AES-GCM", iv }, this.aes, plain)));
   }
 
   async decrypt(box: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
-    return new Uint8Array(await subtle().decrypt({ name: "AES-GCM", iv: box.subarray(0, 12) }, this.aes, box.subarray(12)));
+    const plain = new Uint8Array(await subtle().decrypt({ name: "AES-GCM", iv: box.subarray(0, 12) }, this.aes, box.subarray(12)));
+    return this.small ? unsqueeze(plain) : plain;
   }
 
   async sign(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
+    if (this.small) return ""; // an Edit link's code goes with each request instead
     if (!this.signer) throw new Error("This link can only view.");
     return toB64(new Uint8Array(await subtle().sign({ name: "ECDSA", hash: "SHA-256" }, this.signer, bytes)));
   }

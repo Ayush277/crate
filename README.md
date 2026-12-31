@@ -162,7 +162,8 @@ Under **Tools**, free with a free account. What they make is an ordinary file. T
 - **Bring the AI you like.** Free ones without a card (OpenRouter, Google Gemini), your own Claude or OpenAI key, or a model on your own computer (Ollama). Off until you choose one. Keys stay on your device, and Crate says where your text goes before the first question.
 - **Ask your files.** Questions over the whole library, with the passages the answer came from.
 - **Share a link.** A read-only copy of a file packed into the link itself (the part after `#`), so nothing is uploaded. Signed in, you can make a short link instead: the file is encrypted on your device first, the key stays in the link, and you can delete it any time.
-- **Edit together, live.** Crate documents, Markdown and text files can be edited by several people at once, with everyone's cursor and name. Send an edit link or a view-only link from the file's **Live** button. Changes are encrypted on each device with a key that only travels in the link, so the relay that passes them on can't read them, and it refuses changes from view-only links. Everyone keeps their own copy, offline edits merge on reconnecting, and the owner can stop sharing for everyone. See [the relay](apps/relay/README.md).
+- **A link people can edit.** Choose **Edit** in Share and whoever opens the link changes the file itself, any time, without an account and without you there. Everyone's changes are merged, encrypted on the device they're made on, and kept so the link always opens the latest. Add an end date or a password, and stop sharing whenever you like.
+- **Edit together, live.** Documents (Crate and Word), spreadsheets, PDFs (the marks on them), Markdown, text and code can be edited by several people at the same moment, with everyone's cursor and name. Send an edit link or a view-only link from **Edit together live**. Changes are encrypted on each device with a key that only travels in the link, so the relay that passes them on can't read them, and it refuses changes from view-only links. Everyone keeps their own copy, offline edits merge on reconnecting, and the owner can stop sharing for everyone. See [the relay](apps/relay/README.md).
 - **Your language.** Menus, navigation, Files and settings in English, हिन्दी (Hindi), Español or Français. Settings → Appearance → Language.
 
 Every studio says what it can't keep before you save or export. The full list is in the [format registry](packages/file-core/src/formats.ts), which the website's format plan is built from.
@@ -183,7 +184,7 @@ On an Intel Mac, Windows or a Chromebook, install Crate from the browser instead
 
 ## Calm by design
 
-- **Your files stay on your device.** They live in your browser (IndexedDB and OPFS) or, in the Mac app, on disk. Crate sends nothing unless you choose to: Drive sync copies files to your own Google Drive, asking AI sends the question and the text of the files it's about to the AI you chose, a short link stores an encrypted copy, and live files, team spaces, Phone to computer and Collect files pass encrypted data through a relay when they need one.
+- **Your files stay on your device.** They live in your browser (IndexedDB and OPFS) or, in the Mac app, on disk. Crate sends nothing unless you choose to: Drive sync copies files to your own Google Drive, asking AI sends the question and the text of the files it's about to the AI you chose, a short link or an Edit link stores an encrypted copy, and live files, team spaces, Phone to computer and Collect files pass encrypted data through a relay when they need one.
 - **Works without a connection.** After it has been opened once, Crate opens with no internet.
 - **Files are untrusted.** Nothing inside a file is ever run: no scripts in PDFs or SVGs, no macros, no remote images.
 - **Honest labels.** Each format is tested before it's marked available, the notes say where that was only on sample files, and anything that isn't kept is listed.
@@ -207,6 +208,8 @@ npm run desktop:build   # Crate.app and a .dmg in apps/desktop/src-tauri/target/
 
 ## Edit together
 
+Edit links need only the account service below: the changes are kept there, encrypted ([lib/live/edit-links.ts](apps/web/src/lib/live/edit-links.ts)).
+
 Live editing needs a relay, a small server that passes encrypted changes between people. The website uses a shared one, filled in for you. To run your own on one computer:
 
 ```bash
@@ -217,9 +220,9 @@ Then in Crate open **Team → Live files**, put `ws://localhost:8787` in Relay a
 
 ## Accounts (optional)
 
-The [live site](https://cratefiles.vercel.app) has accounts turned on: **Continue with Google** on the Account page signs you up or in, and without an account you can add and read three files, in up to three tabs. Deleting your account removes your profile, pictures, feedback and short links. What's stored, and where, is in the [privacy policy](https://cratefiles.vercel.app/privacy/).
+The [live site](https://cratefiles.vercel.app) has accounts turned on: **Continue with Google** on the Account page signs you up or in, and without an account you can add and read three files, in up to three tabs. Deleting your account removes your profile, pictures, feedback, short links and Edit links. What's stored, and where, is in the [privacy policy](https://cratefiles.vercel.app/privacy/).
 
-A copy of Crate without an account service works fully with no account. A copy with one adds **Sign in with Google** and a guest mode: three files to read, in three tabs, without signing up, and everything after a free sign-up (and a nudge to star the repo). Files already in Crate can always be downloaded, deleted and backed up. The Mac app has no such limit. Signed-in people also get **short share links**, encrypted before they are stored. Accounts give a profile (name, what you do, organisation, bio, website and a picture or animated GIF) shown in the title bar, sidebar, website header, feedback and live editing, plus public star-and-comment feedback for people with a picture. Files are never uploaded to the account (Drive sync, if you turn it on, uses your own Google Drive) and AI keys stay on each device. It runs on Supabase's free plan, and the database rules in [supabase/migrations](supabase/migrations) are tested with `npx vitest run supabase`.
+A copy of Crate without an account service works fully with no account. A copy with one adds **Sign in with Google** and a guest mode: three files to read, in three tabs, without signing up, and everything after a free sign-up (and a nudge to star the repo). Files already in Crate can always be downloaded, deleted and backed up. The Mac app has no such limit. Signed-in people also get **short share links** and **Edit links**, encrypted before they are stored. Accounts give a profile (name, what you do, organisation, bio, website and a picture or animated GIF) shown in the title bar, sidebar, website header, feedback and live editing, plus public star-and-comment feedback for people with a picture. Files are never uploaded to the account (Drive sync, if you turn it on, uses your own Google Drive) and AI keys stay on each device. It runs on Supabase's free plan, and the database rules in [supabase/migrations](supabase/migrations) are tested with `npx vitest run supabase`.
 
 ## Check it
 
@@ -243,7 +246,7 @@ apps/web                 Next.js app, static export (out/) for web and the Mac a
   src/components/live    Live editing: start and join, live bar, Team page
   src/components/account Sign-in, profile page, avatars, feedback dialog and website feedback
   src/lib                Prefs, shortcut registry, tabs reducer, places, licences, print
-  src/lib/live           Live editing: keys and invite links, encrypted Yjs provider, rooms
+  src/lib/live           Live editing and Edit links: keys and links, encrypted Yjs provider, rooms
   src/lib/account        Account service config, profile and feedback rules, Supabase calls
   src/lib/naming         Names for files from what's inside them
   src/lib/sync           Google Drive sync
@@ -271,7 +274,7 @@ Crate is in beta and free. The website is updated often; the Mac app is at [0.3.
 
 - **Built:** everything listed above, on the web and in the Mac app, except where a tool says browser only.
 - **Newest, so least proven:** boards, the AI jobs, Money, Saved and the team space, then file naming, Phone to computer, Collect files, Drive sync, copy history and the desktop widgets. If one misbehaves, please [open an issue](https://github.com/Ayush277/crate/issues).
-- **Known limits:** the PowerPoint preview is approximate. Live editing uses a shared relay on a free plan that sleeps when idle, so the first connection can take up to a minute. The Mac app isn't signed through Apple's paid programme, so macOS asks once before opening it.
+- **Known limits:** the PowerPoint preview is approximate. Live editing uses a shared relay on a free plan that sleeps when idle, so the first connection can take up to a minute; Crate wakes it and says so while it waits. The Mac app isn't signed through Apple's paid programme, so macOS asks once before opening it.
 - **Not built yet:** a Windows app and phone apps. On Windows and phones, Crate installs from the browser.
 
 ## Copyright and licence

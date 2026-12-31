@@ -4,17 +4,20 @@ import { guestNow } from "@/lib/account/guest";
 import { detectFormat, getFormat, type FileRecord } from "@crate/file-core";
 import { Button, EmptyState, FormatGlyph, TextField, useToast } from "@crate/ui";
 import { Download, FolderInput, FolderOpen, Link2Off, LockKeyhole } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useLibrary } from "@/components/library/library-context";
 import { useShell } from "@/components/shell/shell-context";
 import { canView, ReadOnlyViewer } from "@/components/viewers/viewer";
 import { formatBytes } from "@/lib/pdf/forms";
 import { fileHref } from "@/lib/places";
-import { decodeShare, ShareError } from "@/lib/share";
+import { decodeShare, isEditLink, ShareError } from "@/lib/share";
 import { isStoredLink, openShortLink } from "@/lib/account/short-links";
 import { EMBED_PREFIX, openSealedLink, PasswordNeeded } from "@/lib/share-seal";
 
-type Shared = { file: FileRecord; blob: Blob; expires: number | null } | { error: string } | { locked: true; wrong: boolean };
+type Shared = { edit: string } | { file: FileRecord; blob: Blob; expires: number | null } | { error: string } | { locked: true; wrong: boolean };
+
+/** Brings the shared document's code with it, which someone who only came to read doesn't need. */
+const OpenEditLink = lazy(() => import("./open-edit-link").then((m) => ({ default: m.OpenEditLink })));
 
 /** The last link opened, kept in memory so going back to its tab still shows it (the tab drops the #). */
 let last: { fragment: string; shared: Shared } | null = null;
@@ -23,6 +26,7 @@ const atLoad = typeof window === "undefined" ? "" : window.location.hash.slice(1
 
 async function open(fragment: string, password?: string): Promise<Shared> {
   if (last?.fragment === fragment && !("locked" in last.shared)) return last.shared;
+  if (isEditLink(fragment)) return { edit: fragment };
   let shared: Shared;
   try {
     const got: { name: string; bytes: Uint8Array; expires?: number | null } = isStoredLink(fragment) ? await openShortLink(fragment, password) : fragment.startsWith(EMBED_PREFIX) ? await openSealedLink(fragment, password) : decodeShare(fragment);
@@ -131,6 +135,12 @@ export function SharedView() {
       <EmptyState icon={<Link2Off size={18} aria-hidden />} title="No shared file here" actions={<OpenYourOwn />}>
         Open a Crate share link to see the file it carries.
       </EmptyState>
+    );
+  if ("edit" in shared) 
+    return (
+      <Suspense fallback={<p className="p-6 text-sm text-ink-3" role="status">Opening…</p>}>
+        <OpenEditLink key={shared.edit} fragment={shared.edit} actions={<OpenYourOwn />} />
+      </Suspense>
     );
   if ("locked" in shared)
     return (
