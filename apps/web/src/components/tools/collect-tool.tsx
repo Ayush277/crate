@@ -9,6 +9,7 @@ import { useShell } from "@/components/shell/shell-context";
 import { fromB64 } from "@/lib/live/keys";
 import { relayOrDefault } from "@/lib/live/default-relay";
 import { folderHref } from "@/lib/places";
+import { LinkNote } from "@/components/share/link-note";
 import { sendLink } from "@/lib/send/code";
 import { endLink, LINK_FILES, startLink, useHost, useSendState, type Collecting } from "@/lib/send/hosts";
 import { Field, panel } from "./common";
@@ -70,6 +71,7 @@ export default function CollectTool() {
           ))}
         </ul>
       ) : null}
+      {links.length ? <LinkNote>These links work only while Crate is open. After you stop one, nobody can send you files with it.</LinkNote> : null}
       {links.length ? <p className="text-xs text-ink-2">Files arrive while Crate is open. If it&apos;s closed, the other person&apos;s page waits and sends them when you open Crate again, as long as they keep it open. Up to 50 MB each, or 1 GB on the same Wi-Fi.</p> : null}
     </div>
   );

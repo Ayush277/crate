@@ -24,6 +24,7 @@ export function LiveFiles() {
   const { snapshot } = useLibrary();
   const ui = useLibraryUI();
   const rooms = useLiveFiles();
+  const [openedAt] = useState(() => Date.now());
   const [typedRelay, setRelay] = useState<string | null>(null);
   const relay = typedRelay ?? relayOrDefault(prefs.relayUrl);
   const [check, setCheck] = useState<null | "checking" | "ok" | "bad" | "invalid">(null);
@@ -81,7 +82,14 @@ export function LiveFiles() {
                       )}
                       <div className="text-xs text-ink-3">
                         {roleLabel[r.role]} · {r.via ? "Edit link" : `relay ${host}`} · since {new Date(r.since).toLocaleDateString()}
-                        {r.expires ? ` · until ${new Date(r.expires).toLocaleDateString()}` : ""}
+                        {r.expires ? (
+                          <span className="font-medium text-danger">
+                            {" · "}
+                            {r.expires < openedAt ? "link ended, nobody can edit with it" : `nobody can edit with the link after ${new Date(r.expires).toLocaleDateString(undefined, { dateStyle: "medium" })}`}
+                          </span>
+                        ) : r.via ? null : (
+                          <span className="font-medium text-danger"> · works only while the owner has it open</span>
+                        )}
                       </div>
                     </div>
                     {file ? (

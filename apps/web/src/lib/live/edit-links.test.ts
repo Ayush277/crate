@@ -51,6 +51,9 @@ let kept: Kept;
 beforeEach(() => {
   kept = new Kept();
   vi.stubGlobal("fetch", kept.fetch);
+  vi.stubGlobal("navigator", { onLine: true });
+  vi.stubGlobal("window", new EventTarget());
+  vi.stubGlobal("document", Object.assign(new EventTarget(), { visibilityState: "visible" }));
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -94,6 +97,7 @@ describe("Edit links", () => {
     const { fragment } = await make();
     const open = async () => {
       const p = new LiveProvider((await openEditLink(parseEditLink(fragment))).invite, { persist: false });
+      await p.start();
       await arrived(p);
       return p;
     };

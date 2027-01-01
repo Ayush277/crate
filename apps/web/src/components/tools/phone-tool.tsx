@@ -12,6 +12,7 @@ import { useShell } from "@/components/shell/shell-context";
 import { relayOrDefault } from "@/lib/live/default-relay";
 import { useHandheld } from "@/lib/handheld";
 import { fileHref } from "@/lib/places";
+import { LinkNote } from "@/components/share/link-note";
 import { sendLink } from "@/lib/send/code";
 import { startPhone, stopPhone, useHost, useSendState } from "@/lib/send/hosts";
 import { panel } from "./common";
@@ -76,6 +77,7 @@ export default function PhoneTool() {
             <p role="status" className="mt-1 text-xs text-ink-2">
               {waking ? "Getting ready. The first time can take a minute…" : "Open the link it shows, then choose files. No app or account needed."}
             </p>
+            <LinkNote className="mt-3 justify-center text-left">This code stops working when you press Stop, or close or reload Crate.</LinkNote>
             {handheld ? <p className="mt-3 text-xs text-ink-2">You&apos;re on a phone now. Open this page on your computer, then scan its code with this phone.</p> : null}
           </div>
         )}

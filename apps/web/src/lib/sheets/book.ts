@@ -158,7 +158,8 @@ function fillResults(sheets: SheetModel[], source: BookSource): SheetModel[] {
 }
 
 function toCell(c: XLSX.CellObject): Cell | null {
-  const v: CellValue = c.t === "e" ? (c.w ?? "#ERROR") : c.t === "z" ? null : c.v instanceof Date ? c.v.toISOString() : ((c.v as CellValue | undefined) ?? null);
+  // Some apps save a formula without its result and call it an error: it is worked out instead.
+  const v: CellValue = c.t === "e" ? (c.w ?? (c.f && c.v === undefined ? null : "#ERROR")) : c.t === "z" ? null : c.v instanceof Date ? c.v.toISOString() : ((c.v as CellValue | undefined) ?? null);
   if (v === null && !c.f) return null;
   const out: Cell = { v };
   if (c.f) out.f = c.f;

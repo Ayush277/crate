@@ -128,7 +128,7 @@ describe("live relay", () => {
   });
 
   it("limits what one address can hold, and lets go of empty rooms when it's full", async () => {
-    const small = await startRelay({ port: 0, host: "127.0.0.1", addressHeader: "x-test", maxPersonBytes: 6000, maxTotalBytes: 9000, maxPersonConnections: 3 });
+    const small = await startRelay({ port: 0, host: "127.0.0.1", addressHeader: "x-test", maxPersonBytes: 6000, maxTotalBytes: 8000, maxPersonConnections: 3 });
     const at = `ws://127.0.0.1:${small.port}`;
     const { WebSocket: Socket } = await import("ws");
     const from = async (address: string) => {

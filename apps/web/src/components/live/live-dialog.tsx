@@ -15,6 +15,7 @@ import { defaultRelay, reachRelay, relayOrDefault, wakeRelay } from "@/lib/live/
 import { LIVE_PDF_MAX } from "@/lib/live/content";
 import { arrived, bringIn, seedFrom } from "@/lib/live/files";
 import { acquire, forgetLive, linksFor, liveFor, release, roleLabel, saveLive, useLiveFiles, type LiveFile } from "@/lib/live/rooms";
+import { LinkNote, LIVE_GUEST_NOTE, LIVE_NOTE } from "@/components/share/link-note";
 import { liveKind } from "./live-kind";
 import { displayName, useRoom } from "./use-room";
 
@@ -162,8 +163,9 @@ function Start({ file, onClose, foot }: PartProps) {
         <ul className="list-disc space-y-1 pl-5 text-xs text-ink-2">
           <li>You get two links: one lets people edit, the other only look. Anyone who has one can join.</li>
           <li>Changes are encrypted on each device. The server passing them on can&apos;t read them.</li>
-          <li>People can join while you have the file open. For changes at any time, send an Edit link from Share instead.</li>
+          <li>For changes at any time, send an Edit link from Share instead. It lasts up to 7 days.</li>
         </ul>
+        <LinkNote>{LIVE_NOTE}</LinkNote>
         <details className="text-xs text-ink-2">
           <summary className="w-fit cursor-pointer rounded-xs outline-none hover:text-ink focus-visible:shadow-focus">Use your own relay</summary>
           <div className="mt-3">
@@ -268,6 +270,7 @@ function LiveNow({ file, rec, onClose, foot }: PartProps & { rec: LiveFile }) {
         ) : null}
         {links.edit ? <CopyLink label="Edit link" link={links.edit} hint="People can change the file" /> : null}
         <CopyLink label="View link" link={links.view} hint="People can only read it" />
+        <LinkNote>{rec.role === "owner" ? LIVE_NOTE : LIVE_GUEST_NOTE}</LinkNote>
         <p className="text-xs text-ink-3">Send links privately: anyone who has one can join. Links can&apos;t be narrowed later, but stopping sharing ends them all.</p>
       </div>
       <Foot at={foot}>

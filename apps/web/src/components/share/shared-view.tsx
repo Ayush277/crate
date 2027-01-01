@@ -5,6 +5,7 @@ import { detectFormat, getFormat, type FileRecord } from "@crate/file-core";
 import { Button, EmptyState, FormatGlyph, TextField, useToast } from "@crate/ui";
 import { Download, FolderInput, FolderOpen, Link2Off, LockKeyhole } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { LinkNote, viewGuestNote } from "./link-note";
 import { useLibrary } from "@/components/library/library-context";
 import { useShell } from "@/components/shell/shell-context";
 import { canView, ReadOnlyViewer } from "@/components/viewers/viewer";
@@ -214,8 +215,9 @@ export function SharedView() {
         <div className="min-w-[min(100%,220px)] flex-1">
           <h1 className="truncate text-lg font-semibold text-ink">{file.name}</h1>
           <p className="text-xs text-ink-2">
-            Shared with a link · {formatBytes(file.size)} · you can read it and save a copy{shared.expires ? `, until ${new Date(shared.expires).toLocaleDateString(undefined, { dateStyle: "medium" })}` : ""}. {short ? "It was stored encrypted and unlocked here with the key in the link." : <>The file came inside the link; it wasn&apos;t downloaded from a server.</>}
+            Shared with a link · {formatBytes(file.size)} · you can read it and save a copy. {short ? "It was stored encrypted and unlocked here with the key in the link." : <>The file came inside the link; it wasn&apos;t downloaded from a server.</>}
           </p>
+          {shared.expires ? <LinkNote className="mt-1">{viewGuestNote(shared.expires)}</LinkNote> : null}
         </div>
         {saved ? (
           <Button variant="primary" onClick={() => navigate(fileHref(saved.id))}>

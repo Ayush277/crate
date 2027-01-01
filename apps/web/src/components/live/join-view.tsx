@@ -15,6 +15,7 @@ import { wakeRelay } from "@/lib/live/default-relay";
 import { fileFrom } from "@/lib/live/files";
 import { acquire, liveByRoom, release, saveLive } from "@/lib/live/rooms";
 import { fileHref } from "@/lib/places";
+import { LinkNote, LIVE_GUEST_NOTE } from "@/components/share/link-note";
 import { displayName } from "./use-room";
 
 // The shell's tab routing drops the #fragment after load, so read it as early as possible.
@@ -134,6 +135,7 @@ export function JoinView() {
             </div>
             <TextField label="Your name" hint="Shown to others beside your cursor." value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={profile?.display_name.trim() || "Add your name"} />
             <p className="text-xs text-ink-2">Joining adds your own copy to your library. It follows the others&apos; changes while you&apos;re connected{role === "edit" ? ", and your edits reach them" : ""}. If sharing stops, your copy stays.</p>
+            <LinkNote>{LIVE_GUEST_NOTE}</LinkNote>
             {error ? (
               <p role="alert" className="text-sm text-danger">
                 {error}

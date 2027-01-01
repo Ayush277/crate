@@ -83,6 +83,7 @@ export const licences: readonly LicenceEntry[] = [
   // Rust crates compiled into the Mac app (apps/desktop/src-tauri/Cargo.toml).
   { name: "tauri", licence: "MIT or Apache-2.0", url: "https://github.com/tauri-apps/tauri", use: "Mac app: window, menus and web view" },
   { name: "tauri-plugin-dialog", licence: "MIT or Apache-2.0", url: "https://github.com/tauri-apps/plugins-workspace", use: "Mac app: Open and Save dialogs" },
+  { name: "tauri-plugin-global-shortcut", licence: "MIT or Apache-2.0", url: "https://github.com/tauri-apps/plugins-workspace", use: "Mac app: keyboard shortcuts that work from any app" },
   { name: "rusqlite", licence: "MIT (bundles SQLite, public domain)", url: "https://github.com/rusqlite/rusqlite", use: "Mac app: library database" },
   { name: "objc2, block2 and Apple framework bindings", licence: "Zlib, MIT or Apache-2.0", url: "https://github.com/madsmtm/objc2", use: "Mac app: asking macOS which app opens each file type" },
   { name: "tar", licence: "MIT or Apache-2.0", url: "https://github.com/alexcrichton/tar-rs", use: "Mac app: unpacking updates" },

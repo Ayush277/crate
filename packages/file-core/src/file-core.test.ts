@@ -37,9 +37,9 @@ describe("format registry", () => {
   });
 
   it("claims exactly the capabilities this build has tested", () => {
-    const viewable = ["pdf", "png", "jpeg", "gif", "webp", "svg", "txt", "log", "md", "json", "yaml", "xml", "sql", "source", "csv", "tsv", "xlsx", "xls", "ods", "docx", "cratedoc", "pptx", "zip", "mp3", "wav", "ogg", "mp4", "webm"];
-    const editable = ["pdf", "txt", "log", "md", "json", "yaml", "xml", "sql", "source", "csv", "tsv", "xlsx", "xls", "ods", "docx", "cratedoc", "pptx"];
-    const exportable = ["csv", "tsv", "xlsx", "xls", "ods", "docx", "cratedoc"];
+    const viewable = ["pdf", "png", "jpeg", "gif", "webp", "svg", "heic", "plan", "canvas", "doc", "ppt", "epub", "cratelock", "odt", "odp", "sqlite", "m4a", "weba", "txt", "log", "md", "json", "yaml", "xml", "sql", "source", "csv", "tsv", "xlsx", "xls", "ods", "docx", "cratedoc", "pptx", "zip", "mp3", "wav", "ogg", "mp4", "webm"];
+    const editable = ["pdf", "plan", "canvas", "cratelock", "txt", "log", "md", "json", "yaml", "xml", "sql", "source", "csv", "tsv", "xlsx", "xls", "ods", "docx", "cratedoc", "pptx"];
+    const exportable = ["sqlite", "csv", "tsv", "xlsx", "xls", "ods", "docx", "cratedoc"];
     for (const f of [...formats, unknownFormat]) {
       expect(statusLabel(f.support.import)).toBe("Available");
       expect(statusLabel(f.support.view) === "Available", `${f.id} view`).toBe(viewable.includes(f.id));

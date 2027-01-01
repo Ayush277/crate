@@ -15,6 +15,7 @@ import { createEditLink, EDIT_LINK_DAYS, stopEditLink } from "@/lib/live/edit-li
 import { bringIn, seedFrom } from "@/lib/live/files";
 import { forgetLive, linkEnded, roomState, saveLive, useLiveFiles, type LiveFile } from "@/lib/live/rooms";
 import { formatBytes } from "@/lib/pdf/forms";
+import { editGuestNote, editNote, LinkNote, viewNote } from "./link-note";
 import { encodeShare, LONG_LINK_CHARS, MAX_LINK_CHARS, shareLink } from "@/lib/share";
 import { sealIntoLink } from "@/lib/share-seal";
 
@@ -59,7 +60,7 @@ export default function ShareDialog({ file, onClose }: { file: FileRecord; onClo
   const [openedAt] = useState(timeNow);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [made, setMade] = useState<{ link: string; stored: boolean; password: boolean; edit?: boolean; ends?: number } | null>(null);
+  const [made, setMade] = useState<{ link: string; stored: boolean; password: boolean; edit?: boolean; ends: number | null } | null>(null);
   const [mine, setMine] = useState<MyShortLink[]>(() => myShortLinks().filter((l) => l.fileId === file.id));
 
   const canStore = status === "signed-in";
@@ -123,7 +124,7 @@ export default function ShareDialog({ file, onClose }: { file: FileRecord; onClo
         link = shareLink(options.expires || options.password ? await sealIntoLink(file.name, bytes, options) : encodeShare(file.name, bytes), window.location.origin);
         if (link.length > MAX_LINK_CHARS) throw new Error("This file is too big to fit inside a link. Send the file itself instead.");
       }
-      setMade({ link, stored: !!sb, password: locked });
+      setMade({ link, stored: !!sb, password: locked, ends: options.expires });
       await copy(link, true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "The link couldn't be made.");
@@ -199,13 +200,14 @@ export default function ShareDialog({ file, onClose }: { file: FileRecord; onClo
               Copy
             </Button>
           </div>
+          <LinkNote>{made.edit && made.ends ? editNote(made.ends) : viewNote(made.ends, made.stored)}</LinkNote>
           <ul className="flex list-disc flex-col gap-1 pl-5 text-xs text-ink-2">
             {made.password ? <li>Send the password separately. Crate doesn&apos;t keep it, so it can&apos;t be looked up later.</li> : null}
             {made.edit ? (
               <>
                 <li>Whoever opens it can change the file straight away, without an account and without you there.</li>
                 <li>Their changes come into your file, and yours into theirs. Nobody overwrites anybody.</li>
-                {made.ends ? <li>It ends {day.format(made.ends)}. Open the file before then to get everyone&apos;s last changes.</li> : null}
+                <li>Open the file before the link ends to get everyone&apos;s last changes.</li>
                 <li>You can stop sharing here any time, and go back to the file as it is now from its versions.</li>
               </>
             ) : (
@@ -257,11 +259,8 @@ export default function ShareDialog({ file, onClose }: { file: FileRecord; onClo
                 </label>
               ))}
             </div>
-            {can === "edit" ? (
-              <p className="mt-2 text-xs text-ink-3">Then the link stops, and what Crate stored for it is deleted. Your file stays, and so does everyone&apos;s copy.</p>
-            ) : ends ? (
-              <p className="mt-2 text-xs text-ink-3">Crate stops opening the link then. Someone who already saved a copy keeps it.</p>
-            ) : null}
+            {/* As tall for every choice, so nothing below it moves. */}
+            <LinkNote className="mt-2 min-h-8 max-sm:min-h-12">{can === "edit" ? editNote(openedAt + ends * DAY) : viewNote(ends ? openedAt + ends * DAY : null, stored)}</LinkNote>
           </fieldset>
 
           <div>
@@ -301,7 +300,7 @@ export default function ShareDialog({ file, onClose }: { file: FileRecord; onClo
             {others.map((l) => (
               <li key={l.id} className="flex items-center gap-2 text-xs text-ink-2">
                 <span className="min-w-0 flex-1">
-                  Made {day.format(l.at)} · {l.expires ? (l.expires < openedAt ? "ended" : `ends ${day.format(l.expires)}`) : "no end date"}
+                  Made {day.format(l.at)} · <span className="font-medium text-danger">{l.expires ? (l.expires < openedAt ? "ended, nobody can view it" : `nobody can view it after ${day.format(l.expires)}`) : "never ends until you delete it"}</span>
                   {l.password ? " · password" : ""}
                 </span>
                 <Button size="sm" variant="ghost" icon={<Copy size={13} aria-hidden />} onClick={() => void copy(l.link)}>
@@ -358,8 +357,8 @@ function SharedNow({ rec, file, onLive, onCopy }: { rec: LiveFile; file: FileRec
       </div>
       <p className="text-xs text-ink-2">
         {owner ? "Anyone with this link can change the file, any time." : "You're changing this file together with everyone who has the link."}
-        {rec.expires ? ` It ends ${day.format(rec.expires)}. Files stay with everyone.` : ""}
       </p>
+      {rec.expires ? <LinkNote>{owner ? editNote(rec.expires) : editGuestNote(rec.expires)}</LinkNote> : null}
       <div className="flex min-h-8 items-center gap-2 text-xs text-ink-2">
         {sure ? (
           <>

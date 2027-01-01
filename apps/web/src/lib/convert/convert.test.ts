@@ -9,9 +9,9 @@ const read = (b: Blob) => b.text();
 
 describe("conversion", () => {
   it("offers only real targets, never the source's own format", () => {
-    expect(targetsFor("xlsx").map((t) => t.id)).toEqual(["ods", "csv", "tsv", "json"]);
+    expect(targetsFor("xlsx").map((t) => t.id)).toEqual(["ods", "pdf", "csv", "tsv", "json"]);
     expect(targetsFor("pdf").map((t) => t.id)).toEqual(["docx", "cratedoc", "txt", "png-pages", "jpeg-pages"]);
-    expect(targetsFor("pptx")).toEqual([]);
+    expect(targetsFor("pptx").map((t) => t.id)).toEqual(["pdf"]);
     expect(targetsFor("svg")).toEqual([]);
   });
 

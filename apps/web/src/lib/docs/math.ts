@@ -38,7 +38,7 @@ export function calculate(input: string): number | null {
   };
   const unary = (): number => {
     skip();
-    if (peek() === "-") return (i++, -unary());
+    if (peek() === "-") return (i++, -power()); // −3^2 is −9: the power comes first
     if (peek() === "+") return (i++, unary());
     return atom();
   };

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { cellAt, type Spot } from "@/lib/spot";
 import { structured, type AiSettings } from "./ai";
 import { findWords, partRoom } from "./board";
-import { findSheet, pointAt, showReading, strangeNumbers, work, type Reading } from "./reading";
+import { findSheet, numbersIn, pointAt, showReading, strangeNumbers, work, type Reading } from "./reading";
 
 /** A file as slides. The AI picks what to say; every number in a chart is one Crate read or worked out. */
 export interface SlideChart {
@@ -94,8 +94,11 @@ export function checkSlide(x: z.infer<typeof slide>, r: Reading): SlidePlan | nu
     let list = x.chart.points.flatMap((p) => ((v) => (v && p.label.trim() ? [{ label: p.label.trim(), n: v.n, text: v.text }] : []))(value(p.value)));
     const [ls, vs] = [x.chart.labels.trim() ? cellsIn(r, x.chart.labels) : null, x.chart.values.trim() ? cellsIn(r, x.chart.values) : null];
     if (!list.length && ls && vs && ls.length === vs.length) list = ls.flatMap((l, i) => (typeof vs[i]!.v === "number" && l.text ? [{ label: l.text, n: vs[i]!.v as number, text: vs[i]!.text }] : []));
-    // A number the file doesn't have never becomes a bar.
-    else if (r.kind !== "sheet") list = list.filter((p) => !strangeNumbers(p.text, all).size);
+    // A number the file doesn't have never becomes a bar, however small it is.
+    else if (r.kind !== "sheet") {
+      const have = new Set(numbersIn(all));
+      list = list.filter((p) => numbersIn(p.text).every((n) => have.has(n)));
+    }
     if (list.length >= 2) chart = { kind: x.chart.kind, labels: list.slice(0, 24).map((p) => p.label.slice(0, 40)), values: list.slice(0, 24).map((p) => p.n), unit: x.chart.unit.trim().slice(0, 6) };
   }
   const bigValue = x.big.trim() ? (x.big.trim().startsWith("=") ? value(x.big)?.text : x.big.trim().slice(0, 24)) : undefined;

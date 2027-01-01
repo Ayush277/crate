@@ -21,7 +21,8 @@ export function provedIn(bits: readonly Bit[]): Proved[] {
     else if (b.kind === "sum") before += b.value;
     else if (b.kind === "ref") {
       const line = before.trimEnd().split("\n").at(-1) ?? "";
-      const said = plain(line.split(/(?<=[.!?।])\s+/).at(-1) ?? "");
+      // Bold marks go first: "36,000.** It…" is two sentences.
+      const said = plain(line.replace(/[*_`]/g, "").split(/(?<=[.!?।])\s+/).at(-1) ?? "");
       const key = placeKey(b.at);
       if (!out.has(key)) out.set(key, { at: b.at, said });
     }

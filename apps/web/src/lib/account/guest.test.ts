@@ -57,6 +57,6 @@ describe("without an account", () => {
     }
     for (const free of ["home", "library", "recent", "starred", "trash", "settings"]) expect(LOCKED_PLACES[free]).toBeUndefined();
     expect(lockedPhrase("folders")).toBe("new folders");
-    expect(lockedPhrase("planner")).toBe("Planner");
+    expect(lockedPhrase("planner")).toBe("Plan");
   });
 });

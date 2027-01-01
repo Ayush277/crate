@@ -25,6 +25,7 @@ function LinkBar({ rec, room, onShare, onLeave }: { rec: LiveFile; room: LivePro
             <span className="max-md:hidden">{rec.role === "owner" ? "Anyone with the link can change this file." : "Shared with you to edit. Your changes go into everyone's copy."}</span>
           </>
         )}
+        {rec.expires && !ended ? <span className="ml-2 font-medium text-danger">Ends {new Date(rec.expires).toLocaleDateString(undefined, { day: "numeric", month: "short" })}<span className="max-md:hidden">. After that, nobody can edit with the link.</span></span> : null}
         {room.error && !ended && !offline ? <span className="ml-2 text-danger">{room.error}</span> : null}
       </span>
       {ended || offline ? null : (

@@ -9,7 +9,8 @@ const rent: Reading = {
   kind: "lines",
   lines: [line(1, "The rent is Rs 18,500 a month, payable on or before the 5th"), line(2, "day of each month by bank transfer."), line(3, "The deposit is Rs 55,500.", 2)],
 };
-const card = (title: string, text: string, words: string, at = 1) => checkLineCard({ title, text, kind: "amount", line: at, words, people: [], amounts: [], dates: [] }, rent)!;
+const bank: Reading = { ...rent, file: { ...rent.file, id: "bank", name: "bank.pdf" }, lines: [line(1, "Rent paid to the owner: Rs 18,000")] };
+const card = (title: string, text: string, words: string, at = 1, from = rent) => checkLineCard({ title, text, kind: "amount", line: at, words, people: [], amounts: [], dates: [] }, from)!;
 
 describe("a card's proof", () => {
   it("is found by Crate, over two lines and with the wrong line number", () => {
@@ -31,7 +32,7 @@ describe("a card's proof", () => {
 const board = (): CanvasDoc => {
   let d: CanvasDoc = { nodes: [], edges: [] };
   for (const id of ["rent", "bank"]) d = placeFile(d, { id, name: `${id}.pdf`, path: `${id}.pdf` });
-  d = addCards(d, "bank", [card("Rent paid", "The rent is Rs 18,500.", "rent is Rs 18,500")]);
+  d = addCards(d, "bank", [card("Rent paid", "Rent paid: Rs 18,000.", "Rent paid to the owner: Rs 18,000", 1, bank)]);
   return addCards(d, "rent", [card("Deposit", "The deposit is Rs 55,500.", "deposit is Rs 55,500"), card("Monthly rent", "The rent is Rs 18,500.", "rent is Rs 18,500")]);
 };
 const overlap = (d: CanvasDoc) => {

@@ -59,6 +59,9 @@ describe("changes to a sheet", () => {
     expect(book.sheets[0]!.rows[3]![1]!.v).toBe(100);
   });
   it("refuses a sheet that isn't there", () => {
-    expect(() => changeSheet(book, { do: "set", cell: "Nope!A1", to: "5" })).toThrow();
+    const two: BookModel = { ...book, sheets: [...book.sheets, { name: "Costs", merges: 0, rows: [] }] };
+    expect(() => changeSheet(two, { do: "set", cell: "Nope!A1", to: "5" })).toThrow();
+    // With one sheet there's only one it can mean.
+    expect(changeSheet(book, { do: "set", cell: "Nope!A1", to: "5" }).shown.spot).toMatchObject({ sheet: "Sales" });
   });
 });

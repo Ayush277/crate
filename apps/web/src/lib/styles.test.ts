@@ -9,7 +9,7 @@ const mine = parsePrefs(JSON.stringify({ theme: "dark", themePreset: "ocean", ac
 
 describe("styles", () => {
   it("each have colours and rules of their own", () => {
-    const css = readFileSync(join(process.cwd(), "app/app/styles.css"), "utf8");
+    const css = readFileSync(join(__dirname, "../../app/app/styles.css"), "utf8");
     for (const id of STYLE_IDS) {
       if (id === "glass") continue;
       expect(STYLE_PRESETS.map((p) => p.id), id).toContain(id);
