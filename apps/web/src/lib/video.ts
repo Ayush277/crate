@@ -1,3 +1,6 @@
+/** Sent by a "Watch the video" button; the player on the same page scrolls into view and starts the tour, with sound. */
+export const WATCH = "crate:watch-video";
+
 /**
  * Crate's films: played on the home page, and described there to search engines. Each has five files in
  * `public/video`: the film, the same at 720p for phones (it starts by itself there too, on the person's own
@@ -19,6 +22,16 @@ function film(file: string, about: { label: string; name: string; description: s
     clock: `${m}:${String(s).padStart(2, "0")}`,
   };
 }
+
+/** The one on the first screen, which starts by itself. */
+export const HERO_FILM = film("drop-open-done", {
+  label: "In 19 seconds",
+  name: "Drop. Open. Done.",
+  description: "Got files? Drop them in, open all of them in tabs, find a word in every one, change a number and watch the total follow, sign it and present it. Nineteen seconds of Crate.",
+  seconds: 19,
+  shown: 6,
+  added: "2027-01-02T18:00:00+05:30",
+});
 
 /** `label` is who it's for; `shown` is how many of Crate's counted features it really goes through. */
 export const FILMS = [

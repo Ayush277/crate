@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { FEATURE_COUNT, FEATURE_NAMES } from "@/lib/all-features";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
-import { FILMS } from "@/lib/video";
+import { FILMS, HERO_FILM } from "@/lib/video";
 import type { FileFamily } from "@crate/design-system";
 import { ArrowRight, Play } from "lucide-react";
 import Link from "next/link";
@@ -12,6 +12,7 @@ import { InstallSection } from "@/components/marketing/install-app";
 import { OpenHere } from "@/components/marketing/open-here";
 import { BoardDemo } from "@/components/marketing/board-demo";
 import { Glance } from "@/components/marketing/glance";
+import { HeroFilm } from "@/components/marketing/hero-film";
 import { HookLines } from "@/components/marketing/hook-lines";
 import { PagesDemo } from "@/components/marketing/pages-demo";
 import { TourDemo } from "@/components/marketing/tour-demo";
@@ -85,7 +86,7 @@ const SITE_LD = [
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     featureList: ["Search inside every file at once and see the words marked", "Ask a file anything and see the exact line the answer came from", "Open and edit Excel spreadsheets", "Open and edit Word documents", "View, annotate and sign PDFs", "View and present PowerPoint decks", "CSV, Markdown, JSON and text editors", "Daily planner with Google Calendar links", "Reduce photos to 50 KB and make passport photos", "Scan documents to PDF", "GST invoices and QR codes", "Flashcards and expense tracking", "Boards made from your files, with the source of every card", "Files stay on your device"],
   },
-  ...FILMS.map((f) => ({
+  ...[HERO_FILM, ...FILMS].map((f) => ({
     "@context": "https://schema.org",
     "@type": "VideoObject",
     name: f.name,
@@ -122,10 +123,10 @@ export default function HomePage() {
             </OpenHere>
           </section>
 
-          <section aria-label="Crate at work" className="relative mx-auto max-w-[1180px] px-3 pb-20 md:px-6 md:pb-24">
+          <section aria-label="Crate in 19 seconds" className="relative mx-auto max-w-[1180px] px-3 pb-20 md:px-6 md:pb-24">
             <HeroDawn />
             <div className="site-screen">
-              <TourDemo features={FEATURE_NAMES} />
+              <HeroFilm />
             </div>
           </section>
         </div>
@@ -147,6 +148,15 @@ export default function HomePage() {
                 </div>
               ))}
             </dl>
+          </div>
+        </section>
+
+        <section id="tour" aria-labelledby="tour-title" className="mx-auto max-w-[1180px] scroll-mt-24 px-3 pt-20 md:px-6 md:pt-24">
+          <h2 id="tour-title" className={`mb-8 max-w-[22ch] px-2 text-[clamp(32px,4vw,48px)] font-medium leading-[1.04] tracking-[-0.042em] text-balance ${INK}`}>
+            Got a hundred files and no time? <span className="site-ink">Watch where they go.</span>
+          </h2>
+          <div className="site-screen">
+            <TourDemo features={FEATURE_NAMES} />
           </div>
         </section>
 

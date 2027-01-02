@@ -6,7 +6,7 @@ import { FolderOpen, Home, LayoutGrid, Pause, Play, Search, Sparkles, Upload } f
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-/* Crate, shown by itself on the first screen: a pointer drops in a hundred files, searches them all, opens
+/* Crate, shown by itself a little way down the home page: a pointer drops in a hundred files, searches them all, opens
  * one at the exact line, changes a sheet and asks a question. Every file in it is made up, and the window
  * says so. It ends on how much more there is. Pressing a step goes there; the button stops it. The look is
  * `.tour-*` in site.css. */

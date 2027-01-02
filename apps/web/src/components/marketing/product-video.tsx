@@ -4,10 +4,7 @@ import { cx } from "@crate/ui";
 import { Pause, Play, VolumeX } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { FILMS } from "@/lib/video";
-
-/** Sent by a "Watch the video" button; the player on the same page scrolls into view and starts the tour, with sound. */
-const WATCH = "crate:watch-video";
+import { FILMS, WATCH } from "@/lib/video";
 
 /** Plays the video further down the page. Before the page's code has loaded it's a plain link to it. */
 export function WatchVideo({ className, children }: { className?: string; children: ReactNode }) {
