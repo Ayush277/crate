@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { FEATURE_COUNT, FEATURE_NAMES } from "@/lib/all-features";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
-import { VIDEO } from "@/lib/video";
+import { FILMS } from "@/lib/video";
 import type { FileFamily } from "@crate/design-system";
 import { ArrowRight, Play } from "lucide-react";
 import Link from "next/link";
@@ -85,16 +85,16 @@ const SITE_LD = [
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     featureList: ["Search inside every file at once and see the words marked", "Ask a file anything and see the exact line the answer came from", "Open and edit Excel spreadsheets", "Open and edit Word documents", "View, annotate and sign PDFs", "View and present PowerPoint decks", "CSV, Markdown, JSON and text editors", "Daily planner with Google Calendar links", "Reduce photos to 50 KB and make passport photos", "Scan documents to PDF", "GST invoices and QR codes", "Flashcards and expense tracking", "Boards made from your files, with the source of every card", "Files stay on your device"],
   },
-  {
+  ...FILMS.map((f) => ({
     "@context": "https://schema.org",
     "@type": "VideoObject",
-    name: VIDEO.name,
-    description: VIDEO.description,
-    thumbnailUrl: `${SITE_URL}${VIDEO.cover}`,
-    contentUrl: `${SITE_URL}${VIDEO.src}`,
-    uploadDate: VIDEO.added,
-    duration: VIDEO.length,
-  },
+    name: f.name,
+    description: f.description,
+    thumbnailUrl: `${SITE_URL}${f.cover}`,
+    contentUrl: `${SITE_URL}${f.src}`,
+    uploadDate: f.added,
+    duration: f.length,
+  })),
 ];
 
 export default function HomePage() {
@@ -205,12 +205,9 @@ export default function HomePage() {
             <h2 id="video-title" className={`text-[clamp(32px,4vw,48px)] font-medium leading-[1.04] tracking-[-0.042em] text-balance ${INK}`}>
               Too busy to learn a new app? <span className="site-ink">It takes a minute.</span>
             </h2>
-            <p className={`max-w-[52ch] text-[17px] leading-[1.5] ${INK2}`}>A hundred files, one app, and everything you'd do with them. Turn the sound on: a voice takes you through it.</p>
+            <p className={`max-w-[52ch] text-[17px] leading-[1.5] ${INK2}`}>A hundred files, one app, and everything you'd do with them. Or pick the short one made for you. Turn the sound on: a voice takes you through it.</p>
           </div>
-          <div className="site-screen mt-10">
-            <ProductVideo />
-          </div>
-          <Glance shown={21} />
+          <ProductVideo notes={FILMS.map((f) => <Glance key={f.src} shown={f.shown} />)} />
         </section>
 
         <InstallSection />
